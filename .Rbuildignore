@@ -29,3 +29,4 @@
 ^DEPLOYMENT\.md$
 ^CLEANUP_SCRATCH\.sh$
 ^cleanup_and_isolate\.ps1$
+^desktop$
