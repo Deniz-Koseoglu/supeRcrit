@@ -94,6 +94,24 @@ check("Background worker (callr)", {
   paste("worker loaded supeRcrit", out$v, "+ bundled Java")
 })
 
+check("Parallel workers (no network port)", {
+  sl <- get0(".solub_lapply", envir = asNamespace("supeRcrit"), inherits = FALSE)
+  if (!is.function(sl)) stop("supeRcrit:::.solub_lapply is missing")
+  # A PSOCK cluster listens on a TCP port on all interfaces, so Windows Firewall would ask the user to allow
+  # "R" the first time a parallel run starts. The workers must be callr processes (pipes and files only).
+  if (any(grepl("makeCluster", deparse(body(sl)), fixed = TRUE))) stop("still uses parallel::makeCluster (opens a network port)")
+  # .solub_lapply quietly falls back to running in this process when workers fail, so check WHERE the items
+  # ran. SUPERCRIT_MAX_WORKERS (set from RAM) may be 1 on a small PC: allow 2 workers for this check.
+  old <- Sys.getenv("SUPERCRIT_MAX_WORKERS", NA)
+  Sys.setenv(SUPERCRIT_MAX_WORKERS = "2")
+  pids <- tryCatch(unlist(sl(list(1, 2), function(i) Sys.getpid(), workers = 2)), finally =
+                     if (is.na(old)) Sys.unsetenv("SUPERCRIT_MAX_WORKERS") else Sys.setenv(SUPERCRIT_MAX_WORKERS = old))
+  if (length(pids) != 2L || anyNA(pids)) stop("unexpected result: ", paste(pids, collapse = ", "))
+  if (any(pids == Sys.getpid())) stop("items ran in this R process: the workers did not start (sequential fallback)")
+  if (pids[1] == pids[2]) stop("both items ran in the same process")
+  sprintf("2 callr workers (PIDs %d, %d)", pids[1], pids[2])
+})
+
 app_dir <- system.file("shiny-app", package = "supeRcrit")
 app <- NULL
 check("Shiny app loads (app.R + all modules sourced)", {
@@ -108,6 +126,41 @@ check("User data folder is writable", {
   writeLines("ok", f); ok <- file.exists(f); unlink(f)
   if (!ok) stop("cannot write to ", d)
   np(d)
+})
+
+check("Safe user-data writes", {
+  # User compounds, OECs, settings and saved calculations are written through these two helpers (atomic
+  # replace + .bak, and a reader that never turns "unreadable" into "empty"). Exercised in tempdir() only.
+  ns <- asNamespace("supeRcrit")
+  for (fn in c(".write_atomic", ".read_user_file"))
+    if (!exists(fn, envir = ns, inherits = FALSE)) stop("supeRcrit:::", fn, " is missing")
+  wa <- get(".write_atomic", envir = ns); ru <- get(".read_user_file", envir = ns)
+  d <- tempfile("selftest-io-", tmpdir = tempdir()); dir.create(d)
+  f <- file.path(d, "user.rds"); bak <- paste0(f, ".bak")
+  r <- ru(f, readRDS)
+  if (!isTRUE(r$ok) || !is.null(r$value)) stop("a missing file was not read as 'empty'")
+  wa(f, function(tmp) saveRDS(list(v = 1), tmp))
+  wa(f, function(tmp) saveRDS(list(v = 2), tmp))
+  r <- ru(f, readRDS)
+  if (!isTRUE(r$ok) || !identical(r$value, list(v = 2))) stop("write/read round trip failed")
+  if (!file.exists(bak) || !identical(readRDS(bak), list(v = 1))) stop("the previous version was not kept as .bak")
+  # A writer that fails halfway must leave the existing file as it was.
+  try(wa(f, function(tmp) { writeBin(as.raw(1:9), tmp); stop("simulated failure") }), silent = TRUE)
+  if (!identical(readRDS(f), list(v = 2))) stop("a failed write damaged the existing file")
+  writeBin(as.raw(1:20), f)                                   # a damaged file falls back to its backup
+  r <- ru(f, readRDS)
+  if (!isTRUE(r$ok) || !identical(r$value, list(v = 1))) stop("a damaged file did not fall back to its .bak")
+  # Callers re-save with backup = !from_backup, so the damaged file never replaces the good .bak.
+  if (!isTRUE(r$from_backup)) stop("a value read from the .bak was not flagged from_backup")
+  wa(f, function(tmp) saveRDS(list(v = 3), tmp), backup = !r$from_backup)
+  if (!identical(readRDS(f), list(v = 3)) || !identical(readRDS(bak), list(v = 1)))
+    stop("re-saving data recovered from the .bak replaced that .bak")
+  writeBin(as.raw(1:20), f)
+  unlink(bak)
+  r <- ru(f, readRDS)
+  if (!isFALSE(r$ok)) stop("an unreadable file was reported as readable")
+  unlink(d, recursive = TRUE)
+  "atomic write, .bak backup and damaged-file fallback ok"
 })
 
 if (!is.null(app)) {
