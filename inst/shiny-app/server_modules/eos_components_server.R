@@ -929,10 +929,13 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
         save_dir <- supercrit_user_dir(file.path("user-settings", "eos_components"))
       if (!dir.exists(save_dir)) dir.create(save_dir, recursive = TRUE, showWarnings = FALSE)
       filepath <- file.path(save_dir, final_filename)
-      jsonlite::write_json(list(name = r$name, model = r$model, smiles = r$smiles, cas = r$cas,
+      # Atomic write (temp file + rename) so an interrupted save never leaves a truncated component file
+      # that later fails to load. No .bak: every save gets a new timestamped name.
+      comp <- list(name = r$name, model = r$model, smiles = r$smiles, cas = r$cas,
         groups = as.list(r$groups), Tc = r$Tc, Tb = r$Tb, dc = r$dc,
-        metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0")),
-        filepath, auto_unbox = TRUE, pretty = TRUE)
+        metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0"))
+      supeRcrit:::.write_atomic(filepath, function(tmp) jsonlite::write_json(comp, tmp, auto_unbox = TRUE, pretty = TRUE),
+                                backup = FALSE)
       showNotification(paste(i18n$t("Component saved to:"), basename(filepath)), type = "message", duration = 5)
     }, error = function(e) showNotification(paste(i18n$t("Error saving file:"), e$message), type = "error"))
   })

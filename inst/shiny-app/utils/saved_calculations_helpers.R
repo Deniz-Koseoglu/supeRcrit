@@ -94,7 +94,10 @@ save_gcm_calculation <- function(inputs) {
   print(paste("DEBUG: Saving to filepath:", filepath))
   
   tryCatch({
-    jsonlite::write_json(calc_data, filepath, pretty = TRUE, auto_unbox = TRUE)
+    # Atomic write (temp file + rename): a crash mid-save cannot leave a truncated .json in the list.
+    # No .bak: every save gets a new timestamped name.
+    supeRcrit:::.write_atomic(filepath, function(tmp)
+      jsonlite::write_json(calc_data, tmp, pretty = TRUE, auto_unbox = TRUE), backup = FALSE)
     print("DEBUG: File written successfully.")
     return(TRUE)
   }, error = function(e) {

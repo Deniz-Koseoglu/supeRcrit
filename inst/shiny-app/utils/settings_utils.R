@@ -35,7 +35,9 @@ save_settings <- function(app_name, settings, settings_name) {
   stopifnot(is.list(settings))
   path <- .settings_path(app_name, settings_name)
   tryCatch({
-    jsonlite::write_json(settings, path, auto_unbox = TRUE, pretty = TRUE)
+    # Atomic write (temp file + rename): a crash mid-save cannot truncate a saved settings file. Re-saving
+    # under an existing name keeps the replaced version as <name>.json.bak (not listed: pattern "\.json$").
+    supeRcrit:::.write_atomic(path, function(tmp) jsonlite::write_json(settings, tmp, auto_unbox = TRUE, pretty = TRUE))
     invisible(path)
   }, error = function(e) {
     warning("Error saving settings: ", e$message)
@@ -94,7 +96,8 @@ save_doe_analysis <- function(app_name, analysis_obj, analysis_name) {
 
   # Save using save() to create .RData file
   tryCatch({
-    save(analysis_obj, file = filepath)
+    # Atomic write (temp file + rename); no .bak, since every save gets a new timestamped name.
+    supeRcrit:::.write_atomic(filepath, function(tmp) save(analysis_obj, file = tmp), backup = FALSE)
     invisible(filepath)
   }, error = function(e) {
     warning(paste("Error saving DOE analysis:", e$message))

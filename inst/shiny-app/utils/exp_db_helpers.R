@@ -9,10 +9,19 @@
 # so it survives across sessions wherever those do (on ephemeral free hosts it resets on restart).
 exp_db_user_file <- function() file.path(supercrit_user_dir("user-settings"), "exp_db_user.rds")
 
-exp_db_user <- function() {
-  f <- exp_db_user_file()
-  if (file.exists(f)) tryCatch(readRDS(f), error = function(e) NULL) else NULL
+# strict = TRUE is for exp_db_add/exp_db_delete, which re-save the whole file: an existing but unreadable
+# file (and backup) must stop them, not read as "no rows" and have the save wipe every compound added
+# before. Display callers (exp_db_all, exp_db_user_keys) just see NULL, as before.
+# exp_db_user_read() returns the whole read result: exp_db_add/exp_db_delete need its from_backup, so that
+# rows recovered from exp_db_user.rds.bak are re-saved WITHOUT replacing that good backup by the damaged file.
+exp_db_user_read <- function(strict = FALSE) {
+  r <- supeRcrit:::.read_user_file(exp_db_user_file(), readRDS)   # falls back to exp_db_user.rds.bak
+  if (!r$ok && isTRUE(strict))
+    stop(sprintf("Your added compounds could not be read, so nothing was changed: %s Repair or remove the file, then try again.",
+                 r$error), call. = FALSE)
+  r
 }
+exp_db_user <- function(strict = FALSE) exp_db_user_read(strict)$value
 
 # Bundled DB + user additions (user row wins on a key collision, so users can correct a bundled value).
 exp_db_all <- function() {
@@ -84,10 +93,12 @@ exp_db_add <- function(name, cas, smiles, key, Tb = NA, Tc = NA, Pc = NA, Vc = N
   row$Tm_src   <- if (is.finite(row$Tm)) "user-added" else NA_character_
   row$hvap_src <- if (is.finite(row$Hvap)) "user-added" else NA_character_
   row$dHfus_src <- if (is.finite(row$dHfus)) "user-added" else NA_character_
-  cur <- exp_db_user()
+  rd <- exp_db_user_read(strict = TRUE); cur <- rd$value
   new <- if (!is.null(cur) && nrow(cur)) rbind(cur[cur$key != key, , drop = FALSE], row) else row
-  f <- exp_db_user_file(); dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-  saveRDS(new, f); invisible(new)
+  # Atomic replace (temp file + rename) so a crash mid-save cannot truncate the file; the previous version
+  # is kept as exp_db_user.rds.bak (unless the rows came from that .bak: see exp_db_user_read).
+  supeRcrit:::.write_atomic(exp_db_user_file(), function(tmp) saveRDS(new, tmp), backup = !isTRUE(rd$from_backup))
+  invisible(new)
 }
 
 # Keys of user-added compounds (rows that live in the user file). Only these can be edited/deleted —
@@ -96,14 +107,28 @@ exp_db_add <- function(name, cas, smiles, key, Tb = NA, Tc = NA, Pc = NA, Vc = N
 exp_db_user_keys <- function() { u <- exp_db_user(); if (is.null(u) || !nrow(u)) character(0) else u$key }
 
 # Remove one user-added compound (by canonical key) from the user file. Returns TRUE if a row was
-# removed. If no user rows remain the file is deleted. The bundled DB is never touched.
+# removed. If no user rows remain the file is removed (kept as .bak). The bundled DB is never touched.
 exp_db_delete <- function(key) {
-  cur <- exp_db_user(); if (is.null(cur) || !nrow(cur)) return(invisible(FALSE))
+  rd <- exp_db_user_read(strict = TRUE); cur <- rd$value
+  if (is.null(cur) || !nrow(cur)) return(invisible(FALSE))
   keep <- cur$key != key
   if (all(keep)) return(invisible(FALSE))
   new <- cur[keep, , drop = FALSE]
   f <- exp_db_user_file()
-  if (nrow(new)) saveRDS(new, f) else if (file.exists(f)) file.remove(f)
+  from_bak <- isTRUE(rd$from_backup)
+  # Deleting the last row moves the file to .bak (the same "previous version" a save keeps) rather than
+  # removing it outright; a missing main file reads as empty and its .bak is never resurrected. When the rows
+  # came from the .bak, the main file is the damaged copy: it is removed and the good .bak is kept.
+  if (nrow(new)) {
+    supeRcrit:::.write_atomic(f, function(tmp) saveRDS(new, tmp), backup = !from_bak)
+  } else if (file.exists(f)) {
+    gone <- (!from_bak && isTRUE(suppressWarnings(file.rename(f, paste0(f, ".bak"))))) ||
+      isTRUE(suppressWarnings(file.remove(f)))
+    # Otherwise the file would still hold the row and the "Removed" message would be wrong.
+    if (!gone)
+      stop(sprintf("Could not delete the compound: %s is in use by another program. Nothing was changed; please try again.",
+                   basename(f)), call. = FALSE)
+  }
   invisible(TRUE)
 }
 
@@ -478,7 +503,11 @@ exp_db_wire_edit_delete <- function(input, output, session, i18n, refresh = func
     if (is.null(r)) { showNotification(i18n$t("Select a compound in the table first."), type = "warning", session = session); return() }
     if (!r$key %in% exp_db_user_keys()) {
       showNotification(i18n$t("Only compounds you added can be deleted — the core database is read-only."), type = "warning", session = session); return() }
-    if (isTRUE(exp_db_delete(r$key))) {
+    # A refused/failed write (unreadable user file, locked disk) must show as a message, not end the session.
+    deleted <- tryCatch(exp_db_delete(r$key), error = function(e) {
+      showNotification(paste(i18n$t("Error saving file:"), conditionMessage(e)), type = "error", duration = 10, session = session)
+      FALSE })
+    if (isTRUE(deleted)) {
       refresh()
       showNotification(sprintf(i18n$t("Removed '%s' from your database."), r$name), type = "message", duration = 3, session = session)
     }
@@ -544,12 +573,20 @@ exp_db_add_save <- function(input, session, i18n, close = TRUE) {
       if (length(jc)) showNotification(sprintf(i18n$t("Note: CAS %s is also used by a different compound ('%s')."), casq, dball$name[jc[1]]), type = "warning", duration = 7, session = session)
     }
   }
-  exp_db_add(name = input$add_name %||% "", cas = input$add_cas %||% "", smiles = smi, key = key,
-    Tb = input$add_Tb, Tc = input$add_Tc, Pc = input$add_Pc, Vc = input$add_Vc,
-    dD = input$add_dD, dP = input$add_dP, dHB = input$add_dHB,
-    Chr_k = input$add_k, Chr_A = input$add_A, Chr_B = input$add_B,
-    Tm = input$add_Tm, Hvap = input$add_Hvap, dHfus = input$add_dHfus,
-    category = input$add_category %||% "")
+  # A refused/failed write (unreadable user file, locked disk) must show as a message, not end the session;
+  # the form keeps its values so nothing typed is lost.
+  saved <- tryCatch({
+    exp_db_add(name = input$add_name %||% "", cas = input$add_cas %||% "", smiles = smi, key = key,
+      Tb = input$add_Tb, Tc = input$add_Tc, Pc = input$add_Pc, Vc = input$add_Vc,
+      dD = input$add_dD, dP = input$add_dP, dHB = input$add_dHB,
+      Chr_k = input$add_k, Chr_A = input$add_A, Chr_B = input$add_B,
+      Tm = input$add_Tm, Hvap = input$add_Hvap, dHfus = input$add_dHfus,
+      category = input$add_category %||% "")
+    TRUE
+  }, error = function(e) {
+    showNotification(paste(i18n$t("Error saving file:"), conditionMessage(e)), type = "error", duration = 10, session = session)
+    FALSE })
+  if (!saved) return(invisible(FALSE))
   session$userData[[session$ns("expdb_edit_key")]] <- NULL   # edit (if any) consumed
   if (close) removeModal(session)
   else {  # stay in the modal: clear the form so another compound can be added

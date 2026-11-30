@@ -37,7 +37,7 @@
 #' @param silent A \code{logical}: suppress console progress when \code{TRUE}.
 #' @param workers number of parallel worker processes for the (independent) per-solute x per-fraction
 #'   \code{\link{solub_optim}} evaluations. \code{1} (default) runs sequentially; \code{>1} spreads the
-#'   solute x fraction jobs across a PSOCK cluster (each worker its own process, so the COSMO-SAC-Phi
+#'   solute x fraction jobs across background R processes (callr; each worker its own process, so the COSMO-SAC-Phi
 #'   engines' C++ state stays isolated). When there is only a SINGLE job, the workers are instead handed to
 #'   \code{solub_optim} for grid-level parallelism, so cores stay busy either way. Results are numerically
 #'   identical to the sequential path; only the wall-clock changes. The EoS engines (\code{csp}/
@@ -71,6 +71,11 @@ solubcomp <- function(solutes, cosolvent, temp_C, pres_bar, x = seq(0.05, 0.40, 
                       blend_ratio = NULL, cols = "default", plt_title = TRUE, draw = TRUE, silent = FALSE,
                       engine = c("makarov", "ocrsphi", "csp"), workers = 1L) {
   engine <- match.arg(engine)
+  # run_job (below) is shipped to the callr workers together with this function's frame. An argument still
+  # unevaluated at that point is a promise, and serialising it also serialises the CALLER's environment
+  # (e.g. the Shiny session's server frame) into every worker. All of these have defaults, so forcing them
+  # cannot hit a missing argument; the other arguments are evaluated before .solub_lapply() runs.
+  force(blend_ratio); force(cols); force(plt_title); force(draw); force(silent)
   solutes <- as.data.frame(solutes, stringsAsFactors = FALSE)
   if (!all(c("name", "smiles") %in% names(solutes)))
     stop("`solutes` must have at least 'name' and 'smiles' columns.", call. = FALSE)
@@ -100,7 +105,7 @@ solubcomp <- function(solutes, cosolvent, temp_C, pres_bar, x = seq(0.05, 0.40, 
   if (!length(fr)) fr <- 0.05
 
   # Flatten the (valid solute x fraction) grid into independent jobs. Each job is one solub_optim() call, so
-  # they can be spread across a PSOCK cluster (workers > 1). Nested parallelism is avoided: the outer loop is
+  # they can be spread across background R worker processes (workers > 1). Nested parallelism is avoided: the outer loop is
   # parallelised when there are >= 2 jobs; only when there is a SINGLE job are the workers handed to
   # solub_optim for grid-level parallelism instead. Results are identical to the sequential path.
   valids <- list()

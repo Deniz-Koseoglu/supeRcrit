@@ -44,7 +44,7 @@ under its list name. Blends extrapolate a single-co-solvent-trained model — re
 approximate in absolute value.}
 
 \item{workers}{number of parallel worker processes for the solubility evaluation. \code{1} (default)
-runs sequentially; \code{>1} spreads the work across a PSOCK cluster. The baseline and each
+runs sequentially; \code{>1} spreads the work across background R processes (callr). The baseline and each
 (independent) co-solvent are one job each; additionally, when FEWER co-solvents are screened than
 there are workers, each job's pressure/temperature grid is split into chunks so every core stays busy
 (grid-level parallelism). Each worker is its own R process, so the COSMO-SAC-Phi engines' C++ global

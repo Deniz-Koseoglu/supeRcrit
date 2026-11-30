@@ -30,7 +30,7 @@
 #'   under its list name. Blends extrapolate a single-co-solvent-trained model — reliable for ranking,
 #'   approximate in absolute value.
 #' @param workers number of parallel worker processes for the solubility evaluation. \code{1} (default)
-#'   runs sequentially; \code{>1} spreads the work across a PSOCK cluster. The baseline and each
+#'   runs sequentially; \code{>1} spreads the work across background R processes (callr). The baseline and each
 #'   (independent) co-solvent are one job each; additionally, when FEWER co-solvents are screened than
 #'   there are workers, each job's pressure/temperature grid is split into chunks so every core stays busy
 #'   (grid-level parallelism). Each worker is its own R process, so the COSMO-SAC-Phi engines' C++ global
@@ -63,6 +63,11 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
                         x = 0.05, Tm = NULL, silent = FALSE, blends = NULL, blend_top_n = 0,
                         engine = c("makarov", "ocrsphi", "csp"), workers = 1L, prog_dir = NULL) {
   engine <- match.arg(engine)
+  # eval_job/sol_fn (below) are shipped to the callr workers together with this function's frame. An
+  # argument still unevaluated at that point is a promise, and serialising it also serialises the CALLER's
+  # environment (e.g. the Shiny session's server frame) into every worker. All of these have defaults, so
+  # forcing them cannot hit a missing argument; the other arguments are evaluated before .solub_lapply() runs.
+  force(x); force(Tm); force(silent); force(blends); force(blend_top_n); force(prog_dir)
   # Progress marker helper: writes an empty file `<name>` into prog_dir (a no-op when prog_dir is NULL).
   .mark <- function(name) if (!is.null(prog_dir))
     try(file.create(file.path(prog_dir, name)), silent = TRUE)
@@ -216,20 +221,69 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
   if (is.na(n) || is.na(cap) || cap < 1L) n else min(n, cap)
 }
 
-# lapply over an index set, optionally spread across a short-lived PSOCK cluster. Each worker loads the
-# package (own process => independent engine C++ state) and runs FUN. Any cluster failure, a single
-# worker, or <2 items falls back to a plain sequential lapply, so results are always produced.
+# lapply over an index set, optionally spread across short-lived callr background R processes. Each worker
+# is a fresh R process that loads the package (own process => independent engine C++ state) and runs FUN
+# over an interleaved share of X. Workers talk to this process only through files and pipes. We do not use
+# a PSOCK cluster: its workers connect back over a TCP port that listens on all interfaces, and Windows
+# Firewall then asks the user to allow "R" the first time a parallel run starts. With no network port
+# there is no prompt.
+# FUN travels in `args`, which callr serialises together with FUN's environment, so the closures callers
+# pass (which see their enclosing frame, e.g. solub_optim's grid, engine and prog_dir) keep working; the
+# namespace that frame hangs off is re-loaded in the worker when the arguments are read. callr resets only
+# the environment of the worker function itself. Progress markers (.mark in solub_optim) are files at an
+# absolute path, and the workers start in this process's working directory, so they still reach the UI.
+# A worker that cannot start, errors or dies has its items recomputed sequentially here, so results are
+# always produced, in the order of X. A single worker or fewer than 2 items is a plain sequential lapply.
 .solub_lapply <- function(X, FUN, workers = 1L) {
   workers <- .supercrit_max_workers(suppressWarnings(as.integer(workers)[1]))
-  if (is.na(workers) || workers <= 1L || length(X) < 2L) return(lapply(X, FUN))
-  nw <- min(workers, length(X))
-  cl <- tryCatch(parallel::makeCluster(nw), error = function(e) NULL)
-  if (is.null(cl)) return(lapply(X, FUN))
-  on.exit(tryCatch(parallel::stopCluster(cl), error = function(e) NULL), add = TRUE)
-  ok <- tryCatch({ parallel::clusterEvalQ(cl, suppressMessages(requireNamespace("supeRcrit", quietly = TRUE))); TRUE },
-                 error = function(e) FALSE)
-  if (!ok) return(lapply(X, FUN))
-  tryCatch(parallel::parLapplyLB(cl, X, FUN), error = function(e) lapply(X, FUN))
+  n <- length(X)
+  if (is.na(workers) || workers <= 1L || n < 2L) return(lapply(X, FUN))
+  nw <- min(workers, n)
+  shares <- lapply(seq_len(nw), function(k) seq.int(k, n, by = nw))   # interleaved, so costly runs spread out
+  procs <- vector("list", nw)
+  # Kill every worker on ANY exit (normal, error, or the caller being interrupted/killed). supervise = TRUE
+  # below covers the case where this R process dies without running on.exit.
+  on.exit(for (p in procs) if (!is.null(p)) try(p$kill(), silent = TRUE), add = TRUE)
+  worker <- function(f, xs) {
+    suppressMessages(requireNamespace("supeRcrit", quietly = TRUE))
+    lapply(xs, f)
+  }
+  start <- function(xs, sup)
+    # callr can warn "...callr\x64\... already exists" when it re-stages its client DLL folder; the folder is
+    # valid and the run is unaffected, so only that warning is muffled (as r_bg_quiet() does in the app).
+    withCallingHandlers(
+      callr::r_bg(worker, args = list(f = FUN, xs = xs), libpath = .libPaths(),
+                  # Output is discarded rather than piped: nothing reads these pipes, and a chatty worker
+                  # (e.g. Java/CDK messages) would block once a pipe buffer filled. Errors still come back
+                  # through get_result(). The environment is inherited (JAVA_HOME, SUPERCRIT_*).
+                  stdout = NULL, stderr = NULL, supervise = sup),
+      warning = function(w) if (grepl("already exists", conditionMessage(w), fixed = TRUE))
+        invokeRestart("muffleWarning"))
+  # The callr supervisor process can fail to start in some packaged / hosted R setups (see the LLE module,
+  # lle_server.R), while a plain worker still starts. So a worker that fails to start supervised is retried
+  # once without it (on.exit above still kills it on any normal exit or interrupt; only a hard crash of this
+  # process would leave it to finish its share and exit on its own), and once that has happened the later
+  # workers start unsupervised straight away rather than failing the same way first.
+  sup <- TRUE
+  # procs[k] <- list(...), not procs[[k]] <- ...: assigning NULL (a worker that failed to start) with [[<-
+  # would delete the slot and shift the later workers onto the wrong shares.
+  for (k in seq_len(nw)) procs[k] <- list(tryCatch(start(X[shares[[k]]], sup), error = function(e) {
+    if (!sup) return(NULL)
+    p <- tryCatch(start(X[shares[[k]]], FALSE), error = function(e2) NULL)
+    if (!is.null(p)) sup <<- FALSE
+    p
+  }))
+  out <- vector("list", n)
+  for (k in seq_len(nw)) {
+    idx <- shares[[k]]; p <- procs[[k]]
+    # wait() is interruptible; while one failed share is recomputed here the other workers keep running.
+    r <- if (is.null(p)) NULL else tryCatch({ p$wait(); list(value = p$get_result()) }, error = function(e) NULL)
+    if (is.null(r) || !is.list(r$value) || length(r$value) != length(idx))
+      r <- list(value = lapply(X[idx], FUN))                      # sequential fallback for this share only
+    out[idx] <- r$value
+  }
+  names(out) <- names(X)
+  out
 }
 
 # Average molecular weight (g/mol) of a SMILES, for unit conversions. NA when the SMILES does not parse.

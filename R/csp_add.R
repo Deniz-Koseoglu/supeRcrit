@@ -18,15 +18,24 @@
 .csp_user_file <- function()
   file.path(tools::R_user_dir("supeRcrit", "data"), "csp_user.rds")
 
-.csp_user_load <- function() {
-  f <- .csp_user_file()
-  if (file.exists(f)) tryCatch(readRDS(f), error = function(e) NULL) else NULL
+# strict = TRUE is for callers that modify and re-save the store (csp_add_compound, csp_remove_compound):
+# an existing but unreadable store (and backup) then stops, instead of reading as "empty" and having the
+# save wipe every compound added before. Read-only callers (csp_dataset, listing) just see NULL.
+# .csp_user_read() returns the whole .read_user_file() result: the re-saving callers need its from_backup.
+.csp_user_read <- function(strict = FALSE) {
+  r <- .read_user_file(.csp_user_file(), readRDS)
+  if (!r$ok && isTRUE(strict))
+    stop(sprintf("Your added CSP compounds could not be read, so nothing was changed: %s Repair or remove the file, then try again.",
+                 r$error), call. = FALSE)
+  r
 }
+.csp_user_load <- function(strict = FALSE) .csp_user_read(strict)$value
 
-.csp_user_save <- function(store) {
+# backup = FALSE when the store being saved was read from csp_user.rds.bak (the main file is damaged): the
+# damaged file must not replace that good backup.
+.csp_user_save <- function(store, backup = TRUE) {
   f <- .csp_user_file()
-  dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-  saveRDS(store, f)
+  .write_atomic(f, function(tmp) saveRDS(store, tmp), backup = backup)   # keeps the previous store as csp_user.rds.bak
   invisible(f)
 }
 
@@ -140,7 +149,8 @@ csp_add_compound <- function(name, profile, Tc, Pc, Vc, Tb,
 
   key <- toupper(.csp_or(key, name))
   bundled_keys <- names(csp_dataset()$profiles)
-  store <- .csp_or(.csp_user_load(), list())
+  rd <- .csp_user_read(strict = TRUE)
+  store <- .csp_or(rd$value, list())
   if (key %in% names(store) && !isTRUE(overwrite))
     stop(sprintf("CSP user compound '%s' already exists; use overwrite = TRUE.", key), call. = FALSE)
   if (key %in% setdiff(bundled_keys, names(store)) && !isTRUE(overwrite))
@@ -158,7 +168,7 @@ csp_add_compound <- function(name, profile, Tc, Pc, Vc, Tb,
                 Tc = Tc, Pc = Pc, Vc = Vc, Tb = Tb, omega = fitres$omega,
                 model = model, objective = fitres$objective, n_feasible = fitres$n_feasible)
   store[[key]] <- entry
-  .csp_user_save(store)
+  .csp_user_save(store, backup = !isTRUE(rd$from_backup))
   .csp_cache$data <- NULL                                # force csp_dataset() to re-merge
 
   if (!quiet) {
@@ -196,7 +206,7 @@ csp_user_compounds <- function() {
 #' @seealso \code{\link{csp_add_compound}}, \code{\link{csp_user_compounds}}.
 #' @export
 csp_remove_compound <- function(name) {
-  store <- .csp_user_load()
+  rd <- .csp_user_read(strict = TRUE); store <- rd$value
   if (is.null(store) || !length(store)) return(invisible(FALSE))
   key <- toupper(name)
   hit <- key %in% names(store)
@@ -205,7 +215,7 @@ csp_remove_compound <- function(name) {
     if (length(hit2)) { key <- names(store)[hit2[1]]; hit <- TRUE } }
   if (!hit) return(invisible(FALSE))
   store[[key]] <- NULL
-  .csp_user_save(store)
+  .csp_user_save(store, backup = !isTRUE(rd$from_backup))
   .csp_cache$data <- NULL
   invisible(TRUE)
 }

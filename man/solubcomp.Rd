@@ -51,7 +51,7 @@ does not support blends.}
 
 \item{workers}{number of parallel worker processes for the (independent) per-solute x per-fraction
 \code{\link{solub_optim}} evaluations. \code{1} (default) runs sequentially; \code{>1} spreads the
-solute x fraction jobs across a PSOCK cluster (each worker its own process, so the COSMO-SAC-Phi
+solute x fraction jobs across background R processes (callr; each worker its own process, so the COSMO-SAC-Phi
 engines' C++ state stays isolated). When there is only a SINGLE job, the workers are instead handed to
 \code{solub_optim} for grid-level parallelism, so cores stay busy either way. Results are numerically
 identical to the sequential path; only the wall-clock changes. The EoS engines (\code{csp}/

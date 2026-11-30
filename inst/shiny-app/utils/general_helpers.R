@@ -862,7 +862,9 @@ setup_save_selected_to_disk <- function(input, session, i18n_r, opts) {
       it <- items[[k]]
       base <- gsub("[^a-zA-Z0-9_.-]", "_", it$name %||% "untitled"); if (!nzchar(base)) base <- "untitled"
       fn <- if (length(items) > 1) sprintf("%s_%s_%02d.json", base, stamp, k) else sprintf("%s_%s.json", base, stamp)
-      isTRUE(tryCatch({ jsonlite::write_json(it$data, file.path(dir, fn), auto_unbox = TRUE, pretty = TRUE); TRUE },
+      # Atomic write (temp file + rename): an interrupted save never leaves a truncated, unloadable file.
+      isTRUE(tryCatch({ supeRcrit:::.write_atomic(file.path(dir, fn), function(tmp)
+          jsonlite::write_json(it$data, tmp, auto_unbox = TRUE, pretty = TRUE), backup = FALSE); TRUE },
         error = function(e) FALSE))
     }, logical(1))
     ok <- sum(okv); err <- sum(!okv)

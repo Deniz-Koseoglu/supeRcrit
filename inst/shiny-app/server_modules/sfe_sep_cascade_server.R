@@ -954,16 +954,39 @@ sep_cascade_server <- function(input, output, session, defaults, i18n, tablang, 
   #      their own by uploading a 2-column OEC (CSV). Each entry carries its full process parameters + axes.
   #      Selecting a row + "Load Selected" computes its CER loading and shows the curve + apply options.
   #      User OECs persist to the user-settings folder.
+  # Both user JSON lists (reference OECs, co-deposition matrices) are read ONCE per session and re-saved
+  # whole. A file that exists but cannot be read (nor its .bak) used to load as an empty list, so the next
+  # save overwrote it with only the new entry and wiped everything saved before. The read result is now
+  # kept, and .save_user_list() refuses (stop -> error notification) when it was not ok. Writes are atomic
+  # (temp file + rename) and keep the previous version as <file>.bak, except while the list in use was
+  # recovered from that .bak (rd$from_backup): the main file is then the damaged copy and must not replace
+  # the good backup. The save_* wrappers clear from_backup after the first successful save, since the main
+  # file is good from then on.
+  .load_user_list <- function(path) {
+    if (is.null(path) || dir.exists(path)) return(list(ok = TRUE, value = list(), from_backup = FALSE))
+    r <- supeRcrit:::.read_user_file(path, function(p) jsonlite::fromJSON(p, simplifyVector = FALSE))
+    if (isTRUE(r$ok) && is.null(r$value)) r$value <- list()
+    r
+  }
+  .save_user_list <- function(path, rd, value, what) {
+    if (is.null(path)) return(invisible(FALSE))
+    if (!isTRUE(rd$ok))
+      stop(sprintf("Your saved %s could not be read when this window opened, so the file was not overwritten: %s Repair or remove it, then restart supeRcrit.",
+                   what, rd$error), call. = FALSE)
+    if (dir.exists(path)) unlink(path, recursive = TRUE)
+    supeRcrit:::.write_atomic(path, function(tmp) jsonlite::write_json(value, tmp, auto_unbox = TRUE, pretty = TRUE),
+                              backup = !isTRUE(rd$from_backup))
+    invisible(TRUE)
+  }
   # NB: supercrit_user_dir() dir.create()s its whole argument, so pass the DIRECTORY and append the file.
   .oec_path <- tryCatch(file.path(supercrit_user_dir("user-settings"), "reference_oecs.json"), error = function(e) NULL)
   if (!is.null(.oec_path) && dir.exists(.oec_path)) try(unlink(.oec_path, recursive = TRUE), silent = TRUE)  # heal a path wrongly made a dir
-  user_oecs <- reactiveVal(local({
-    if (!is.null(.oec_path) && file.exists(.oec_path) && !dir.exists(.oec_path))
-      tryCatch(jsonlite::fromJSON(.oec_path, simplifyVector = FALSE), error = function(e) list()) else list() }))
-  save_user_oecs <- function() if (!is.null(.oec_path)) tryCatch({
-    if (dir.exists(.oec_path)) unlink(.oec_path, recursive = TRUE)
-    dir.create(dirname(.oec_path), recursive = TRUE, showWarnings = FALSE)
-    jsonlite::write_json(user_oecs(), .oec_path, auto_unbox = TRUE, pretty = TRUE) }, error = function(e) NULL)
+  .oec_read <- .load_user_list(.oec_path)
+  user_oecs <- reactiveVal(if (isTRUE(.oec_read$ok)) .oec_read$value else list())
+  save_user_oecs <- function() {
+    .save_user_list(.oec_path, .oec_read, user_oecs(), "reference OECs")
+    .oec_read$from_backup <<- FALSE
+  }
   all_oecs <- reactive(c(lapply(cer_refs(), function(o) { o$core <- TRUE; o }),
                          lapply(user_oecs(), function(o) { o$core <- FALSE; o })))
   .xtype_lab <- function(t) switch(t %||% "co2_mass", co2_mass = "CO₂ (kg)", sf = "S/F", time = "Time (min)", t)
@@ -1149,8 +1172,10 @@ sep_cascade_server <- function(input, output, session, defaults, i18n, tablang, 
       tq_pct = suppressWarnings(as.numeric(input$oec_tqpct2)), x = as.list(pr$x), y = as.list(pr$y))
     us <- user_oecs(); ei <- rv_oec_edit()
     if (!is.null(ei) && ei >= 1 && ei <= length(us)) us[[ei]] <- entry else us[[length(us) + 1]] <- entry
-    user_oecs(us); save_user_oecs()
-    removeModal(); showNotification(sprintf(i18n$t("Saved reference OEC '%s'."), entry$name), type = "message")
+    user_oecs(us)
+    saved <- tryCatch({ save_user_oecs(); TRUE }, error = function(e) {   # refused/failed write -> message, not a dead session
+      showNotification(paste(i18n$t("Error saving file:"), conditionMessage(e)), type = "error", duration = 10); FALSE })
+    removeModal(); if (saved) showNotification(sprintf(i18n$t("Saved reference OEC '%s'."), entry$name), type = "message")
   })
 
   # ---- Co-Deposition Matrix database + builder. A matrix is a named mixture of components (each resolved
@@ -1158,12 +1183,12 @@ sep_cascade_server <- function(input, output, session, defaults, i18n, tablang, 
   #      Saved matrices persist and become selectable bulk-deposit surrogates in the D₀ estimator below.
   .cdm_path <- tryCatch(file.path(supercrit_user_dir("user-settings"), "codep_matrices.json"), error = function(e) NULL)
   if (!is.null(.cdm_path) && dir.exists(.cdm_path)) try(unlink(.cdm_path, recursive = TRUE), silent = TRUE)  # heal a path wrongly made a dir
-  codep_matrices <- reactiveVal(local({
-    if (!is.null(.cdm_path) && file.exists(.cdm_path) && !dir.exists(.cdm_path)) tryCatch(jsonlite::fromJSON(.cdm_path, simplifyVector = FALSE), error = function(e) list()) else list() }))
-  save_codep_matrices <- function() if (!is.null(.cdm_path)) tryCatch({
-    if (dir.exists(.cdm_path)) unlink(.cdm_path, recursive = TRUE)
-    dir.create(dirname(.cdm_path), recursive = TRUE, showWarnings = FALSE)
-    jsonlite::write_json(codep_matrices(), .cdm_path, auto_unbox = TRUE, pretty = TRUE) }, error = function(e) NULL)
+  .cdm_read <- .load_user_list(.cdm_path)                 # see .load_user_list/.save_user_list above
+  codep_matrices <- reactiveVal(if (isTRUE(.cdm_read$ok)) .cdm_read$value else list())
+  save_codep_matrices <- function() {
+    .save_user_list(.cdm_path, .cdm_read, codep_matrices(), "co-deposition matrices")
+    .cdm_read$from_backup <<- FALSE
+  }
   # A matrix is built as a list of component ROWS keyed by a stable auto-incrementing id. Each row is a
   # small state machine: unresolved (separate Name / CAS / SMILES fields + a "Resolve & add" button, enabled
   # once at least one field is filled) -> resolved (fields auto-filled & locked except the Name, a wt% input
@@ -1292,8 +1317,10 @@ sep_cascade_server <- function(input, output, session, defaults, i18n, tablang, 
       list(name = if (nzchar(nmv)) nmv else cc$name, cas = cc$cas %||% "", smiles = cc$smiles %||% "",
         wt = if (is.null(v) || is.na(v)) { sv <- suppressWarnings(as.numeric(cc$wt)); if (isTRUE(is.finite(sv))) sv else 0 } else as.numeric(v)) })
     ms <- codep_matrices(); ms[[length(ms) + 1]] <- list(name = trimws(input$matrix_name), components = comps)
-    codep_matrices(ms); save_codep_matrices()
-    showNotification(sprintf(i18n$t("Saved co-deposition matrix '%s'."), trimws(input$matrix_name)), type = "message")
+    codep_matrices(ms)
+    saved <- tryCatch({ save_codep_matrices(); TRUE }, error = function(e) {   # refused/failed write -> message, not a dead session
+      showNotification(paste(i18n$t("Error saving file:"), conditionMessage(e)), type = "error", duration = 10); FALSE })
+    if (saved) showNotification(sprintf(i18n$t("Saved co-deposition matrix '%s'."), trimws(input$matrix_name)), type = "message")
     showModal(codep_modal())                                   # return to the D₀ estimator (matrix now selectable)
   })
 

@@ -2646,8 +2646,10 @@ solute_characterization_server <- function(input, output, session, defaults, i18
         )
       )
       
-      # Save as JSON
-      jsonlite::write_json(save_data, filepath, auto_unbox = TRUE, pretty = TRUE)
+      # Save as JSON. Atomic write (temp file + rename) so an interrupted save never leaves a truncated file
+      # that later fails to load; no .bak, since every save gets a new timestamped name.
+      supeRcrit:::.write_atomic(filepath, function(tmp) jsonlite::write_json(save_data, tmp, auto_unbox = TRUE, pretty = TRUE),
+                                backup = FALSE)
       
       showNotification(
         paste(i18n$t("Calculation saved to:"), basename(filepath)),
