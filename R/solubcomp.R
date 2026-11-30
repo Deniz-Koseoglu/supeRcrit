@@ -118,6 +118,7 @@ solubcomp <- function(solutes, cosolvent, temp_C, pres_bar, x = seq(0.05, 0.40, 
     stop("No solubility results were produced (check that the solutes carry valid SMILES).", call. = FALSE)
 
   nw <- suppressWarnings(as.integer(workers)[1]); if (is.na(nw) || nw < 1L) nw <- 1L
+  nw <- .supercrit_max_workers(nw)   # RAM-based cap (SUPERCRIT_MAX_WORKERS; see solub_optim.R)
   outer_workers <- if (nw > 1L && length(jobs) > 1L) nw else 1L
   inner_workers <- if (nw > 1L && length(jobs) == 1L) nw else 1L
 

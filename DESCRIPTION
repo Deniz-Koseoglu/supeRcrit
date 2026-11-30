@@ -67,7 +67,17 @@ Suggests:
     R6,
     chromote,
     jsonlite,
-    withr
+    withr,
+    shinydashboardPlus,
+    shiny.i18n,
+    rintrojs,
+    colourpicker,
+    waiter,
+    shinyalert,
+    base64enc,
+    zip,
+    processx,
+    fingerprint
 Remotes:
     CDK-R/depict
 Encoding: UTF-8

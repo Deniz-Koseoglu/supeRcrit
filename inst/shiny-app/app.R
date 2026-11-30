@@ -151,8 +151,14 @@ source("intro/intro_general.R")
 
 
 
-# Initialize translation
-merge_translation_jsons(dir_path = "./www/i18n/", output_filename = "translation.json")
+# Initialize translation. merge_translation_jsons() rebuilds translation.json from the per-module JSONs and
+# writes it into the app folder; on a read-only install keep the shipped (already merged) translation.json.
+# The desktop build (SUPERCRIT_DESKTOP=1) always ships an already-merged file, so it never rewrites it.
+tryCatch(
+  if (!identical(Sys.getenv("SUPERCRIT_DESKTOP"), "1") && file.access("./www/i18n", 2) == 0)
+    merge_translation_jsons(dir_path = "./www/i18n/", output_filename = "translation.json"),
+  error = function(e) message("Could not refresh translation.json (", conditionMessage(e), "); using the shipped copy.")
+)
 i18n <- Translator$new(translation_json_path = "./www/i18n/translation.json")
 i18n$set_translation_language("en")
 
@@ -328,28 +334,16 @@ ui <- dashboardPage(
     
 
 
-    # KaTeX CSS and JS
+    # KaTeX CSS and JS - served from the app's own www/katex (KaTeX 0.16.9, MIT; byte-identical to the
+    # jsdelivr files, verified against their SRI hashes) so equations also render offline / behind proxies.
     tags$head(
-      tags$link(
-        rel = "stylesheet",
-        href = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css",
-        integrity = "sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV",
-        crossorigin = "anonymous"
-      ),
-      tags$script(
-        src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js",
-        integrity = "sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzUOEleOLALmuqehneUG+vnGctmUb0ZY0l8",
-        crossorigin = "anonymous"
-      ),
+      tags$link(rel = "stylesheet", href = "katex/katex.min.css"),
+      tags$script(src = "katex/katex.min.js"),
       # KaTeX auto-render extension — used to typeset math inside help modals (see the shown.bs.modal
       # handler below). KaTeX is already loaded app-wide and is orders of magnitude faster than MathJax,
       # whose observe_helpers(withMathJax=TRUE) full-DOCUMENT re-typeset made every help modal take
-      # several seconds on this all-tabs-in-DOM dashboard. (No integrity hash so a CDN sub-resource
-      # mismatch can't silently block it; worst case math just doesn't render and the modal still opens.)
-      tags$script(
-        src = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js",
-        crossorigin = "anonymous"
-      ),
+      # several seconds on this all-tabs-in-DOM dashboard.
+      tags$script(src = "katex/contrib/auto-render.min.js"),
       # Typeset math ONLY inside a modal as it opens (help modals especially), instead of MathJax walking
       # the entire dashboard. Scoped to e.target (the .modal element) so it is near-instant.
       tags$script(HTML("

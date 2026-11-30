@@ -1811,6 +1811,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Enable/disable Load Example button based on input type
   observe({
+    req(input$input_type)   # NULL until the client reports it; `NULL == "single"` would error and close the session
     if (input$input_type == "single") {
       shinyjs::disable("load_example_data")
     } else {
@@ -1876,6 +1877,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Prepare input data for calcom - uses com_data() with proper column mapping
   prepare_input_data <- function() {
+    req(input$input_type)   # NULL until the client reports it (an `if (NULL == ...)` error would close the session)
     # Handle single value mode separately
     if (input$input_type == "single") {
       req(input$single_yield)

@@ -114,6 +114,7 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
              lapply(seq_along(nms), function(k) list(cn = nms[k], cv = cosolvents[[k]], xf = x, k = k)))
   n_items <- length(items)
   nw <- suppressWarnings(as.integer(workers)[1]); if (is.na(nw) || nw < 1L) nw <- 1L
+  nw <- .supercrit_max_workers(nw)   # RAM-based cap (SUPERCRIT_MAX_WORKERS), so chunking matches the real pool
   nchunks <- if (nw > 1L && n_items < nw && ng >= 2L) max(1L, min(nw %/% n_items, ng)) else 1L
   chunks  <- if (nchunks > 1L) unname(split(seq_len(ng), cut(seq_len(ng), nchunks, labels = FALSE))) else list(seq_len(ng))
   jobs <- list(); for (ii in seq_along(items)) for (ci in seq_along(chunks))
@@ -207,11 +208,19 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
        cosolvent_x = x, temp_C = temp_C, pres_bar = pres_bar)
 }
 
+# Optional hard cap on parallel workers from the SUPERCRIT_MAX_WORKERS environment variable. Each worker is
+# a full R process that loads supeRcrit (and with it a JVM), so on small-RAM PCs the core count alone is too
+# generous; the desktop build sets this from the machine's memory. Unset/invalid -> no cap.
+.supercrit_max_workers <- function(n) {
+  cap <- suppressWarnings(as.integer(Sys.getenv("SUPERCRIT_MAX_WORKERS", "")))
+  if (is.na(n) || is.na(cap) || cap < 1L) n else min(n, cap)
+}
+
 # lapply over an index set, optionally spread across a short-lived PSOCK cluster. Each worker loads the
 # package (own process => independent engine C++ state) and runs FUN. Any cluster failure, a single
 # worker, or <2 items falls back to a plain sequential lapply, so results are always produced.
 .solub_lapply <- function(X, FUN, workers = 1L) {
-  workers <- suppressWarnings(as.integer(workers)[1])
+  workers <- .supercrit_max_workers(suppressWarnings(as.integer(workers)[1]))
   if (is.na(workers) || workers <= 1L || length(X) < 2L) return(lapply(X, FUN))
   nw <- min(workers, length(X))
   cl <- tryCatch(parallel::makeCluster(nw), error = function(e) NULL)

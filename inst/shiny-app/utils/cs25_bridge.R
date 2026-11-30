@@ -35,10 +35,12 @@ cs25_jcosmo_dir <- function() {
 
 # TRUE when CS25 can actually run here (install present + jshell on PATH + processx available).
 cs25_available <- function() {
+  # Cheap checks first: without a JDK's jshell there is nothing to find, and skipping the directory probe
+  # avoids touching the (possibly disconnected network) drive letters in .cs25_candidate_dirs() at startup.
   ok <- tryCatch({
-    !is.na(cs25_jcosmo_dir()) &&
-      nzchar(Sys.which("jshell")) &&
-      requireNamespace("processx", quietly = TRUE)
+    nzchar(Sys.which("jshell")) &&
+      requireNamespace("processx", quietly = TRUE) &&
+      !is.na(cs25_jcosmo_dir())
   }, error = function(e) FALSE)
   isTRUE(ok)
 }
