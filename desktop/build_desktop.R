@@ -920,12 +920,23 @@ exit 0)---", sign_ps1)
       cmd <- gsub(f_mark, "$f", gsub('"', "$q", gsub("$", "$$", cmd, fixed = TRUE), fixed = TRUE), fixed = TRUE)
       iscc_sign <- c(shQuote(paste0("/S", sign_name, "=", cmd)), paste0("/DSignToolName=", sign_name))
     }
-    rc <- system2(iscc, c("/Q", iscc_sign, paste0("/DAppVersion=", version),
-                          paste0("/DLongestRelPath=", longest),
-                          paste0("/DStageDir=", shQuote(np(stage))),
-                          paste0("/DOutputDir=", shQuote(np(out_dir))),
-                          paste0("/DLauncherDir=", shQuote(np(lsrc))),
-                          shQuote(np(file.path(repo, "desktop", "installer", "supeRcrit.iss")))))
+    iscc_args <- c("/Q", iscc_sign, paste0("/DAppVersion=", version),
+                   paste0("/DLongestRelPath=", longest),
+                   paste0("/DStageDir=", shQuote(np(stage))),
+                   paste0("/DOutputDir=", shQuote(np(out_dir))),
+                   paste0("/DLauncherDir=", shQuote(np(lsrc))),
+                   shQuote(np(file.path(repo, "desktop", "installer", "supeRcrit.iss"))))
+    # A virus scanner (Windows Defender) that opens the freshly written setup.exe while ISCC re-opens it to add
+    # its resources makes ISCC fail with "Resource update error: EndUpdateResource failed". That is transient,
+    # so only that error is retried; a real error in the script fails at once.
+    for (attempt in 1:3) {
+      iscc_out <- suppressWarnings(system2(iscc, iscc_args, stdout = TRUE, stderr = TRUE))
+      rc <- attr(iscc_out, "status"); if (is.null(rc)) rc <- 0L
+      if (length(iscc_out)) cat(paste0("    ", iscc_out), sep = "\n")
+      if (rc == 0 || attempt == 3 || !any(grepl("EndUpdateResource|Resource update error", iscc_out))) break
+      info("A virus scanner was probably reading the new setup file; retrying Inno Setup in 15 s...")
+      Sys.sleep(15)
+    }
     if (rc != 0) stop("Inno Setup failed")
     if (!file.exists(setup) || file.info(setup)$mtime < t_start) stop("Inno Setup reported success but ", setup, " was not written")
     info(sprintf("%s (%.0f MB)", setup, file.size(setup) / 1024^2))
