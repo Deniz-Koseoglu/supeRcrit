@@ -724,7 +724,7 @@ exit 0)---", sign_ps1)
     sprintf("Version %s, build %s (source commit %s)", version, format(Sys.Date()), commit),
     "",
     "Start: double-click supeRcrit.exe (or the Start-menu / desktop shortcut).",
-    "The first start after installation can take a minute or two; later starts are faster.",
+    "The first start after installation can take a few minutes while Windows scans the new files; later starts are much faster.",
     "The app opens in its own window. Close that window to quit.",
     "(The window uses the Microsoft Edge WebView2 Runtime that is part of Windows; where it is missing,",
     "the app opens in Microsoft Edge or your web browser instead.)",
