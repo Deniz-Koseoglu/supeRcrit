@@ -566,6 +566,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   # Reactive for loading data based on source
   # Note: For "saved" designs, data is loaded via the load_saved_design button, not automatically
   loaded_data <- reactive({
+    req(input$data_source)   # switch() errors on NULL (no value until the browser sends one)
     switch(input$data_source,
       "saved" = {
         # Saved designs are loaded via dedicated button, not automatically

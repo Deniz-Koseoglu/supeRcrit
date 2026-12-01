@@ -4837,7 +4837,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
     quiet_ggplotly(plot)   # convert here, muffling plotly's cosmetic geom_label / aspect.ratio warnings
   } else {
-    plotly_empty()
+    plotly_empty(type = "scatter", mode = "markers")
   }
  
     } else { # Single value case
@@ -4863,7 +4863,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           )
         return(p)
       } else {
-        plotly_empty()
+        plotly_empty(type = "scatter", mode = "markers")
       }
     }
   })
@@ -4894,7 +4894,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
     quiet_ggplotly(plot)   # convert here, muffling plotly's cosmetic geom_label / aspect.ratio warnings
   } else {
-    plotly_empty()
+    plotly_empty(type = "scatter", mode = "markers")
   }
 })
 

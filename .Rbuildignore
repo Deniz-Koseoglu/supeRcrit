@@ -26,7 +26,6 @@
 ^bash\.exe\.stackdump$
 ^backup_supercrit\.bat$
 ^supeRcrit_0\.9\.0\.pdf$
-^DEPLOYMENT\.md$
 ^CLEANUP_SCRATCH\.sh$
 ^cleanup_and_isolate\.ps1$
 ^desktop$

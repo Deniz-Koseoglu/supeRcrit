@@ -45,7 +45,7 @@ render_roi_plot <- function(selected_simple_data, capex, results,i18n) {
 
     return(p)
   } else {
-    plotly_empty()
+    plotly_empty(type = "scatter", mode = "markers")
   }
 }
 

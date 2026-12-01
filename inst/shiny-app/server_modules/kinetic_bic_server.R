@@ -2323,7 +2323,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         print(paste("Error converting plot:", e$message))
         print(paste("Plot object class:", class(plot_obj)))
 
-        plotly_empty() %>%
+        plotly_empty(type = "scatter", mode = "markers") %>%
           add_annotations(
             text = paste("Error displaying plot:", e$message),
             x = 0.5, y = 0.5,

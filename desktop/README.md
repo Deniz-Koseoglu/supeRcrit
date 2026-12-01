@@ -251,4 +251,4 @@ never publish that build. Delete the certificate afterwards in `certmgr.msc`.
   the daily update check. A SMILES or a database entry works without internet. The few MathJax-rendered
   formulas in Cost Analysis also need internet; the help-page equations (KaTeX) are bundled.
 * **Not included.** The CS25/JCOSMO LLE engine (needs a JDK + JCOSMO; it hides itself automatically),
-  macOS and Linux. For Mac users, use the hosted (shinyapps.io/Posit Connect) version; see DEPLOYMENT.md.
+  macOS and Linux. For Mac users, use the hosted (shinyapps.io/Posit Connect) version.
