@@ -115,7 +115,7 @@ local({
   update_url <- url_opt("update-url", sprintf("https://api.github.com/repos/%s/releases/latest", gh_repo))
   download_url <- url_opt("download-url", "")
 
-  # Code signing (desktop/README.md, "Code signing"). Thumbprint mode signs here with signtool.exe (Windows SDK)
+  # Code signing (desktop/DEVELOPER.md, "Code signing"). Thumbprint mode signs here with signtool.exe (Windows SDK)
   # or PowerShell; command mode runs the user's command (cloud signing services) once per file.
   sign_tp <- opt("sign-thumbprint")
   sign_cmd <- opt("sign-cmd")
@@ -853,7 +853,7 @@ exit 0)---", sign_ps1)
     step("Code signing: none - this is an UNSIGNED build")
     info("Windows SmartScreen will warn people who download it (\"Windows protected your PC\" > More info > Run anyway),")
     info("and Windows 11 PCs with Smart App Control switched on will refuse to run it. Fine for testing; to publish,")
-    info("sign it with --sign-thumbprint=... or --sign-cmd=... (desktop/README.md, \"Code signing\").")
+    info("sign it with --sign-thumbprint=... or --sign-cmd=... (desktop/DEVELOPER.md, \"Code signing\").")
   }
 
   # ------------------------------------------------------------------------------------------- tests
