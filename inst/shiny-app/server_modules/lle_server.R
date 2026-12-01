@@ -879,7 +879,9 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     }
     if (!isTRUE(result$any_split))
       showNotification(i18n_r()$t("No candidate solvent forms two liquid phases with the feed under these conditions — all are miscible with the diluent."), type = "warning", duration = 9)
-    updateTabsetPanel(session, "results_tabs", selected = i18n_r()$t("Two-Phase Optimize"))
+    # Select by the tab's fixed value (ranked / flash / optimize, set in lle_ui.R), never by its translated title:
+    # the title is language-dependent and the old title-derived value was span markup, so it never matched.
+    updateTabsetPanel(session, "results_tabs", selected = "flash")
   }
 
   .finalize_optimize <- function(result, cfg, solutes, feed, pool_names, pool) {
@@ -908,7 +910,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       Value = signif(r$value %||% NA_real_, 4), Tc = round((r$T_K %||% NA_real_) - 273.15, 1), stringsAsFactors = FALSE)))
     rv$opt_pairs <- rv$opt_pairs[!duplicated(rv$opt_pairs$Blend), , drop = FALSE]
     rv$opt_best_label <- .blend_label(pool_best, o$composition)
-    updateTabsetPanel(session, "results_tabs", selected = i18n_r()$t("Blend Optimizer"))
+    updateTabsetPanel(session, "results_tabs", selected = "optimize")
   }
 
   # ---------- quick screen ----------
@@ -972,7 +974,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
         sprintf(i18n_r()$t("Note: the top solvent (%s) carries a sustainability/hazard flag."), res$solvent[1]), altmsg),
         type = "warning", duration = 9)
     }
-    updateTabsetPanel(session, "results_tabs", selected = i18n_r()$t("Ranked Solvents"))
+    updateTabsetPanel(session, "results_tabs", selected = "ranked")
   }
 
   # ---------- two-phase flash & temperature optimization ----------
@@ -1012,7 +1014,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       }
       if (!any(res$split %in% TRUE))
         showNotification(i18n_r()$t("No candidate solvent forms two liquid phases with the feed under these conditions — all are miscible with the diluent."), type = "warning", duration = 9)
-      updateTabsetPanel(session, "results_tabs", selected = i18n_r()$t("Two-Phase Optimize"))
+      updateTabsetPanel(session, "results_tabs", selected = "flash")
       return()
     }
 
@@ -1081,7 +1083,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       }
       if (!any(res$split %in% TRUE))
         showNotification(i18n_r()$t("No candidate solvent forms two liquid phases with the feed under these conditions — all are miscible with the diluent."), type = "warning", duration = 9)
-      updateTabsetPanel(session, "results_tabs", selected = i18n_r()$t("Two-Phase Optimize"))
+      updateTabsetPanel(session, "results_tabs", selected = "flash")
       return()
     }
 
@@ -1146,7 +1148,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     }
     if (!any(res$split %in% TRUE))
       showNotification(i18n_r()$t("No candidate solvent forms two liquid phases with the feed under these conditions — all are miscible with the diluent."), type = "warning", duration = 9)
-    updateTabsetPanel(session, "results_tabs", selected = i18n_r()$t("Two-Phase Optimize"))
+    updateTabsetPanel(session, "results_tabs", selected = "flash")
   }
 
   flash_top <- reactive({ req(rv$flash); ti <- which(rv$flash$split %in% TRUE)[1]
@@ -1286,7 +1288,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       stringsAsFactors = FALSE)))
     rv$opt_pairs <- rv$opt_pairs[!duplicated(rv$opt_pairs$Blend), , drop = FALSE]   # collapse pure-solvent dups
     rv$opt_best_label <- .blend_label(pool_best, o$composition)
-    updateTabsetPanel(session, "results_tabs", selected = i18n_r()$t("Blend Optimizer"))
+    updateTabsetPanel(session, "results_tabs", selected = "optimize")
   }
 
   output$opt_recipe_vb <- renderValueBox({ req(rv$opt)

@@ -148,8 +148,11 @@ sep_cascade_ui <- function(id, defaults, i18n) {
               # default Bootstrap margins are zeroed via .codep-inline so it baselines with the h5 heading.
               tags$style(HTML(".codep-inline .checkbox, .codep-inline .form-group{margin:0;} .codep-inline .checkbox label{font-weight:400;}")),
               div(style = "margin:2px 0 10px; display:flex; align-items:center; gap:16px; flex-wrap:nowrap;",
-                h5(i18n$t("Solute Loading and Deposition"), style = "margin:0; font-weight:700; cursor:help; white-space:nowrap; flex:0 0 auto;",
-                  title = i18n$t("Enter each solute's feed loading (g/kg CO₂) below. The optimizer reports where each solute begins to precipitate (onset) and the highest separator pressure recovering the target fraction, at its feed loading. Separator pressure/temperature are auto-found when \"Optimize\" is ticked, or entered manually; separators apply in the listed (decreasing) pressure order.")),
+                # Tooltip via with_tooltip (plain English key, re-translated live by help_i18n.js): a static i18n$t()
+                # in title= is a <span> tag and leaked its raw markup into the hover text.
+                with_tooltip(
+                  h5(i18n$t("Solute Loading and Deposition"), style = "margin:0; font-weight:700; cursor:help; white-space:nowrap; flex:0 0 auto;"),
+                  "Enter each solute's feed loading (g/kg CO₂) below. The optimizer reports where each solute begins to precipitate (onset) and the highest separator pressure recovering the target fraction, at its feed loading. Separator pressure/temperature are auto-found when \"Optimize\" is ticked, or entered manually; separators apply in the listed (decreasing) pressure order."),
                 div(class = "codep-inline", style = "flex:0 0 auto; white-space:nowrap;",
                   checkboxInput(ns("codep_enable"),
                     tagList(i18n$t("Model co-deposition"),

@@ -2,6 +2,25 @@
 com_analysis_ui <- function(id, defaults, i18n) {
   ns <- NS(id)
 
+  # Plot-box header: the title followed by "Export Plot" (PNG, downloaded client-side by the matching
+  # observeEvent(input$<plot_id>_img) in com_analysis_server.R) and "Export Data" (the plot's existing CSV
+  # downloadHandler). The row is a wrapping flex box so on a narrow box (the width-5 breakdown box) the buttons
+  # drop below the title instead of overlapping it. Tooltips go through with_tooltip() with the PLAIN English key:
+  # an i18n$t() tag pasted into a title attribute (the old sprintf/<script> hack) leaked its
+  # <span class="i18n"> markup into the browser tooltip. `title` is the i18n$t() tag itself (tag content is fine),
+  # passed in at the call site so each title stays a literal $t("...") key for the i18n key-scanner scripts.
+  plot_box_title <- function(title, plot_id, data_id) {
+    div(style = "display: flex; align-items: center; flex-wrap: wrap; gap: 6px;",
+      span(title),
+      span(style = "display: inline-flex; flex-wrap: wrap; gap: 5px;",
+        with_tooltip(actionButton(ns(paste0(plot_id, "_img")), i18n$t("Export Plot"), icon = icon("image"),
+                                  class = "btn btn-success btn-xs", style = "color: white;"),
+                     "Export plot as PNG image"),
+        with_tooltip(downloadButton(ns(data_id), i18n$t("Export Data"), icon = icon("table"),
+                                    class = "btn btn-success btn-xs", style = "color: white;"),
+                     "Export plot data as CSV")))
+  }
+
   tagList(
     column(
       width = 5,
@@ -432,20 +451,7 @@ com_analysis_ui <- function(id, defaults, i18n) {
             fluidRow(
               # Pie Chart for COM Components
               box(
-                title = tagList(
-                  i18n$t("Cost of Manufacturing Breakdown"),
-                  tags$span(style = "float: right; margin-left: 10px;",
-                    downloadButton(ns("export_com_breakdown_csv"), label = NULL,
-                                   class = "btn-xs btn-default",
-                                   style = "padding: 2px 6px; font-size: 11px;",
-                                   icon = icon("download")),
-                    tags$script(HTML(sprintf(
-                      "document.querySelector('#%s').title = '%s';",
-                      ns("export_com_breakdown_csv"),
-                      i18n$t("Export plot data as CSV")
-                    )))
-                  )
-                ),
+                title = plot_box_title(i18n$t("Cost of Manufacturing Breakdown"), "com_pie_chart", "export_com_breakdown_csv"),
                 width = 5,
                 status = "primary",
                 solidHeader = TRUE,
@@ -453,20 +459,7 @@ com_analysis_ui <- function(id, defaults, i18n) {
               ),
               # Horizontal Bar Chart for Cost Categories
               box(
-                title = tagList(
-                  i18n$t("Monthly Cost Summary"),
-                  tags$span(style = "float: right; margin-left: 10px;",
-                    downloadButton(ns("export_cost_summary_csv"), label = NULL,
-                                   class = "btn-xs btn-default",
-                                   style = "padding: 2px 6px; font-size: 11px;",
-                                   icon = icon("download")),
-                    tags$script(HTML(sprintf(
-                      "document.querySelector('#%s').title = '%s';",
-                      ns("export_cost_summary_csv"),
-                      i18n$t("Export plot data as CSV")
-                    )))
-                  )
-                ),
+                title = plot_box_title(i18n$t("Monthly Cost Summary"), "cost_waterfall_chart", "export_cost_summary_csv"),
                 width = 7,
                 status = "primary",
                 solidHeader = TRUE,
@@ -727,20 +720,7 @@ com_analysis_ui <- function(id, defaults, i18n) {
               ns = ns,
               fluidRow(
                 box(
-                  title = tagList(
-                    i18n$t("Payback Plot"),
-                    tags$span(style = "float: right; margin-left: 10px;",
-                      downloadButton(ns("export_payback_csv"), label = NULL,
-                                     class = "btn-xs btn-default",
-                                     style = "padding: 2px 6px; font-size: 11px;",
-                                     icon = icon("download")),
-                      tags$script(HTML(sprintf(
-                        "document.querySelector('#%s').title = '%s';",
-                        ns("export_payback_csv"),
-                        i18n$t("Export plot data as CSV")
-                      )))
-                    )
-                  ),
+                  title = plot_box_title(i18n$t("Payback Plot"), "payback_plot", "export_payback_csv"),
                   width = NULL,
                   status = "primary",
                   solidHeader = TRUE,
@@ -750,20 +730,7 @@ com_analysis_ui <- function(id, defaults, i18n) {
               ),
               fluidRow(
                 box(
-                  title = tagList(
-                    i18n$t("Specific Cost Plot"),
-                    tags$span(style = "float: right; margin-left: 10px;",
-                      downloadButton(ns("export_sc_csv"), label = NULL,
-                                     class = "btn-xs btn-default",
-                                     style = "padding: 2px 6px; font-size: 11px;",
-                                     icon = icon("download")),
-                      tags$script(HTML(sprintf(
-                        "document.querySelector('#%s').title = '%s';",
-                        ns("export_sc_csv"),
-                        i18n$t("Export plot data as CSV")
-                      )))
-                    )
-                  ),
+                  title = plot_box_title(i18n$t("Specific Cost Plot"), "sc_plot", "export_sc_csv"),
                   width = NULL,
                   status = "primary",
                   solidHeader = TRUE,

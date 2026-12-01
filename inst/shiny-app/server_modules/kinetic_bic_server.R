@@ -670,13 +670,12 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         download_btn <- shinyjs::disabled(download_btn)
       }
       
-      # Create clear button
-      clear_btn <- actionButton(ns("clear_data"), i18n$t("Clear"),
+      # Create clear button (tooltip via with_tooltip so the browser title follows the language live)
+      clear_btn <- with_tooltip(actionButton(ns("clear_data"), i18n$t("Clear"),
         icon = icon("trash-alt"),
         class = "btn btn-outline-secondary btn-sm",
-        style = "height: 34px; padding: 5px 10px;",
-        title = i18n$t("Clear current data")
-      )
+        style = "height: 34px; padding: 5px 10px;"
+      ), "Clear current data")
       
       # Check if first row has zeros
       zero_row_warning <- NULL
@@ -760,14 +759,13 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         style = "flex: 1; min-width: 100px; height: 34px; font-size: 12px;",
         placeholder = i18n$t("New name")
       ),
-      actionButton(
+      with_tooltip(actionButton(
         ns("rename_col_btn"),
         label = NULL,
         icon = icon("pen"),
         class = "btn btn-outline-secondary btn-sm",
-        style = "height: 34px; padding: 2px 8px; flex-shrink: 0;",
-        title = i18n$t("Rename column")
-      )
+        style = "height: 34px; padding: 2px 8px; flex-shrink: 0;"
+      ), "Rename column")
     )
   })
 
@@ -991,10 +989,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         i18n$t("Time"),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        actionLink(ns("clear_x_var"), i18n$t("Clear"),
-          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;",
-          title = i18n$t("Clear selection")
-        )
+        with_tooltip(actionLink(ns("clear_x_var"), i18n$t("Clear"),
+          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;"
+        ), "Clear selection")
       ),
       selectInput(ns("oec_x_var"), NULL, choices = c("None" = "", setNames(all_cols, all_cols)), selected = selected)
     )
@@ -1024,10 +1021,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         i18n$t("Response"),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        actionLink(ns("clear_y_var"), i18n$t("Clear"),
-          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;",
-          title = i18n$t("Clear selection")
-        )
+        with_tooltip(actionLink(ns("clear_y_var"), i18n$t("Clear"),
+          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;"
+        ), "Clear selection")
       ),
       selectInput(ns("oec_y_var"), NULL, choices = c("None" = "", setNames(all_cols, all_cols)), selected = selected)
     )
@@ -1077,10 +1073,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         i18n$t("Solvent"),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        actionLink(ns("clear_slv_var"), i18n$t("Clear"),
-          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;",
-          title = i18n$t("Clear selection")
-        )
+        with_tooltip(actionLink(ns("clear_slv_var"), i18n$t("Clear"),
+          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;"
+        ), "Clear selection")
       ),
       selectInput(ns("oec_slv_var"), NULL, choices = c("None" = "", setNames(all_cols, all_cols)), selected = selected)
     )

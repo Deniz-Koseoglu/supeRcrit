@@ -241,14 +241,15 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
           input_help(i18n_r()$t("Eigenvalue threshold for canonical analysis of the response surface. Eigenvalues below this threshold are treated as zero, simplifying the surface interpretation. Leave disabled for automatic selection."),
                      title = i18n_r()$t("Canonical Threshold"), buttonLabel = i18n_r()$t("OK"))
         ),
-        actionButton(
+        # Hover text via with_tooltip (plain English key) so help_i18n.js re-translates it live on a language
+        # switch, instead of a title string frozen in whatever language this renderUI last ran in.
+        with_tooltip(actionButton(
           ns("toggle_canon_thres"),
           label = NULL,
           icon = icon(if (is_enabled) "toggle-on" else "toggle-off"),
           class = paste("btn btn-xs", if (is_enabled) "btn-primary" else "btn-default"),
-          style = "padding: 2px 6px; font-size: 14px;",
-          title = i18n$t("Enable custom threshold")
-        )
+          style = "padding: 2px 6px; font-size: 14px;"
+        ), "Enable custom threshold")
       ),
       # Input field (enabled/disabled based on toggle)
       if (is_enabled) {
@@ -365,10 +366,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
                    title = i18n_r()$t("Time Variable"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        actionLink(ns("clear_time_var"), i18n$t("Clear"),
-          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;",
-          title = i18n$t("Clear selection")
-        )
+        with_tooltip(actionLink(ns("clear_time_var"), i18n$t("Clear"),
+          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;"
+        ), "Clear selection")   # live-translated hover text (see the canonical-threshold toggle)
       ),
       selectInput(ns("time_var"), NULL,
         choices = c(setNames("", i18n$t("None")), setNames(available_for_time, available_for_time)),
@@ -430,10 +430,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
                    title = i18n_r()$t("Response Variable"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        actionLink(ns("clear_response_var"), i18n$t("Clear"),
-          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;",
-          title = i18n$t("Clear selection")
-        )
+        with_tooltip(actionLink(ns("clear_response_var"), i18n$t("Clear"),
+          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;"
+        ), "Clear selection")   # live-translated hover text (see the canonical-threshold toggle)
       ),
       selectInput(ns("response_var"), NULL,
         choices = c(setNames("", i18n$t("None")), setNames(available_for_response, available_for_response)),

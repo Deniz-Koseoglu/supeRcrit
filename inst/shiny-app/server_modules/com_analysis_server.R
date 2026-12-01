@@ -644,11 +644,12 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Pressure"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span(
+        # Range-badge tooltips use with_tooltip() (plain English key, re-translated live by help_i18n.js)
+        # rather than title = i18n$t(...), which only follows a language switch if this renderUI re-renders.
+        with_tooltip(tags$span(
           "1–1000",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: 1 to 1000 bar")
-        )
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+        ), "Valid range: 1 to 1000 bar")
       ),
       numericInput(ns("pres"), NULL, value = current_value, min = 1, max = 1000)
     )
@@ -666,11 +667,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Temperature"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span(
+        with_tooltip(tags$span(
           "-50–300",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: -50 to 300 °C")
-        )
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+        ), "Valid range: -50 to 300 °C")
       ),
       numericInput(ns("temp"), NULL, value = current_value, min = -50, max = 300)
     )
@@ -688,9 +688,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Recovery Pressure"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span("1–1000",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: 1 to 1000 bar"))
+        with_tooltip(tags$span("1–1000",
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
+          "Valid range: 1 to 1000 bar")
       ),
       numericInput(ns("recp"), NULL, value = current_value, min = 1, max = 1000)
     )
@@ -708,9 +708,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Recovery Temperature"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span("-50–300",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: -50 to 300 °C"))
+        with_tooltip(tags$span("-50–300",
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
+          "Valid range: -50 to 300 °C")
       ),
       numericInput(ns("rect"), NULL, value = current_value, min = -50, max = 300)
     )
@@ -820,9 +820,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Flow Meas. Pressure"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span("1–1000",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: 1 to 1000 bar"))
+        with_tooltip(tags$span("1–1000",
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
+          "Valid range: 1 to 1000 bar")
       ),
       numericInput(ns("flowpar_pres"), NULL, value = current_value, min = 1, max = 1000)
     )
@@ -840,9 +840,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Flow Meas. Temperature"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span("-50–300",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: -50 to 300 °C"))
+        with_tooltip(tags$span("-50–300",
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
+          "Valid range: -50 to 300 °C")
       ),
       numericInput(ns("flowpar_temp"), NULL, value = current_value, min = -50, max = 300)
     )
@@ -860,11 +860,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Co-Solvent Loss"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span(
+        with_tooltip(tags$span(
           "0–1",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: 0 to 1")
-        )
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+        ), "Valid range: 0 to 1")
       ),
       numericInput(ns("cosol_loss"), NULL, value = current_value, min = 0, max = 1, step = 0.01)
     )
@@ -885,11 +884,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         class = "control-label",
         style = paste0("display: flex; align-items: center; justify-content: space-between; width: 100%;",
                         if(!cc) " color: #999;" else ""),
-        if(cc) tags$span(
+        if(cc) with_tooltip(tags$span(
           "0\u20131",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: 0 to 1")
-        )
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+        ), "Valid range: 0 to 1")
       ),
       if(cc) {
         numericInput(ns("msol_loss_frac"), NULL, value = current_value, min = 0, max = 1, step = 0.01)
@@ -898,7 +896,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           numericInput(ns("msol_loss_frac"), NULL, value = 0.01, min = 0, max = 1, step = 0.01),
           tags$script(HTML(sprintf("
             (function(){ var el=document.getElementById('%s'); if(el){ el.disabled=true; el.style.backgroundColor='#e9ecef'; el.dataset.savedValue=el.value; el.value=''; el.placeholder='%s'; el.type='text'; } })();
-          ", ns("msol_loss_frac"), i18n$t("CC-SFE only"))))
+          ", ns("msol_loss_frac"), i18n_r()$t("CC-SFE only"))))   # plain string for the JS placeholder (as in sept_input_ui)
         )
       }
     )
@@ -916,11 +914,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Depreciation Rate"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span(
+        with_tooltip(tags$span(
           "0–1",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: 0 to 1")
-        )
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+        ), "Valid range: 0 to 1")
       ),
       numericInput(ns("depr"), NULL, value = current_value, min = 0, max = 1, step = 0.01)
     )
@@ -938,11 +935,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Tax Rate"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        tags$span(
+        with_tooltip(tags$span(
           "0–100",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-          title = i18n$t("Valid range: 0 to 100%")
-        )
+          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+        ), "Valid range: 0 to 100%")
       ),
       numericInput(ns("taxrate"), NULL, value = current_value, min = 0, max = 100, step = 1)
     )
@@ -987,14 +983,15 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         ", ns("bh"), i18n_r()$t("Not needed for CC-SFE"))))
       )
     } else {
-      # Range badge
+      # Range badge. The tooltip embeds a computed number, so it cannot be a static with_tooltip() key: build it
+      # as a plain translated string (i18n_r()$t); this renderUI re-renders on a language switch via its labels.
       if (!is.null(theo_height) && theo_height > 0) {
         range_text <- paste0("0\u2013", theo_height)
-        range_title <- sprintf(i18n$t("Theoretical max: %s cm (based on extractor volume and diameter)"), theo_height)
+        range_title <- sprintf(i18n_r()$t("Theoretical max: %s cm (based on extractor volume and diameter)"), theo_height)
         badge_color <- if (!is.null(current_value) && !is.na(current_value) && current_value > theo_height) "#ffc107" else "#6c757d"
       } else {
         range_text <- "\u2013"
-        range_title <- i18n$t("Set extractor volume and inner diameter to see valid range")
+        range_title <- i18n_r()$t("Set extractor volume and inner diameter to see valid range")
         badge_color <- "#6c757d"
       }
       tags$div(
@@ -1346,11 +1343,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           if (!enabled) " color: #999;" else ""
         ),
         if (enabled) {
-          tags$span(
+          with_tooltip(tags$span(
             "0\u2013100",
-            style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;",
-            title = i18n$t("Valid range: 0 to 100%")
-          )
+            style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+          ), "Valid range: 0 to 100%")
         }
       ),
       numericInput(
@@ -1372,7 +1368,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             el.placeholder = '%s';
             el.type = 'text';
           })();
-        ", ns("moisture_content"), i18n$t("Requires mass unit"))))
+        ", ns("moisture_content"), i18n_r()$t("Requires mass unit"))))   # plain string for the JS placeholder
       } else {
         tags$script(HTML(sprintf("
           (function() {
@@ -1571,13 +1567,12 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         download_btn <- shinyjs::disabled(download_btn)
       }
       
-      # Create clear button
-      clear_btn <- actionButton(ns("clear_data"), i18n$t("Clear"),
+      # Create clear button (tooltip via with_tooltip so the browser title follows the language live)
+      clear_btn <- with_tooltip(actionButton(ns("clear_data"), i18n$t("Clear"),
         icon = icon("trash-alt"),
         class = "btn btn-outline-secondary btn-sm",
-        style = "height: 34px; padding: 5px 10px;",
-        title = i18n$t("Clear current data")
-      )
+        style = "height: 34px; padding: 5px 10px;"
+      ), "Clear current data")
       
       tagList(
         # Controls row: Clear, Download, separator, Rename
@@ -1644,16 +1639,15 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         type = "text",
         class = "form-control form-control-sm",
         style = "flex: 1; min-width: 80px; height: 34px; font-size: 12px;",
-        placeholder = i18n$t("New name")
+        placeholder = i18n_r()$t("New name")   # attribute needs a plain string, never an i18n tag
       ),
-      actionButton(
+      with_tooltip(actionButton(
         ns("rename_col_btn"),
         label = NULL,
         icon = icon("pen"),
         class = "btn btn-outline-secondary btn-sm",
-        style = "height: 34px; padding: 2px 8px; flex-shrink: 0;",
-        title = i18n$t("Rename column")
-      )
+        style = "height: 34px; padding: 2px 8px; flex-shrink: 0;"
+      ), "Rename column")
     )
   })
 
@@ -1977,10 +1971,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Time Column"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        actionLink(ns("clear_time_column"), i18n$t("Clear"),
-          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;",
-          title = i18n$t("Clear selection")
-        )
+        with_tooltip(actionLink(ns("clear_time_column"), i18n$t("Clear"),
+          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;"
+        ), "Clear selection")
       ),
       selectInput(ns("time_column"), NULL, choices = c("None" = "", setNames(all_cols, all_cols)), selected = selected)
     )
@@ -2034,10 +2027,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                    title = i18n_r()$t("Response Column"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        actionLink(ns("clear_yield_column"), i18n$t("Clear"),
-          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;",
-          title = i18n$t("Clear selection")
-        )
+        with_tooltip(actionLink(ns("clear_yield_column"), i18n$t("Clear"),
+          style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; margin-left: auto;"
+        ), "Clear selection")
       ),
       selectInput(ns("yield_column"), NULL, choices = c("None" = "", setNames(available_cols, available_cols)), selected = selected)
     )
@@ -3772,7 +3764,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             categoryarray = categories
           ),
           yaxis = list(
-            title = i18n$t("USD/month"),
+            title = i18n_r()$t("USD/month"),   # plotly needs a plain string (not an i18n tag) for the axis title
             zeroline = TRUE,
             zerolinecolor = "#999",
             zerolinewidth = 2
@@ -3852,7 +3844,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             categoryarray = categories
           ),
           yaxis = list(
-            title = i18n$t("USD/month"),
+            title = i18n_r()$t("USD/month"),   # plain string, see the multi-response branch above
             zeroline = TRUE,
             zerolinecolor = "#999",
             zerolinewidth = 2
@@ -4543,16 +4535,14 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         ),
         column(3,
           div(style = "padding-top: 25px;",
-            actionButton(ns("payback_autoscale"), i18n$t("Autoscale"), 
+            with_tooltip(actionButton(ns("payback_autoscale"), i18n$t("Autoscale"),
               class = "btn-sm btn-default",
-              style = "width: 100%; margin-bottom: 5px;",
-              title = i18n$t("Autoscale to fit visible data")
-            ),
-            actionButton(ns("payback_reset"), i18n$t("Reset"), 
+              style = "width: 100%; margin-bottom: 5px;"
+            ), "Autoscale to fit visible data"),
+            with_tooltip(actionButton(ns("payback_reset"), i18n$t("Reset"),
               class = "btn-sm btn-default",
-              style = "width: 100%;",
-              title = i18n$t("Reset to show all data")
-            )
+              style = "width: 100%;"
+            ), "Reset to show all data")
           )
         )
       )
@@ -4662,16 +4652,14 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         ),
         column(3,
           div(style = "padding-top: 25px;",
-            actionButton(ns("sc_autoscale"), i18n$t("Autoscale"), 
+            with_tooltip(actionButton(ns("sc_autoscale"), i18n$t("Autoscale"),
               class = "btn-sm btn-default",
-              style = "width: 100%; margin-bottom: 5px;",
-              title = i18n$t("Autoscale to fit visible data")
-            ),
-            actionButton(ns("sc_reset"), i18n$t("Reset"), 
+              style = "width: 100%; margin-bottom: 5px;"
+            ), "Autoscale to fit visible data"),
+            with_tooltip(actionButton(ns("sc_reset"), i18n$t("Reset"),
               class = "btn-sm btn-default",
-              style = "width: 100%;",
-              title = i18n$t("Reset to show all data")
-            )
+              style = "width: 100%;"
+            ), "Reset to show all data")
           )
         )
       )
@@ -4868,7 +4856,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             name = i18n$t("Payback Period")
           ) %>%
           layout(
-            title = paste0(i18n$t("Payback Period: "), format(payback_value, digits = 2), " years"),
+            title = paste0(i18n_r()$t("Payback Period: "), format(payback_value, digits = 2), " years"),
             xaxis = list(title = "Years"),
             yaxis = list(title = "", showticklabels = FALSE),
             showlegend = FALSE
@@ -4910,6 +4898,19 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   }
 })
 
+
+  # ---- Plot PNG Exporters ----
+  # "Export Plot" buttons in the plot box headers (plot_box_title() in com_analysis_ui.R). The rendered plotly
+  # chart is downloaded client-side with Plotly.downloadImage, as in eos_phase_server.R, so no server-side image
+  # rendering is needed and the PNG matches what the user sees (incl. the current Y-axis range). The element with
+  # the output id is itself the plotly graph div; the querySelector fallback covers a wrapped widget.
+  export_plot_png <- function(plot_id, filename) shinyjs::runjs(sprintf(
+    "var g=document.getElementById('%s'); var d=g&&(g.querySelector('.js-plotly-plot')||g); if(d&&window.Plotly)Plotly.downloadImage(d,{format:'png',filename:'%s',width:1000,height:700});",
+    ns(plot_id), filename))
+  observeEvent(input$com_pie_chart_img, export_plot_png("com_pie_chart", "supercrit_cost_breakdown"))
+  observeEvent(input$cost_waterfall_chart_img, export_plot_png("cost_waterfall_chart", "supercrit_monthly_cost_summary"))
+  observeEvent(input$payback_plot_img, export_plot_png("payback_plot", "supercrit_payback_time"))
+  observeEvent(input$sc_plot_img, export_plot_png("sc_plot", "supercrit_specific_cost"))
 
   # ---- Plot Data CSV Exporters ----
   # COM Breakdown (pie chart data)

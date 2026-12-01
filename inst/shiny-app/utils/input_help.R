@@ -77,6 +77,46 @@ input_help <- function(content, title = "", type = "inline", size = "s",
 #' @param key Character. The PLAIN English source string (NOT i18n$t(...)).
 #' @return The tag with the tooltip attributes + class appended.
 with_tooltip <- function(tag, key) {
+  # Guard against the recurring misuse with_tooltip(tag, i18n$t("X")): in UI code that is a <span class="i18n">
+  # tag, and as.character() would put its markup into title=. Its data-key IS the English source, so use that.
+  if (inherits(key, "shiny.tag") && !is.null(key$attribs[["data-key"]])) key <- key$attribs[["data-key"]]
   key <- as.character(key)[1]
   tagAppendAttributes(tag, class = "i18n-tooltip", title = key, `data-title-key` = key)
+}
+
+#' Translation-following placeholder for a selectizeInput, as a list to splice into its `options`.
+#'
+#' selectize options are serialised to JSON, so `placeholder` must be a plain string (an `i18n$t()` <span> tag
+#' arrives as an object and renders "[object Object]"), and the placeholder lives in the <input placeholder>
+#' attribute, which shiny.i18n's text-node translator never reaches. So the English source goes in as the
+#' placeholder (correct for English, and the no-JS fallback) and an onInitialize hook looks it up in the client
+#' translation table (`i18n_translations`, the same table help_i18n.js uses) and re-applies it on every language
+#' switch. The listener is namespaced per input and re-bound on each (re)initialisation, so a selectize that
+#' updateSelectInput()/updateSelectizeInput() rebuilds never accumulates handlers.
+#' Only for pickers the server does NOT re-configure with its own `options = list(placeholder = ...)`: Shiny merges
+#' such an update into the existing settings, so this hook would keep replacing the server's placeholder text.
+#'
+#' @param key Character. The PLAIN English source string (NOT i18n$t(...)); must exist in www/i18n/*.json.
+#' @return list(placeholder = key, onInitialize = <JS>) to combine with the picker's other selectize options.
+i18n_selectize_placeholder <- function(key) {
+  key <- as.character(key)[1]
+  js <- paste0(
+    "function() {",
+    " var self = this, key = ", jsonlite::toJSON(key, auto_unbox = TRUE), ";",
+    " var ns = '.i18nph_' + (self.$input.attr('id') || ''), ev = 'change' + ns, ev2 = 'supercrit:i18n-lang' + ns;",
+    " var apply = function() {",
+    "  var st = document.getElementById('i18n-state'), lang = st ? $(st).data('lang') : null, txt = key;",
+    "  if (lang && typeof i18n_translations !== 'undefined') {",
+    "   var hit = i18n_translations.filter(function(r) { return r._row === key; })",
+    "     .map(function(r) { return r[lang]; })[0];",
+    "   if (hit) txt = hit;",
+    "  }",
+    "  self.settings.placeholder = txt; self.updatePlaceholder();",
+    " };",
+    " apply();",
+    # supercrit:i18n-lang is help_i18n.js's language event: the plain 'change' on #i18n-state never reaches
+    # document under Shiny >= 1.10 (see the WHY note in www/js/help_i18n.js); 'change' stays as a fallback.
+    " $(document).off(ev).on(ev, '#i18n-state', apply).off(ev2).on(ev2, apply);",
+    "}")
+  list(placeholder = key, onInitialize = I(js))
 }

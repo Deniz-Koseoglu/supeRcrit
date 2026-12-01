@@ -3777,6 +3777,11 @@
       "ru": "Экспорт данных графика в CSV"
     },
     {
+      "en": "Export plot as PNG image",
+      "tr": "Grafiği PNG görüntüsü olarak dışa aktar",
+      "ru": "Экспорт графика в виде изображения PNG"
+    },
+    {
       "en": "Extraction time in minutes for the single-point calculation. Not used in CC-SFE cost calculations.",
       "tr": "Tek nokta hesaplaması için dakika cinsinden ekstraksiyon süresi. CC-SFE maliyet hesaplamalarında kullanılmaz.",
       "ru": "Время экстракции в минутах для расчёта в одной точке. Не используется в расчётах стоимости CC-SFE."

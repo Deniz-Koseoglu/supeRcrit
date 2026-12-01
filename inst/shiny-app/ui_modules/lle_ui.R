@@ -127,12 +127,17 @@ lle_ui <- function(id, defaults, i18n) {
                       i18n$t("The phase the solute starts in (the liquid to extract from) — commonly water or an oil/organic diluent. A good extraction solvent must be largely immiscible with this feed so two liquid phases form."),
                       title = i18n$t("Feed / diluent phase"))),
                 div(style = "display:flex; gap:6px; flex-shrink:0;",
-                  actionButton(ns("clear_feed"), tagList(icon("times"), i18n$t("Clear")),
-                    class = "btn btn-default btn-xs", title = i18n$t("Clear the feed selection")),
+                  # Hover text via with_tooltip (plain English key, re-translated live by help_i18n.js): a static
+                  # i18n$t() here is a <span> tag and would leak its markup into the title attribute.
+                  with_tooltip(actionButton(ns("clear_feed"), tagList(icon("times"), i18n$t("Clear")),
+                    class = "btn btn-default btn-xs"), "Clear the feed selection"),
                   actionButton(ns("browse_feed"), tagList(icon("table"), i18n$t("Browse database")),
                     class = "btn btn-default btn-xs"))),
+              # selectize options are serialised to JSON, so the placeholder must be a plain string (an i18n$t()
+              # tag would arrive as an object and show "[object Object]"). This English text is only the pre-server
+              # default: populate_solutes_feed() pushes the translated placeholder as soon as the session starts.
               selectizeInput(ns("feed"), label = NULL, choices = NULL, width = "100%",
-                options = list(placeholder = i18n$t("Search name or CAS — type to filter"))),
+                options = list(placeholder = "Search name or CAS — type to filter")),
               div(class = "lle-compact-check",
                 checkboxInput(ns("feed_common"), i18n$t("Show common solvents only"), value = TRUE)),
 
@@ -173,9 +178,11 @@ lle_ui <- function(id, defaults, i18n) {
                       title = i18n$t("Target solute(s)"))),
                 actionButton(ns("browse_solutes"), tagList(icon("table"), i18n$t("Browse database")),
                   class = "btn btn-default btn-xs")),
+              # Plain-string placeholder (JSON-serialised option, see the feed picker); the server replaces it with
+              # the translated, database-specific one in populate_solutes_feed() at session start.
               selectizeInput(ns("solutes"), label = NULL,
                 choices = NULL, multiple = TRUE, width = "100%",
-                options = list(placeholder = i18n$t("Search name or CAS, or Browse the database"))),
+                options = list(placeholder = "Search name or CAS, or Browse the database")),
               # FastSigma guidance: off-database solutes can be entered by SMILES and estimated by FastSigma,
               # but only against the CHAOS set (FastSigma is trained on CHAOS; it cannot mix with the curated
               # DMol3 profiles). The note switches on the selected database.
@@ -215,8 +222,10 @@ lle_ui <- function(id, defaults, i18n) {
                       i18n$t("Add as many candidate extraction solvents as you like from the curated library (grounded in GSK's solvent sustainability guide). Each option is colour-coded by sustainability band in the dropdown — green Recommended through red Highly Hazardous (see the legend below). In Optimize blend mode these are the solvents blended together (pick at least two). You may also type a solvent not on the list."),
                       title = i18n$t("Candidate solvents")),
                   choices = NULL, multiple = TRUE, width = "100%",
-                  options = c(list(placeholder = i18n$t("Add candidate solvents — colour shows GSK rating"),
-                                   create = TRUE, plugins = list("remove_button")),
+                  # The server never re-configures this picker (render/plugins live only here), so its placeholder
+                  # is translated client-side by i18n_selectize_placeholder() rather than pushed from the server.
+                  options = c(i18n_selectize_placeholder("Add candidate solvents — colour shows GSK rating"),
+                              list(create = TRUE, plugins = list("remove_button")),
                               if (!is.null(.solv_render)) list(render = .solv_render) else NULL)),
                 # Compact colour legend (static) — the per-solvent detail lives in the dropdown itself.
                 div(style = "font-size:11px; color:#888; margin:-4px 0 10px;",
@@ -280,9 +289,13 @@ lle_ui <- function(id, defaults, i18n) {
           tabBox(
             id = ns("results_tabs"),
             width = 12,
+            # Each tab carries a fixed `value`: without one, tabPanel uses the title as the value, and a static
+            # i18n$t() title is a <span> tag, so the tab's data-value became the span markup and the server's
+            # updateTabsetPanel(selected = ...) never matched it (the auto-switch to the results tab silently failed).
             # --- Ranked Solvents (screen mode): ranking table + bar chart + solute sigma-profile, combined ---
             tabPanel(
               title = i18n$t("Ranked Solvents"),
+              value = "ranked",
               conditionalPanel(
                 condition = "!output.has_results", ns = ns,
                 div(style = "text-align: center; padding: 50px; color: #888;",
@@ -313,6 +326,7 @@ lle_ui <- function(id, defaults, i18n) {
             # --- Two-phase flash / optimize results (flash mode): the Distribution-vs-T plot is merged in here ---
             tabPanel(
               title = i18n$t("Two-Phase Optimize"),
+              value = "flash",
               conditionalPanel(
                 condition = "!output.has_flash", ns = ns,
                 div(style = "text-align: center; padding: 50px; color: #888;",
@@ -347,6 +361,7 @@ lle_ui <- function(id, defaults, i18n) {
             # --- Blend-composition optimizer results (optimize mode) ---
             tabPanel(
               title = i18n$t("Blend Optimizer"),
+              value = "optimize",
               conditionalPanel(
                 condition = "!output.has_opt", ns = ns,
                 div(style = "text-align: center; padding: 50px; color: #888;",
