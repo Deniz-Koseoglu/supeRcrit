@@ -105,10 +105,14 @@ helps with support.
    `Rscript desktop/build_desktop.R --freeze --sources --sign-thumbprint=<thumbprint>`. To keep the previous
    release's packages, add `--library=<out>\library-<previous version>`. Without it, the build ships what is
    installed now. Either way, read the printed package changes.
-4. Test in **Windows Sandbox** (Windows 10/11 Pro: *Turn Windows features on or off* → Windows Sandbox).
-   It is a clean, throw-away Windows. Copy the setup in, install it, run *supeRcrit self-test*, start the
-   app, open a module, and close the window. Right-click the setup → Properties → Digital Signatures should
-   show your name.
+4. Test in **Windows Sandbox** (Windows 10/11 Pro: *Turn Windows features on or off* → Windows Sandbox,
+   then restart). It is a clean, throw-away Windows. From the package root run
+   `powershell -ExecutionPolicy Bypass -File desktop\sandbox\Test-InSandbox.ps1`. Unattended, it installs the
+   published setup (`-LocalBuild`: the one in the build folder), runs the self-test and smoke test, starts
+   the app, screenshots it and closes it, repeats in the app's own window if the sandbox lacked the WebView2
+   Runtime, uninstalls, and smoke-tests the portable zip. Results land in `<out>\sandbox-test\run-<time>`
+   (`SUMMARY.txt`, logs, screenshots). Afterwards, right-click the setup → Properties → Digital Signatures
+   should show your name.
 5. Publish a GitHub release `v<ver>` with the setup and the portable zip attached, and offer `sources\` from
    the same place. Do not mark it draft or pre-release. The app's update check reads GitHub's "latest
    release", so publishing it is what tells users about the new version.
