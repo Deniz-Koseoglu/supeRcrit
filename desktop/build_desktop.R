@@ -72,6 +72,7 @@ local({
 
   # Short default path on the package's drive: deep R package trees under a long build path can exceed
   # Windows' 260-character limit (R itself then fails to open files during the tests).
+  if (isTRUE(opt("out")) || isTRUE(opt("supercrit"))) stop("--out=DIR and --supercrit=source|installed need a value")
   out_dir <- np(opt("out", file.path(substr(repo, 1, 3), "supeRcrit-desktop-build")))
   sc_mode <- match.arg(opt("supercrit", "source"), c("source", "installed"))
   do_installer <- is.null(opt("no-installer"))
@@ -90,6 +91,14 @@ local({
   freeze_dir <- opt("freeze")
   if (isTRUE(freeze_dir)) freeze_dir <- file.path(out_dir, paste0("library-", version))
   if (!is.null(freeze_dir)) freeze_dir <- np(freeze_dir)
+
+  jre_opt <- opt("jre")
+  if (isTRUE(jre_opt)) stop("--jre needs a path: --jre=PATH (.zip or unpacked folder)")
+  if (!is.null(jre_opt)) {
+    jre_opt <- np(jre_opt)
+    if (!dir.exists(jre_opt) && !(file.exists(jre_opt) && grepl("\\.zip$", jre_opt, ignore.case = TRUE)))
+      stop("--jre=", jre_opt, " is neither a folder nor a .zip file")
+  }
 
   # WebView2 SDK (the launcher's app window). Pinned by the sha256 of the .nupkg, so neither a tampered
   # download nor a tampered cache can slip into the bundle; another version must come with its own hash.
@@ -232,7 +241,7 @@ foreach ($f in [System.IO.File]::ReadAllLines($ListFile, $utf8)) {
     }
     if (identical(tag_sha, git_sha)) {
       sc_src <- list(url = sprintf("https://github.com/%s/archive/refs/tags/%s.tar.gz", gh_repo, tag),
-                     file = sprintf("supeRcrit_%s.tar.gz", version), what = paste("tag", tag))
+                     file = sprintf("supeRcrit_%s_%s.tar.gz", version, git_short), what = paste("tag", tag))
     } else {
       if (!is.null(tag_sha))
         info("WARNING: tag ", tag, " on GitHub is commit ", substr(tag_sha, 1, 7), ", not this build's ", git_short, " - not using it.")
@@ -391,6 +400,9 @@ exit 0)---", sign_ps1)
                      paste(sprintf("%s (%s; %s)", basename(s$file), s$status, s$subject)[bad], collapse = ", "))
   info(paste(basename(wv_dlls), collapse = ", "), ": validly signed by Microsoft Corporation")
 
+  # An earlier build's installer / zip of this version must not stay next to this build's stage and manifest
+  # (also with --no-installer / --no-zip, or when this build stops half-way).
+  unlink(file.path(out_dir, sprintf(c("supeRcrit-%s-win64-setup.exe", "supeRcrit-%s-win64-portable.zip"), version)))
   if (dir.exists(stage)) { info("removing previous stage"); unlink(stage, recursive = TRUE, force = TRUE) }
   if (dir.exists(stage)) stop("Could not delete ", stage, " (is the staged app still running?)")
   dir.create(stage, recursive = TRUE)
@@ -481,6 +493,26 @@ exit 0)---", sign_ps1)
   if (length(missing_deps)) stop("Missing dependencies, install them first", if (!is.null(lib_dir)) paste0(" (into --library ", lib_dir, ")"),
                                  ": ", paste(missing_deps, collapse = ", "))
   info(length(closure), " packages (+ supeRcrit); ", length(setdiff(closure, c(base_pkgs, rec_pkgs))), " beyond base/recommended")
+  # LinkingTo-only packages (RcppEigen): their headers are compiled into supeRcrit.dll, but they are not needed
+  # at run time and are not bundled. They still belong to the build: checked here, taken from the resolved
+  # library for the compile, saved by --freeze, named in the notices and fetched by --sources.
+  link_only <- setdiff(split_deps(desc[1, intersect("LinkingTo", colnames(desc))]), closure)
+  link_lib <- setNames(ip_all[match(link_only, ip_all[, "Package"]), "LibPath"], link_only)
+  in_ip <- link_only %in% rownames(ip)
+  link_lib[in_ip] <- ip[link_only[in_ip], "LibPath"]
+  if (anyNA(link_lib)) {
+    if (sc_mode == "source")
+      stop("Missing packages that supeRcrit compiles against (LinkingTo), install them first: ", paste(link_only[is.na(link_lib)], collapse = ", "))
+    link_only <- link_only[!is.na(link_lib)]
+    link_lib <- link_lib[link_only]
+    in_ip <- link_only %in% rownames(ip)
+  }
+  if (any(!in_ip))
+    info("WARNING: ", paste(link_only[!in_ip], collapse = ", "), " (compiled into supeRcrit.dll) is not in --library ", lib_dir,
+         " - using this R's own copy, which may differ from the one the frozen release was built with.")
+  if (length(link_only))
+    info("compiled into supeRcrit.dll, not bundled: ", paste(sprintf("%s %s", link_only, vapply(link_only, function(p)
+      as.character(utils::packageDescription(p, lib.loc = link_lib[[p]], fields = "Version")), "")), collapse = ", "))
 
   # ------------------------------------------------------------------------------------ base R copy
   step("Copying R ", as.character(getRversion()), " (without its library)")
@@ -535,7 +567,7 @@ exit 0)---", sign_ps1)
     tgz <- list.files(bdir, "^supeRcrit_.*\\.tar\\.gz$", full.names = TRUE)
     if (rc != 0 || length(tgz) != 1) stop("R CMD build failed")
     old <- Sys.getenv(c("MAKEFLAGS", "R_LIBS"), unset = NA)
-    Sys.setenv(MAKEFLAGS = "-j1", R_LIBS = lib_stage)
+    Sys.setenv(MAKEFLAGS = "-j1", R_LIBS = paste(c(lib_stage, unique(unname(link_lib))), collapse = ";"))
     rc <- tryCatch(system2(rcmd, c("CMD", "INSTALL", "--no-docs", "--no-multiarch", "--no-test-load",
                                    paste0("--library=", shQuote(lib_stage)), shQuote(np(tgz)))),
                    finally = for (k in names(old)) if (is.na(old[[k]])) Sys.unsetenv(k) else do.call(Sys.setenv, as.list(old[k])))
@@ -563,7 +595,6 @@ exit 0)---", sign_ps1)
 
   # ------------------------------------------------------------------------------------------- JRE
   step("Java runtime")
-  jre_opt <- opt("jre")
   jre_zip <- NULL
   jre_src <- NULL   # Adoptium source-tarball link (for --sources)
   if (!is.null(jre_opt) && dir.exists(jre_opt)) {
@@ -677,6 +708,10 @@ exit 0)---", sign_ps1)
     d <- utils::packageDescription(p, lib.loc = lib_stage)
     sprintf("%-22s %-12s %s", p, d$Version, gsub("\\s+", " ", if (is.null(d$License)) "?" else d$License))
   }, character(1))
+  lic_link <- vapply(link_only, function(p) {
+    d <- utils::packageDescription(p, lib.loc = link_lib[[p]])
+    sprintf("%-22s %-12s %s", p, d$Version, gsub("\\s+", " ", if (is.null(d$License)) "?" else d$License))
+  }, character(1))
   jre_rel <- tryCatch(sub("^JAVA_VERSION=\"?([^\"]*)\"?$", "\\1", grep("^JAVA_VERSION=", readLines(file.path(stage, "jre", "release")), value = TRUE)),
                       error = function(e) "21")
   # The WebView2 SDK's BSD-3-Clause licence asks for its text (and notices) to accompany binary copies.
@@ -704,6 +739,10 @@ exit 0)---", sign_ps1)
     "",
     sprintf("%-22s %-12s %s", "Package", "Version", "License"),
     lic,
+    if (length(lic_link)) c(
+      "",
+      "Compiled into supeRcrit (header-only libraries; no separate folder in R\\library). Source: https://cran.r-project.org/",
+      lic_link),
     "",
     "Corresponding source code for every GPL-licensed component is available on request from the",
     "distributor of this application, and from the public sources listed above.",
@@ -951,11 +990,11 @@ exit 0)---", sign_ps1)
   # ------------------------------------------------------------------------------------------ --freeze
   if (!is.null(freeze_dir)) {
     step("Saving the bundled packages for rebuilds (--freeze) -> ", freeze_dir)
-    fz <- sort(setdiff(closure, base_pkgs))
+    fz <- sort(setdiff(c(closure, link_only), base_pkgs))   # link_only: needed to compile supeRcrit again
     dir.create(freeze_dir, recursive = TRUE, showWarnings = FALSE)
     # Copied from the libraries they came from, not from the stage, whose DLLs may have been signed (rewritten).
     for (p in fz) {
-      src <- np(find.package(p, lib.loc = ip[p, "LibPath"]))
+      src <- np(find.package(p, lib.loc = if (p %in% link_only) link_lib[[p]] else ip[p, "LibPath"]))
       robocopy(src, file.path(freeze_dir, p), exclude_dirs = file.path(src, prune))
     }
     file.copy(mf_file, file.path(freeze_dir, "packages.csv"), overwrite = TRUE)
@@ -970,8 +1009,12 @@ exit 0)---", sign_ps1)
     old_to <- options(timeout = max(1800, getOption("timeout"))); on.exit(options(old_to), add = TRUE)
     fetch <- function(urls, dest) {
       if (file.exists(dest)) return(TRUE)
-      for (u in urls) if (isTRUE(tryCatch(utils::download.file(u, dest, mode = "wb", quiet = TRUE) == 0, error = function(e) FALSE, warning = function(w) FALSE))) return(TRUE)
-      unlink(dest); FALSE
+      # Downloaded under another name: a build killed mid-download leaves no truncated archive that later
+      # builds would list as good.
+      part <- paste0(dest, ".part")
+      for (u in urls) if (isTRUE(tryCatch(utils::download.file(u, part, mode = "wb", quiet = TRUE) == 0, error = function(e) FALSE, warning = function(w) FALSE)) &&
+                          file.rename(part, dest)) return(TRUE)
+      unlink(part); FALSE
     }
     got <- character(); miss <- character()
     rv <- as.character(getRversion())
@@ -981,12 +1024,15 @@ exit 0)---", sign_ps1)
     if (!is.null(jre_src) && !is.null(jre_src$link)) {
       if (fetch(jre_src$link, file.path(sdir, jre_src$name))) got <- c(got, jre_src$name) else miss <- c(miss, jre_src$name)
     } else miss <- c(miss, "JRE source (download it from https://adoptium.net/ for the bundled release)")
-    for (p in setdiff(sort(c(closure, "supeRcrit")), base_pkgs)) {
-      d <- utils::packageDescription(p, lib.loc = lib_stage)
-      f <- if (p == "supeRcrit") sc_src$file else sprintf("%s_%s.tar.gz", p, d$Version)
+    for (p in setdiff(sort(c(closure, link_only, "supeRcrit")), base_pkgs)) {
+      d <- utils::packageDescription(p, lib.loc = if (p %in% link_only) link_lib[[p]] else lib_stage)
+      gh <- !is.null(d$RemoteType) && d$RemoteType == "github"
+      # A GitHub package can change without a new Version: the commit is part of the file name.
+      f <- if (p == "supeRcrit") sc_src$file else if (gh) sprintf("%s_%s_%s.tar.gz", p, d$Version, substr(d$RemoteSha, 1, 7))
+           else sprintf("%s_%s.tar.gz", p, d$Version)
       urls <- if (p == "supeRcrit") {
         sc_src$url   # tag v<ver> or the pushed commit (prechecks)
-      } else if (!is.null(d$RemoteType) && d$RemoteType == "github") {
+      } else if (gh) {
         sprintf("https://github.com/%s/%s/archive/%s.tar.gz", d$RemoteUsername, d$RemoteRepo, d$RemoteSha)
       } else c(sprintf("https://cran.r-project.org/src/contrib/%s", f),
                sprintf("https://cran.r-project.org/src/contrib/Archive/%s/%s", p, f))

@@ -55,11 +55,13 @@ it is not explicitly provided in \code{pars}}). If not provided, the following d
 of the model plot(s). Possible values are \code{c("time", "q")} for element \code{["x"]} and
 \code{c("abs", "cc0")} for element \code{["y"]}.}
 
-\item{flowpar}{Either \code{NA} (default) or a \code{numeric} vector of length 2 providing temperature and pressure
-at which flow rate of water is measured.}
+\item{flowpar}{Either \code{NA} (default) or a \code{numeric} vector of length 2 providing pressure (bar) and temperature
+(degrees Celsius) at which flow rate of water is measured.}
 
 \item{ro_h2o}{The subcritical water density (in g/L) at extraction conditions. If not provided (\code{NA}; default),
-it is calculated via the IAPWS-95 formulation (see \code{\link{h2o_dens}}).}
+it is calculated via the IAPWS-95 formulation (see \code{\link{h2o_dens}}). Only used to convert volumetric
+solvent amounts to mass, i.e. when \code{mass_flow} is \code{FALSE}, and ignored when separate flow measurement
+conditions are given in \code{flowpar} (the density is then always calculated at those conditions).}
 
 \item{tmax, qmax}{Maximum x-axis value (time, min for \code{tmax} and S/M ratio for \code{qmax}) to use for model predictions.
 Setting to \code{NA} defaults to 120\% of the maximum experimental value.}

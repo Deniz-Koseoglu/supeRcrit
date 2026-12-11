@@ -1004,6 +1004,21 @@
       "en": "Final Model,",
       "ru": "Финальная модель,",
       "tr": "Son Model,"
+    },
+    {
+      "en": "Please select a time variable.",
+      "ru": "Пожалуйста, выберите переменную времени.",
+      "tr": "Lütfen bir zaman değişkeni seçin."
+    },
+    {
+      "en": "Run the analysis before saving.",
+      "ru": "Перед сохранением выполните анализ.",
+      "tr": "Kaydetmeden önce analizi çalıştırın."
+    },
+    {
+      "en": "Prediction CSV columns must match the model factor names:",
+      "ru": "Столбцы CSV-файла для прогноза должны совпадать с именами факторов модели:",
+      "tr": "Tahmin CSV dosyasının sütunları model faktör adlarıyla eşleşmelidir:"
     }
   ]
 }

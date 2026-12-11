@@ -387,8 +387,8 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
   # Render Maximum Yield input with dynamic range badge
   output$c0_ui <- renderUI({
-    cur_val <- input$c0 %||% defaults$c0
-    input_exists <- !is.null(input$c0)
+    cur_val <- isolate(input$c0) %||% defaults$c0
+    input_exists <- !is.null(isolate(input$c0))
     resp_units <- input$resp_units %||% defaults$resp_units %||% "g"
     
     # Determine max value based on units
@@ -413,7 +413,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     badge_text <- paste0("0\u2013", max_text)
     
     # Auto-correct with warning (only when input already exists, not on initial render)
-    if (input_exists && !is.null(cur_val) && !is.na(cur_val) && (cur_val < 0 || cur_val > max_val)) {
+    if (input_exists && !is.null(cur_val) && !is.na(cur_val) && isTRUE(cur_val < 0 || cur_val > max_val)) {
       showNotification(i18n$t("Maximum Yield was adjusted to the valid range."), type = "warning")
       cur_val <- max(0, min(max_val, cur_val))
     }
@@ -449,7 +449,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
       100
     )
     val <- input$c0
-    if (!is.null(val) && !is.na(val) && (val < 0 || val > max_val)) {
+    if (!is.null(val) && !is.na(val) && isTRUE(val < 0 || val > max_val)) {
       showNotification(i18n$t("Maximum Yield was adjusted to the valid range."), type = "warning")
       updateNumericInput(session, "c0", value = max(0, min(max_val, val)))
     }
@@ -457,11 +457,11 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
   # Render Mass of Raw Material with conditional range check (must be >= c0 when grams)
   output$m_in_ui <- renderUI({
-    cur_val <- input$m_in %||% defaults$m_in
+    cur_val <- isolate(input$m_in) %||% defaults$m_in
     resp_units <- input$resp_units %||% "g"
     c0_val <- input$c0 %||% defaults$c0 %||% 0
-    min_val <- if (resp_units == "g") max(0, c0_val) else 0
-    badge_text <- if (resp_units == "g" && c0_val > 0) paste0("\u2265", round(c0_val, 1)) else ">0"
+    min_val <- if (resp_units == "g") max(0, c0_val, na.rm = TRUE) else 0
+    badge_text <- if (resp_units == "g" && isTRUE(c0_val > 0)) paste0("\u2265", round(c0_val, 1)) else ">0"
     badge_color <- "#6c757d"
     if (!is.null(cur_val) && !is.na(cur_val) && cur_val < min_val) badge_color <- "#dc3545"
     tags$div(
@@ -482,7 +482,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     resp_units <- input$resp_units %||% "g"
     if (resp_units == "g") {
       c0_val <- input$c0 %||% 0
-      if (!is.null(input$m_in) && !is.na(input$m_in) && input$m_in < c0_val) {
+      if (!is.null(input$m_in) && !is.na(input$m_in) && isTRUE(input$m_in < c0_val)) {
         showNotification(i18n$t("Mass of Raw Material cannot be less than Maximum Yield when units are grams."), type = "warning")
         updateNumericInput(session, "m_in", value = c0_val)
       }
@@ -695,12 +695,28 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
       data <- oec_data()
       slv_var <- input$oec_slv_var
       m_in <- input$m_in %||% defaults$m_in %||% 1
-      use_solvent <- isTRUE(input$use_solvent_var)
+      use_solvent <- isTRUE(input$use_solvent)
       if (!is.null(data) && use_solvent && !is.null(slv_var) && slv_var %in% names(data) && m_in > 0) {
         slv_data <- data[[slv_var]]
         if (is.numeric(slv_data)) {
-          max_slv <- max(cumsum(slv_data), na.rm = TRUE)
-          exp_max_q <- max_slv / (m_in / 1000)
+          slv_data <- slv_data[!is.na(slv_data)]
+          # Same cumulative handling as ktsmod(): sum only per-interval data
+          per_interval <- if (isTRUE(input$cumulative %||% defaults$cumulative)) any(diff(slv_data) < 0) else !all(diff(slv_data) > 0)
+          max_slv <- if (per_interval) sum(slv_data) else max(slv_data)
+          # Solvent column is in g ('Mass Solvent Data') or mL; mL needs the water density (g/L)
+          if (!isTRUE(input$mass_flow)) {
+            fp_pres <- if (flowpar_pres_enabled()) input$flowpar_pres else NA
+            fp_temp <- if (flowpar_temp_enabled()) input$flowpar_temp else NA
+            ro <- input$ro_h2o
+            if (!isTRUE(ro > 0) || isTRUE(!is.na(fp_pres)) || isTRUE(!is.na(fp_temp))) {
+              ro <- supeRcrit::h2o_dens(
+                temp = if (isTRUE(!is.na(fp_temp))) fp_temp else input$temp %||% defaults$temp,
+                pres = if (isTRUE(!is.na(fp_pres))) fp_pres else input$pres %||% defaults$pres
+              )
+            }
+            max_slv <- max_slv * ro / 1000
+          }
+          exp_max_q <- max_slv / m_in
         }
       }
     }, error = function(e) NULL)
@@ -809,7 +825,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
   # Render Solvent Density - disabled when mass flow units are selected
   output$ro_h2o_ui <- renderUI({
     flow_unit <- input$flow_units %||% defaults$flow_units %||% "g/min"
-    is_mass_flow <- grepl("^g/|^kg/", flow_unit)
+    is_mass_flow <- if (solvent_selected()) isTRUE(input$mass_flow) else grepl("^g/|^kg/", flow_unit)
     cur_val <- isolate(input$ro_h2o) %||% defaults$ro_h2o
     
     tooltip <- i18n_r()$t("Only needed for volumetric flow. Leave empty to auto-calculate from pressure and temperature (IAPWS-95).")
@@ -1652,8 +1668,11 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           )
 
           # Prepare units (use defaults if renderUI hasn't loaded yet)
+          # With a solvent column the Flow Units selector is disabled, so the
+          # flow unit follows the 'Mass Solvent Data' checkbox (g or mL data).
+          mass_flow_val <- if (use_solvent) isTRUE(get_input_or_default("mass_flow")) else grepl("^g/|^kg/", get_input_or_default("flow_units"))
           units_list <- c(
-            flow = get_input_or_default("flow_units"),
+            flow = if (use_solvent) (if (mass_flow_val) "g/min" else "mL/min") else get_input_or_default("flow_units"),
             resp = get_input_or_default("resp_units")
           )
 
@@ -1684,6 +1703,26 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           tmax_val <- if (tmax_enabled()) get_input_or_default("tmax") else NA
           qmax_val <- if (qmax_enabled()) get_input_or_default("qmax") else NA
 
+          # A user-supplied Solvent Density (g/L, at extraction conditions) converts
+          # volumetric solvent amounts to mass here, so it takes effect whatever
+          # density ktsmod() derives itself. It is not applied when separate
+          # flow-measurement conditions are given.
+          ro_val <- suppressWarnings(as.numeric(get_input_or_default("ro_h2o") %||% NA))[1]
+          has_slv_col <- "slv" %in% names(oec_vars_list)
+          use_ro <- !mass_flow_val && isTRUE(ro_val > 0) && all(is.na(flowpar_vec)) &&
+            (has_slv_col || isTRUE(!is.na(flow_val)))
+          oec_run <- validated_oec_data()
+          pars_run <- pars_list
+          units_run <- units_list
+          if (use_ro) {
+            if (has_slv_col) {
+              oec_run[[oec_vars_list[["slv"]]]] <- oec_run[[oec_vars_list[["slv"]]]] * ro_val / 1000 # mL -> g
+              units_run["flow"] <- "g/min"
+            } else {
+              pars_run["flow"] <- flow_val * ro_val / 1000 # mL/min -> g/min, L/h -> kg/h
+              units_run["flow"] <- if (grepl("^L/", units_list[["flow"]])) "kg/h" else "g/min"
+            }
+          }
 
 
           incProgress(0.6, detail = i18n$t("Running model..."))
@@ -1701,7 +1740,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           cat("tmax:", tmax_val, "\n")
           cat("qmax:", qmax_val, "\n")
           cat("cumulative:", get_input_or_default("cumulative"), "\n")
-          cat("mass_flow:", if (solvent_selected()) isTRUE(get_input_or_default("mass_flow")) else grepl("^g/|^kg/", get_input_or_default("flow_units")), "\n")
+          cat("mass_flow:", mass_flow_val, "\n")
           cat("optmet:", get_input_or_default("optmet"), "\n")
           cat("oec data dimensions:", nrow(validated_oec_data()), "x", ncol(validated_oec_data()), "\n")
           cat("===================================\n\n")
@@ -1710,10 +1749,10 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           tryCatch(
             {
               model_result <- supeRcrit::ktsmod(
-                oec = validated_oec_data(),
+                oec = oec_run,
                 oec_vars = oec_vars_list,
-                pars = pars_list,
-                units = units_list,
+                pars = pars_run,
+                units = units_run,
                 opt_est = opt_est_list,
                 # opt_est = "default",
                 plot_units = plot_units_list,
@@ -1722,7 +1761,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
                 tmax = tmax_val,
                 qmax = qmax_val,
                 cumulative = get_input_or_default("cumulative"),
-                mass_flow = if (solvent_selected()) isTRUE(get_input_or_default("mass_flow")) else grepl("^g/|^kg/", get_input_or_default("flow_units")),
+                mass_flow = mass_flow_val || use_ro,
                 draw = FALSE, # Do not draw plot directly, capture it
                 optmet = get_input_or_default("optmet"),
                 k1_0 = k1_starts_val,
@@ -1738,6 +1777,14 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
               stop(e$message)
             }
           )
+
+          # Report the solvent in the units the user entered it in
+          if (use_ro) {
+            model_result$units["flow"] <- units_list[["flow"]]
+            if (has_slv_col) {
+              model_result$data[[oec_vars_list[["slv"]]]] <- model_result$data[[oec_vars_list[["slv"]]]] / (ro_val / 1000)
+            }
+          }
 
           # Store results
           full_model_result(model_result) # Store the full result
@@ -2315,7 +2362,8 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
   # Out-of-range values are auto-corrected (see observer below) with a notification,
   # so no dynamic red badge or inline warning panel is needed.
   output$prediction_moisture_ui <- renderUI({
-    cur <- if (!is.null(input$prediction_moisture)) input$prediction_moisture else NA
+    cur <- isolate(input$prediction_moisture)
+    if (is.null(cur)) cur <- NA
     tags$div(
       tags$label(
         class = "control-label",
@@ -2403,7 +2451,10 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     print(paste("Length:", length(predict_input_data())))
 
     # Validate prediction data is not empty
-    if (is.null(predict_input_data()) || length(predict_input_data()) == 0) {
+    # Negative times are dropped, as the range warning announces
+    pred_times <- predict_input_data()
+    pred_times <- pred_times[pred_times >= 0]
+    if (is.null(pred_times) || length(pred_times) == 0) {
       print("=== SHOWING WARNING: No prediction data ===")
       showNotification(i18n$t("Please enter prediction data."), type = "warning", session = session)
       return()
@@ -2418,7 +2469,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           incProgress(0.5)
           preds <- supeRcrit::predict_kts(
             input = full_model_result(),
-            newdata = predict_input_data(),
+            newdata = pred_times,
             get_yields = input$prediction_get_yields,
             moisture = input$prediction_moisture
           )
@@ -2532,12 +2583,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     # L/h) the model's internally-computed mass flow is shown in brackets so
     # the user can see the equivalent in g/min. For mass-flow inputs the primary
     # IS the mass flow already, so no counterpart is shown.
-    #
-    # Note: inpars[["flow"]] is ktsmod's `qaver` = mean(mass_slv/(t*60)) with
-    # qser[1] zeroed at line 200 of ktsmod.R. For constant input flow and n
-    # time points this underestimates the true rate by a factor of (n-1)/n,
-    # so we never use it as the primary display value -- only as the
-    # mass-equivalent counterpart for volumetric inputs.
+    # inpars[["flow"]] is ktsmod's average mass flow `qaver` (kg/s).
     flow_text <- NULL
     snap <- flow_input_snapshot()
     if (!is.null(snap) && !is.null(snap$value) && !is.na(snap$value) && !is.null(snap$unit)) {
@@ -2588,11 +2634,21 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     # Reset all inputs to default values
     updateRadioButtons(session, "input_type", selected = defaults$input_type)
     # Reset file upload input to allow reloading default data
-    shinyjs::reset(ns("file_upload"))
+    shinyjs::reset("file_upload")
     
     # Clear data reactives
     example_data$data <- NULL
     edited_preview_data$data <- NULL
+    csv_data$data <- NULL
+    manual_input_data$data <- NULL
+    prev_colnames$names <- NULL
+
+    # Reset toggle states
+    f_is_definite(FALSE)
+    tmax_enabled(FALSE)
+    qmax_enabled(FALSE)
+    flowpar_pres_enabled(FALSE)
+    flowpar_temp_enabled(FALSE)
     
     # Clear variable selection wrapper borders
     wrapper_ids <- c(ns("oec_x_var_ui_wrapper"), ns("oec_y_var_ui_wrapper"), ns("oec_slv_var_ui_wrapper"))

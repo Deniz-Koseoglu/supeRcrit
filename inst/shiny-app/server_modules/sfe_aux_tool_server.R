@@ -229,8 +229,18 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
   outputOptions(output, "has_crit_results", suspendWhenHidden = FALSE)
 
   # Reactive values for general solvent mixture (iscrit_gen)
-  rv_gen_solvents <- reactiveVal(list("CO₂", "Ethanol")) # Start with 2 solvents
+  rv_gen_solvents <- reactiveVal(list("CarbonDioxide", "Ethanol")) # Start with 2 solvents
   rv_gen_fractions <- reactiveVal(c(0.5, 0.5)) # Corresponding fractions
+  # The solvent block re-renders from the two reactiveVals above, so the handlers that change them first
+  # copy in what the user currently has in the widgets (otherwise a re-render discards it).
+  sync_gen_state <- function() {
+    solvents <- rv_gen_solvents(); fractions <- rv_gen_fractions()
+    for (i in seq_along(solvents)) {
+      sv <- input[[paste0("gen_solv_", i)]]; if (!is.null(sv) && nzchar(sv)) solvents[[i]] <- sv
+      fv <- input[[paste0("gen_frac_", i)]]; if (!is.null(fv) && !is.na(fv)) fractions[i] <- fv
+    }
+    rv_gen_solvents(solvents); rv_gen_fractions(fractions)
+  }
 
   # Display available solvents data
   output$show_solv_table <- DT::renderDataTable({
@@ -377,7 +387,7 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
 
   # Dynamic UI for CO2 molar fraction with inline range badge
   output$etoh_co2_frac_ui <- renderUI({
-    cur <- if (is.null(input$etoh_co2_frac)) defaults$etoh_co2_frac else input$etoh_co2_frac
+    cur <- isolate(if (is.null(input$etoh_co2_frac)) defaults$etoh_co2_frac else input$etoh_co2_frac)
     sliderInput(ns("etoh_co2_frac"),
       tags$span(i18n_r()$t("CO\u2082 Molar Fraction"),
         input_help(i18n_r()$t("Molar fraction of CO2 in the binary CO2-Ethanol mixture (0 to 1). A value of 0 is pure ethanol, 1 is pure CO2."),
@@ -403,11 +413,9 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
 
   # Shared temperature UI with range badge and auto-correction
   output$shared_temp_ui <- renderUI({
-    cur <- if (!is.null(input$shared_temp)) input$shared_temp else defaults$etoh_temp
-    if (!is.null(cur) && !is.na(cur) && (cur < -20 || cur > 200)) {
-      if (!is.null(input$shared_temp)) showNotification(i18n$t("Temperature was adjusted to the valid range (-20 to 200 °C)."), type = "warning")
-      cur <- max(-20, min(200, cur))
-    }
+    # isolate: reading its own input reactively would rebuild the box on every keystroke
+    cur <- isolate(if (!is.null(input$shared_temp)) input$shared_temp else defaults$etoh_temp)
+    if (!is.null(cur) && !is.na(cur) && (cur < -20 || cur > 200)) cur <- max(-20, min(200, cur))
     tags$div(
       tags$label(
         paste0(i18n_r()$t("Temperature"), " (\u00B0C)"),
@@ -424,14 +432,18 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
     )
   })
   outputOptions(output, "shared_temp_ui", suspendWhenHidden = FALSE)
+  observeEvent(input$shared_temp, {
+    v <- input$shared_temp
+    if (!is.na(v) && (v < -20 || v > 200)) {
+      showNotification(i18n$t("Temperature was adjusted to the valid range (-20 to 200 °C)."), type = "warning")
+      updateNumericInput(session, "shared_temp", value = max(-20, min(200, v)))
+    }
+  }, ignoreInit = TRUE)
 
   # Shared pressure UI with range badge and auto-correction
   output$shared_pres_ui <- renderUI({
-    cur <- if (!is.null(input$shared_pres)) input$shared_pres else defaults$etoh_pres
-    if (!is.null(cur) && !is.na(cur) && (cur < 1 || cur > 1000)) {
-      if (!is.null(input$shared_pres)) showNotification(i18n$t("Pressure was adjusted to the valid range (1 to 1000 bar)."), type = "warning")
-      cur <- max(1, min(1000, cur))
-    }
+    cur <- isolate(if (!is.null(input$shared_pres)) input$shared_pres else defaults$etoh_pres)
+    if (!is.null(cur) && !is.na(cur) && (cur < 1 || cur > 1000)) cur <- max(1, min(1000, cur))
     tags$div(
       tags$label(
         paste0(i18n_r()$t("Pressure"), " (bar)"),
@@ -448,6 +460,13 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
     )
   })
   outputOptions(output, "shared_pres_ui", suspendWhenHidden = FALSE)
+  observeEvent(input$shared_pres, {
+    v <- input$shared_pres
+    if (!is.na(v) && (v < 1 || v > 1000)) {
+      showNotification(i18n$t("Pressure was adjusted to the valid range (1 to 1000 bar)."), type = "warning")
+      updateNumericInput(session, "shared_pres", value = max(1, min(1000, v)))
+    }
+  }, ignoreInit = TRUE)
 
   # Dynamic UI for etoh method radioButtons with translated labels
   output$etoh_method_ui <- renderUI({
@@ -459,7 +478,7 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
         c("both", "chueh", "redlich"),
         c(i18n_r()$t("Both"), "Chueh-Prausnitz", "Redlich-Kister")
       ),
-      selected = if (!is.null(input$etoh_method)) input$etoh_method else defaults$etoh_method
+      selected = isolate(if (!is.null(input$etoh_method)) input$etoh_method else defaults$etoh_method)
     )
   })
   outputOptions(output, "etoh_method_ui", suspendWhenHidden = FALSE)
@@ -648,6 +667,7 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
 
   # Add solvent button logic
   observeEvent(input$add_solvent, {
+    sync_gen_state()
     solvents <- rv_gen_solvents()
     fractions <- rv_gen_fractions()
     if (length(solvents) < 3) {
@@ -662,6 +682,7 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
 
   # Equalize fractions
   observeEvent(input$equalize_fractions, {
+    sync_gen_state()
     solvents <- rv_gen_solvents()
     n <- length(solvents)
     req(n >= 2)
@@ -674,6 +695,7 @@ auxiliary_tools_server <- function(input, output, session, defaults, i18n, tabla
 
   # Remove solvent button logic (for the 3rd solvent)
   observeEvent(input$remove_solv_3, {
+    sync_gen_state()
     solvents <- rv_gen_solvents()
     fractions <- rv_gen_fractions()
     if (length(solvents) == 3) {

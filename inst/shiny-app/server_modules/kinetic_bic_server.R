@@ -83,8 +83,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
 
   # Dynamic UI for flow_units selectInput - filters choices based on mass_flow, disabled when solvent selected
   output$flow_units_ui <- renderUI({
-    mass_flow_checked <- if (is.null(input$mass_flow)) defaults$mass_flow else input$mass_flow
     solvent_mode <- solvent_selected()
+    # The Mass Flow checkbox only exists in solvent mode; its last value must not filter the units outside it
+    mass_flow_checked <- solvent_mode && isTRUE(if (is.null(input$mass_flow)) defaults$mass_flow else input$mass_flow)
     
     if (mass_flow_checked) {
       # Mass flow - only show mass-based units
@@ -1214,7 +1215,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     y_var <- input$oec_y_var %||% default_oec_vars()$y_var
     slv_var <- input$oec_slv_var %||% default_oec_vars()$slv_var
 
-    req(x_var, y_var) # Ensure x and y variables are selected
+    # Ensure x and y variables are selected (NULL lets the callers show their validation message)
+    if (!isTruthy(x_var) || !isTruthy(y_var)) return(NULL)
 
     if (!x_var %in% colnames(data) || !y_var %in% colnames(data)) {
       showNotification(i18n$t("Selected OEC variables not found in data."), type = "error")
@@ -1600,7 +1602,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
             dr = input$dr %||% defaults$dr,
             dp = (input$dp %||% defaults$dp) / 1000,
             n = input$n %||% defaults$n,
-            flow = if (is.null(input$flow) || is.na(input$flow)) NA else input$flow
+            # The disabled Flow Rate box keeps its value in solvent mode; bicmod would then ignore the solvent column
+            flow = if ("slv" %in% names(oec_vars_list) || is.null(input$flow) || is.na(input$flow)) NA else input$flow
           )
 
           # Prepare flowpar
@@ -1641,7 +1644,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
             eos = input$eos %||% "bender",
             ro_co2 = NA,
             cumulative = input$cumulative %||% defaults$cumulative,
-            mass_flow = input$mass_flow %||% defaults$mass_flow,
+            mass_flow = if (use_solvent) isTRUE(input$mass_flow %||% defaults$mass_flow) else grepl("^g/|^kg/", input$flow_units %||% defaults$flow_units),
             modtype = "cu",
             units = units_list,
             silent = TRUE,
@@ -1755,7 +1758,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
             n = get_input_or_default("n"),
             flow = {
               flow_val <- get_input_or_default("flow")
-              if (is.null(flow_val) || is.na(flow_val)) NA else flow_val
+              # The disabled Flow Rate box keeps its value in solvent mode; bicmod would then ignore the solvent column
+              if ("slv" %in% names(oec_vars_list) || is.null(flow_val) || is.na(flow_val)) NA else flow_val
             }
           )
 
@@ -1850,6 +1854,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
 
           # Store results
           kinetic_results$full_result <- model_result
+          kinetic_results$predict_result <- NULL # predictions belong to the previous fit
           kinetic_results$sim_result <- model_result$sim
           kinetic_results$ct_result <- model_result$ct
           kinetic_results$cmp_result <- model_result$cmp
@@ -1913,6 +1918,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         showNotification(user_msg, type = "error", duration = 10)
 
         kinetic_results$full_result <- NULL
+        kinetic_results$predict_result <- NULL
         kinetic_results$sim_result <- NULL
         kinetic_results$ct_result <- NULL
         kinetic_results$cmp_result <- NULL
@@ -3433,6 +3439,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     updateNumericInput(session, "temp", value = defaults$temp)
     updateNumericInput(session, "mass_in", value = defaults$mass_in)
     updateNumericInput(session, "moisture", value = defaults$moisture)
+    # Defaults are in metres, so the unit badges go back to "m" as well
+    dim_unit_D("m")
+    dim_unit_L("m")
     updateNumericInput(session, "D", value = defaults$D)
     updateNumericInput(session, "L", value = defaults$L)
     updateNumericInput(session, "etoh", value = defaults$etoh)
@@ -3471,6 +3480,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     # Reset data inputs
     example_data$data <- NULL
     edited_preview_data$data <- NULL
+    csv_data$data <- NULL
     # Reset file input by using shinyjs
     shinyjs::reset("file_upload")
     
@@ -3485,6 +3495,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
 
     # Clear results
     kinetic_results$full_result <- NULL
+    kinetic_results$predict_result <- NULL
     kinetic_results$sim_result <- NULL
     kinetic_results$ct_result <- NULL
     kinetic_results$cmp_result <- NULL
@@ -3927,9 +3938,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     num_vals <- suppressWarnings(as.numeric(vals))
     needs_fix <- !is.na(num_vals) & (num_vals < 1 | num_vals > 100)
     if (any(needs_fix, na.rm = TRUE)) {
-      corrected <- ifelse(needs_fix, pmax(1, pmin(100, num_vals)), num_vals)
-      new_vals <- as.character(corrected)
-      updateSelectizeInput(session, "predict_manual_tags", selected = new_vals)
+      # Clamped values must also be sent as choices, otherwise selectize drops them
+      new_vals <- unique(ifelse(needs_fix, as.character(pmax(1, pmin(100, num_vals))), vals))
+      updateSelectizeInput(session, "predict_manual_tags", choices = new_vals, selected = new_vals)
       showNotification(i18n$t("Percentage values were adjusted to the valid range (1\u2013100%)."), type = "warning")
     }
   }, ignoreInit = TRUE)
@@ -3991,7 +4002,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
 
             if (input$predict_units == "pct_yield") {
               # Percentage of Maximum Yield mode
-              target_pcts <- predict_input_data()
+              # Ascending order: predict_bic returns Complete-model yields sorted
+              target_pcts <- sort(predict_input_data())
               
               full_result <- kinetic_results$full_result
               inpr <- full_result$input
@@ -4093,7 +4105,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
               # Standard mode: time or S/M ratio
               pred_result <- supeRcrit::predict_bic(
                 input = kinetic_results$full_result,
-                newdata = predict_input_data(),
+                # Ascending order: predict_bic returns Complete-model yields sorted
+                newdata = sort(predict_input_data()),
                 units = input$predict_units,
                 get_yields = input$predict_get_yields
               )

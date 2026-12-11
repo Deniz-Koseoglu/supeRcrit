@@ -87,6 +87,14 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
   }
 
   # ---- solute selection (checkbox, max 2) + load / remove --------------
+  # The registry keys are list positions, which shift when a component is removed or re-analysed (here or in
+  # another EOS tool), so the selection is also remembered by identity (name + model) and restored through it.
+  sel_track <- list(keys = character(0), ids = character(0))
+  solute_id <- function(c) paste(c$name, c$model, sep = "|")
+  observeEvent(input$solutes, {
+    reg <- solute_registry(); k <- input$solutes %||% character(0); k <- k[k %in% names(reg)]
+    sel_track <<- list(keys = k, ids = vapply(reg[k], solute_id, character(1), USE.NAMES = FALSE))
+  }, ignoreNULL = FALSE, priority = 10)
   output$components_ui <- renderUI({
     reg <- solute_registry()
     if (length(reg) == 0)
@@ -95,7 +103,11 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
         p(style = "font-size: 0.9em; color: #888; margin-top: 0;",
           i18n_r()$t("Load the examples, load from disk, or build one in Components & Parameters."))))
     choices <- stats::setNames(names(reg), vapply(reg, solute_label, character(1)))
-    sel <- isolate(input$solutes); sel <- sel[sel %in% names(reg)]
+    ids <- vapply(reg, solute_id, character(1))
+    sel <- unlist(lapply(seq_along(sel_track$keys), function(j) {
+      k <- sel_track$keys[j]; id <- sel_track$ids[j]
+      if (k %in% names(reg) && identical(ids[[k]], id)) k else names(reg)[match(id, ids)] }))
+    sel <- unique(sel[!is.na(sel)])
     del <- actionButton(ns("remove_solutes"), i18n_r()$t("Remove Selected from Session"),
       icon = icon("trash-alt"), class = "btn-xs btn-danger", style = "color:white;")
     save_btn <- actionButton(ns("save_selected_solutes"), i18n_r()$t("Save Selected to Disk"),
@@ -325,9 +337,11 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
     }
     z <- zin / sum(zin)
 
+    # A cleared Points field is NA (not NULL), which seq() rejects.
+    npts <- suppressWarnings(as.numeric(input$npts)); if (length(npts) != 1 || !is.finite(npts)) npts <- 6
     Tvec <- if ((input$locus_mode %||% "range") == "tags") {
       tv <- sort(unique(suppressWarnings(as.numeric(input$locus_tvals)))); tv[is.finite(tv)] + 273.15
-    } else seq((input$tmin_c %||% 20) + 273.15, (input$tmax_c %||% 90) + 273.15, length.out = max(3, min(16, round(input$npts %||% 6))))
+    } else seq((input$tmin_c %||% 20) + 273.15, (input$tmax_c %||% 90) + 273.15, length.out = max(3, min(16, round(npts))))
 
     eos_state$ctx <- list(comps = comps, model = model, nms = nms,
       T_K = (input$temp_c %||% 50) + 273.15, P_atm = bar2atm(input$pres_bar %||% 100), z = z,

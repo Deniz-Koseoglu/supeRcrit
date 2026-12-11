@@ -61,7 +61,7 @@ For an exhaustive list of available \strong{input} and \strong{output} parameter
 required relative to the mass of raw material} (>0).
 Both default to \code{NA} (no auxiliary materials used).}
 
-\item{taxrate}{The \code{fraction of gross profit} to be removed as tax to calculate \strong{net profit}.}
+\item{taxrate}{The \strong{percentage} (0-100) of gross profit to be removed as tax to calculate \strong{net profit}.}
 
 \item{flowpar}{The parameters of temperature and pressure at which flow rate is given.
 Used for conversion of volumetric flow to mass flow when \code{!mass_flow}.

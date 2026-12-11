@@ -39,13 +39,15 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
     
     # Extract components using regex
     levels_match <- regmatches(desc, regexpr("[0-9]+\\^", desc))
-    factors_match <- regmatches(desc, regexpr("\\^[0-9]+|\\^\\([0-9]+-[0-9]+\\)", desc))
+    factors_match <- regmatches(desc, regexpr("\\^\\([0-9]+-[0-9]+\\)|\\^[0-9]+(-[0-9]+)?", desc))
     runs_match <- regmatches(desc, regexpr("[0-9]+ RUNS", desc))
     
     if (length(levels_match) == 0 || length(runs_match) == 0) return(desc)
     
     levels <- gsub("\\^", "", levels_match)
     factors_str <- gsub("\\^", "", factors_match)
+    # The fractional factorial description has no parentheses ("2^5-2")
+    if (length(factors_str) == 1 && grepl("^[0-9]+-[0-9]+$", factors_str)) factors_str <- paste0("(", factors_str, ")")
     runs <- gsub(" RUNS", "", runs_match)
     
     # Build levels^factors string (keep parentheses for fractional)
@@ -297,7 +299,9 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
     design_type = NULL,
     factors = NULL,
     factor_names = NULL,
-    factor_limits = NULL
+    factor_limits = NULL,
+    cpts = NULL, # centre points the design was generated with (NA for Taguchi)
+    randomize = NULL
   )
 
   # Observer to enable/disable Save Design button based on results availability
@@ -363,6 +367,11 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
     )
   })
 
+  # Value that Reset / loaded settings want in the centre-points input. The
+  # input is rebuilt when the design type changes, after their update message.
+  pending_cpts <- NULL
+  observeEvent(input$cpts, { pending_cpts <<- NULL }, ignoreInit = TRUE)
+
   # Center points input (conditional for Taguchi Method)
   output$center_points_input <- renderUI({
     req(input$design_type)
@@ -380,7 +389,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
       tags$span(i18n_r()$t("Center Points"),
         input_help(i18n_r()$t("Number of extra center point runs to add to the design. Center points help detect curvature and estimate pure error. Three-level designs already include 3 center points by default."),
                    title = i18n_r()$t("Center Points"), buttonLabel = i18n_r()$t("OK"))),
-      value = 6, min = 0)
+      value = pending_cpts %||% isolate(input$cpts) %||% defaults$cpts %||% 0, min = 0)
   })
 
   # Design requirements and validation
@@ -460,15 +469,15 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
       row <- fluidRow(
         column(if (design_type == "ccd") 4 else 4, textInput(ns(paste0("factor_name_", i)),
           name_label,
-          value = paste0("Factor", i)
+          value = isolate(input[[paste0("factor_name_", i)]]) %||% paste0("Factor", i)
         )),
         column(if (design_type == "ccd") 3 else 4, numericInput(ns(paste0("factor_min_", i)),
           min_label,
-          value = if (i == 1) 100 else if (i == 2) 35 else if (i == 3) 2 else 0
+          value = isolate(input[[paste0("factor_min_", i)]]) %||% (if (i == 1) 100 else if (i == 2) 35 else if (i == 3) 2 else 0)
         )),
         column(if (design_type == "ccd") 3 else 4, numericInput(ns(paste0("factor_max_", i)),
           max_label,
-          value = if (i == 1) 300 else if (i == 2) 65 else if (i == 3) 4 else 10
+          value = isolate(input[[paste0("factor_max_", i)]]) %||% (if (i == 1) 300 else if (i == 2) 65 else if (i == 3) 4 else 10)
         )),
         if (design_type == "ccd") {
           column(2, 
@@ -478,7 +487,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
               style = "margin-top: 2px;",
               checkboxInput(ns(paste0("hard_limit_", i)),
                 i18n_r()$t("Hard"),
-                value = FALSE
+                value = isTRUE(isolate(input[[paste0("hard_limit_", i)]]))
               )
             )
           )
@@ -584,7 +593,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
                 12,
                 textAreaInput(ns("frfd_custom_aliasing"),
                   i18n_r()$t("Custom Aliasing Patterns:"),
-                  placeholder = i18n_r()$t("Enter aliasing patterns separated by commas, e.g., AB=C, AC=B"),
+                  placeholder = i18n_r()$t("Enter one generator per aliased factor, separated by commas, e.g., AB, AC"),
                   rows = 3
                 ),
                 div(
@@ -592,7 +601,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
                   style = "margin-top: 10px;",
                   icon("info-circle"),
                   " ",
-                  i18n_r()$t("Enter aliasing patterns as a comma-separated character vector (e.g., 'AB=C', 'AC=B')")
+                  i18n_r()$t("Each generator defines one aliased factor as a product of base factors; the number of generators must equal p. For 5 factors with p = 2 the base factors are A, B and C, and 'AB, AC' means D = AB and E = AC.")
                 )
               )
             )
@@ -633,6 +642,8 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
           design_results$factors <- input$factors
           design_results$factor_names <- params$fnames
           design_results$factor_limits <- params$flims
+          design_results$cpts <- if (input$design_type == "tm") NA else params$cpts
+          design_results$randomize <- isTRUE(params$randomize)
 
           incProgress(1, detail = i18n$t("Completed!"))
         })
@@ -706,6 +717,13 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
             # Split by comma and trim whitespace
             aliasing_patterns <- trimws(strsplit(custom_text, ",")[[1]])
             # Remove empty strings
+            aliasing_patterns <- aliasing_patterns[nchar(aliasing_patterns) > 0]
+            # The engine takes the generator word only: "AB", "D=AB" and "AB=D" all become "AB"
+            aliasing_patterns <- vapply(aliasing_patterns, function(x) {
+              parts <- strsplit(toupper(gsub("\\s", "", x)), "=", fixed = TRUE)[[1]]
+              parts <- parts[nchar(parts) > 0]
+              if (length(parts) == 0) "" else parts[which.max(nchar(parts))]
+            }, character(1), USE.NAMES = FALSE)
             aliasing_patterns <- aliasing_patterns[nchar(aliasing_patterns) > 0]
 
             list(
@@ -810,6 +828,20 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
         )
       },
       "frfd" = {
+        aliasing <- params$design_specific$aliasing
+        if (!identical(aliasing, "default")) {
+          base_facs <- LETTERS[seq_len(params$factors - params$design_specific$p)]
+          if (length(aliasing) != params$design_specific$p) {
+            stop(i18n$t("The number of custom aliasing generators must equal the fraction (p)."))
+          }
+          gen_ok <- vapply(strsplit(aliasing, ""), function(g) {
+            length(g) >= 2 && !anyDuplicated(g) && all(g %in% base_facs)
+          }, logical(1))
+          if (!all(gen_ok)) {
+            stop(paste(i18n$t("Each aliasing generator must combine two or more different base factors from:"),
+                       paste(base_facs, collapse = ", ")))
+          }
+        }
         result <- doe_frfd(
           factors = params$factors,
           p = params$design_specific$p,
@@ -983,7 +1015,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
     }
 
     # timestamp <- format(Sys.time(), "%Y%m%d_%H%M%S")
-    final_filename <- generate_filename_with_timestamp(paste0(sanitized_name, "_", input$design_type))
+    final_filename <- generate_filename_with_timestamp(paste0(sanitized_name, "_", design_results$design_type %||% input$design_type))
 
     div(
       class = "alert alert-info",
@@ -1032,7 +1064,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
           id = new_id,
           name = sanitized_name,
           timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
-          design_type = input$design_type,
+          design_type = design_results$design_type %||% input$design_type,
           data = design_data
         )
 
@@ -1064,10 +1096,10 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
       list(label = i18n_r()$t("Design type"), value = translate_matrix_name(design_results$design_matrix_name %||% "", i18n_r())),
       list(label = i18n_r()$t("Runs"), value = if (is.finite(runs)) as.character(runs) else ""),
       list(label = i18n_r()$t("Factors"), value = if (is.finite(nfac)) as.character(nfac) else ""))
-    cp <- suppressWarnings(as.integer(input$cpts)); if (isTRUE(is.finite(cp)))
+    cp <- suppressWarnings(as.integer(design_results$cpts %||% NA)); if (isTRUE(is.finite(cp)))
       pairs <- c(pairs, list(list(label = i18n_r()$t("Centre points"), value = as.character(cp))))
     pairs <- c(pairs, list(list(label = i18n_r()$t("Randomized"),
-      value = if (isTRUE(input$randomize)) i18n_r()$t("Yes") else i18n_r()$t("No"))))
+      value = if (isTRUE(design_results$randomize)) i18n_r()$t("Yes") else i18n_r()$t("No"))))
     pairs
   }
 
@@ -1160,6 +1192,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
     updateRadioButtons(session, "design_type", selected = defaults$design_type)
     updateNumericInput(session, "factors", value = defaults$factors)
     updateNumericInput(session, "cpts", value = defaults$cpts)
+    pending_cpts <<- defaults$cpts
     updateCheckboxInput(session, "randomize", value = defaults$randomize)
 
     # Clear results
@@ -1169,6 +1202,8 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
     design_results$design_matrix_name <- NULL
     design_results$confounding_pattern <- NULL
     design_results$design_type <- NULL
+    design_results$cpts <- NULL
+    design_results$randomize <- NULL
 
     showNotification(i18n$t("Parameters reset"), type = "message")
   })
@@ -1178,6 +1213,7 @@ doe_design_server <- function(input, output, session, defaults, i18n, tablang, d
     updateRadioButtons(session, "design_type", selected = settings$design_type)
     updateNumericInput(session, "factors", value = settings$factors)
     updateNumericInput(session, "cpts", value = settings$cpts)
+    pending_cpts <<- settings$cpts
 
     # Update factor inputs after a short delay to allow UI to render
 

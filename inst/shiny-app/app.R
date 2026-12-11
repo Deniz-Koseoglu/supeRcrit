@@ -23,6 +23,9 @@ library(shinyalert)
 # records it as a dependency. Loading it initialises the JVM via rcdk/rJava (needs Java on
 # the host - on shinyapps.io enable Package Cache so the prebuilt rJava binary is used).
 library(supeRcrit)
+# The modules call the unexported my_mapvalues() bare. source() evaluates them in the global environment,
+# so the alias goes there (app.R itself may run in a child environment under runApp).
+assign("my_mapvalues", supeRcrit:::my_mapvalues, envir = globalenv())
 
 
 Sys.setlocale("LC_ALL", "en_US.UTF-8")
@@ -665,7 +668,7 @@ server <- function(input, output, session) {
   observeEvent(input$show_about, {
     pkg_version <- tryCatch(
       as.character(utils::packageVersion("supeRcrit")),
-      error = function(e) "0.9.0"
+      error = function(e) "0.9.1"
     )
     showModal(modalDialog(
       title = tags$div(

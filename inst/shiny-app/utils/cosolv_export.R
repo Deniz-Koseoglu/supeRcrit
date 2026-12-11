@@ -16,7 +16,7 @@
 #   scale_note = <string> | NULL)                                              # the absolute-solubility caption
 # ======================================================================================================
 
-`%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
+# NA-aware fallbacks below use `%|NA|%` (report_pdf.R, sourced first); `%||%` is the app-wide plain NULL test.
 
 build_cosolv_pdf_report <- function(export, i18n, file, company = "supeRcrit", logo = NULL) {
   t <- function(x) tryCatch(i18n$t(x), error = function(e) x)
@@ -53,7 +53,7 @@ build_cosolv_pdf_report <- function(export, i18n, file, company = "supeRcrit", l
   if (length(sm)) {
     kpis <- Filter(Negate(is.null), list(
       if (!is.null(sm$best))     list(label = t("Best Co-Solvent"), value = sm$best, sub = "", color = "#2ecc71") else NULL,
-      if (!is.null(sm$gain_range)) list(label = sm$gain_label %||% t("Solubility gain"), value = sm$gain_range, sub = "", color = "#3498db") else NULL,
+      if (!is.null(sm$gain_range)) list(label = sm$gain_label %|NA|% t("Solubility gain"), value = sm$gain_range, sub = "", color = "#3498db") else NULL,
       if (!is.null(sm$n_tested))  list(label = t("Solvents Tested"), value = as.character(sm$n_tested), sub = "", color = "#f39c12") else NULL))
     if (length(kpis)) blocks <- c(blocks, list(rp_section_block(t("Summary")), rp_kpi_block(kpis)))
   }

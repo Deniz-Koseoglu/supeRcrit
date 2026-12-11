@@ -240,7 +240,7 @@ tws_err <- function(pars, input, tm, f = NA) { #t, k1, k2, f
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Calculate kinetic model errors (AARD, RMSE, R2)
 #'
-#' @description Calculates the Average Absolute Relative Deviation (AARD), Round-Mean Squared Error (RMSE), and the R2 (R-Squared) value
+#' @description Calculates the Average Absolute Relative Deviation (AARD), Root-Mean-Square Error (RMSE), and the R2 (R-Squared) value
 #' of any model given predicted and actual values alongside the number of recorded observations (data points).
 #'
 #' @param act,pred Both \code{numeric} vectors of actual and model-predicted values \strong{of equal length}.
@@ -254,7 +254,7 @@ tws_err <- function(pars, input, tm, f = NA) { #t, k1, k2, f
 #' \deqn{AARD = 100 \times \sum{\vert (x_{pred} - x_{act})/x_{act}\vert}/m}
 #'
 #' The RMSE and R2 value are defined by:
-#' \deqn{RMSE = \sum{\sqrt{(x_{pred}-x_{act})^2}/m}}
+#' \deqn{RMSE = \sqrt{\sum{(x_{pred}-x_{act})^2}/m}}
 #' \deqn{R2 = 1 - [\sum{(x_{act} - x_{pred})^2}]/[\sum{(x_{act} - \bar{x}_{act})^2}]}
 #'
 #' In all the above equations, \eqn{m} is the number of observations, while \eqn{x_{pred}} and \eqn{x_{act}} are predicted
@@ -275,10 +275,22 @@ moderr <- function(act, pred, m = length(act)) {
   } else {
     aard <- 100 * sum(abs((pred[valid_idx] - act[valid_idx]) / act[valid_idx])) / n_valid
   }
-  rmse <- sum(sqrt((pred-act)^2) / m)
-  r2 <- if(m>1) 1 - (sum((pred-act)^2)/sum((pred-mean(act))^2)) else NA
+  rmse <- sqrt(sum((pred-act)^2) / m)
+  r2 <- if(m>1) 1 - (sum((pred-act)^2)/sum((act-mean(act))^2)) else NA
 
   return(c(aard = aard, rmse = rmse, r2 = r2))
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: Default upper axis limit for kinetic model curves
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Returns 120% of the maximum value rounded to the nearest 10. Where that rounding
+#falls below the maximum itself (e.g. 0 for small values), 2 significant figures are kept instead.
+kin_axlim <- function(v) {
+  mx <- max(v, na.rm = TRUE)
+  lim <- round(mx*1.2, -1)
+  if(!is.finite(lim) || lim < mx) lim <- signif(mx*1.2, 2)
+  return(lim)
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -324,7 +336,7 @@ moderr <- function(act, pred, m = length(act)) {
 #' and the maximum possible yield of extractable material \eqn{e_0} (\code{"c0"}).
 #' \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 #' \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-#' AARD (\code{"aard"}), round mean squared error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+#' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 #' }
 #' @export
 #'
@@ -335,7 +347,7 @@ moderr <- function(act, pred, m = length(act)) {
 #' @importFrom nloptr nloptr
 #'
 tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, est_f = TRUE, modpts = 100,
-                    aggreg = "aard", maxt = round(max(x)*1.2,-1), maxq = round(max(q)*1.2,-1), optmet = "nlopt",
+                    aggreg = "aard", maxt = kin_axlim(x), maxq = kin_axlim(q), optmet = "nlopt",
                     nfits = 1) {
 
   #Preliminary checks
@@ -420,10 +432,11 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
                                                              tol = 1e-10), silent = TRUE))
             if(!inherits(optres, "try-error")) {
               cfs <- coef(optres)
-              optpred <- 1-cfs[3]*exp(-cfs[1]*x)-(1-cfs[3])*exp(-cfs[2]*x)
+              fval <- if(est_f) cfs[["f"]] else f #A fixed F is not among the fitted coefficients
+              optpred <- 1-fval*exp(-cfs[["k1"]]*x)-(1-fval)*exp(-cfs[["k2"]]*x)
               aard_val <- moderr(pred = optpred[2:m], act = cc0[2:m], m = m-1)[["aard"]]
               all_aards <- c(all_aards, aard_val)
-              all_coefs[[length(all_coefs) + 1]] <- cfs
+              all_coefs[[length(all_coefs) + 1]] <- c(k1 = cfs[["k1"]], k2 = cfs[["k2"]], f = fval)
             }
           }
         }
@@ -516,9 +529,11 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
   ydt <- c0dt*c0
 
   #Compile output data
-  ordt <- data.frame(x = x, q = if(qchk) NULL else q, y = y, cc0 = cc0, pred_y = pred_y, pred_cc0 = pred_cc0)
-  mod_dt <- cbind.data.frame(model = rep("tws", length(xdt)), x = xdt, q = if(qchk) NULL else qdt,
-                             y = ydt, cc0 = c0dt)
+  #Without solvent data there is no q column (data.frame() rejects a NULL one)
+  ordt <- data.frame(x = x, y = y, cc0 = cc0, pred_y = pred_y, pred_cc0 = pred_cc0)
+  if(!qchk) ordt <- cbind.data.frame(ordt["x"], q = q, ordt[setdiff(names(ordt), "x")])
+  mod_dt <- data.frame(model = rep("tws", length(xdt)), x = xdt, y = ydt, cc0 = c0dt)
+  if(!qchk) mod_dt <- cbind.data.frame(mod_dt[c("model", "x")], q = qdt, mod_dt[c("y", "cc0")])
   mod_pars <- c(c0 = c0, f = finf, k1 = k1, k2 = k2)
   fit_pars <- c("k1", "k2", if(est_f) "f" else NULL)
   return(list(ordt = ordt, mdt = mod_dt, mod_pars = mod_pars, fit_pars = fit_pars, resid = resid,
@@ -539,7 +554,7 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
 #' @param get_yields A \code{logical} value specifying whether the default yield should be converted into mass
 #' and percentage yield. Defaults to \code{TRUE}.
 #' @param moisture An optional \code{numeric} value showing the moisture content of the raw material
-#' in percent fresh weight. Only used to correct percentage yield predictions when \code{get_yields == TRUE}. Defaults to \code{NA}.
+#' in percent fresh weight (must be below 100). Only used to correct percentage yield predictions when \code{get_yields == TRUE}. Defaults to \code{NA}.
 #'
 #' @return A \code{list} of length 3 containing the \code{$predictions} as a \code{data.frame}, the \code{$input} parameters,
 #' and a \code{$description} outlining which process parameters the model is valid for along with other useful information.
@@ -552,6 +567,7 @@ predict_kts <- function(input, newdata, get_yields = TRUE, moisture = NA) {
   if(!is.numeric(newdata)) stop("New input data ('newdata') must be a numeric value/vector!")
   if(!is.logical(get_yields)) stop("Argument 'get_yields' must be logical!")
   if(!is.numeric(moisture) & !is.na(moisture)) stop("If provided, argument 'moisture' must be a numeric value!")
+  if(!is.na(moisture) && (moisture < 0 || moisture >= 100)) stop("If provided, argument 'moisture' must be at least 0 and below 100 (%)!")
 
   #Retrieve model output and input parameters
   inpars <- input[["input"]]
@@ -573,9 +589,10 @@ predict_kts <- function(input, newdata, get_yields = TRUE, moisture = NA) {
 
     moisture_factor <- if(!is.na(moisture)) moisture/100 else 0
 
-    yield_mass <- if(yunit == "g") pred_y else pred_y/divider[yunit] * inpars[["mass_in"]] * (1+moisture_factor)
-    yield_percent <- if(yunit == "g") pred_y/inpars[["mass_in"]]* (1-moisture_factor) else pred_y / (divider[yunit]/100)
-    df <- cbind.data.frame(df, yield_g = yield_mass, yield_percent = yield_percent)
+    yield_mass <- if(yunit == "g") pred_y else pred_y/divider[[yunit]] * inpars[["mass_in"]] #[g] Mass of extract
+    yield_percent <- yield_mass/(inpars[["mass_in"]]*(1-moisture_factor))*100 #[%] Relative to dry mass when moisture is given
+    #The response column is already 'yield_g' when the response unit is grams
+    df <- if(yunit == "g") cbind.data.frame(df, yield_percent = yield_percent) else cbind.data.frame(df, yield_g = yield_mass, yield_percent = yield_percent)
   }
 
   #Compile statement about parameters for which the model is valid

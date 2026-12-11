@@ -89,14 +89,27 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     })
   })
 
-  # Kill button -> terminate the background worker and clean up.
-  observeEvent(input$kill_run, {
+  # Terminate the background worker (and its own sub-workers) and clean up. Returns TRUE if one was running.
+  stop_sol_run <- function() {
     proc <- sol_async$proc
-    if (!is.null(proc)) try(proc$kill(), silent = TRUE)
+    if (!is.null(proc)) { try(proc$kill_tree(), silent = TRUE); try(proc$kill(), silent = TRUE) }
     if (!is.null(sol_async$prog)) try(sol_async$prog$close(), silent = TRUE)
     if (!is.null(sol_async$progdir)) try(unlink(sol_async$progdir, recursive = TRUE), silent = TRUE)
     sol_async$proc <- NULL; sol_async$prog <- NULL; sol_async$progdir <- NULL; sol_async$ctx <- NULL
+    !is.null(proc)
+  }
+
+  # Kill button -> terminate the background worker and clean up.
+  observeEvent(input$kill_run, {
+    stop_sol_run()
     showNotification(i18n$t("Evaluation cancelled."), type = "message", duration = 3)
+  })
+
+  # The poller dies with the session, so stop a still-running worker when the session ends.
+  session$onSessionEnded(function() {
+    proc <- isolate(sol_async$proc); pd <- isolate(sol_async$progdir)
+    if (!is.null(proc)) { try(proc$kill_tree(), silent = TRUE); try(proc$kill(), silent = TRUE) }
+    if (!is.null(pd)) try(unlink(pd, recursive = TRUE), silent = TRUE)
   })
 
   # Reactive output to check if results are available (either HSP or Solubility mode)
@@ -196,7 +209,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   }
 
   output$sol_molfrac_ui <- renderUI({
-    cur <- if (is.null(input$sol_molfrac)) 5 else input$sol_molfrac
+    cur <- input$sol_molfrac %||% 5   # read reactively: the range badge is coloured from this value at render
     # Restrict the engine choices to the engine(s) the loaded solute is parameterised in; preserve the
     # current selection across re-renders (mole-fraction / language changes) unless it became ineligible.
     eng_keys <- sol_engine_keys(rv$loaded_name, rv$loaded_smiles)
@@ -223,7 +236,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
                 input_help(i18n_r()$t("Unit for the absolute solubility shown in the results: mole fraction (mol/mol) or grams of solute per kilogram of CO2 (g/kg). The enhancement factor is unitless."),
                            title = i18n_r()$t("Solubility Unit"), buttonLabel = i18n_r()$t("OK"))),
               choices = setNames(c("molfrac", "gkg"), c(i18n_r()$t("mol/mol"), i18n_r()$t("g/kg"))),
-              selected = "molfrac", inline = TRUE)))
+              selected = isolate(input$sol_unit) %||% "molfrac", inline = TRUE)))
       ),
       local_range_badge_input("sol_molfrac", i18n_r()$t("Co-Solvent Mole Fraction (%)"),
         value = cur, min_val = 0.1, max_val = 50, step = 0.1,
@@ -236,7 +249,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         label = tags$span(i18n_r()$t("Parallel evaluation"),
           input_help(i18n_r()$t("Spreads the (independent) solubility calculations across multiple CPU cores to speed up the slow COSMO-SAC-Phi (CSP-2021 / openCOSMO-RS-Phi) screening. Both the per-co-solvent scans and — when only a few co-solvents are selected — the pressure/temperature grid are split across cores, so all cores stay busy. Each worker is a separate process, so results are numerically identical to a single-core run; only the wall-clock time changes. Turn this off to run on a single core (e.g. to keep CPU free for other work)."),
                      title = i18n_r()$t("Parallel evaluation"), buttonLabel = i18n_r()$t("OK"))),
-        value = TRUE),
+        value = isolate(input$sol_parallel) %||% TRUE),
       # Ranking metric: how co-solvents are scored and ranked (switchable; also drives the value boxes and
       # the Best-Modifier value view). Absolute gain (Δ) is the robust default; enhancement uses the median.
       radioButtons(ns("sol_metric"),
@@ -245,7 +258,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
                      title = i18n_r()$t("Rank co-solvents by"), buttonLabel = i18n_r()$t("OK"))),
         choices = setNames(c("gain", "enh", "abs"),
           c(i18n_r()$t("Absolute gain (Δ)"), i18n_r()$t("Enhancement (×)"), i18n_r()$t("Absolute solubility"))),
-        selected = "gain"))
+        selected = isolate(input$sol_metric) %||% "gain"))
   })
   outputOptions(output, "sol_molfrac_ui", suspendWhenHidden = FALSE)
 
@@ -591,7 +604,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   # chosen metric; plus the global peak-solubility cell used for the Best-Modifier highlight. Reactive on
   # metric/unit so switching is instant (no re-scan). `nms` are the single co-solvents (blends excluded).
   sol_ranked <- reactive({
-    req(rv$sol_scan); scan <- rv$sol_scan$scan
+    req(rv$sol_scan, NROW(rv$sol_scan$ranking) > 0)   # blend-only runs have no single-co-solvent ranking
+    scan <- rv$sol_scan$scan
     metric <- sol_metric(); unit <- input$sol_unit %||% "molfrac"; mw <- scan$mw
     gkg <- identical(unit, "gkg") && isTRUE(is.finite(mw)); dom <- scan$domain
     nms <- rv$sol_scan$ranking$Modifier
@@ -895,7 +909,9 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
       ocrsphi    = i18n$t("not in the openCOSMO-RS-Phi database"),
       i18n$t("needs Hansen parameters and a critical temperature"))
 
-    has_selection <- !is.null(rv_selected_calc_id()) && rv_selected_calc_id() %in% suit_idx
+    # rv_selected_calc_id() holds the entry's stable KEY (sfe_calc_keys), not its position in the list.
+    calc_keys <- sfe_calc_keys(calcs)
+    has_selection <- !is.null(rv_selected_calc_id()) && rv_selected_calc_id() %in% calc_keys[suit_idx]
 
     delete_btn <- actionButton(
       ns("delete_selected_calc"),
@@ -912,7 +928,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     }
 
     # One list; unsuitable rows are greyed via the label and disabled via a small script so they can't
-    # be selected. choice VALUE = the real index into saved_calculations.
+    # be selected. choice VALUE = the entry's stable key (positions shift / are reused by other modules).
     choice_names <- lapply(seq_along(calcs), function(i) {
       nm <- htmltools::htmlEscape(calcs[[i]]$display_name)
       if (ok[i]) HTML(nm)
@@ -920,12 +936,12 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
                         nm, htmltools::htmlEscape(need)))
     })
     radio <- radioButtons(ns("saved_calculation_radio"), label = i18n$t("Select a saved calculation"),
-      choiceNames = choice_names, choiceValues = as.character(seq_along(calcs)),
-      selected = if (has_selection) as.character(rv_selected_calc_id()) else character(0))
+      choiceNames = choice_names, choiceValues = calc_keys,
+      selected = if (has_selection) rv_selected_calc_id() else character(0))
 
     disable_js <- if (length(unsuit_idx))
-      paste(sprintf("$(\"#%s input[value='%d']\").prop('disabled', true).closest('.radio').css('opacity','0.5');",
-                    ns("saved_calculation_radio"), unsuit_idx), collapse = " ")
+      paste(sprintf("$(\"#%s input[value='%s']\").prop('disabled', true).closest('.radio').css('opacity','0.5');",
+                    ns("saved_calculation_radio"), calc_keys[unsuit_idx]), collapse = " ")
     else ""
     disable_script <- if (nzchar(disable_js))
       tags$script(HTML(sprintf("setTimeout(function(){%s}, 0);", disable_js))) else NULL
@@ -946,32 +962,49 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     collect = function() {
       sel <- input$saved_calculation_radio
       if (is.null(sel) || !length(sel) || !nzchar(sel)) return(NULL)
-      cc <- sfe_rv$saved_calculations[[as.integer(sel)]]
+      cc <- sfe_calc_by_key(sfe_rv$saved_calculations, sel)
       if (is.null(cc)) return(NULL)
       list(list(name = cc$parameters$name_input %||% cc$display_name %||% "calculation",
         data = list(display_name = cc$display_name, timestamp = cc$timestamp,
                     source_module = cc$source_module, parameters = cc$parameters,
-                    metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0"))))
+                    metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = as.character(utils::packageVersion("supeRcrit"))))))
     }))
+
+  # The radio identifies a calculation by its stable KEY (sfe_calc_keys), so the selection follows the same
+  # calculation wherever it sits in the shared list. Other modules delete entries and Solute
+  # Characterization evicts the oldest one at the 10-entry limit: when the selected calculation is gone,
+  # drop the selection and unload it (so a later run cannot use the entry that took its place).
+  clear_loaded_calc <- function() {
+    for (f in c("loaded_calculation", "loaded_cas", "loaded_name", "loaded_smiles", "loaded_specify_smiles",
+                "loaded_tb", "loaded_tb_manual_input", "loaded_tm", "loaded_crit", "loaded_hsp",
+                "loaded_simplicity", "loaded_gorder", "loaded_db_exp", "loaded_exp_crit", "loaded_exp_hsp",
+                "loaded_calc_id")) rv[[f]] <- NULL
+    rv$sfe_mod_input <- NULL
+  }
+  observeEvent(sfe_rv$saved_calculations, {
+    old <- rv_selected_calc_id()
+    if (!is.null(old) && is.na(sfe_calc_pos(sfe_rv$saved_calculations, old))) {
+      rv_selected_calc_id(NULL); clear_loaded_calc()
+    }
+  }, ignoreNULL = FALSE, priority = 10)
 
   # Observe selection of radio buttons and auto-load calculation
   observeEvent(input$saved_calculation_radio, {
-    rv_selected_calc_id(as.numeric(input$saved_calculation_radio))
+    rv_selected_calc_id(input$saved_calculation_radio)
 
     # Auto-load the selected calculation
     req(rv_selected_calc_id())
 
-    # Get calculation from session storage
-    calc <- if (rv_selected_calc_id() <= length(sfe_rv$saved_calculations)) {
-      sfe_rv$saved_calculations[[rv_selected_calc_id()]]
-    } else {
-      NULL
-    }
+    # Get calculation from session storage (by its stable key)
+    calc <- sfe_calc_by_key(sfe_rv$saved_calculations, rv_selected_calc_id())
 
     if (is.null(calc)) {
       showNotification(i18n$t("Selected calculation not found."), type = "error")
       return()
     }
+
+    # The radio was only re-rendered on the already-loaded calculation: nothing to load.
+    if (isTRUE(rv$loaded_calc_id == rv_selected_calc_id()) && identical(rv$loaded_calculation, calc$display_name)) return()
 
     # Store parameters in reactive values for use in optimize_miscibility
     rv$loaded_calculation <- calc$display_name
@@ -1037,8 +1070,9 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     exp_hsp <- suppressWarnings(as.numeric(c(row$dD, row$dP, row$dHB))); Tc <- suppressWarnings(as.numeric(row$Tc))
     has_exp_hsp <- all(is.finite(exp_hsp)) && is.finite(Tc)   # carry measured HSP regardless of load mode
     idx <- length(sfe_rv$saved_calculations) + 1
+    new_key <- sfe_new_calc_key(sfe_rv)
     sfe_rv$saved_calculations[[idx]] <- list(
-      id = idx,
+      id = idx, key = new_key,
       display_name = paste0(row$name, " | ", if (identical(meth, "hsp")) i18n$t("DB (exp HSP)") else i18n$t("DB (ML)"),
                             " | ", format(Sys.time(), "%H:%M:%S")),
       timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), source_module = "Database",
@@ -1051,7 +1085,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         db_experimental = has_exp_hsp, exp_crit_value = if (has_exp_hsp) Tc else NULL,
         exp_hsp_values = if (has_exp_hsp) exp_hsp else NULL, chrastil = NULL))
     removeModal()
-    updateRadioButtons(session, "saved_calculation_radio", selected = as.character(idx))
+    updateRadioButtons(session, "saved_calculation_radio", selected = new_key)
     showNotification(sprintf(i18n$t("Loaded '%s' from the database."), row$name), type = "message", duration = 3)
   })
 
@@ -1059,8 +1093,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   observeEvent(input$delete_selected_calc, {
     req(input$saved_calculation_radio)
     
-    idx <- as.numeric(input$saved_calculation_radio)
-    req(idx <= length(sfe_rv$saved_calculations))
+    idx <- sfe_calc_pos(sfe_rv$saved_calculations, input$saved_calculation_radio)
+    req(!is.na(idx))
     
     calc_name <- sfe_rv$saved_calculations[[idx]]$display_name
     
@@ -1082,18 +1116,17 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     removeModal()
     
     req(input$saved_calculation_radio)
-    idx <- as.numeric(input$saved_calculation_radio)
-    req(idx <= length(sfe_rv$saved_calculations))
+    idx <- sfe_calc_pos(sfe_rv$saved_calculations, input$saved_calculation_radio)
+    req(!is.na(idx))
 
     # Delete the calculation
     calc_name <- sfe_rv$saved_calculations[[idx]]$display_name
     sfe_rv$saved_calculations[[idx]] <- NULL
     sfe_rv$saved_calculations <- Filter(Negate(is.null), sfe_rv$saved_calculations)
 
-    # Reset selection
+    # Reset selection (and unload the deleted calculation, so a later run cannot use it)
     rv_selected_calc_id(NULL)
-    rv$sfe_mod_input <- NULL
-    rv$loaded_calc_id <- NULL
+    clear_loaded_calc()
 
     showNotification(
       paste0(i18n$t("Deleted: "), calc_name),
@@ -1137,6 +1170,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
 
   # Global list to keep track of fraction observers for cleanup
   fraction_observers <- list()
+  # One remove-button observer per solvent (created once, reused when the solvent is re-added)
+  remove_observers <- list()
 
   # 1. Add solvent to current blend
   observeEvent(input$add_to_blend, {
@@ -1166,10 +1201,12 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   observeEvent(input$equalize_blend, {
     solvents <- names(rv$current_blend)
     req(length(solvents) >= 2)
-    equal_frac <- round(100 / length(solvents), 1)
-    for (s in solvents) {
-      rv$current_blend[[s]] <- equal_frac
-      updateNumericInput(session, paste0("frac_", s), value = equal_frac)
+    # The last solvent takes the rounding remainder so the total is 100.
+    n <- length(solvents)
+    fr <- rep(round(100 / n, 1), n); fr[n] <- round(100 - sum(fr[-n]), 1)
+    for (i in seq_len(n)) {
+      rv$current_blend[[solvents[i]]] <- fr[i]
+      updateNumericInput(session, paste0("frac_", solvents[i]), value = fr[i])
     }
   })
 
@@ -1224,7 +1261,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
       if (is.null(val) || is.na(val)) 0 else as.numeric(val)
     }), na.rm = TRUE)
     
-    total_bg <- if (total == 100) "#28a745" else "#dc3545"
+    total_bg <- if (abs(total - 100) < 0.05) "#28a745" else "#dc3545"
     # Composition unit for this blend: volume % in HSP mode, mole % for the n-component EoS (Solubility).
     unit_lab <- if (identical(input$opt_method %||% "hsp", "hsp")) i18n_r()$t("vol %") else i18n_r()$t("mol %")
     div(
@@ -1247,7 +1284,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     for (old_s in old_solvents) {
       if (!is.null(fraction_observers[[old_s]])) {
         fraction_observers[[old_s]]$destroy() # Destroy the observer
-        fraction_observers[[old_s]] <- NULL
+        fraction_observers[[old_s]] <<- NULL
       }
     }
 
@@ -1303,7 +1340,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
 
 
 
-    if (total != 100) {
+    if (abs(total - 100) >= 0.05) {
       showNotification(i18n$t("Total percentage must be exactly 100% to save the blend."), type = "error")
       return()
     }
@@ -1362,9 +1399,9 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   observe({
     req(length(rv$current_blend) > 0)
     for (solvent in names(rv$current_blend)) {
-      local({
+      if (is.null(remove_observers[[solvent]])) local({
         s <- solvent
-        observeEvent(input[[paste0("remove_", s)]],
+        remove_observers[[s]] <<- observeEvent(input[[paste0("remove_", s)]],
           {
             # Clear the input value in the UI
             updateNumericInput(session, paste0("frac_", s), value = NULL)
@@ -1411,7 +1448,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   validate_ranges <- function() {
     i18n_fn <- i18n_r()
     checks <- list(
-      list(input$vfrac_input, 0.1, 99.9, "Co-Solvent Volume Fraction (%)"),
+      if (identical(input$opt_method, "solubility")) list(input$sol_molfrac, 0.1, 50, "Co-Solvent Mole Fraction (%)")
+      else list(input$vfrac_input, 0.1, 99.9, "Co-Solvent Volume Fraction (%)"),
       list(input$pressure_min, 75, 1000, "Min. Pressure (bar)"),
       list(input$pressure_max, 75, 1000, "Max. Pressure (bar)"),
       list(input$temperature_min, 31, 200, "Min. Temperature (\u00B0C)"),
@@ -1505,7 +1543,11 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
       # co-solvent proportion, scaled by the overall co-solvent mole fraction xfrac (so CO2 is 1 - xfrac,
       # split among the blend components by proportion).
       blends_arg <- if (use_manual_blends)
-        setNames(lapply(rv$saved_blends, function(b) list(names = b$solvents, x = xfrac * (b$fractions / sum(b$fractions)))),
+        setNames(lapply(rv$saved_blends, function(b) list(names = b$solvents,
+                          # component SMILES let openCOSMO-RS-Phi resolve solvents whose app key is not a
+                          # bundle name; solub_optim falls back to the name where a SMILES is NA.
+                          smiles = unname(setNames(ac$smiles, ac$value)[b$solvents]),
+                          x = xfrac * (b$fractions / sum(b$fractions)))),
                  vapply(rv$saved_blends, function(b) b$preview %||% paste(b$solvents, collapse = " + "), character(1)))
       else NULL
       # Warn (but still compute) when a manual blend's components are not fully miscible.
@@ -1524,6 +1566,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
       # pressure_step_eos / temperature_step_eos inputs, set above and used verbatim.)
       # The (slow) scan runs in a background process (launched below); this closure post-processes its
       # result once it finishes and is invoked by the poller. Captures is_eos / xfrac from this click.
+      run_name <- rv$loaded_name; run_cas <- rv$loaded_cas
       finalize <- function(scan) {
       if (is.null(scan) || !length(scan$enhancement) || all(vapply(scan$enhancement, function(m) all(!is.finite(m)), logical(1)))) {
         showNotification(if (is_eos) i18n$t("No results: the selected EoS engine needs the solute and co-solvent(s) in its database (see the model help).") else i18n$t("No solubility results were produced."), type = "warning"); return(NULL) }
@@ -1538,13 +1581,16 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
       # Singles -> Summary ranking; blends -> dedicated blends tab.
       single_nms <- setdiff(names(scan$enhancement), bn_set)
       rank_df <- do.call(rbind, lapply(single_nms, mk_row))
-      rank_df <- rank_df[order(rank_df$MeanEnh, decreasing = TRUE), , drop = FALSE]
+      if (!is.null(rank_df)) rank_df <- rank_df[order(rank_df$MeanEnh, decreasing = TRUE), , drop = FALSE]
       blend_df <- if (length(bn_set)) { bd <- do.call(rbind, lapply(bn_set, mk_row))
                     bd[order(bd$MeanEnh, decreasing = TRUE), , drop = FALSE] } else NULL
 
       rv$sfe_mod_output <- NULL                       # clear HSP results so HSP-only renders stay blank
+      rv$finder_result <- NULL                        # ... including the HSP finder's blend recommendations
+      # name/cas/smiles/engine record the run's own solute and engine, so exports label the results correctly.
       rv$sol_scan <- list(scan = scan, ranking = rank_df, blend_ranking = blend_df,
-                          Tm = scan$Tm, x = xfrac, n_out = sum(!dom))
+                          Tm = scan$Tm, x = xfrac, n_out = sum(!dom),
+                          name = run_name, cas = run_cas, smiles = smi, engine = eng)
       # Populate the Enhancement-tab co-solvent dropdown for ML mode (singles only).
       rv$me_solvent_list <- single_nms
       updateSelectInput(session, "miscibility_enhancement_solvent_selection",
@@ -1569,7 +1615,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         valueBox(tags$span(rng, style = paste0("font-size:", fs)), sol_metric_label(sr$metric, sr$unit, sr$mw),
                  icon = icon("up-right-and-down-left-from-center"), color = "blue") })
       output$num_modifiers_vb <- renderValueBox({
-        req(rv$sol_scan); valueBox(nrow(rv$sol_scan$ranking), i18n$t("Solvents Tested"), icon = icon("flask"), color = "yellow") })
+        req(rv$sol_scan); valueBox(NROW(rv$sol_scan$ranking), i18n$t("Solvents Tested"), icon = icon("flask"), color = "yellow") })
 
       # Best Modifier grid for Solubility (ML) mode: the highest-enhancement co-solvent at each
       # pressure/temperature point, colour-coded (mirrors the HSP grid). The toggle switches between
@@ -1783,7 +1829,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
             # Prepare modfracs
             if (length(blend$solvents) == 2 &&
               blend$fractions[1] == blend$fractions[2] &&
-              sum(blend$fractions) == 100) {
+              abs(sum(blend$fractions) - 100) < 0.05) {
               modfracs_list[[length(modfracs_list) + 1]] <- blend$fractions[1]
             } else {
               modfracs_list[[length(modfracs_list) + 1]] <- blend$fractions
@@ -1855,6 +1901,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         error = function(e) {
           showNotification(paste(i18n$t("Error during miscibility optimization:"), e$message), type = "error")
           rv$sfe_mod_output <- NULL # Clear results on error
+          rv$finder_result <- NULL
           return(NULL)
         }
       )
@@ -2423,7 +2470,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   # hands it to the pure renderer. Covers Solubility (EoS/COSMO) mode fully + a compact HSP-miscibility PDF.
   output$export_pdf_report <- downloadHandler(
     filename = function() {
-      nm <- rv$loaded_name %||% (if (!is.null(rv$sfe_mod_output)) unname(rv$sfe_mod_output$solute_ids["Name"]) else NULL) %||% "cosolvent"
+      nm <- (if (!is.null(rv$sol_scan)) rv$sol_scan$name else NULL) %||% rv$loaded_name %||% (if (!is.null(rv$sfe_mod_output)) unname(rv$sfe_mod_output$solute_ids["Name"]) else NULL) %||% "cosolvent"
       paste0(generate_filename_with_timestamp(paste0("CoSolvent_", gsub("[^A-Za-z0-9_.-]", "_", nm))), ".pdf")
     },
     content = function(file) {
@@ -2464,7 +2511,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
               MeanSol = vapply(sol_disp, fg, character(1)), stringsAsFactors = FALSE, check.names = FALSE)
             colnames(blends) <- c(tt("Blend"), tt("Mean Enhancement (×)"), tt("Max Enhancement (×)"), paste0(tt("Mean Solubility"), " (", u, ")"))
           }
-          eng <- input$sol_engine %||% "ocrsphi"
+          eng <- rv$sol_scan$engine %||% input$sol_engine %||% "ocrsphi"
           eng_disp <- switch(eng, makarov = "Makarov ML (TIML)", csp = "CSP-2021 (COSMO-SAC-Phi)", ocrsphi = "openCOSMO-RS-Phi", eng)
           pv <- suppressWarnings(as.numeric(rownames(scan$pure))); tvv <- suppressWarnings(as.numeric(colnames(scan$pure)))
           rng2 <- function(x) { x <- x[is.finite(x)]; if (!length(x)) c(NA, NA) else range(x) }
@@ -2510,10 +2557,10 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
                 axis.text = ggplot2::element_text(size = 8.5), axis.title = ggplot2::element_text(size = 9))
           }, error = function(e) NULL)
           export <- list(
-            identity = list(name = rv$loaded_name %||% "solute", cas = rv$loaded_cas %||% NA, smiles = rv$loaded_smiles %||% NA,
+            identity = list(name = rv$sol_scan$name %||% "solute", cas = rv$sol_scan$cas %||% NA, smiles = rv$sol_scan$smiles %||% NA,
                             mw = suppressWarnings(as.numeric(scan$mw)), Tm = suppressWarnings(as.numeric(scan$Tm))),
             conditions = list(engine = eng_disp, p_lo = pr[1], p_hi = pr[2], t_lo = tr2[1], t_hi = tr2[2],
-                              x_pct = suppressWarnings(as.numeric(input$sol_molfrac))),
+                              x_pct = suppressWarnings(round(as.numeric(rv$sol_scan$x) * 100, 4))),
             summary = list(best = translate_modifier(df$Modifier[1], co2_prefix = FALSE),
                            gain_label = sol_metric_label(sr$metric, sr$unit, sr$mw), gain_range = gain_range,
                            n_tested = nrow(rv$sol_scan$ranking)),
@@ -2599,7 +2646,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     filename = function() {
       # Solubility / COSMO mode: a SINGLE well-formatted file (via solub_export), like HSP's hsp_export.
       if (!is.null(rv$sol_scan)) {
-        nm <- rv$loaded_name %||% "solute"
+        nm <- rv$sol_scan$name %||% "solute"
         return(paste0(generate_filename_with_timestamp(paste0("Solubility_", nm)), ".csv"))
       }
       req(rv$sfe_mod_output)
@@ -2620,11 +2667,11 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         keys <- keys[!is.na(keys) & nzchar(keys) & keys != "CO2"]
         # co2_prefix = FALSE -> bare solvent names ("Ethanol", not "CO2 + Ethanol"), matching the Best Modifier table.
         labels <- if (length(keys)) stats::setNames(vapply(keys, function(k) translate_modifier(k, co2_prefix = FALSE), character(1)), keys) else NULL
-        eng <- input$sol_engine %||% "ocrsphi"
+        eng <- rv$sol_scan$engine %||% input$sol_engine %||% "ocrsphi"
         eng_disp <- switch(eng, makarov = "Makarov ML (TIML)", csp = "CSP-2021 (COSMO-SAC-Phi)",
                            ocrsphi = "openCOSMO-RS-Phi", eng)
-        solute <- c(Name = rv$loaded_name %||% "solute", SMILES = rv$loaded_smiles %||% "",
-                    CAS = rv$loaded_cas %||% "",
+        solute <- c(Name = rv$sol_scan$name %||% "solute", SMILES = rv$sol_scan$smiles %||% "",
+                    CAS = rv$sol_scan$cas %||% "",
                     MW = if (!is.null(sc$mw) && isTRUE(is.finite(sc$mw))) as.character(round(sc$mw, 2)) else "",
                     Tm = if (!is.null(sc$Tm) && isTRUE(is.finite(sc$Tm))) as.character(round(sc$Tm, 2)) else "")
         tdir <- file.path(tempdir(), paste0("sol_export_", format(Sys.time(), "%Y-%m-%d_%H-%M-%S")))
@@ -2992,6 +3039,11 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     rv$gcm_results <- NULL
     rv$sfe_mod_output <- NULL
     rv$finder_result <- NULL   # clear Automatic Solvent Finder recommendations
+    # Solubility mode: stop a running background scan (so it cannot repopulate the results) and clear them
+    stop_sol_run()
+    rv$sol_scan <- NULL
+    rv$me_solvent_list <- NULL
+    rv$miscibility_comparison_data <- NULL
 
     # Clear loaded calculation parameters
     rv$loaded_calculation <- NULL
@@ -3043,7 +3095,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     for (s in names(fraction_observers)) {
       if (!is.null(fraction_observers[[s]])) {
         fraction_observers[[s]]$destroy()
-        fraction_observers[[s]] <- NULL
+        fraction_observers[[s]] <<- NULL
       }
     }
 

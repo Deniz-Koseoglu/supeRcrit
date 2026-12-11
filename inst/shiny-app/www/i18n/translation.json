@@ -4767,6 +4767,21 @@
       "tr": "Son Model,"
     },
     {
+      "en": "Please select a time variable.",
+      "ru": "Пожалуйста, выберите переменную времени.",
+      "tr": "Lütfen bir zaman değişkeni seçin."
+    },
+    {
+      "en": "Run the analysis before saving.",
+      "ru": "Перед сохранением выполните анализ.",
+      "tr": "Kaydetmeden önce analizi çalıştırın."
+    },
+    {
+      "en": "Prediction CSV columns must match the model factor names:",
+      "ru": "Столбцы CSV-файла для прогноза должны совпадать с именами факторов модели:",
+      "tr": "Tahmin CSV dosyasının sütunları model faktör adlarıyla eşleşmelidir:"
+    },
+    {
       "en": "Analyze",
       "ru": "Анализировать",
       "tr": "Analiz Et"
@@ -6112,14 +6127,14 @@
       "tr": "Yıldız noktaları faktör yüzlerindedir (±1.0)"
     },
     {
-      "en": "Enter aliasing patterns separated by commas, e.g., AB=C, AC=B",
-      "ru": "Введите схему смешения через запятую, например, AB=C, AC=B",
-      "tr": "Örtüşme desenlerini virgülle ayırarak girin, örn. AB=C, AC=B"
+      "en": "Enter one generator per aliased factor, separated by commas, e.g., AB, AC",
+      "ru": "Введите по одному генератору на каждый смешанный фактор через запятую, например, AB, AC",
+      "tr": "Her örtüşen faktör için bir üreteci virgülle ayırarak girin, örn. AB, AC"
     },
     {
-      "en": "Enter aliasing patterns as a comma-separated character vector (e.g., 'AB=C', 'AC=B')",
-      "ru": "Введите схему смешения как символьный вектор, разделённый запятыми (например, 'AB=C', 'AC=B')",
-      "tr": "Örtüşme desenlerini virgülle ayrılmış karakter vektörü olarak girin (örn. 'AB=C', 'AC=B')"
+      "en": "Each generator defines one aliased factor as a product of base factors; the number of generators must equal p. For 5 factors with p = 2 the base factors are A, B and C, and 'AB, AC' means D = AB and E = AC.",
+      "ru": "Каждый генератор задаёт один смешанный фактор как произведение базовых факторов; число генераторов должно равняться p. Для 5 факторов при p = 2 базовые факторы — A, B и C, а 'AB, AC' означает D = AB и E = AC.",
+      "tr": "Her üreteç, örtüşen bir faktörü temel faktörlerin çarpımı olarak tanımlar; üreteç sayısı p'ye eşit olmalıdır. 5 faktör ve p = 2 için temel faktörler A, B ve C'dir; 'AB, AC' ifadesi D = AB ve E = AC anlamına gelir."
     },
     {
       "en": "Circumscribed (CCC)",
@@ -6265,6 +6280,16 @@
       "en": "The maximum (high) level of this factor in the experimental design. For CCD designs, star points may extend beyond this range.",
       "tr": "Bu faktörün deneysel tasarımdaki maksimum (yüksek) seviyesi. CCD tasarımlarında yıldız noktaları bu aralığın ötesine uzanabilir.",
       "ru": "Максимальный (верхний) уровень фактора в экспериментальном плане. Для планов CCD звёздные точки могут выходить за этот диапазон."
+    },
+    {
+      "en": "The number of custom aliasing generators must equal the fraction (p).",
+      "tr": "Özel örtüşme üreteçlerinin sayısı kesir değerine (p) eşit olmalıdır.",
+      "ru": "Число пользовательских генераторов смешения должно равняться дробности (p)."
+    },
+    {
+      "en": "Each aliasing generator must combine two or more different base factors from:",
+      "tr": "Her örtüşme üreteci şu temel faktörlerden iki veya daha fazla farklı faktörü birleştirmelidir:",
+      "ru": "Каждый генератор смешения должен объединять два или более различных базовых фактора из:"
     },
     {
       "en": "Generate Design",
@@ -6660,6 +6685,21 @@
       "en": "5",
       "ru": "5",
       "tr": "5"
+    },
+    {
+      "en": "Lower Limit must be less than Upper Limit for response:",
+      "ru": "Нижний предел должен быть меньше верхнего предела для отклика:",
+      "tr": "Alt Sınır, şu yanıt için Üst Sınırdan küçük olmalıdır:"
+    },
+    {
+      "en": "Target Value must lie between the Lower and Upper Limits for response:",
+      "ru": "Целевое значение должно находиться между нижним и верхним пределами для отклика:",
+      "tr": "Hedef Değer, şu yanıt için Alt ve Üst Sınırlar arasında olmalıdır:"
+    },
+    {
+      "en": "Several selected analyses model the same response; only the first one is used for:",
+      "ru": "Несколько выбранных анализов моделируют один и тот же отклик; используется только первый для:",
+      "tr": "Seçilen analizlerden birkaçı aynı yanıtı modelliyor; şunlar için yalnızca ilki kullanılır:"
     },
     {
       "en": "Select DOE Analyses",
@@ -14412,9 +14452,9 @@
       "tr": "Çözücü : besleme (kütle)"
     },
     {
-      "en": "The solvent:feed ratio is always scanned over this range; the optimum (best balance of solvent used vs separation) is reported alongside the temperature optimum.",
-      "ru": "Отношение растворитель:сырьё всегда сканируется в этом диапазоне; оптимум (наилучший баланс между расходом растворителя и разделением) сообщается вместе с оптимумом по температуре.",
-      "tr": "Çözücü:besleme oranı her zaman bu aralıkta taranır; optimum (kullanılan çözücü ile ayırma arasındaki en iyi denge) sıcaklık optimumuyla birlikte raporlanır."
+      "en": "The COSMO-SAC-dsp two-phase flash scans the solvent:feed ratio over this range and reports the optimum (best balance of solvent used vs separation) alongside the temperature optimum. The other engines and Optimize blend run at the mid-point of the range.",
+      "ru": "Двухфазный флэш COSMO-SAC-dsp сканирует отношение растворитель:сырьё в этом диапазоне и сообщает оптимум (наилучший баланс между расходом растворителя и разделением) вместе с оптимумом по температуре. Остальные модели и оптимизация смеси выполняют расчёт в середине диапазона.",
+      "tr": "COSMO-SAC-dsp iki fazlı flaşı çözücü:besleme oranını bu aralıkta tarar ve optimumu (kullanılan çözücü ile ayırma arasındaki en iyi denge) sıcaklık optimumuyla birlikte raporlar. Diğer motorlar ve karışım optimizasyonu aralığın orta noktasında çalışır."
     },
     {
       "en": "Pre-ranking candidate solvents...",
@@ -14685,6 +14725,26 @@
       "en": "Blend optimizer — optimal composition",
       "ru": "Оптимизатор смесей — оптимальный состав",
       "tr": "Karışım iyileştirici — optimal bileşim"
+    },
+    {
+      "en": "The solvent:feed range could not be converted to a mole ratio: the molecular weight or molar volume of the feed or of the candidate solvents is not available. Switch the basis to mol ratio (Toggle units) and run again.",
+      "ru": "Диапазон отношения растворитель:сырьё не удалось пересчитать в мольное отношение: молекулярная масса или мольный объём сырья либо рассматриваемых растворителей недоступны. Переключите основу на мол. отношение (кнопка «Единицы») и запустите расчёт снова.",
+      "tr": "Çözücü:besleme aralığı mol oranına dönüştürülemedi: beslemenin veya aday çözücülerin molekül ağırlığı ya da molar hacmi mevcut değil. Temeli mol oranına çevirin (Birimler düğmesi) ve yeniden çalıştırın."
+    },
+    {
+      "en": "The g·L⁻¹ concentration could not be converted to a mole fraction (molecular weight or feed molar volume not available) for: %s. Switch the unit to mol·mol⁻¹ and run again.",
+      "ru": "Концентрацию в г·л⁻¹ не удалось пересчитать в мольную долю (молекулярная масса или мольный объём сырья недоступны) для: %s. Переключите единицу на mol·mol⁻¹ и запустите расчёт снова.",
+      "tr": "g·L⁻¹ derişimi mol kesrine dönüştürülemedi (molekül ağırlığı veya beslemenin molar hacmi mevcut değil): %s. Birimi mol·mol⁻¹ olarak değiştirin ve yeniden çalıştırın."
+    },
+    {
+      "en": "None of the chosen solvents is available in the openCOSMO-RS-Phi set.",
+      "ru": "Ни один из выбранных растворителей не доступен в наборе openCOSMO-RS-Phi.",
+      "tr": "Seçilen çözücülerin hiçbiri openCOSMO-RS-Phi setinde mevcut değil."
+    },
+    {
+      "en": "Not in the openCOSMO-RS-Phi set (skipped): %s",
+      "ru": "Отсутствуют в наборе openCOSMO-RS-Phi (пропущены): %s",
+      "tr": "openCOSMO-RS-Phi setinde yok (atlandı): %s"
     },
     {
       "en": "Experimental database",
@@ -22315,6 +22375,21 @@
       "en": "Source legend: experimental (DB) = measured value from the database; GCM estimate = group-contribution prediction; ML estimate = machine-learning prediction; user value = entered manually; Rough = uses uncalibrated groups, treat with caution.",
       "ru": "Легенда источников: экспериментальное (DB) = измеренное значение из базы; оценка GCM = метод групповых вкладов; оценка ML = машинное обучение; значение пользователя = введено вручную; Грубо = используются некалиброванные группы, будьте осторожны.",
       "tr": "Kaynak açıklaması: deneysel (DB) = veritabanından ölçülen değer; GCM tahmini = grup katkısı tahmini; ML tahmini = makine öğrenmesi tahmini; kullanıcı değeri = elle girilmiş; Kaba = kalibre edilmemiş gruplar kullanır, dikkatli olun."
+    },
+    {
+      "en": "Enter a boiling point for Manual Input.",
+      "ru": "Введите температуру кипения для ручного ввода.",
+      "tr": "Manuel Giriş için bir kaynama noktası girin."
+    },
+    {
+      "en": "Enter a critical temperature for Manual Input.",
+      "ru": "Введите критическую температуру для ручного ввода.",
+      "tr": "Manuel Giriş için bir kritik sıcaklık girin."
+    },
+    {
+      "en": "Method %s is selected for more than one property with different group orders; the last of these group orders is applied to all of them.",
+      "ru": "Метод %s выбран для нескольких свойств с разными порядками групп; ко всем применяется последний из этих порядков групп.",
+      "tr": "%s yöntemi farklı grup dereceleriyle birden fazla özellik için seçildi; bu grup derecelerinin sonuncusu hepsine uygulanır."
     },
     {
       "en": "Extraction cycles per month",

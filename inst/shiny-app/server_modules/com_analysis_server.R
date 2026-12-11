@@ -354,7 +354,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     detailed_data = NULL,
     input_data = NULL,
     is_multi_value = FALSE,
-    selected_simple_data = NULL,
+    result_is_multi = FALSE,
     payback_filter_notified = FALSE
   )
 
@@ -387,7 +387,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       raw_data <- read.csv(input$csv_file$datapath, header = TRUE, stringsAsFactors = FALSE,
                           na.strings = c("", "NA", "N/A"), strip.white = TRUE)
       # Remove completely empty columns
-      csv_data$data <- raw_data[, !sapply(raw_data, function(x) all(is.na(x) | x == ""))]
+      csv_data$data <- raw_data[, !sapply(raw_data, function(x) all(is.na(x) | x == "")), drop = FALSE]
     }, error = function(e) {
       showNotification(paste(i18n$t("Error loading CSV:"), e$message), type = "error")
       csv_data$data <- NULL
@@ -635,7 +635,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   outputOptions(output, "id_input_ui", suspendWhenHidden = FALSE)
 
   output$pres_input_ui <- renderUI({
-    current_value <- if (is.null(input$pres)) defaults$pres else input$pres
+    current_value <- isolate(input$pres) %||% defaults$pres
     
     tags$div(
       tags$label(
@@ -658,7 +658,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   
   # Dynamic UI for Temperature input with range info button
   output$temp_input_ui <- renderUI({
-    current_value <- if (is.null(input$temp)) defaults$temp else input$temp
+    current_value <- isolate(input$temp) %||% defaults$temp
     
     tags$div(
       tags$label(
@@ -679,7 +679,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   
   # Dynamic UI for Recovery Pressure input with range info
     output$recp_input_ui <- renderUI({
-    current_value <- if (is.null(input$recp)) defaults$recp else input$recp
+    current_value <- isolate(input$recp) %||% defaults$recp
     
     tags$div(
       tags$label(
@@ -699,7 +699,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   
   # Dynamic UI for Recovery Temperature input with range info
     output$rect_input_ui <- renderUI({
-    current_value <- if (is.null(input$rect)) defaults$rect else input$rect
+    current_value <- isolate(input$rect) %||% defaults$rect
     
     tags$div(
       tags$label(
@@ -811,7 +811,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Dynamic UI for Flow Measurement Pressure input with range info
     output$flowpar_pres_input_ui <- renderUI({
-    current_value <- if (is.null(input$flowpar_pres)) defaults$flowpar_pres else input$flowpar_pres
+    current_value <- isolate(input$flowpar_pres) %||% defaults$flowpar_pres
     
     tags$div(
       tags$label(
@@ -831,7 +831,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   
   # Dynamic UI for Flow Measurement Temperature input with range info
     output$flowpar_temp_input_ui <- renderUI({
-    current_value <- if (is.null(input$flowpar_temp)) defaults$flowpar_temp else input$flowpar_temp
+    current_value <- isolate(input$flowpar_temp) %||% defaults$flowpar_temp
     
     tags$div(
       tags$label(
@@ -851,7 +851,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   
   # Dynamic UI for Co-solvent Loss input with range info
   output$cosol_loss_input_ui <- renderUI({
-    current_value <- if (is.null(input$cosol_loss)) defaults$cosol_loss else input$cosol_loss
+    current_value <- isolate(input$cosol_loss) %||% defaults$cosol_loss
     
     tags$div(
       tags$label(
@@ -870,11 +870,17 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   })
   outputOptions(output, "cosol_loss_input_ui", suspendWhenHidden = FALSE)
   
+  # Last numeric CO2 loss fraction (the disabled field reports "" to the server)
+  stored_msol_loss_frac <- reactiveVal(defaults$msol_loss_frac %||% 0.01)
+  observeEvent(input$msol_loss_frac, {
+    v <- input$msol_loss_frac
+    if (is.numeric(v) && length(v) == 1 && !is.na(v)) stored_msol_loss_frac(v)
+  })
+
   # Dynamic UI for Main Solvent Loss Fraction (CC-SFE only)
   output$msol_loss_frac_input_ui <- renderUI({
     cc <- (input$comode %||% "sfe") == "cc_sfe"
-    current_value <- if (is.null(input$msol_loss_frac)) (defaults$msol_loss_frac %||% 0.01) else input$msol_loss_frac
-    if (is.na(current_value)) current_value <- 0.01
+    current_value <- isolate(stored_msol_loss_frac())
     
     tags$div(
       tags$label(
@@ -905,7 +911,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Dynamic UI for Depreciation Rate input with range info
   output$depr_input_ui <- renderUI({
-    current_value <- if (is.null(input$depr)) defaults$depr else input$depr
+    current_value <- isolate(input$depr) %||% defaults$depr
     
     tags$div(
       tags$label(
@@ -926,7 +932,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   
   # Dynamic UI for Tax Rate input with range info
   output$taxrate_input_ui <- renderUI({
-    current_value <- if (is.null(input$taxrate)) defaults$taxrate else input$taxrate
+    current_value <- isolate(input$taxrate) %||% defaults$taxrate
     
     tags$div(
       tags$label(
@@ -1103,19 +1109,23 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   # ADDITIONAL RESPONSES UI AND EVENT HANDLERS
   # ============================================================
   
+  # Name under which an additional-response column is passed to calcom. The prepared input reserves
+  # "time" and "yield" for the selected time/primary columns, so a data column literally called that
+  # gets a suffixed name instead of overwriting them.
+  add_resp_input_col <- function(col, data_cols) {
+    if (!col %in% c("time", "yield")) return(col)
+    new_col <- paste0(col, "_2")
+    while (new_col %in% data_cols) new_col <- paste0(new_col, "_2")
+    new_col
+  }
+
   # Helper function to get all available columns (without exclusions - used for dropdown choices)
   get_all_data_columns <- reactive({
-    cols <- c()
+    if (is.null(input$input_type) || input$input_type == "single") return(c())
     
-    if (input$input_type == "csv" && !is.null(csv_data$data)) {
-      cols <- names(csv_data$data)
-    } else if (input$input_type == "text" && !is.null(edited_preview_data$data)) {
-      cols <- names(edited_preview_data$data)
-    } else if (input$input_type != "single" && !is.null(example_data$data)) {
-      cols <- names(example_data$data)
-    }
-    
-    return(cols)
+    # Same source as the time/response selectors and the preview table
+    d <- display_com_data()
+    if (is.null(d)) c() else names(d)
   })
   
   # Render additional responses UI
@@ -1328,6 +1338,14 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     return(FALSE)
   })
   
+  # Last numeric moisture value. The disabled field reports "" to the server, so the input itself
+  # cannot seed the field when it is enabled again.
+  stored_moisture <- reactiveVal(defaults$moisture_content %||% 0)
+  observeEvent(input$moisture_content, {
+    v <- input$moisture_content
+    if (is.numeric(v) && length(v) == 1 && !is.na(v)) stored_moisture(v)
+  })
+
   # Render moisture content input (greyed out unless mass units are used)
   output$moisture_content_input_ui <- renderUI({
     enabled <- any_mass_units()
@@ -1352,7 +1370,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       numericInput(
         ns("moisture_content"), 
         NULL, 
-        value = if (!is.null(input$moisture_content)) input$moisture_content else (defaults$moisture_content %||% 0), 
+        value = isolate(stored_moisture()), 
         min = 0, 
         max = 100,
         width = "100%"
@@ -1830,7 +1848,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       raw_data <- read.csv(input$csv_file$datapath, header = TRUE, stringsAsFactors = FALSE,
                           na.strings = c("", "NA", "N/A"), strip.white = TRUE)
       # Remove completely empty columns
-      data <- raw_data[, !sapply(raw_data, function(x) all(is.na(x) | x == ""))]
+      data <- raw_data[, !sapply(raw_data, function(x) all(is.na(x) | x == "")), drop = FALSE]
       
       # Update csv_data and reset edited data
       csv_data$data <- data
@@ -1903,8 +1921,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         for (resp_id in response_ids) {
           add_col <- input[[paste0("add_resp_column_", resp_id)]]
           if (!is.null(add_col) && add_col != "" && add_col %in% colnames(data)) {
-            # Add the column with its original name
-            result[[add_col]] <- as.numeric(data[[add_col]])
+            # Add the column with its original name (suffixed if it would clash with time/yield)
+            result[[add_resp_input_col(add_col, colnames(data))]] <- as.numeric(data[[add_col]])
           }
         }
       }
@@ -1914,8 +1932,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       if (nrow(result) > 0) return(result)
     }
     
-    # Fallback: use first two columns as time and yield
-    if (ncol(data) >= 2) {
+    # Fallback: use first two columns as time and yield (only while the column selectors have not rendered;
+    # an empty or non-numeric selection returns NULL instead)
+    if (is.null(time_col) && is.null(yield_col) && ncol(data) >= 2) {
       result <- data.frame(
         time = as.numeric(data[[1]]),
         yield = as.numeric(data[[2]])
@@ -2035,6 +2054,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     )
   })
 
+  # Set by Reset: the next build of the primary response inputs starts from the defaults
+  primary_response_reset <- FALSE
+
   # Dynamic UI for primary response section (CSV/text mode) - shows column selectors and parameters only when data is loaded
   output$primary_response_ui <- renderUI({
     calc_data <- com_data()
@@ -2050,6 +2072,14 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       )
     }
     
+    # Keep the current unit / dilution / price across re-renders (this UI rebuilds on every data edit).
+    # After a Reset the inputs no longer exist on the client, so the defaults are used once instead.
+    use_defaults <- primary_response_reset
+    primary_response_reset <<- FALSE
+    cur_response_unit <- if (use_defaults) NULL else isolate(input$response_unit)
+    cur_dilfac <- if (use_defaults) NULL else isolate(input$dilfac)
+    cur_pr_sale <- if (use_defaults) NULL else isolate(input$pr_sale)
+
     # Data is loaded - show column selectors and response parameters
     tagList(
       fluidRow(
@@ -2064,20 +2094,20 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             input_help(i18n_r()$t("Unit of the primary response data. Percent for yield relative to raw material, grams or kilograms for absolute mass."),
                        title = i18n_r()$t("Response Unit"), buttonLabel = i18n_r()$t("OK"))),
             choices = c("%" = "percent", "g" = "g", "kg" = "kg"),
-            selected = defaults$response_unit %||% "percent"
+            selected = cur_response_unit %||% defaults$response_unit %||% "percent"
           )
         ),
         column(4,
           numericInput(ns("dilfac"),
           tags$span(i18n$t("Dilution Factor"),
             input_help(i18n_r()$t("Factor by which the extract was diluted during analysis. The measured response is multiplied by this factor to obtain the true yield."),
-                       title = i18n_r()$t("Dilution Factor"), buttonLabel = i18n_r()$t("OK"))), value = defaults$dilfac, min = 0)
+                       title = i18n_r()$t("Dilution Factor"), buttonLabel = i18n_r()$t("OK"))), value = cur_dilfac %||% defaults$dilfac, min = 0)
         ),
         column(4,
           numericInput(ns("pr_sale"),
           tags$span(i18n$t("Sales Price (USD/kg)"),
             input_help(i18n_r()$t("Selling price of this extract in US dollars per kilogram. Used to calculate revenue and payback period."),
-                       title = i18n_r()$t("Sales Price"), buttonLabel = i18n_r()$t("OK"))), value = defaults$pr_sale, min = 0)
+                       title = i18n_r()$t("Sales Price"), buttonLabel = i18n_r()$t("OK"))), value = cur_pr_sale %||% defaults$pr_sale, min = 0)
         )
       )
     )
@@ -2175,7 +2205,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     
     # Handle wrapper borders for empty selections
     time_wrapper_id <- ns("time_column_wrapper")
-    yield_wrapper_id <- ns("yield_column_wrapper")
+    yield_wrapper_id <- ns("primary_yield_column_wrapper")
     
     # No valid data (NULL or empty after filtering NA rows) - clear borders
     if (is.null(calc_data) || nrow(calc_data) == 0) {
@@ -2509,7 +2539,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           if (is.null(col_val) || col_val == "") {
             stop(paste0("Response column for additional response '", name_val, "' must be selected!"))
           }
-          resp_spec$column <- col_val
+          resp_spec$column <- add_resp_input_col(col_val, colnames(com_data()))
         }
         
         return(resp_spec)
@@ -2553,6 +2583,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       # Check for duplicate column selection
       time_col <- input$time_column
       yield_col <- input$yield_column
+      if (identical(time_col, "") || identical(yield_col, "")) {
+        showNotification(i18n$t(" Variable selection cannot be empty."), type = "error")
+        return()
+      }
       if (!is.null(time_col) && !is.null(yield_col) && 
           time_col != "" && yield_col != "" && 
           time_col == yield_col) {
@@ -2700,6 +2734,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           } else {
             results$is_multi_value <- FALSE
           }
+          # Describes the stored result; unlike is_multi_value it does not follow later input changes
+          results$result_is_multi <- nrow(input_data) > 1
 
           incProgress(1, detail = i18n$t("Completed!"))
         })
@@ -2793,7 +2829,22 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     # Clear all input data (same as BIC/TWS modules)
     example_data$data <- NULL
     edited_preview_data$data <- NULL
+    csv_data$data <- NULL
+    manual_input_data$data <- NULL
+    primary_response_reset <<- TRUE
     shinyjs::reset("csv_file")
+
+    # Reset the CC-SFE feed density, flow-unit toggles and loss fraction
+    feed_density(1.0)
+    main_flow_mass(FALSE)
+    feed_flow_mass(FALSE)
+    stored_msol_loss_frac(defaults$msol_loss_frac %||% 0.01)
+    # Outside CC-SFE the field is a disabled placeholder; it is re-seeded from the stored value when enabled
+    if ((input$comode %||% "sfe") == "cc_sfe") {
+      updateNumericInput(session, "msol_loss_frac", value = defaults$msol_loss_frac %||% 0.01)
+    }
+    stored_moisture(defaults$moisture_content %||% 0)
+    updateCheckboxInput(session, "flowpar_auto", value = isTRUE(defaults$flowpar_auto))
     
     # Clear variable selection wrapper borders
     shinyjs::runjs(sprintf(
@@ -2802,7 +2853,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     ))
     shinyjs::runjs(sprintf(
       "$('#%s').css({'border': '', 'border-radius': '', 'padding': ''});",
-      ns("yield_column_wrapper")
+      ns("primary_yield_column_wrapper")
     ))
 
     # Clear calculation results
@@ -2811,13 +2862,14 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     results$detailed_data <- NULL
     results$input_data <- NULL
     results$is_multi_value <- FALSE
+    results$result_is_multi <- FALSE
 
     showNotification(i18n$t("Parameters reset"), type = "message")
   })
 
   # Observe results and update time sliders (both General and Detailed tabs)
   observeEvent(results$com_result, {
-    if (results$is_multi_value && !is.null(results$simple_data)) {
+    if (results$result_is_multi && !is.null(results$simple_data)) {
       time_values <- results$simple_data$time
       if (length(time_values) > 0) {
         # Find the row with the maximum monthly_profit
@@ -3014,7 +3066,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   selected_detailed_data <- reactive({
     req(results$detailed_data)
 
-    if (results$is_multi_value) {
+    if (results$result_is_multi) {
       req(input$time_slider)
       # Find the closest time column
       time_cols <- names(results$detailed_data)[grepl("_min$", names(results$detailed_data))]
@@ -3065,7 +3117,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   # Output to control conditionalPanel visibility for time slider
   output$has_multi_data <- reactive({
     # Only show slider if is_multi_value is TRUE AND simple_data has more than 1 row
-    results$is_multi_value && !is.null(results$simple_data) && nrow(results$simple_data) > 1
+    results$result_is_multi && !is.null(results$simple_data) && nrow(results$simple_data) > 1
   })
   outputOptions(output, "has_multi_data", suspendWhenHidden = FALSE)
 
@@ -3138,15 +3190,22 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     }
   })
 
+  # CAPEX the stored result was calculated with (the live field only as a fallback)
+  result_capex <- reactive({
+    capex <- suppressWarnings(as.numeric(tryCatch(results$params$fci[["capex"]], error = function(e) NA)))
+    if (!isTRUE(is.finite(capex))) capex <- suppressWarnings(as.numeric(input$capex))
+    capex
+  })
+
   # Render ROI Plot
   output$roi_plot <- renderPlotly({
-    render_roi_plot(selected_simple_data(), input$capex, results$com_result, i18n)
+    render_roi_plot(selected_simple_data(), result_capex(), results$com_result, i18n)
   })
 
   output$roi_monthly_table <- DT::renderDataTable(
     {
       req(results$params) # Ensure params is available
-      render_roi_monthly_table(results$detailed_data, results$is_multi_value, input$time_slider, input$capex, results$com_result, results$params$taxrate, i18n, tablang)
+      render_roi_monthly_table(results$detailed_data, results$result_is_multi, input$time_slider, result_capex(), results$com_result, results$params$taxrate, i18n, tablang)
     },
     # render_roi_monthly_table() returns a fully-built DT::datatable, so passing further datatable args
     # here (options/rownames/...) would be ignored by DT with a warning — keep only `server`.
@@ -3154,7 +3213,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   )
   # Export Monthly Data
   output$export_monthly <- download_roi_monthly_processed_data(
-    prepare_roi_monthly_data(results$detailed_data, results$is_multi_value, input$time_slider, input$capex, results$com_result, results$params$taxrate, i18n)
+    prepare_roi_monthly_data(results$detailed_data, results$result_is_multi, input$time_slider, result_capex(), results$com_result, results$params$taxrate, i18n)
   )
 
   # Render Detailed Table
@@ -3601,18 +3660,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       response_details <- com_result$response_details
       
       # For multi-row data, we need to get the index of the selected row
-      simple_output <- com_result$simple_output
-      if (nrow(simple_output) > 1 && !is.null(results$selected_simple_data)) {
-        # Find the row index based on time value
-        selected_time <- results$selected_simple_data$time
-        if (!is.null(selected_time)) {
-          row_idx <- which(simple_output[, 1] == selected_time)[1]
-          if (length(row_idx) == 0 || is.na(row_idx)) row_idx <- nrow(simple_output)
-        } else {
-          row_idx <- nrow(simple_output)
-        }
-      } else {
-        row_idx <- 1
+      row_idx <- 1
+      if (!is.null(results$simple_data) && nrow(results$simple_data) > 1 && !is.null(simple$time)) {
+        row_idx <- which.min(abs(results$simple_data$time - simple$time))
       }
       
       # Build stacked revenue data
@@ -4483,7 +4533,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   # Dynamic UI for Payback plot Y-axis range slider
   output$payback_y_range_ui <- renderUI({
     req(results$simple_data)
-    req(results$is_multi_value)
+    req(results$result_is_multi)
     req(results$com_result)
     req(results$com_result$plots$payback)
     
@@ -4612,7 +4662,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   # Dynamic UI for Specific Cost plot Y-axis range slider
   output$sc_y_range_ui <- renderUI({
     req(results$simple_data)
-    req(results$is_multi_value)
+    req(results$result_is_multi)
     req(results$com_result)
     req(results$com_result$plots$sc)
     
@@ -4718,7 +4768,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Render Payback Plot
   output$payback_plot <- renderPlotly({
-    if (results$is_multi_value) {
+    if (results$result_is_multi) {
 
          if (!is.null(results$com_result) && !is.null(results$com_result$plots$payback)) {
     
@@ -5089,7 +5139,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         # Extraction-curve graphs (only when a multi-time curve exists): specific-cost curve from the
         # engine plot + a filtered payback curve rebuilt like the app, each marked at the selected time.
         curves <- NULL
-        if (isTRUE(results$is_multi_value) && !is.null(results$simple_data) && nrow(results$simple_data) > 1) {
+        if (isTRUE(results$result_is_multi) && !is.null(results$simple_data) && nrow(results$simple_data) > 1) {
           curves <- tryCatch(
             com_build_curve_plots(results$simple_data, results$com_result, i18n, sel_time),
             error = function(e) NULL)

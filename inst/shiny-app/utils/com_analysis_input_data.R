@@ -16,7 +16,7 @@ parsed_input_data_util <- function(input, results, i18n) {
           data <- read.csv(default_path, header = TRUE, stringsAsFactors = FALSE,
                           na.strings = c("", "NA", "N/A"), strip.white = TRUE)
           # Remove empty columns
-          data <- data[, !sapply(data, function(x) all(is.na(x) | x == ""))]
+          data <- data[, !sapply(data, function(x) all(is.na(x) | x == "")), drop = FALSE]
 
           # Return with default column names (response -> yield)
           final_data <- data.frame(time = data$time, yield = data$response)
@@ -43,7 +43,7 @@ parsed_input_data_util <- function(input, results, i18n) {
                        na.strings = c("", "NA", "N/A"), strip.white = TRUE)
       
       # Remove completely empty columns
-      data <- data[, !sapply(data, function(x) all(is.na(x) | x == ""))]
+      data <- data[, !sapply(data, function(x) all(is.na(x) | x == "")), drop = FALSE]
       
       # Check if selected columns exist
       if (!input$time_column %in% names(data)) {

@@ -151,7 +151,9 @@ uncode_levels <- function(input, design, levels, factors, flims, fnames) {
   } else {
     lvals <- list()
     #Determine number of levels required based on whether or not centerpoints were added
-    lval_length <- if(design %in% c("FFD","FrFD") & any(rowSums(input[,!colnames(input) %in% "Standard_Order"])==0) & levels==2) 3 else levels #any(apply(input, 1, function(x) all(x[-1]==0))) or any(rowSums(input[,!colnames(input) %in% "Standard_Order"])==0) checks for center points
+    #A center point has ALL coded factors at zero (corner runs such as (+1,-1) also sum to zero, hence the absolute values)
+    has_cpts <- any(rowSums(abs(input[,colnames(input) %in% LETTERS, drop = FALSE]))==0)
+    lval_length <- if(design %in% c("FFD","FrFD") & has_cpts & levels==2) 3 else levels
     for(i in seq_along(fnames)) lvals[[fnames[i]]] <- seq(min(flims[[i]]), max(flims[[i]]), length.out = lval_length)
   }
 
@@ -280,12 +282,12 @@ doe_export <- function(input, export_name = NA, expath = getwd(), silent = FALSE
   #if(!is.character(export_name)) stop("An export file title must be given as a single character string!")
 
   #Export data
-  expath <- paste0(expath, "/", names(input)[1], "_", format(Sys.time(), "%Y-%m-%d %Hhr %Mmin %Ssec"), ".tab")
+  expath <- paste0(expath, "/", names(input[["doe"]])[1], "_", format(Sys.time(), "%Y-%m-%d %Hhr %Mmin %Ssec"), ".tab")
   if(!silent) cat("\nExporting design to: ", expath, "...", sep = "")
 
   if(!is.na(export_name) & is.character(export_name)) {
     cat(export_name, "\n", file = expath, sep = "", append = TRUE)
-  } else cat(input[["description"]], "\n", sep = "", append = TRUE)
+  } else cat(input[["description"]], "\n", file = expath, sep = "", append = TRUE)
 
   input <- input[["doe"]]
   for(i in seq_along(input)) {

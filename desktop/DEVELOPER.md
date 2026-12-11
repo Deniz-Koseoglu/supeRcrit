@@ -88,14 +88,18 @@ helps with support.
 ### Reproducible rebuilds
 
 * `--freeze` (or `--freeze=DIR`) saves the bundled packages, except base R and supeRcrit, plus the manifest
-  into `<out>\library-<ver>` after a successful build. The folder must not exist yet.
+  into `<out>\library-<ver>` after a successful build. The folder must not exist yet. It also saves the
+  packages supeRcrit only compiles against (`LinkingTo`, such as RcppEigen). They are not bundled in the
+  app, but a rebuild needs them to compile supeRcrit.
 * `--library=DIR` takes every package that is not part of R itself only from `DIR`. Base packages always come
   from R home. Recommended packages come from `DIR` if present, else from R home. The build stops if a
   package is missing from `DIR`, or if `DIR` was built for another R x.y. Use it to rebuild a release, or to
   ship a fix without silently updating 200 packages: `--library=<out>\library-<previous version>`.
 * `--sources` downloads supeRcrit's own source from GitHub. It uses tag `v<ver>` if that tag is the built
   commit, otherwise the commit itself. The commit must therefore be pushed; the build stops early and
-  explains how if it is not.
+  explains how if it is not. The archives of supeRcrit and of packages installed from GitHub carry the
+  short commit in their names (`supeRcrit_<ver>_<commit>.tar.gz`), because such a package can change
+  without a new version number.
 
 ### Release checklist
 
@@ -198,6 +202,12 @@ Inno Setup's usual switches also work. `/DIR="D:\Apps\supeRcrit"` sets the folde
 `/TASKS="startmenuicon"` selects only the shortcuts listed (`startmenuicon`, `desktopicon`; `/TASKS=""`
 for none). `/MERGETASKS="!desktopicon"` keeps the defaults minus one. A silent install checks the folder
 just like the folder page. If it refuses the folder, it exits with code 7 and writes the reason to the log.
+
+An all-users install outside Program Files must go into a folder that standard users cannot write to.
+Setup does not change the folder's permissions, and a new folder at a drive root, such as
+`D:\Apps\supeRcrit`, usually inherits *Authenticated Users: Modify*. Any user of the PC could then replace
+the program files that every other user runs. Create the parent folder first and restrict it to
+administrators (read and execute for users), or keep the default `Program Files\supeRcrit`.
 
 ## Code signing
 

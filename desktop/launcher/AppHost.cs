@@ -268,7 +268,7 @@ namespace SupeRcritDesktop
         {
             if (shutdown)
             {
-                // Windows is shutting down: no time for a graceful stop. We are inside the window's FormClosing, which
+                // Windows is shutting down: no time for a graceful stop. We are inside the window's WM_ENDSESSION, which
                 // goes on to close it, so closing and disposing everything (the window too) must wait until it returns.
                 Launcher.SetQuitting();
                 Launcher.Log("Windows is shutting down; stopping R.");
@@ -304,7 +304,7 @@ namespace SupeRcritDesktop
         void HideAll()
         {
             CloseDialogs();
-            if (window != null && !window.IsDisposed) window.Hide();
+            if (window != null && !window.IsDisposed) window.HideForQuit();
             if (splash != null) splash.Hide();
             if (tray != null) tray.Visible = false;
         }
@@ -502,8 +502,12 @@ namespace SupeRcritDesktop
                 if (newer)
                 {
                     string page = r.PageUrl;
-                    ShowInfo(Tr.F("supeRcrit {0} is available. You are using version {1}.", r.LatestVersion, BuildInfo.Version), null,
-                             SystemIcons.Information, Tr.T("Download"), delegate { Launcher.OpenExternal(page); }, Tr.T("Not now"));
+                    string msg = Tr.F("supeRcrit {0} is available. You are using version {1}.", r.LatestVersion, BuildInfo.Version);
+                    // No page to open (a custom feed without a usable url): announce it without a dead Download button.
+                    if (string.IsNullOrEmpty(page))
+                        ShowInfo(msg, null, SystemIcons.Information, Tr.T("OK"), null, null);
+                    else
+                        ShowInfo(msg, null, SystemIcons.Information, Tr.T("Download"), delegate { Launcher.OpenExternal(page); }, Tr.T("Not now"));
                 }
                 else if (r.Ok)
                     ShowInfo(Tr.F("You are using the latest version of supeRcrit ({0}).", BuildInfo.Version), null,

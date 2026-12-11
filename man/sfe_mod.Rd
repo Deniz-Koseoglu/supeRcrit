@@ -89,7 +89,7 @@ The effects of temperature on dispersion (\eqn{\delta_d}), polarity (\eqn{\delta
 HSPs are calculated via the following equations:
 \deqn{\delta_{d\text{ }ref}/\delta_d = (V_{ref}/V)^{-1.25}}
 \deqn{\delta_{p\text{ }ref}/\delta_p = (V_{ref}/V)^{-0.5}}
-\deqn{\delta_{HB\text{ }ref}/\delta_{HB} = exp[-1.32\times10^{-3}\times(T_{ref}-T)-ln(V_{ref}/V)^{-0.5}]}
+\deqn{\delta_{HB\text{ }ref}/\delta_{HB} = exp[-1.32\times10^{-3}\times(T_{ref}-T)-ln(V_{ref}/V)^{0.5}]}
 The HSP distance \eqn{R_a} between the solvent (pure CO2 and/or CO2+co-solvent mixture, subscript 1) and solute
 (subscript 2) is then derived using:
 \deqn{R_a = \sqrt{4\times(\delta_{d1} - \delta_{d2})^2 + (\delta_{p1} - \delta_{p2})^2 + (\delta_{HB1} - \delta_{HB2})^2}}

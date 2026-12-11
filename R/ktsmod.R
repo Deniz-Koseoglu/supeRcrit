@@ -29,10 +29,12 @@
 #' @param plot_units A \strong{named} \code{character} vector of length 2 specifying which units to use for the x- and y-axis
 #' of the model plot(s). Possible values are \code{c("time", "q")} for element \code{["x"]} and
 #' \code{c("abs", "cc0")} for element \code{["y"]}.
-#' @param flowpar Either \code{NA} (default) or a \code{numeric} vector of length 2 providing temperature and pressure
-#' at which flow rate of water is measured.
+#' @param flowpar Either \code{NA} (default) or a \code{numeric} vector of length 2 providing pressure (bar) and temperature
+#' (degrees Celsius) at which flow rate of water is measured.
 #' @param ro_h2o The subcritical water density (in g/L) at extraction conditions. If not provided (\code{NA}; default),
-#' it is calculated via the IAPWS-95 formulation (see \code{\link{h2o_dens}}).
+#' it is calculated via the IAPWS-95 formulation (see \code{\link{h2o_dens}}). Only used to convert volumetric
+#' solvent amounts to mass, i.e. when \code{mass_flow} is \code{FALSE}, and ignored when separate flow measurement
+#' conditions are given in \code{flowpar} (the density is then always calculated at those conditions).
 #' @param tmax,qmax Maximum x-axis value (time, min for \code{tmax} and S/M ratio for \code{qmax}) to use for model predictions.
 #' Setting to \code{NA} defaults to 120% of the maximum experimental value.
 #' @param cumulative A \code{logical} switch specifying whether the \strong{response} and/or \strong{solvent consumption}
@@ -131,8 +133,9 @@ ktsmod <- function(oec, oec_vars, pars, units = "default", opt_est = "default",
   } else if(mass_flow & grepl("^mL|^L",units["flow"])) stop("When 'mass_flow' is TRUE, the flow 'units' must not be volumetric!")
 
   if(!is.na(pars["flow"]) & "slv" %in% names(oec_vars)) {
-    cat("When flow rate is provided, solvent expenditure data in 'oec' is ignored.../n")
-    oec <- oec[,!colnames(oec) %in% oec_vars["slv"]]
+    cat("When flow rate is provided, solvent expenditure data in 'oec' is ignored...\n")
+    oec <- oec[,!colnames(oec) %in% oec_vars["slv"], drop = FALSE]
+    oec_vars <- oec_vars[!names(oec_vars) %in% "slv"]
   }
   if(is.na(pars["flow"]) & !any(names(oec_vars) %in% "slv")) stop("When water flow rate is not provided, data on expended solvent MUST be included in 'oec'!")
 
@@ -158,14 +161,14 @@ ktsmod <- function(oec, oec_vars, pars, units = "default", opt_est = "default",
   f <- pars[["f"]] #Fraction of easily extractable solute
   c0 <- pars[["c0"]] #Initial content of solute in the raw material (kg/kg)
   yield <- oec[,oec_vars["y"]]
-  cc0 <- yield/c0
 
   funit_conv <- c("percent" = 100, "permille" = 1e3, "ppm" = 1e6, "ppb" = 1e9)
   mex <- if(units["resp"]!="g") yield/funit_conv[units["resp"]]*m_in else yield #Mass of extract (g)
 
   slv_tfac <- if(grepl("/h$", units["flow"])) 60 else 1
   slv_mfac <- if(grepl("^kg/", units["flow"])) 1000 else 1
-  uslv <- if(any(names(oec_vars) %in% "slv")) oec[,oec_vars["slv"]] else (t/slv_tfac)*(pars["flow"]*slv_mfac) #Volume or mass of solvent expended
+  slv_vfac <- if(grepl("^L/", units["flow"])) 1000 else 1 #L to mL
+  uslv <- if(any(names(oec_vars) %in% "slv")) oec[,oec_vars["slv"]] else (t/slv_tfac)*(pars[["flow"]]*slv_mfac*slv_vfac) #Volume (mL) or mass (g) of solvent expended
 
   #Extra checks for 'cumulative' condition
   cumulcnd <- if(cumulative) c(any(diff(mex)<0), any(diff(uslv)<0), " NOT ", " ") else c(all(diff(mex)>0), all(diff(uslv)>0), " ", " NOT ")
@@ -189,11 +192,9 @@ ktsmod <- function(oec, oec_vars, pars, units = "default", opt_est = "default",
     }
     if(!cumulog[2] & any(names(oec_vars) %in% "slv")) uslv <- cumsum(uslv) #Cumulative solvent expended
   }
+  cc0 <- yield/c0 #Fractional (cumulative) yield
 
   #h2o_flow <- if(is.na(pars["flow"])) uslv[m]/t[m] else pars[["flow"]]/slv_tfac/slv_mfac #Flow rate of water (g/min or mL/min)
-
-  #Computation of the water density
-  if(is.na(ro_h2o)) ro_h2o <- h2o_dens(pres, temp) #[kg/m3] Water density at extraction conditions
 
   #Calculate relative amount of passed solvent
   if(mass_flow) {
@@ -201,17 +202,19 @@ ktsmod <- function(oec, oec_vars, pars, units = "default", opt_est = "default",
   } else {
     pres_flow <- if(is.na(flowpar[1])) pres else flowpar[1] #[bar] Pressure of flow rate measurement
     temp_flow <- if(is.na(flowpar[2])) temp else flowpar[2] #[°C] Temperature of flow rate measurement
-    ro_h2of <- h2o_dens(pres_flow, temp_flow) # [kg/m3] Water density of flow rate measurement
+    #A user-supplied density applies at extraction conditions, so it is not used when 'flowpar' is given
+    use_ro <- length(ro_h2o)==1 && is.numeric(ro_h2o) && !is.na(ro_h2o) && ro_h2o > 0 && all(is.na(flowpar))
+    ro_h2of <- if(use_ro) ro_h2o else h2o_dens(temp = temp_flow, pres = pres_flow) # [kg/m3] Water density of flow rate measurement
     mass_slv <- uslv*(ro_h2of/1000)/1000 #Cumulative mass of solvent passed (kg)
   }
   qser <- mass_slv/(t*60)
   qser[1] <- 0
-  qaver <- mean(qser, na.rm = TRUE) #[kg/s] Average water flow rate
+  qaver <- mean(qser[-1], na.rm = TRUE) #[kg/s] Average water flow rate
   q <- mass_slv/(m_in/1000) #[kg/kg] Relative amount of the passed solvent (kg/kg total solid)
 
   #Set up maximum modeling limits for time t (min) and relative mass of solvent sm (kg/kg)
-  if(is.na(tmax)) tmax <- round(max(t, na.rm = TRUE)*1.2, -1)
-  if(is.na(qmax)) qmax <- round(max(q)*1.2,-1) #Maximum x-axis value (kg/kg solvent expended) to use to model predictions
+  if(is.na(tmax)) tmax <- kin_axlim(t)
+  if(is.na(qmax)) qmax <- kin_axlim(q) #Maximum x-axis value (kg/kg solvent expended) to use to model predictions
 
   #Build the two-site kinetic desorption model
   if(!silent) cat("\nDeriving model...")

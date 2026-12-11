@@ -27,7 +27,7 @@
 #' @param p_cutoff The p-value cutoff to use when pruning the initial model. Only used when \code{trim_method} includes \code{"p_cutoff"}.
 #' @param trim_method A \code{character} string specifying which method(s) to use for removing \strong{in}significant terms
 #' from the initial model. One of \code{"stepwise"} (Stepwise Regression, default), \code{"p_cutoff"} (p-value cutoff),
-#' or \code{"both"}.
+#' \code{"both"}, or \code{"none"} (the full model is kept).
 #' @param which_facs A \code{character} string specifying which factors to use for model building. One of \code{"coded"} (default)
 #' or \code{"uncoded"}.
 #' @param export An \strong{existing} export folder path where plots and results are exported as .PDF (or .PNG) and .CSV files

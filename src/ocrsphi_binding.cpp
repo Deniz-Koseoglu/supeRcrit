@@ -663,6 +663,8 @@ NumericVector ocrsphi_solubility_cpp(List profiles, NumericMatrix pc_params,
   double vg_pure = -1.0, vg_mix = -1.0, y_prev = NA_REAL;
 
   for (int i = 0; i < n; i++) {
+    // A core exception (e.g. COSMOSPACE non-convergence) costs this point only; the next starts cold.
+    try {
     double Tk = Tvec[i], Pa = Pbar[i] * 1e5;
     double gf;
     if (!R_finite(Tm) || Tk >= Tm) gf = 1.0;                  // liquid solute -> no fusion term
@@ -676,7 +678,7 @@ NumericVector ocrsphi_solubility_cpp(List profiles, NumericMatrix pc_params,
 
     if (gf < 1.0) {                                           // SOLID: warm-started fixed point
       double y = (R_finite(y_prev) && y_prev > 1e-12 && y_prev < 0.5) ? y_prev : 1e-4;
-      bool bad = false;
+      bool bad = false, converged = false;
       for (int it = 0; it < max_it; it++) {
         std::vector<double> comp(N, 0.0);
         comp[0] = (1.0 - y) * (1.0 - sumxc);
@@ -689,8 +691,10 @@ NumericVector ocrsphi_solubility_cpp(List profiles, NumericMatrix pc_params,
         double yn = (phiL / pm) * gf;
         if (!R_finite(yn) || yn <= 0.0 || yn >= 1.0) { bad = true; break; }
         bool conv = std::fabs(yn - y) < tol * std::max(yn, 1e-12);
-        y = yn; if (conv) break;
+        if (conv) { y = yn; converged = true; break; }
+        y = (it >= max_it / 2) ? 0.5 * (y + yn) : yn;         // damp a slow / oscillating substitution
       }
+      if (!converged) bad = true;                             // an unconverged iterate is not a solubility
       y2[i] = bad ? NA_REAL : y;
       if (!bad) y_prev = y;
     } else {                                                  // LIQUID: infinite-dilution (Henry limit)
@@ -705,6 +709,9 @@ NumericVector ocrsphi_solubility_cpp(List profiles, NumericMatrix pc_params,
       double pm = as<NumericVector>(mx["phi"])[si];
       double yv = (phiL / pm) * gf;
       y2[i] = (R_finite(yv) && yv > 0.0) ? yv : NA_REAL;
+    }
+    } catch (const std::exception&) {
+      y2[i] = NA_REAL; vg_pure = -1.0; vg_mix = -1.0; y_prev = NA_REAL;
     }
   }
   return y2;

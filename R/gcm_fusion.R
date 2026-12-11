@@ -55,7 +55,8 @@
 #' @param smiles solute SMILES (or anything \code{\link{mol_find}} accepts).
 #' @param Tm melting temperature in K.
 #' @param ring_eq include the Chickos non-aromatic-ring entropy term \eqn{33.4R + 3.7(N-3R)} in place of
-#'   summing saturated-ring carbon values (default \code{TRUE}).
+#'   the ring-methylene group values (default \code{TRUE}). The cyclic-carbon and cyclic functional-group
+#'   values are corrections added to this term.
 #' @return list: \code{dS_tpce} (J/mol/K), \code{dHfus_Tm} and \code{dHfus_298} (kJ/mol), \code{Cp_l},
 #'   \code{Cp_s} (J/mol/K), \code{coverage} (fraction of heavy atoms assigned), \code{n_fg} (functional
 #'   groups counted), and a data-driven \code{reliability} tier (\code{"good"}/\code{"fair"}/\code{"poor"};
@@ -87,9 +88,16 @@ gcm_fusion <- function(smiles, Tm, ring_eq = TRUE) {
   # atoms assigned only via a generic per-element catch-all (rough placeholder value) -> flag unreliable
   n_generic <- sum(cnt[names(cnt) %in% ds_s$code[ds_s$generic]], na.rm = TRUE)
 
+  # Non-aromatic ring entropy term (Eq 3): 33.4R+3.7(N-3R) stands in for the ring methylenes, so these are
+  # left out of the CH2 sum (and of the methylene rule). The cyclic group values (CcH, CcQ, =CcH, =CcQ and
+  # the cyclic functional groups) are corrections to the ring term and stay in the sum.
+  rr <- if (isTRUE(ring_eq)) .fus_ring_term(mol[["Molfile"]]) else NULL
+  ring_on <- !is.null(rr) && is.finite(rr$dS_ring) && rr$R > 0L
+
   dS <- 0
   for (c in names(cnt)) {
     n <- cnt[[c]]; G <- gk[[c]]; rl <- rule[[c]]
+    if (ring_on && identical(c, "CH2")) n <- max(n - rr$n_ch2, 0L)
     Ck <- 1
     if (identical(rl, "ch2")) {
       # Chickos 1.31 methylene rule (exact): applied to the EXCESS consecutive methylenes over the sum of
@@ -105,17 +113,8 @@ gcm_fusion <- function(smiles, Tm, ring_eq = TRUE) {
     dS <- dS + n * Ck * G
   }
 
-  # Non-aromatic ring entropy term (Eq 3): replaces the summed saturated-ring-carbon Gk with 33.4R+3.7(N-3R).
-  if (isTRUE(ring_eq)) {
-    rr <- .fus_ring_term(mol)
-    if (is.finite(rr$dS_ring)) {
-      # subtract the saturated (non-aromatic) ring-carbon contributions already added, add the ring term
-      sat_ring_codes <- c("CcH", "CcQ", "=CcH", "=CcQ")
-      subtract <- sum(vapply(sat_ring_codes, function(c)
-        if (c %in% names(cnt)) cnt[[c]] * gk[[c]] else 0, numeric(1)))
-      dS <- dS - subtract + rr$dS_ring
-    }
-  }
+  if (ring_on) dS <- dS + rr$dS_ring
+  if (dS <= 0) return(out)                            # unphysical: the groups are outside the fitted range
 
   # ---- Heat capacities (Method 1) ----
   cp_s <- .fus_cp_scheme(); cc <- .fus_count(mol, cp_s)
@@ -225,30 +224,24 @@ gcm_hvap_chickos <- function(smiles, Tb = NULL, Tc = NULL, Pc = NULL) {
   if (k <= 1) v[1] else if (k == 2) v[2] else if (k == 3) v[3] else v[4]
 }
 
-# Non-aromatic ring entropy term: 33.4*R + 3.7*(N - 3R), R = # non-aromatic rings, N = # their ring atoms.
+# Non-aromatic ring entropy term: 33.4*R + 3.7*(N - 3R), R = # non-aromatic rings (SSSR), N = # atoms in
+# those rings (each atom once, including atoms shared with an aromatic ring). 'mol' is the CDK molecule.
+# n_ch2 = # ring methylenes, which the ring term stands in for. dS_ring is NA when ring perception fails.
 .fus_ring_term <- function(mol) {
-  out <- list(dS_ring = NA_real_, R = 0L, N = 0L)
+  out <- list(dS_ring = NA_real_, R = 0L, N = 0L, n_ch2 = 0L)
   rings <- tryCatch({
-    sssr <- rJava::J("org.openscience.cdk.graph.Cycles")$sssr(mol)$toRingSet()
-    n <- sssr$getAtomContainerCount()
-    R <- 0L; atoms <- integer(0)
-    for (i in seq_len(n) - 1L) {
-      rg <- sssr$getAtomContainer(as.integer(i))
-      arom <- tryCatch(rg$getAtom(0L)$getFlag(rJava::J("org.openscience.cdk.CDKConstants")$ISAROMATIC),
-                       error = function(e) FALSE)
-      if (isTRUE(arom)) next                          # aromatic rings handled by benzenoid Gk values
-      R <- R + 1L
-    }
-    list(R = R)
+    arom <- unlist(.group_matches("[a]", mol))                          # 0-based indices of aromatic atoms
+    cyc <- rJava::J("org.openscience.cdk.graph.Cycles")$sssr(mol)
+    # an acyclic molecule has an empty path array, which is not unpacked
+    rows <- if (cyc$numberOfCycles() > 0L) rJava::.jevalArray(cyc$paths()) else list()
+    paths <- lapply(rows, function(r) unique(as.integer(rJava::.jevalArray(r))))
+    # aromatic rings are handled by the benzenoid Gk values
+    paths <- paths[!vapply(paths, function(p) all(p %in% arom), logical(1))]
+    list(R = length(paths), N = length(unique(unlist(paths))),
+         n_ch2 = length(.group_matches("[CX4H2;R]", mol)))
   }, error = function(e) NULL)
-  if (is.null(rings) || rings$R == 0L) { out$dS_ring <- 0; return(out) }
-  # N = number of atoms in non-aromatic rings (ring membership, non-aromatic)
-  syms <- vapply(rcdk::get.atoms(mol), function(a)
-    tryCatch(a$getFlag(rJava::J("org.openscience.cdk.CDKConstants")$ISINRING) &&
-             !a$getFlag(rJava::J("org.openscience.cdk.CDKConstants")$ISAROMATIC), logical(1)),
-    logical(1))
-  N <- sum(syms, na.rm = TRUE)
-  out$R <- rings$R; out$N <- N
-  out$dS_ring <- 33.4 * rings$R + 3.7 * (N - 3 * rings$R)
+  if (is.null(rings)) return(out)
+  out$R <- as.integer(rings$R); out$N <- as.integer(rings$N); out$n_ch2 <- as.integer(rings$n_ch2)
+  out$dS_ring <- if (rings$R == 0L) 0 else 33.4 * rings$R + 3.7 * (rings$N - 3 * rings$R)
   out
 }

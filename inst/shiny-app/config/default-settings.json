@@ -82,7 +82,7 @@
   "doe_desir": {
     "dtype": "coded",
     "modbase": "final",
-    "optmet": "nlrob",
+    "optmet": "nlopt",
     "kmed": "NA",
     "spts_random": 20,
     "spts_data": 10,

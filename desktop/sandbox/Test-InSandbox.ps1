@@ -49,7 +49,9 @@ if (-not $Inside) {
     throw ('Windows Sandbox is not available. Turn it on (Windows features > Windows Sandbox, or as administrator: ' +
            'Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All) and restart.')
   }
-  if (Get-Process WindowsSandbox, WindowsSandboxClient -ErrorAction SilentlyContinue) {
+  # Windows 10 and older Windows 11 run the sandbox as the first two; newer Windows 11 builds as the last two.
+  $sbProcs = 'WindowsSandbox', 'WindowsSandboxClient', 'WindowsSandboxServer', 'WindowsSandboxRemoteSession'
+  if (Get-Process $sbProcs -ErrorAction SilentlyContinue) {
     throw 'Windows Sandbox is already running, and only one can run at a time. Close it first.'
   }
   $setup = "supeRcrit-$Version-win64-setup.exe"; $zip = "supeRcrit-$Version-win64-portable.zip"
@@ -98,8 +100,10 @@ if (-not $Inside) {
   while (-not (Test-Path $done)) {
     Start-Sleep 10
     if ((Get-Date) -gt $deadline) { Write-Warning "No result after $TimeoutMin minutes."; break }
-    if (((Get-Date) - $start).TotalMinutes -gt 3 -and -not (Get-Process WindowsSandboxClient, WindowsSandbox -ErrorAction SilentlyContinue)) {
-      Write-Warning 'The sandbox closed before the test finished.'; break
+    if (((Get-Date) - $start).TotalMinutes -gt 3 -and -not (Get-Process $sbProcs -ErrorAction SilentlyContinue)) {
+      Start-Sleep 10
+      if (-not (Test-Path $done)) { Write-Warning 'The sandbox closed before the test finished.' }
+      break
     }
   }
   $sum = Join-Path $run 'SUMMARY.txt'
@@ -127,11 +131,17 @@ function Step([string]$name, $ok, [string]$detail) {
 function Info([string]$name, [string]$detail) { Write-Line "[INFO] $name - $detail" }
 function Secs($t0) { [int]((Get-Date) - $t0).TotalSeconds }
 
-# Start an exe and wait for it; returns its exit code, or -999 on timeout (the process is then killed).
+# Start an exe and wait for it; returns its exit code, or -999 on timeout (the process, its children and
+# any supeRcrit or R process left behind are then killed, so they cannot disturb the next step).
 function Invoke-Exe([string]$exe, [string[]]$arguments, [int]$timeoutSec) {
   $pr = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
   $null = $pr.Handle   # keeps the handle open, so ExitCode is readable after the process ends
-  if (-not $pr.WaitForExit($timeoutSec * 1000)) { try { $pr.Kill() } catch { }; return -999 }
+  if (-not $pr.WaitForExit($timeoutSec * 1000)) {
+    & "$env:windir\System32\taskkill.exe" /PID $pr.Id /T /F 2>$null | Out-Null
+    try { $pr.Kill() } catch { }
+    Stop-Leftovers
+    return -999
+  }
   return $pr.ExitCode
 }
 function Get-WebView2Version {
@@ -159,14 +169,25 @@ function Save-Screenshot([string]$name) {
   } catch { Write-Host "screenshot failed: $_" }
 }
 function Stop-Leftovers { Get-Process supeRcrit, Rterm, Rscript, R -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
-function Copy-Logs { if (Test-Path $logDir) { Copy-Item $logDir (Join-Path $out 'logs') -Recurse -Force -ErrorAction SilentlyContinue } }
+function Copy-Logs {
+  if (Test-Path $logDir) {
+    $d = Join-Path $out 'logs'
+    New-Item -ItemType Directory -Force $d | Out-Null
+    Copy-Item (Join-Path $logDir '*') $d -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
 
 function Test-Smoke([string]$exe, [string]$label) {
   $t0 = Get-Date
   $rc = Invoke-Exe $exe @('--smoke-test', '--timeout=600') 900
   $lf = Get-NewestLog '*-smoke.log' $t0
-  $how = if ($lf) { (Select-String -Path $lf.FullName -Pattern 'SMOKE: (.*) session connected' | Select-Object -First 1).Matches.Groups[1].Value } else { '' }
-  $ready = if ($lf) { (Select-String -Path $lf.FullName -Pattern 'SUPERCRIT_READY.* after ([0-9.]+ s)' | Select-Object -First 1).Matches.Groups[1].Value } else { '' }
+  $how = 'no session connected'; $ready = 'n/a'
+  if ($lf) {
+    $m = Select-String -Path $lf.FullName -Pattern 'SMOKE: (.*) session connected' | Select-Object -First 1
+    if ($m) { $how = $m.Matches[0].Groups[1].Value }
+    $m = Select-String -Path $lf.FullName -Pattern 'SUPERCRIT_READY.* after ([0-9.]+ s)' | Select-Object -First 1
+    if ($m) { $ready = $m.Matches[0].Groups[1].Value }
+  }
   Step "Smoke test, $label (real session, access key, clean quit)" ($rc -eq 0) "exit $rc, $(Secs $t0) s; $how; R ready after $ready"
 }
 
@@ -219,7 +240,7 @@ try {
   $setup = Join-Path $env:TEMP $p.setup; $src = 'local build'
   if ($p.url) {
     try { $t0 = Get-Date; Invoke-WebRequest $p.url -OutFile $setup -UseBasicParsing; $src = "downloaded from the GitHub release in $(Secs $t0) s" }
-    catch { $src = "local build (download failed: $($_.Exception.Message))" }
+    catch { Remove-Item $setup -Force -ErrorAction SilentlyContinue; $src = "local build (download failed: $($_.Exception.Message))" }
   }
   if (-not (Test-Path $setup)) { Copy-Item (Join-Path $build $p.setup) $setup }
   $sha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
@@ -239,7 +260,8 @@ try {
 
   # 4. Self-test and smoke test ------------------------------------------------------------------------
   $t0 = Get-Date
-  $rc = Invoke-Exe $exe @('--selftest', '--quiet', '--timeout=900') 1200
+  # The launcher waits twice its --timeout for the self-test; the limit here is longer, so its own time-out runs first.
+  $rc = Invoke-Exe $exe @('--selftest', '--quiet', '--timeout=900') 1900
   Step 'Self-test (Java, chemistry, engines, workers, every module)' ($rc -eq 0) "exit $rc, $(Secs $t0) s"
   $lf = Get-NewestLog '*-selftest.log' $t0
   if ($lf) { Select-String -Path $lf.FullName -Pattern '\[(PASS|WARN|FAIL)\]' | ForEach-Object { Write-Line ('       ' + $_.Line.Trim()) } }

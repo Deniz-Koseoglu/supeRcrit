@@ -16,8 +16,8 @@ tws_cmp(
   est_f = TRUE,
   modpts = 100,
   aggreg = "aard",
-  maxt = round(max(x) * 1.2, -1),
-  maxq = round(max(q) * 1.2, -1),
+  maxt = kin_axlim(x),
+  maxq = kin_axlim(q),
   optmet = "nlopt",
   nfits = 1
 )
@@ -71,7 +71,7 @@ rate constants \eqn{k_1} and \eqn{k_2} (\code{c("k1","k2")}), the fraction of ea
 and the maximum possible yield of extractable material \eqn{e_0} (\code{"c0"}).
 \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-AARD (\code{"aard"}), round mean squared error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 }
 }
 \description{

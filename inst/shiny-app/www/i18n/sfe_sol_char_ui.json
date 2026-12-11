@@ -2009,6 +2009,21 @@
       "en": "Source legend: experimental (DB) = measured value from the database; GCM estimate = group-contribution prediction; ML estimate = machine-learning prediction; user value = entered manually; Rough = uses uncalibrated groups, treat with caution.",
       "ru": "Легенда источников: экспериментальное (DB) = измеренное значение из базы; оценка GCM = метод групповых вкладов; оценка ML = машинное обучение; значение пользователя = введено вручную; Грубо = используются некалиброванные группы, будьте осторожны.",
       "tr": "Kaynak açıklaması: deneysel (DB) = veritabanından ölçülen değer; GCM tahmini = grup katkısı tahmini; ML tahmini = makine öğrenmesi tahmini; kullanıcı değeri = elle girilmiş; Kaba = kalibre edilmemiş gruplar kullanır, dikkatli olun."
+    },
+    {
+      "en": "Enter a boiling point for Manual Input.",
+      "ru": "Введите температуру кипения для ручного ввода.",
+      "tr": "Manuel Giriş için bir kaynama noktası girin."
+    },
+    {
+      "en": "Enter a critical temperature for Manual Input.",
+      "ru": "Введите критическую температуру для ручного ввода.",
+      "tr": "Manuel Giriş için bir kritik sıcaklık girin."
+    },
+    {
+      "en": "Method %s is selected for more than one property with different group orders; the last of these group orders is applied to all of them.",
+      "ru": "Метод %s выбран для нескольких свойств с разными порядками групп; ко всем применяется последний из этих порядков групп.",
+      "tr": "%s yöntemi farklı grup dereceleriyle birden fazla özellik için seçildi; bu grup derecelerinin sonuncusu hepsine uygulanır."
     }
   ]
 }

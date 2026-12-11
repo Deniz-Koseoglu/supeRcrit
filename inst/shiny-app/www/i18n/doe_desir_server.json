@@ -169,6 +169,21 @@
                   "en": "5",
                   "ru": "5",
                   "tr": "5"
+            },
+            {
+                  "en": "Lower Limit must be less than Upper Limit for response:",
+                  "ru": "Нижний предел должен быть меньше верхнего предела для отклика:",
+                  "tr": "Alt Sınır, şu yanıt için Üst Sınırdan küçük olmalıdır:"
+            },
+            {
+                  "en": "Target Value must lie between the Lower and Upper Limits for response:",
+                  "ru": "Целевое значение должно находиться между нижним и верхним пределами для отклика:",
+                  "tr": "Hedef Değer, şu yanıt için Alt ve Üst Sınırlar arasında olmalıdır:"
+            },
+            {
+                  "en": "Several selected analyses model the same response; only the first one is used for:",
+                  "ru": "Несколько выбранных анализов моделируют один и тот же отклик; используется только первый для:",
+                  "tr": "Seçilen analizlerden birkaçı aynı yanıtı modelliyor; şunlar için yalnızca ilki kullanılır:"
             }
       ]
 }

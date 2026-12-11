@@ -53,7 +53,7 @@ lle_compute <- function(a) {
     comps <- c(a$feed_cs, res$solvent[ti], a$solutes_cs); z <- c(1, sr, rep(sf, length(a$solutes_cs)))
     fl <- tryCatch(cs25_lle_flash(comps, z = z, T = res$T_K[ti], sess = sess), error = function(e) NULL)
     if (!is.null(fl) && isTRUE(fl$split)) { ph <- fl$phase; ph$disp <- ph$component
-      best <- list(phase = ph, solvent_id = res$solvent[ti], bi = ti, Tc = res$T_K[ti] - 273.15, beta = fl$beta) }
+      best <- list(phase = ph, solvent_id = res$solvent[ti], bi = ti, Tc = res$T_K[ti] - 273.15, beta = fl$beta, sf_ratio = sr) }
   }
   list(status = "ok", engine = "cs25", res = res, best = best, any_split = any(res$split %in% TRUE))
 }
@@ -113,7 +113,7 @@ lle_compute <- function(a) {
     comps <- c(feed, res$solvent[ti], solutes); z <- c(1, sr, rep(sf, length(solutes)))
     fl <- tryCatch(supeRcrit::ocrsphi_lle_flash(comps, z = z, T = res$T_K[ti], P = P_bar * 1e5), error = function(e) NULL)
     if (!is.null(fl) && isTRUE(fl$split))
-      best <- list(phase = fl$phase, solvent_id = res$solvent[ti], bi = ti, Tc = res$T_K[ti] - 273.15, beta = fl$beta)
+      best <- list(phase = fl$phase, solvent_id = res$solvent[ti], bi = ti, Tc = res$T_K[ti] - 273.15, beta = fl$beta, sf_ratio = sr)
   }
   list(status = "ok", engine = "ocrsphi", res = res, best = best, any_split = any(res$split %in% TRUE))
 }

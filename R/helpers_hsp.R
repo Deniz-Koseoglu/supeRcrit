@@ -597,7 +597,7 @@ est_gcm <- function(solute, tb = NA, crit = NA, hsp = NA, vdw = NA, hlight = TRU
 
   #Preliminary checks
   gcm_conds <- list(tb = tb, crit = crit, hsp = hsp, vdw = vdw)
-  cond_nms <- unlist(gcm_conds[sapply(gcm_conds, function(x) !is.numeric(x) & !is.na(x))])
+  cond_nms <- unlist(gcm_conds[vapply(gcm_conds, function(x) is.character(x) && !is.na(x[1]), logical(1))])
 
   if(all(is.na(gcm_conds))) stop("No GCMs were specified! At least one of 'tb', 'crit', 'hsp', and/or 'vdw' must be provided.") else metlst <- gcm_conds[!is.na(gcm_conds)]
   if(is.numeric(hsp) & length(hsp)!=3) stop("When numeric, 'hsp' must be of length 3!")
@@ -650,7 +650,7 @@ est_gcm <- function(solute, tb = NA, crit = NA, hsp = NA, vdw = NA, hlight = TRU
     curnm <- par_nms[[i]]
     if(!silent) cat("\nCalculating/retrieving", par_suffix[i], "...")
 
-    if(!is.numeric(metlst[[i]]) & !is.na(metlst[[i]])) {
+    if(!is.numeric(metlst[[i]]) && !is.na(metlst[[i]][1])) {
       #Parse SMILES to get molecular descriptors and MOL file
       #Get group contributions: Müller engine for migrated methods (HKR), legacy chain otherwise
       contribs <- gcm_contribs_route(solute_data, metlst[[i]], simplicity = simplicity,
@@ -676,13 +676,17 @@ est_gcm <- function(solute, tb = NA, crit = NA, hsp = NA, vdw = NA, hlight = TRU
       #Subset tb for critical parameter calculation
       if(i=="tb") tb_forcrit <- res[length(res)] # & !is.numeric(crit)
       estmets[curnm] <- metlst[[i]]
-    } else if(!is.na(metlst[[i]])) {
+    } else if(!all(is.na(metlst[[i]]))) {
       if(i=="tb") tb_forcrit <- tb
       if(i=="crit" & is.numeric(crit)) pares[[curnm]] <- c("Tb" = tb_forcrit, "Tc" = crit)
+      if(i=="hsp") pares[[curnm]] <- setNames(as.numeric(hsp), c("dD", "dP", "dHB"))
       if(i!="crit") estmets[curnm] <- "experimental" else estmets["Tc"] <- "experimental"
       visres[[curnm]] <- conts[[curnm]] <- NA
     } else next
   }
+
+  #The boiling point is reported inside 'Critical'; return it also when no critical parameters were requested
+  if(is.null(pares[["Critical"]]) && length(tb_forcrit)==1 && isTRUE(is.finite(tb_forcrit))) pares[["Critical"]] <- c("Tb" = unname(tb_forcrit))
 
   if(all(sapply(visres, function(x) all(is.na(x))))) visres <- NA else visres <- visres[!is.na(visres)]
   if(all(sapply(conts, function(x) all(is.na(x))))) conts <- NA else conts <- conts[!is.na(conts)]
@@ -997,11 +1001,15 @@ iscrit_gen <- function(solv, fracs, pres = NA, temp = NA, units = "mass", tc = "
 
   #Compile and return results
   #Get global averages
-  dfouts <- data.frame(sapply(outs, "length<-", max(lengths(outs))))
+  #Values are aligned by name since a method may have been requested for only one of Tc and Pc
+  dfouts <- matrix(as.numeric(unlist(lapply(outs, function(o) unname(o[c("Tc","Pc")])))), nrow = 2,
+                   dimnames = list(c("Tc","Pc"), names(outs)))
   global_means <- rowMeans(dfouts, na.rm = TRUE)
-  global_sd <- sqrt(rowVars(dfouts, na.rm = TRUE))
+  global_sd <- apply(dfouts, 1, stats::sd, na.rm = TRUE)
 
-  if(!any(is.na(c(pres, temp)))) {
+  if(!all(is.finite(global_means[c("Tc","Pc")]))) {
+    statement <- "The physical state of the system was not determined since the critical temperature and/or pressure were not calculated."
+  } else if(!any(is.na(c(pres, temp)))) {
     newpres <- pres[1]/10
     newtemp <- temp[1]+273.15
     mix_state <- unname(ifelse(newpres > global_means["Pc"] & newtemp > global_means["Tc"], "supercritical", "NOT supercritical"))
@@ -1337,6 +1345,8 @@ hsp_optim <- function(cp, hsp_vals, modif, modfracs = NA, pres = seq_last(80, 50
     modif_culprit <- modif_raw[which(!modif_raw %in% allowed_mods)]
     stop(paste0("The following SFE modifiers were not recognized: ", paste0(modif_culprit, collapse = ", "), "!"))
   }
+  #Convert any abbreviations to full solvent names (the molar volume tables are keyed by full name)
+  modif <- lapply(modif, function(x) as.character(solv_db[pmin(match(x, solv_db[,"Solvent"]), match(x, solv_db[,"Abbreviation"]), na.rm = TRUE), "Solvent", drop = TRUE]))
 
   #Check whether modifier input argument is a list or vector
   #Check the number of solvent blends and corresponding fractions given
@@ -1363,7 +1373,7 @@ hsp_optim <- function(cp, hsp_vals, modif, modfracs = NA, pres = seq_last(80, 50
     modfracs <- c(modfracs, rep(100, length(modif)-blen))
   } else modfracs <- rep(100, length(modif))
 
-  modabbs <- lapply(modif, function(x) solv_db[solv_db[,"Solvent"] %in% x,"Abbreviation"])
+  modabbs <- lapply(modif, function(x) solv_db[match(x, solv_db[,"Solvent"]), "Abbreviation", drop = TRUE])
 
   #Create modifier blend names (and abbreviated names)
   modif_nms <- modabb_nms <- c()
@@ -1399,6 +1409,10 @@ hsp_optim <- function(cp, hsp_vals, modif, modfracs = NA, pres = seq_last(80, 50
   }
   names(hsp_vals) <- c("dD", "dP", "dHB")
 
+  #A GCM estimate voided as out of its applicability domain arrives here as NA
+  if(!is.finite(cp)) stop("Solute critical temperature (Tc) is missing/non-finite - the GCM estimate was likely voided as out of its applicability domain. Supply an experimental Tc or use another method.", call. = FALSE)
+  if(any(!is.finite(hsp_vals))) stop(paste0("Solute HSP component(s) ", paste0(names(hsp_vals)[!is.finite(hsp_vals)], collapse = ", "), " missing/non-finite - the GCM estimate was likely voided as out of its applicability domain. Supply experimental HSP or use another method."), call. = FALSE)
+
   #Calculate the temperature influence on HSPs of solute
   #Check that the critical temperature of solute does not exceed the maximum SFE set temperature
   if(!silent) cat("\nCalculating temperature influence of HSP values of solute...")
@@ -1412,7 +1426,8 @@ hsp_optim <- function(cp, hsp_vals, modif, modfracs = NA, pres = seq_last(80, 50
   for(i in names(hsp_vals)) {
     redt_ref <- 298.15/cp
     redt_new <- (as.numeric(colnames(solute_hsplist[[i]]))+273.15)/cp
-    hsp_new <- ((1-redt_new)/(1-redt_ref))*hsp_vals[i]
+    #The ratio is clamped at 0 (at or above the solute Tc) before the fractional power is taken
+    hsp_new <- pmax((1-redt_new)/(1-redt_ref), 0)^0.34*hsp_vals[i]
     hsp_new[which(hsp_new<0)] <- 0
 
     for(j in rownames(solute_hsplist[[i]])){
@@ -1440,7 +1455,8 @@ hsp_optim <- function(cp, hsp_vals, modif, modfracs = NA, pres = seq_last(80, 50
 
   for(i in seq_along(modfracs)) {
     #Convert volume fraction to MOLE FRACTION
-    ssub <- solvent_db[solvent_db[,"ID"] %in% modif[[i]],]
+    #Rows follow the order of 'modif[[i]]' so that they pair with 'modfracs[[i]]'
+    ssub <- solvent_db[match(modif[[i]], solvent_db[,"ID"]), , drop = FALSE]
     res <- modfracs[[i]]/100*ssub[,"RHO"]/ssub[,"MW"]
     molfracs[[modif_nms[i]]] <- curmol <- res/sum(res)*100
     #Calculate average molar volume based on MOLE FRACTION
@@ -1463,7 +1479,7 @@ hsp_optim <- function(cp, hsp_vals, modif, modfracs = NA, pres = seq_last(80, 50
     solvent_hsplist[[i]][["dHB"]] <- slmv[[i]]
     for(j in 1:ncol(slmv[[i]])) {
       t_val <- as.numeric(colnames(solvent_hsplist[[i]][["dHB"]])[j])
-      solvent_hsplist[[i]][["dHB"]][,j] <-  hsps[[i]]["dHB"]/exp((-1.32*10^-3)*(298.15-(t_val+273.15))-sapply((mvs[[i]]/solvent_hsplist[[i]][["dHB"]][,j])^-0.5, function(x) log(x, base=exp(1))))
+      solvent_hsplist[[i]][["dHB"]][,j] <-  hsps[[i]]["dHB"]/exp((-1.32*10^-3)*(298.15-(t_val+273.15))-sapply((mvs[[i]]/solvent_hsplist[[i]][["dHB"]][,j])^0.5, function(x) log(x, base=exp(1))))
     }
   }
 

@@ -1,3 +1,31 @@
+# ---- Stable keys for the shared saved-calculation list (sfe_rv$saved_calculations) -------------------
+# The Co-Solvent Optimization / Comparison modules select entries of that list. A list POSITION goes stale
+# when an entry is deleted or when Solute Characterization reuses the oldest slot at the 10-entry limit, so
+# every entry carries a unique `key` that never changes and is never reused within a session. Entries
+# created without one (seed examples, files loaded from disk, the Separator Cascade module) are back-filled
+# by an observer in solute_characterization_server(). The list itself stays a plain positional list.
+sfe_calc_keys <- function(calcs) vapply(calcs, function(cc) {
+  k <- if (is.list(cc)) cc$key else NULL
+  if (is.character(k) && length(k) == 1 && !is.na(k) && nzchar(k)) k else ""
+}, character(1))
+# Next unused key ("k1", "k2", ...) from a monotonically increasing counter kept in sfe_rv.
+sfe_new_calc_key <- function(sfe_rv) {
+  used <- sfe_calc_keys(shiny::isolate(sfe_rv$saved_calculations))
+  n <- shiny::isolate(sfe_rv$calc_key_seq); n <- if (is.null(n)) 0L else as.integer(n)
+  repeat { n <- n + 1L; if (!(paste0("k", n) %in% used)) break }
+  sfe_rv$calc_key_seq <- n
+  paste0("k", n)
+}
+# Current position of the entry with this key (NA when it is no longer in the list) / the entry itself.
+sfe_calc_pos <- function(calcs, key) {
+  if (is.null(key) || length(key) != 1 || is.na(key) || !nzchar(key)) return(NA_integer_)
+  match(as.character(key), sfe_calc_keys(calcs))
+}
+sfe_calc_by_key <- function(calcs, key) {
+  i <- sfe_calc_pos(calcs, key)
+  if (is.na(i)) NULL else calcs[[i]]
+}
+
 solute_characterization_server <- function(input, output, session, defaults, i18n, tablang, sfe_rv) {
 
 
@@ -45,20 +73,18 @@ solute_characterization_server <- function(input, output, session, defaults, i18
   # Tab 0: Solute Characterization Results - enabled when gcm_results available
   # Tab 1: Predicted Parameters (HSP & Critical) - enabled when gcm_results available
   # Tab 2: Group Contributions - enabled when gcm_results available
-  # Tab 3: GCM Comparison - enabled ONLY when gcm_comparison available
+  # Tab 3: Global Validation - always enabled (needs only the bundled validation data)
+  # Tab 4: GCM Comparison - enabled ONLY when gcm_comparison available
   observe({
     has_results <- !is.null(sfe_rv$gcm_results)
     has_gcm_comparison <- !is.null(sfe_rv$gcm_comparison)
-    
-    if (has_results) {
-      # Enable all tabs first
-      session$sendCustomMessage("enableTabs", list(tabsetId = ns("sol_char_tabs")))
-      # But disable tab 3 (GCM Comparison) if no comparison results
-      if (!has_gcm_comparison) {
-        session$sendCustomMessage("disableTabsByIndex", list(tabsetId = ns("sol_char_tabs"), indices = c(3)))
-      }
-    } else {
-      session$sendCustomMessage("disableTabs", list(tabsetId = ns("sol_char_tabs"), keepFirst = TRUE))
+
+    # Enable all tabs first, then disable the ones whose content is not available yet
+    session$sendCustomMessage("enableTabs", list(tabsetId = ns("sol_char_tabs")))
+    off <- c(if (!has_results) 1:2, if (!has_gcm_comparison) 4)
+    # as.list keeps a single index a JSON array (the handler iterates over it)
+    if (length(off)) {
+      session$sendCustomMessage("disableTabsByIndex", list(tabsetId = ns("sol_char_tabs"), indices = as.list(off)))
     }
   })
 
@@ -162,6 +188,42 @@ solute_characterization_server <- function(input, output, session, defaults, i18
   exp_db_wire_download(output, session, db_view)
   exp_db_wire_category(input, session)
   observeEvent(input$open_db_modal, showModal(exp_db_modal(ns, i18n)))
+  # A newly loaded DB record must not inherit the previous compound's manual values: every property the
+  # record lacks is taken off "Manual Input" and its fields are cleared. GCM/ML method choices are kept.
+  clear_stale_manual <- function(row) {
+    has <- function(x) !is.null(x) && isTRUE(is.finite(x))
+    clr <- function(ids) for (mid in ids) updateNumericInput(session, mid, value = NA)
+    if (!has(row$Tb) && identical(input$gcm_tb, "manual")) {
+      updateSelectInput(session, "gcm_tb", selected = defaults$gcm_tb %||% "manual")
+      updateNumericInput(session, "tb_manual_input", value = defaults$tb_manual_input %||% 298.15)
+    }
+    if (!has(row$Tc)) {
+      if (identical(input$gcm_crit, "manual")) updateSelectInput(session, "gcm_crit", selected = defaults$gcm_crit %||% "none")
+      clr(c("tc_manual_input", "pc_manual_input", "vc_manual_input"))
+    } else {
+      if (!has(row$Pc)) clr("pc_manual_input")
+      if (!has(row$Vc)) clr("vc_manual_input")
+    }
+    if (!has(row$dD)) {
+      if (identical(input$gcm_hsp, "manual")) updateSelectInput(session, "gcm_hsp", selected = defaults$gcm_hsp %||% "none")
+      clr(c("dd_manual_input", "dp_manual_input", "dhb_manual_input"))
+    }
+    if (!has(row$Tm)) {
+      if (identical(input$gcm_tm, "manual")) updateSelectInput(session, "gcm_tm", selected = "none")
+      clr("tm_manual_input")
+    }
+    if (!has(row$Hvap)) {
+      if (identical(input$gcm_hvap, "manual")) updateSelectInput(session, "gcm_hvap", selected = "none")
+      clr("hvap_manual_input")
+    }
+    # The fusion enthalpy is never loaded from the record, so a manual value always belongs to the old compound.
+    if (identical(input$gcm_hfus, "manual")) updateSelectInput(session, "gcm_hfus", selected = "none")
+    clr("hfus_manual_input")
+    if (!has(row$Chr_k)) {
+      if (identical(input$gcm_chrastil, "manual")) updateSelectInput(session, "gcm_chrastil", selected = "none")
+      clr(c("chrastil_k_manual", "chrastil_A_manual", "chrastil_B_manual"))
+    }
+  }
   observeEvent(input$db_load_selected, {
     sel <- input$db_table_rows_selected
     if (is.null(sel) || !length(sel)) { showNotification(i18n$t("Select a compound first."), type = "warning"); return() }
@@ -169,6 +231,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     updateTextInput(session, "cas_input",  value = if (!is.na(row$cas))  sub("\\|.*$", "", row$cas) else "")
     if (!is.na(row$name)) { name_enabled(TRUE); updateTextInput(session, "name_input", value = row$name) }
     if (!is.na(row$smiles)) { smiles_enabled(TRUE); updateTextInput(session, "smiles_input", value = row$smiles) }
+    clear_stale_manual(row)
     if (is.finite(row$Tb)) { updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = round(row$Tb, 2)) }
     if (is.finite(row$Tc)) { updateSelectInput(session, "gcm_crit", selected = "manual")
       updateNumericInput(session, "tc_manual_input", value = round(row$Tc, 2))
@@ -227,7 +290,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     cas  <- trimws(input$cas_input %||% "")
     name <- if (isTRUE(name_enabled())   && nzchar(input$name_input   %||% "")) trimws(input$name_input)   else NA_character_
     smi  <- if (isTRUE(smiles_enabled()) && nzchar(input$smiles_input %||% "")) trimws(input$smiles_input) else NA_character_
-    dm <- db_match()
+    dm <- tryCatch(db_match(), error = function(e) NULL)
     if (!is.null(dm)) {
       if (is.na(name) && !is.null(dm$name)   && !is.na(dm$name)   && nzchar(dm$name))   name <- dm$name
       if (is.na(smi)  && !is.null(dm$smiles) && !is.na(dm$smiles) && nzchar(dm$smiles)) smi  <- dm$smiles
@@ -329,6 +392,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     showNotification(i18n$t("Loaded experimental enthalpy of vaporization."), type = "message", duration = 2) })
   # Load every experimental property the matched compound has, in one click.
   observeEvent(input$notify_load_all, { r <- db_match(); req(r); fin <- function(x) !is.null(x) && is.finite(x)
+    clear_stale_manual(r)
     if (fin(r$Tb)) { updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = round(r$Tb, 2)) }
     if (fin(r$Tc)) { updateSelectInput(session, "gcm_crit", selected = "manual")
       updateNumericInput(session, "tc_manual_input", value = round(r$Tc, 2))
@@ -2057,9 +2121,38 @@ solute_characterization_server <- function(input, output, session, defaults, i18
 
 
 
+  # Give every saved calculation a stable unique key (see sfe_calc_keys above). Entries appended by other
+  # modules, seed examples and files loaded from disk arrive without one (or, in principle, with a copy of
+  # an existing one) and are keyed here. High priority: runs before the consumer modules' observers and
+  # renders in the same flush, so they never see an un-keyed entry.
+  observeEvent(sfe_rv$saved_calculations, {
+    calcs <- sfe_rv$saved_calculations
+    keys <- sfe_calc_keys(calcs)
+    bad <- which((!nzchar(keys) | duplicated(keys)) & vapply(calcs, is.list, logical(1)))
+    if (!length(bad)) return()
+    for (i in bad) calcs[[i]]$key <- sfe_new_calc_key(sfe_rv)
+    sfe_rv$saved_calculations <- calcs
+  }, priority = 100)
+
+  # The calculation saved by the latest characterization (the list is no longer kept newest-first).
+  last_saved_name <- NULL
+  recent_saved_calc <- function() {
+    calcs <- sfe_rv$saved_calculations
+    hit <- which(vapply(calcs, function(x) identical(x$display_name, last_saved_name), logical(1)))
+    calcs[[if (length(hit)) hit[length(hit)] else length(calcs)]]
+  }
+
   # Observe "Characterize Solute (GCM)" button click
   observeEvent(input$characterize_solute, {
     req(input$cas_input) # Display Name + SMILES are optional (auto by default via their toggles)
+
+    # A blank Manual Input value is reported here, before the run, so the results on screen are kept.
+    if (identical(input$gcm_tb, "manual") && !isTRUE(is.finite(suppressWarnings(as.numeric(input$tb_manual_input))))) {
+      showNotification(i18n$t("Enter a boiling point for Manual Input."), type = "warning"); return()
+    }
+    if (identical(input$gcm_crit, "manual") && !isTRUE(is.finite(suppressWarnings(as.numeric(input$tc_manual_input))))) {
+      showNotification(i18n$t("Enter a critical temperature for Manual Input."), type = "warning"); return()
+    }
 
     # Pass a Name only when the user explicitly entered one; in auto mode omit it so
     # mol_find resolves the real chemical name from the CAS (e.g. 58-08-2 -> "Caffeine").
@@ -2090,6 +2183,17 @@ solute_characterization_server <- function(input, output, session, defaults, i18
             val <- if (!is.null(input$gcm_hsp_gorder)) input$gcm_hsp_gorder else 0
             gorder_vec[input$gcm_hsp] <- val
           }
+          # gorder is keyed by method name, so one method chosen for several properties takes a single
+          # order (the last one assigned). Say so when the selected orders differ.
+          go_sel <- list()
+          for (.p in c("gcm_tb", "gcm_crit", "gcm_hsp")) {
+            .m <- input[[.p]]
+            if (!is.null(.m) && !.m %in% c("manual", "none", ""))
+              go_sel[[.m]] <- c(go_sel[[.m]], as.character(input[[paste0(.p, "_gorder")]] %||% 0))
+          }
+          for (.m in names(go_sel)) if (length(unique(go_sel[[.m]])) > 1)
+            showNotification(sprintf(i18n$t("Method %s is selected for more than one property with different group orders; the last of these group orders is applied to all of them."), .m),
+                             type = "warning", duration = 8)
           # Use 0 (all orders) as fallback if no methods selected
           if (length(gorder_vec) == 0) gorder_vec <- 0
 
@@ -2105,7 +2209,6 @@ solute_characterization_server <- function(input, output, session, defaults, i18
           if (!is.na(input$gcm_tb) && input$gcm_tb != "none" && input$gcm_tb != "") {
             if (input$gcm_tb == "manual") {
               # Use the manual input value (numeric)
-              req(input$tb_manual_input)
               params$tb <- as.numeric(input$tb_manual_input)
             } else {
               params$tb <- input$gcm_tb
@@ -2115,7 +2218,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
           hsp_manual  <- identical(input$gcm_hsp, "manual")
           if (!is.na(input$gcm_crit) && input$gcm_crit != "none" && input$gcm_crit != "") {
             # manual -> pass the numeric Tc so est_gcm builds pares$Critical (Pc/Vc injected below).
-            params$crit <- if (crit_manual) { req(input$tc_manual_input); as.numeric(input$tc_manual_input) } else input$gcm_crit
+            params$crit <- if (crit_manual) as.numeric(input$tc_manual_input) else input$gcm_crit
           }
           if (!is.na(input$gcm_hsp) && input$gcm_hsp != "none" && input$gcm_hsp != "" && !hsp_manual) {
             params$hsp <- input$gcm_hsp
@@ -2124,7 +2227,19 @@ solute_characterization_server <- function(input, output, session, defaults, i18
             params$vdw <- input$gcm_vdw
           }
 
+          # est_gcm returns the boiling point only inside pares$Critical. With no critical method, a
+          # placeholder numeric Tc makes it return Tb; the placeholder is dropped again right after.
+          tb_only <- is.null(params$crit) && !is.null(params$tb)
+          if (tb_only) params$crit <- 0
+
           gcm_output <- do.call(est_gcm, params)
+
+          if (tb_only) {
+            gcm_output$pares$Critical <- c(Tb = unname(gcm_output$pares$Critical[1]))
+            gcm_output$pares$Methods <- gcm_output$pares$Methods[setdiff(names(gcm_output$pares$Methods), "Tc")]
+          }
+          # est_gcm collapses visres to NA when no property went through a GCM method
+          if (!is.list(gcm_output$visres)) gcm_output$visres <- list()
 
           # Manual Critical / HSP: inject the user-entered values (the Load buttons fill these from the DB).
           # No silent DB override any more — the user explicitly loads values into these manual fields.
@@ -2244,14 +2359,14 @@ solute_characterization_server <- function(input, output, session, defaults, i18
       if (!is.null(sfe_rv$gcm_results)) {
         # Save the calculation to session storage for misc_comp and misc_opt modules
         # FIFO limit: Maximum 10 calculations (including seed data)
+        # The positions of the existing entries must not move (the Separator Cascade module addresses them
+        # by position): a new entry is appended, or takes the slot of the oldest one. It always gets a NEW
+        # key, so a selection another module held on the evicted entry is dropped, not silently re-pointed.
+        new_id <- length(sfe_rv$saved_calculations) + 1
         if (length(sfe_rv$saved_calculations) >= 10) {
           # Find oldest calculation based on timestamp
           timestamps <- sapply(sfe_rv$saved_calculations, function(x) as.POSIXct(x$timestamp))
-          oldest_idx <- which.min(timestamps)
-
-          # Remove oldest and compact list
-          sfe_rv$saved_calculations[[oldest_idx]] <- NULL
-          sfe_rv$saved_calculations <- Filter(Negate(is.null), sfe_rv$saved_calculations)
+          new_id <- which.min(timestamps)
         }
 
         # Display name = compound name + date-time only. Estimation methods are intentionally NOT
@@ -2269,9 +2384,10 @@ solute_characterization_server <- function(input, output, session, defaults, i18
                     else ""
 
         # Save to session-based storage (only characterize parameters for misc_comp/misc_opt usage)
-        new_id <- length(sfe_rv$saved_calculations) + 1
+        last_saved_name <<- display_name
         sfe_rv$saved_calculations[[new_id]] <- list(
           id = new_id,
+          key = sfe_new_calc_key(sfe_rv),
           display_name = display_name,
           timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
           source_module = "Solute Characterization",
@@ -2311,11 +2427,6 @@ solute_characterization_server <- function(input, output, session, defaults, i18
             })
           )
         )
-
-        # Sort calculations by timestamp (newest first) for dropdown display
-        timestamps <- sapply(sfe_rv$saved_calculations, function(x) as.POSIXct(x$timestamp))
-        sorted_indices <- order(timestamps, decreasing = TRUE)
-        sfe_rv$saved_calculations <- sfe_rv$saved_calculations[sorted_indices]
 
         showNotification(i18n$t("GCM characterization completed and saved to session."), type = "message")
         updateTabsetPanel(session, "sol_char_tabs", selected = "solute_results")
@@ -2519,7 +2630,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     }
     
     # Get the most recent calculation
-    recent_calc <- sfe_rv$saved_calculations[[1]]
+    recent_calc <- recent_saved_calc()
     
     # Get default directory
     default_dir <- supercrit_user_dir(file.path("user-settings", "sfe_gcm_calculations"))
@@ -2610,7 +2721,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     
     tryCatch({
       # Get the most recent calculation
-      recent_calc <- sfe_rv$saved_calculations[[1]]
+      recent_calc <- recent_saved_calc()
       
       # Sanitize filename
       filename <- gsub("[^a-zA-Z0-9_.-]", "_", input[["save_modal-filename"]])
@@ -2642,7 +2753,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
         parameters = recent_calc$parameters,
         metadata = list(
           created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
-          app_version = "0.9.0"
+          app_version = as.character(utils::packageVersion("supeRcrit"))
         )
       )
       
@@ -2682,6 +2793,10 @@ solute_characterization_server <- function(input, output, session, defaults, i18
       updateNumericInput(session, mid, value = NA)
     shinyjs::hide("crit_manual_div"); shinyjs::hide("hsp_manual_div")
     updateSelectInput(session, "gcm_vdw", selected = "none")
+    for (sid in c("gcm_tm", "gcm_hvap", "gcm_hfus", "gcm_chrastil"))
+      updateSelectInput(session, sid, selected = "none")
+    for (mid in c("tm_manual_input", "hvap_manual_input", "hfus_manual_input", "chrastil_k_manual", "chrastil_A_manual", "chrastil_B_manual"))
+      updateNumericInput(session, mid, value = NA)
     updateSelectInput(session, "gcm_tb_gorder", selected = "0")
     updateSelectInput(session, "gcm_crit_gorder", selected = "0")
     updateSelectInput(session, "gcm_hsp_gorder", selected = "0")

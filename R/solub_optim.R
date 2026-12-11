@@ -28,7 +28,10 @@
 #'   per-component mole fractions>)}; it is scored by mole-fraction feature superposition in
 #'   \code{\link{predict_solubility}} and appears in \code{solubility}/\code{enhancement}/\code{best}
 #'   under its list name. Blends extrapolate a single-co-solvent-trained model — reliable for ranking,
-#'   approximate in absolute value.
+#'   approximate in absolute value. For the EoS engines a blend is a genuine n-component solve and its
+#'   components are database compounds: \code{csp} needs \code{names = <database names>} in the element,
+#'   \code{ocrsphi} takes \code{smiles} and/or \code{names}. A blend whose components cannot be
+#'   identified is skipped with a warning.
 #' @param workers number of parallel worker processes for the solubility evaluation. \code{1} (default)
 #'   runs sequentially; \code{>1} spreads the work across background R processes (callr). The baseline and each
 #'   (independent) co-solvent are one job each; additionally, when FEWER co-solvents are screened than
@@ -98,8 +101,16 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
       warning(sprintf("%d of %d grid points are outside the solubility model's reliable domain (%g-%g K, %g-%g bar); treat those as extrapolation.",
                       sum(!dom), length(dom), T_LO, T_HI, P_LO, P_HI), call. = FALSE)
   } else if (engine == "ocrsphi") {
+    # Each co-solvent is identified by its SMILES when that is in the bundle, else by its name: the display
+    # names the caller uses (e.g. "Isopropanol") are not always bundle names ("Isopropyl alcohol").
+    ocr_id <- function(cn, cv) {
+      if (is.null(cv)) return(cn)
+      if (is.null(cn) || length(cn) != length(cv)) return(cv)
+      ok <- !is.na(vapply(as.character(cv), .ocrsphi_resolve, character(1), USE.NAMES = FALSE))
+      ifelse(ok, as.character(cv), as.character(cn))
+    }
     sol_fn <- function(cn, cv, xf, rows = seq_len(nrow(grid))) ocrsphi_solubility(solute, T = grid$T[rows], P = grid$P[rows],
-                                                     cosolvent = if (!is.null(cv)) cv else cn, x = xf, Tm = Tm)
+                                                     cosolvent = ocr_id(cn, cv), x = xf, Tm = Tm)
     dom <- NULL                                           # filled from the pure baseline below (no hard domain)
   } else {                                                # csp (CSP-2021); resolves solute + co-solvent by NAME
     sol_fn <- function(cn, cv, xf, rows = seq_len(nrow(grid))) as.numeric(csp_solubility(solute, T = grid$T[rows], P = grid$P[rows], model = "2021",
@@ -113,7 +124,8 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
   # GRID CHUNKS. Flattening (item x chunk) into a single worker pool keeps every core busy even when only a
   # few co-solvents are screened (grid-level parallelism); with many co-solvents each is one chunk (co-solvent-
   # level parallelism, as before). Chunks are only created when there are fewer items than workers. Because the
-  # engines evaluate each (T,P) point independently, chunked results are numerically identical to a single call.
+  # engines evaluate each (T,P) point independently, chunked results match a single call (for the warm-started
+  # CSP sweep to volume-root scan resolution: a chunk starts unseeded, and a seeded root is re-checked).
   nms <- if (!is.null(cosolvents) && length(cosolvents)) { z <- names(cosolvents); if (is.null(z)) unname(cosolvents) else z } else character(0)
   items <- c(list(list(cn = NULL, cv = NULL, xf = 0, k = NULL)),                      # [[1]] = pure baseline
              lapply(seq_along(nms), function(k) list(cn = nms[k], cv = cosolvents[[k]], xf = x, k = k)))
@@ -151,6 +163,12 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
   # are returned in `blend_names` so the caller can list them in a dedicated tab (they're kept out of the
   # single-co-solvent grid/ranking).
   blend_names <- character(0)
+  # SMILES of blend components given by name, looked up in `cosolvents` (NULL when any is unknown).
+  cv_of <- function(nn) {
+    if (is.null(nn) || is.null(names(cosolvents)) || !all(nn %in% names(cosolvents))) return(NULL)
+    cv <- unname(unlist(cosolvents[nn]))
+    if (length(cv) != length(nn) || anyNA(cv) || !all(nzchar(cv))) NULL else cv
+  }
   if ((!is.null(blends) && length(blends)) || (blend_top_n >= 2 && engine != "makarov")) .mark("stage_blend")
   if (!is.null(blends) && length(blends)) {
     bnms <- names(blends); if (is.null(bnms)) bnms <- paste0("Blend ", seq_along(blends))
@@ -161,7 +179,14 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
                                          x = bl$x, Tm = Tm), error = function(e) NULL)
         if (is.null(r)) NULL else to_mat(r$mole_frac)
       } else {
-        tryCatch(to_mat(sol_fn(bl$names, NULL, bl$x)), error = function(e) NULL)   # EoS: true n-component
+        bcv <- if (!is.null(bl$smiles)) bl$smiles else cv_of(bl$names)
+        # No usable identifier would silently evaluate the pure-CO2 system under the blend's name.
+        if (!length(bl$names) && (engine == "csp" || !length(bcv))) {
+          warning(sprintf("Blend '%s' skipped: engine '%s' needs %s for its components.", bnms[k], engine,
+                          if (engine == "csp") "`names` (database names)" else "`names` or `smiles`"), call. = FALSE)
+          next
+        }
+        tryCatch(to_mat(sol_fn(bl$names, bcv, bl$x)), error = function(e) NULL)   # EoS: true n-component
       }
       if (is.null(ym)) next
       sol_list[[bnms[k]]] <- ym; enh_list[[bnms[k]]] <- ym / pure_y
@@ -195,12 +220,13 @@ solub_optim <- function(solute, cosolvents = NULL, temp_C, pres_bar,
       if (length(v)) mean(v) else -Inf }, numeric(1))
     topn <- names(sort(smean, decreasing = TRUE))[seq_len(min(blend_top_n, sum(is.finite(smean))))]
     xh <- as.numeric(x)[1] / 2                              # split total co-solvent fraction 50:50
-    for (p in utils::combn(topn, 2, simplify = FALSE)) {
+    # Fewer than two rankable co-solvents: nothing to pair (combn() would stop).
+    if (length(topn) >= 2) for (p in utils::combn(topn, 2, simplify = FALSE)) {
       # Skip physically impossible pairs: immiscible (phase-separating) or reacting auto-blends would return
       # a misleading number. Partially-miscible pairs are kept (flagged in the UI). Unknown/uncurated pairs
       # are treated as miscible, so nothing valid is dropped.
       if (!blend_miscibility(p)$usable) next
-      ym <- tryCatch(to_mat(sol_fn(p, NULL, c(xh, xh))), error = function(e) NULL)
+      ym <- tryCatch(to_mat(sol_fn(p, cv_of(p), c(xh, xh))), error = function(e) NULL)
       if (is.null(ym)) next
       bn <- paste(p, collapse = " + ")
       sol_list[[bn]] <- ym; enh_list[[bn]] <- ym / pure_y; blend_names <- c(blend_names, bn)

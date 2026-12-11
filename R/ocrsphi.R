@@ -376,7 +376,7 @@ ocrsphi_solubility <- function(compound, T, P, cosolvent = NULL, x = 0,
   resolve <- function(cmp) {
     keys <- names(d$profiles); k <- keys[match(tolower(cmp), tolower(keys))]
     if (is.na(k)) { hit <- which(tolower(d$meta$compound) == tolower(cmp))
-      if (!length(hit) && !is.null(d$meta$smiles)) hit <- which(tolower(d$meta$smiles) == tolower(cmp))
+      if (!length(hit) && !is.null(d$meta$smiles)) hit <- which(d$meta$smiles == cmp)   # SMILES case is semantic (aromatic vs aliphatic)
       if (length(hit)) k <- d$meta$compound[hit[1]] }
     if (is.na(k) || is.null(d$profiles[[k]])) NA_character_ else k
   }
@@ -419,7 +419,7 @@ ocrsphi_solubility <- function(compound, T, P, cosolvent = NULL, x = 0,
 .ocrsphi_resolve <- function(cmp, d = ocrsphi_data()) {
   keys <- names(d$profiles); k <- keys[match(tolower(cmp), tolower(keys))]
   if (is.na(k)) { hit <- which(tolower(d$meta$compound) == tolower(cmp))
-    if (!length(hit) && !is.null(d$meta$smiles)) hit <- which(tolower(d$meta$smiles) == tolower(cmp))
+    if (!length(hit) && !is.null(d$meta$smiles)) hit <- which(d$meta$smiles == cmp)   # SMILES case is semantic (aromatic vs aliphatic)
     if (length(hit)) k <- d$meta$compound[hit[1]] }
   if (is.na(k) || is.null(d$profiles[[k]])) NA_character_ else k
 }

@@ -1376,9 +1376,9 @@
       "tr": "Çözücü : besleme (kütle)"
     },
     {
-      "en": "The solvent:feed ratio is always scanned over this range; the optimum (best balance of solvent used vs separation) is reported alongside the temperature optimum.",
-      "ru": "Отношение растворитель:сырьё всегда сканируется в этом диапазоне; оптимум (наилучший баланс между расходом растворителя и разделением) сообщается вместе с оптимумом по температуре.",
-      "tr": "Çözücü:besleme oranı her zaman bu aralıkta taranır; optimum (kullanılan çözücü ile ayırma arasındaki en iyi denge) sıcaklık optimumuyla birlikte raporlanır."
+      "en": "The COSMO-SAC-dsp two-phase flash scans the solvent:feed ratio over this range and reports the optimum (best balance of solvent used vs separation) alongside the temperature optimum. The other engines and Optimize blend run at the mid-point of the range.",
+      "ru": "Двухфазный флэш COSMO-SAC-dsp сканирует отношение растворитель:сырьё в этом диапазоне и сообщает оптимум (наилучший баланс между расходом растворителя и разделением) вместе с оптимумом по температуре. Остальные модели и оптимизация смеси выполняют расчёт в середине диапазона.",
+      "tr": "COSMO-SAC-dsp iki fazlı flaşı çözücü:besleme oranını bu aralıkta tarar ve optimumu (kullanılan çözücü ile ayırma arasındaki en iyi denge) sıcaklık optimumuyla birlikte raporlar. Diğer motorlar ve karışım optimizasyonu aralığın orta noktasında çalışır."
     },
     {
       "en": "Pre-ranking candidate solvents...",
@@ -1674,6 +1674,26 @@
       "en": "Blend optimizer — optimal composition",
       "ru": "Оптимизатор смесей — оптимальный состав",
       "tr": "Karışım iyileştirici — optimal bileşim"
+    },
+    {
+      "en": "The solvent:feed range could not be converted to a mole ratio: the molecular weight or molar volume of the feed or of the candidate solvents is not available. Switch the basis to mol ratio (Toggle units) and run again.",
+      "ru": "Диапазон отношения растворитель:сырьё не удалось пересчитать в мольное отношение: молекулярная масса или мольный объём сырья либо рассматриваемых растворителей недоступны. Переключите основу на мол. отношение (кнопка «Единицы») и запустите расчёт снова.",
+      "tr": "Çözücü:besleme aralığı mol oranına dönüştürülemedi: beslemenin veya aday çözücülerin molekül ağırlığı ya da molar hacmi mevcut değil. Temeli mol oranına çevirin (Birimler düğmesi) ve yeniden çalıştırın."
+    },
+    {
+      "en": "The g·L⁻¹ concentration could not be converted to a mole fraction (molecular weight or feed molar volume not available) for: %s. Switch the unit to mol·mol⁻¹ and run again.",
+      "ru": "Концентрацию в г·л⁻¹ не удалось пересчитать в мольную долю (молекулярная масса или мольный объём сырья недоступны) для: %s. Переключите единицу на mol·mol⁻¹ и запустите расчёт снова.",
+      "tr": "g·L⁻¹ derişimi mol kesrine dönüştürülemedi (molekül ağırlığı veya beslemenin molar hacmi mevcut değil): %s. Birimi mol·mol⁻¹ olarak değiştirin ve yeniden çalıştırın."
+    },
+    {
+      "en": "None of the chosen solvents is available in the openCOSMO-RS-Phi set.",
+      "ru": "Ни один из выбранных растворителей не доступен в наборе openCOSMO-RS-Phi.",
+      "tr": "Seçilen çözücülerin hiçbiri openCOSMO-RS-Phi setinde mevcut değil."
+    },
+    {
+      "en": "Not in the openCOSMO-RS-Phi set (skipped): %s",
+      "ru": "Отсутствуют в наборе openCOSMO-RS-Phi (пропущены): %s",
+      "tr": "openCOSMO-RS-Phi setinde yok (atlandı): %s"
     }
   ]
 }

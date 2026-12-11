@@ -1104,7 +1104,7 @@ solv_cmp <- function(x, ys, thetae, xu, betam, r, qm, gam, thetai) {
 #' See \code{\link{show_pars}} for detailed description of these parameters.
 #' \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 #' \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-#' AARD (\code{"aard"}), round mean squared error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+#' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 #' }
 #' @export
 #'
@@ -1119,7 +1119,7 @@ solv_cmp <- function(x, ys, thetae, xu, betam, r, qm, gam, thetai) {
 #'
 #' @importFrom stats as.formula coef uniroot
 bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 = NA, Ng = NA, est_cu = FALSE,
-                   maxq = round(max(q)*1.2,-1), r0 = 0.4, ksas0 = 0.0001, qc0 = 400, aggreg = "aard", modpts = 100,
+                   maxq = kin_axlim(q), r0 = 0.4, ksas0 = 0.0001, qc0 = 400, aggreg = "aard", modpts = 100,
                    nlsm = c("MM","tau","CM","mtl"), const_flow = TRUE) {
 
   #Preliminary checks
@@ -1283,7 +1283,7 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
 #' (\eqn{k_sa_s}; \code{"ksas"}). See \code{\link{show_pars}} for detailed description of these parameters.
 #' \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 #' \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-#' AARD (\code{"aard"}), round mean squared error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+#' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 #' }
 #' @export
 #'
@@ -1300,7 +1300,7 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
 #' @seealso \code{\link{bicmod}}, \code{\link{show_pars}}, \code{\link{moderr}}
 #'
 #' @importFrom stats setNames optimize
-bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1, ti0 = 30, maxt = round(max(t)*1.2,-1)) {
+bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1, ti0 = 30, maxt = kin_axlim(t)) {
 
   #SIMPLIFIED MODEL BASED ON CHARACTERISTIC TIMES
   #Adjustable parameters of the model based on characteristic times:
@@ -1416,7 +1416,7 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 #' (\eqn{k_sa_s}; \code{"ksas"}). See \code{\link{show_pars}} for detailed description of these parameters.
 #' \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 #' \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-#' AARD (\code{"aard"}), round mean squared error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+#' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 #' }
 #' @export
 #'
@@ -1434,7 +1434,7 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 #'
 #' @importFrom stats coef setNames
 bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0, kf0 = 0.001, qc0 = 400,
-                    modpts = 100, maxq = round(max(q)*1.2,-1), nlsm = c("MM","tau","CM","mtl"), aggreg = "aard", const_flow = TRUE) {
+                    modpts = 100, maxq = kin_axlim(q), nlsm = c("MM","tau","CM","mtl"), aggreg = "aard", const_flow = TRUE) {
 
   #Preliminary checks
   modnms <- c("MM","tau","CM","mtl")
@@ -1757,20 +1757,30 @@ predict_bic <- function(input, newdata, units = "sm", get_yields = TRUE) {
         preds[[curnm]] <- unname(sapply(data_time, function(x) if(modpr["tprime"] < x) fer_ct_eq(modpr["G"], modpr["ti"], x, inpr["cu"], modpr["tprime"]) else cer_ct_eq(modpr["thetaf"], x, inpr["ys"], qspec)))
       }
     } else if(curnm == "cmp") {
-      #Three-period model
+      #Three-period model (predictions are kept in the order of 'newdata')
+      cer3 <- data_sm < modpr["qm"]
+      fer3 <- data_sm >= modpr["qm"] & data_sm < modpr["qn"]
+      dc3 <- data_sm >= modpr["qn"]
       preds_cmp3 <- fer_cmp_eq(modpr["r"], modpr["ksas"],
-                               data_sm[data_sm >= modpr["qn"]], modpr["kf"], inpr["xu"], inpr["ys"],
+                               data_sm[dc3], modpr["kf"], inpr["xu"], inpr["ys"],
                                inpr["porosity"], inpr["flow"], inpr["gamma"], inpr["Nm"], inpr["a0"], out = "all",
-                               x1 = data_sm[data_sm < modpr["qm"]], x2 = data_sm[data_sm >= modpr["qm"] & data_sm < modpr["qn"]])
-
-      preds[[paste0(curnm,"3")]] <- unname(sort(unlist(preds_cmp3[!names(preds_cmp3) %in% "pars"])))
+                               x1 = data_sm[cer3], x2 = data_sm[fer3])
+      out3 <- rep(NA_real_, length(data_sm))
+      out3[cer3] <- preds_cmp3[["y1"]]
+      out3[fer3] <- preds_cmp3[["y2"]]
+      out3[dc3] <- preds_cmp3[["y3"]]
+      preds[[paste0(curnm,"3")]] <- out3
 
       #Ditto for 2-period model
+      cer2 <- data_sm <= modpr["qs"]
       preds_cmp2 <- fer_cmp_eq(modpr["r"], modpr["ksas"],
-                               data_sm[data_sm > modpr["qs"]], modpr["kf"], inpr["xu"], inpr["ys"],
+                               data_sm[!cer2], modpr["kf"], inpr["xu"], inpr["ys"],
                                inpr["porosity"], inpr["flow"], inpr["gamma"], inpr["Nm"], inpr["a0"], out = "all",
-                               x1 = data_sm[data_sm <= modpr["qs"]], x2 = NA)
-      preds[[paste0(curnm, "2")]] <- unname(sort(unlist(preds_cmp2[!names(preds_cmp2) %in% c("pars","y2")])))
+                               x1 = data_sm[cer2], x2 = NA)
+      out2 <- rep(NA_real_, length(data_sm))
+      out2[cer2] <- preds_cmp2[["y1"]]
+      out2[!cer2] <- preds_cmp2[["y3"]]
+      preds[[paste0(curnm, "2")]] <- out2
     }
     curpreds <- preds[grepl(curnm, names(preds))]
 
@@ -1785,7 +1795,7 @@ predict_bic <- function(input, newdata, units = "sm", get_yields = TRUE) {
       if(get_yields) {
         if(j==nmlist[1]) cat("\nConverting fractional yield into mass and percentage yield...")
         yield_mass <- (if(j=="ct") preds[[j]]*(inpr["Ng"]/1000)/inpr["Nm"] else preds[[j]])*(inpr["Nm"]*1000) #[g] Absolute yield
-        yield_percent <- yield_mass/inpr["mass_in"]*(1-inpr["moisture"]/100)*100 #[% dry weight] Relative yield
+        yield_percent <- yield_mass/(inpr["mass_in"]*(1-inpr["moisture"]/100))*100 #[% dry weight] Relative yield
         finres[[j]] <- cbind.data.frame(finres[[j]], yield_mass = yield_mass, yield_percent = yield_percent)
       }
     }

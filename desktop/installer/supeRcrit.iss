@@ -86,7 +86,8 @@ LZMAUseSeparateProcess=yes
 LZMANumBlockThreads=1
 DiskSpanning=no
 ; Ask a running supeRcrit / self-test to close before files are replaced (the launcher holds these mutexes).
-AppMutex=supeRcrit-desktop-launcher,supeRcrit-desktop-selftest
+; The Global\ names cover a supeRcrit running in another user's session (all-users installs).
+AppMutex=supeRcrit-desktop-launcher,supeRcrit-desktop-selftest,Global\supeRcrit-desktop-launcher,Global\supeRcrit-desktop-selftest
 CloseApplications=yes
 RestartApplications=no
 ; Only one Setup at a time (Global\: also across users/sessions), so two installers can never move the same
@@ -235,8 +236,57 @@ begin
   AddString(Result, 'THIRD-PARTY-NOTICES.txt');
 end;
 
+// True if Name, an entry directly in an install folder, is one of supeRcrit's own files or folders (also in
+// its *.old form) or belongs to Inno's uninstaller.
+function IsOwnEntry(const Name: String): Boolean;
+var
+  N, Ext: String;
+  Items: TArrayOfString;
+  i: Integer;
+begin
+  N := Lowercase(Name);
+  if (Length(N) > 4) and (Copy(N, Length(N) - 3, 4) = '.old') then
+    N := Copy(N, 1, Length(N) - 4);
+  Result := True;
+  Items := ReplacedItems();
+  for i := 0 to GetArrayLength(Items) - 1 do
+    if N = Lowercase(Items[i]) then Exit;
+  if (N = 'microsoft.web.webview2.core.dll') or (N = 'microsoft.web.webview2.winforms.dll') or
+     (N = 'webview2loader.dll') then Exit;
+  Ext := ExtractFileExt(N);
+  if (Copy(N, 1, 5) = 'unins') and ((Ext = '.exe') or (Ext = '.dat') or (Ext = '.msg')) then Exit;
+  Result := False;
+end;
+
+// What an uninstall leaves when files were still held open (a supeRcrit running in another session, a stray
+// R worker): parts of our R / jre trees and nothing that is not ours. supeRcrit.exe and app\launch.R are
+// gone then, yet the folder is still a supeRcrit folder - a new install must be able to take it over.
+function IsSupeRcritLeftover(const Dir: String): Boolean;
+var
+  D: String;
+  FR: TFindRec;
+begin
+  Result := False;
+  D := AddBackslash(Dir);
+  if not (DirExists(D + 'R\bin') or DirExists(D + 'R\library') or DirExists(D + 'jre\bin') or
+          DirExists(D + 'jre\lib') or DirExists(D + 'R.old\bin') or DirExists(D + 'R.old\library') or
+          DirExists(D + 'jre.old\bin') or DirExists(D + 'jre.old\lib')) then Exit;
+  if not FindFirst(D + '*', FR) then Exit;
+  Result := True;
+  try
+    repeat
+      if (FR.Name <> '.') and (FR.Name <> '..') then
+        Result := IsOwnEntry(FR.Name);
+    until (not Result) or (not FindNext(FR));
+  finally
+    FindClose(FR);
+  end;
+end;
+
 // supeRcrit.exe + app\launch.R mark a folder as a supeRcrit installation. The *.old forms count too, so a
-// Setup that was killed half-way through moving the old version aside cannot lock the user out.
+// Setup that was killed half-way through moving the old version aside cannot lock the user out. So do the
+// remains of an incomplete uninstall (IsSupeRcritLeftover): they are moved aside like an old version, which
+// also reports files that are still in use.
 function IsSupeRcritDir(const Dir: String): Boolean;
 var
   D: String;
@@ -244,6 +294,7 @@ begin
   D := AddBackslash(Dir);
   Result := (FileExists(D + 'supeRcrit.exe') or FileExists(D + 'supeRcrit.exe.old')) and
             (FileExists(D + 'app\launch.R') or FileExists(D + 'app.old\launch.R'));
+  if not Result then Result := IsSupeRcritLeftover(Dir);
 end;
 
 function IsSupeRcritFolder(): Boolean;

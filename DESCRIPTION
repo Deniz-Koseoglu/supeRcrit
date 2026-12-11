@@ -1,6 +1,6 @@
 Package: supeRcrit
 Title: Supercritical CO2 and Subcritical Water Process Development
-Version: 0.9.0
+Version: 0.9.1
 Authors@R: 
     person("Deniz Can", "Koseoglu", , "denizcan.koseoglu@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-1569-9788"))

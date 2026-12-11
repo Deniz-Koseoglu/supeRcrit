@@ -16,7 +16,7 @@ bic_sm(
   c3 = NA,
   Ng = NA,
   est_cu = FALSE,
-  maxq = round(max(q) * 1.2, -1),
+  maxq = kin_axlim(q),
   r0 = 0.4,
   ksas0 = 1e-04,
   qc0 = 400,
@@ -93,7 +93,7 @@ fraction of solute in broken cells (\eqn{G}; \code{"G"}).
 See \code{\link{show_pars}} for detailed description of these parameters.
 \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-AARD (\code{"aard"}), round mean squared error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 }
 }
 \description{

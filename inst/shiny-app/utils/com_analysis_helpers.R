@@ -4,13 +4,16 @@ render_roi_plot <- function(selected_simple_data, capex, results,i18n) {
   if (!is.null(selected_simple_data)) {
     num_months <- 5 * 12 # Total months for the plot
 
-    # Calculate monthly profit
+    # monthly_profit is after tax when a tax rate is set, so the gross (pre-tax) line is taken from
+    # revenue minus cost of manufacturing
     monthly_profit_val <- selected_simple_data$monthly_profit
+    monthly_gross_val <- selected_simple_data$sales_volume - selected_simple_data$COM
+    if (!isTRUE(is.finite(monthly_gross_val))) monthly_gross_val <- monthly_profit_val
 
     # Create plot data for months
     plot_data <- data.frame(
       month = 0:num_months, # Start from month 0 (initial investment)
-      cumulative_profit = cumsum(c(0, rep(monthly_profit_val, num_months))), # Profit line starts at 0
+      cumulative_profit = cumsum(c(0, rep(monthly_gross_val, num_months))), # Profit line starts at 0
       cumulative_net_profit = cumsum(c(-capex, rep(monthly_profit_val, num_months))) # Net profit starts with initial investment
     )
 

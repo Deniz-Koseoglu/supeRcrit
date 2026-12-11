@@ -431,8 +431,10 @@ doe_build <- function(input, resp_var, effs, orig_data = NA, uc_facs = NA) {
 
   attempt <- 1
   while(length(inest_effs)>0) {
-    #Trimming formula
-    effs <- effs[!effs[,"formula"] %in% names(inest_effs),]
+    #Trimming formula (lm() names interaction coefficients with spaces, e.g. "I(A * B)", hence these are stripped before matching)
+    n_effs <- nrow(effs)
+    effs <- effs[!gsub(" ", "", effs[,"formula"], fixed = TRUE) %in% gsub(" ", "", names(inest_effs), fixed = TRUE),]
+    if(nrow(effs)==0 | nrow(effs)==n_effs) stop("Could not remove inestimable model terms: ", paste0(names(inest_effs), collapse = ", "), "!")
     effs_formula <- paste0(effs[,"formula"], collapse = "+")
     mod_formula <- as.formula(paste0(resp_var, "~", effs_formula))
 
@@ -511,7 +513,8 @@ doe_lof <- function(input, resp_var, model, effs) {
 #' @param facs A \code{character} vector of factor names included in the \code{model}.
 #' @param resp_var A string specifying the response variable name.
 #' @param trim_method Which method(s) of pruning insignificant effects should be applied?
-#' One or more of: \code{"stepwise"} (stepwise regression, default), \code{"p_cutoff"} (p-value cutoff), or \code{"both"}.
+#' One or more of: \code{"stepwise"} (stepwise regression, default), \code{"p_cutoff"} (p-value cutoff), \code{"both"},
+#' or \code{"none"} (no effects are removed).
 #' @param p_cutoff The p-value cutoff to use when \code{trim_method} includes \code{"p_cutoff"} (between 0 and 1).
 #' Values of 0.01-0.05 are usually appropriate based on the desired level of confidence.
 #'
@@ -528,7 +531,7 @@ doe_lof <- function(input, resp_var, model, effs) {
 doe_insig <- function(model, facs, resp_var, trim_method="stepwise", p_cutoff = NA) {
   #Preliminary checks
   if(!inherits(model, "lm")) stop("The 'model' must be of class 'lm'!")
-  if(!any(c("stepwise", "p_cutoff", "both") %in% trim_method)) stop("Argument 'trim_method' must be one of: 'stepwise', 'p_cutoff', 'both'!")
+  if(!any(c("stepwise", "p_cutoff", "both", "none") %in% trim_method)) stop("Argument 'trim_method' must be one of: 'stepwise', 'p_cutoff', 'both', 'none'!")
   if("both" %in% trim_method) trim_method <- c("stepwise", "p_cutoff")
   if("p_cutoff" %in% trim_method & any(is.na(p_cutoff))) stop("The 'p_cutoff' value must be provided when a p-value cutoff is included in 'trim_method'!")
 
@@ -593,10 +596,8 @@ doe_hrp <- function(effs) {
   hp_list[["uniques"]] <- unique(unlist(splits[which(sapply(splits, length)>1)]))
   hp_list <- lapply(hp_list, function(x) x[order(x)])
 
-  signif_maxlen <- which.max(sapply(hp_list, length))
-  signif_minlen <- which.min(sapply(hp_list, length))
-
-  hp_effs <- hp_list[[signif_maxlen]]
+  #Every factor present in an interaction/quadratic term needs its main effect, alongside the main effects already present
+  hp_effs <- sort(unique(unlist(hp_list)))
   effs_bckp <- effs_dt
   effs_dt <- unique(c(hp_effs, effs_dt))
   added_effs <- if(!all(hp_effs %in% effs_bckp)) setdiff(hp_effs, effs_bckp) else "none"
@@ -610,8 +611,12 @@ doe_hrp <- function(effs) {
       ncrle <- rle(nchar(effs[["data"]]))
       ncrle[["clen"]] <- cumsum(ncrle[["lengths"]])
       lastchar <- ncrle[["clen"]][which(ncrle[["values"]]==1)[1]]
-      effs <- rbind.data.frame(effs[seq(lastchar),], rep(effs_dt[i],3), effs[(lastchar+1):nrow(effs),])
+      if(is.na(lastchar)) lastchar <- 0 #No main effects are present yet
+      effs <- rbind.data.frame(effs[seq_len(lastchar),], rep(effs_dt[i],3), effs[(lastchar+1):nrow(effs),])
     }
+    #Keep main effects in alphabetical order (coded and uncoded factor names are paired by position downstream)
+    mainrows <- which(nchar(effs[["data"]])==1)
+    effs[mainrows,] <- effs[mainrows[order(effs[mainrows,"data"])],]
   }
   res <- lapply(res, function(x) effs[effs[,"data"] %in% x,])
   return(res)
@@ -725,19 +730,27 @@ doe_optim <- function(model, mod_df, resp_var, effs, c_facs, uc_facs = NA) {
     predict(optmod, newdata = newdt)
   }
 
-  opt_bounds <- range(mod_df[,c_facs], na.rm = TRUE)
+  #Bounds and starting point are taken per factor from the data the model was fitted on
+  #(these are uncoded values under coded names when the model was built with uncoded factors)
+  fit_df <- model[["model"]][,c_facs, drop = FALSE]
+  opt_lower <- unname(sapply(fit_df, min, na.rm = TRUE))
+  opt_upper <- unname(sapply(fit_df, max, na.rm = TRUE))
+  opt_start <- (opt_lower + opt_upper)/2
 
   #Minimize response
-  min_resp <- optim(rep(0,length(c_facs)), opt_doe, method = "L-BFGS-B", lower = min(opt_bounds), upper = max(opt_bounds), control = list(fnscale=1), optmod = model)
+  min_resp <- optim(opt_start, opt_doe, method = "L-BFGS-B", lower = opt_lower, upper = opt_upper, control = list(fnscale=1), optmod = model)
 
   #Maximize response
-  max_resp <- optim(rep(0,length(c_facs)), opt_doe, method = "L-BFGS-B", lower = min(opt_bounds), upper = max(opt_bounds), control = list(fnscale=-1), optmod = model)
+  max_resp <- optim(opt_start, opt_doe, method = "L-BFGS-B", lower = opt_lower, upper = opt_upper, control = list(fnscale=-1), optmod = model)
 
   #Determine the maximum AND minimum predicted value
   modsum[["tradopt"]][["coded"]] <- setNames(rbind.data.frame(c(min_resp[["par"]], min_resp[["value"]]), c(max_resp[["par"]], max_resp[["value"]])), c(c_facs,resp_var))
 
-  #(Optionally) Decode the optimization results
-  if(!any(is.na(uc_facs)) & identical(opt_bounds, range(model[["model"]][,c_facs], na.rm = TRUE))) {
+  #(Optionally) Decode the optimization results (only when the model was fitted on coded factors)
+  coded_lower <- unname(sapply(mod_df[,c_facs, drop = FALSE], min, na.rm = TRUE))
+  coded_upper <- unname(sapply(mod_df[,c_facs, drop = FALSE], max, na.rm = TRUE))
+  coded_fit <- isTRUE(all.equal(opt_lower, coded_lower)) && isTRUE(all.equal(opt_upper, coded_upper))
+  if(!any(is.na(uc_facs)) & coded_fit) {
     #Decoding optimum values (obtained via optim())
     decoded_result <- doe_decode(modsum[["tradopt"]][["coded"]], mod_df, c_facs, uc_facs, task = "decode")[["newvals"]]
     # Rename columns from coded (A, B, C) to uncoded (actual factor names)
@@ -1539,7 +1552,7 @@ doe_pareto <- function(model, conf = 0.05, method = "zahn", plt_title = NA, cols
   sme <- pseres[["sme"]]
 
   df <- data.frame(effects = names(effs), estimates = estim, abs_estimates = abs(estim),
-                   cols = ifelse(effs > 0, cols["pos"], cols["neg"]))
+                   direction = factor(ifelse(effs > 0, "Positive", "Negative"), levels = c("Negative","Positive")))
   df <- df[order(df[,"abs_estimates"]),]
 
   plotres <- list()
@@ -1550,15 +1563,14 @@ doe_pareto <- function(model, conf = 0.05, method = "zahn", plt_title = NA, cols
                                aes(x = reorder(!!sym("effects"),
                                                !!sym("abs_estimates")),
                                    y = !!sym("abs_estimates"),
-                                   fill= !!sym("cols"))) +
+                                   fill= !!sym("direction"))) +
     geom_bar(stat = "identity") +
     geom_hline(yintercept = me, linetype=2) +
     annotate("text", x = -Inf, y = me, hjust = -0.2, vjust = -0.5,
              label = "ME", fontface = "italic", size = 2.8) +
     geom_hline(yintercept = sme, linetype=2) +
     coord_flip() +
-    scale_fill_manual(values = unname(cols),
-                      labels = c("Negative","Positive")) +
+    scale_fill_manual(values = c(Negative = unname(cols["neg"]), Positive = unname(cols["pos"]))) +
     annotate("text", x = -Inf, y = sme, hjust = -0.2, vjust = -0.5,
              label = "SME",fontface = "italic", size=2.8) +
     labs(title = if(!is.na(plt_title)) plt_title else waiver(), x = "", y = "Absolute effects",
@@ -1633,10 +1645,12 @@ predict_doe <- function(input, newdata, coded = FALSE) {
     cfacs <- curmod[["codenames"]][nchar(curmod[["codenames"]][,"data"])==1, "data"]
 
     if(!all(names(newdata) %in% c(ucfacs, cfacs))) stop("Unrecognized variables in prediction data! Check 'newdata'...")
-    facinds <- which(names(newdata) %in% cfacs | names(newdata) %in% ucfacs)
-    if(length(facinds) > 0) {
-      if(!is.null(ucfacs)) ucfacs <- ucfacs[facinds]
-      cfacs <- cfacs[facinds]
+    #Align named 'newdata' with the model factors BY NAME (unnamed data is taken to be in model factor order)
+    curdata <- newdata
+    if(!is.null(names(curdata))) {
+      facnms <- if(all(names(curdata) %in% cfacs)) cfacs else if(all(names(curdata) %in% ucfacs)) ucfacs else stop("Coded and uncoded factor names must not be mixed in 'newdata'!")
+      if(!all(facnms %in% names(curdata))) stop("The 'newdata' must contain all model factors: ", paste0(facnms, collapse = ", "), "!")
+      curdata <- curdata[,facnms, drop = FALSE]
     }
 
     #Retrieve response name
@@ -1649,15 +1663,15 @@ predict_doe <- function(input, newdata, coded = FALSE) {
     can_decode <- !is.null(ucfacs) && length(ucfacs) > 0 && !any(is.na(ucfacs)) && !identical(ucfacs, cfacs)
     
     if(can_decode) {
-      cvals <- if(coded) newdata else doe_decode(newdata, orig_df, cfacs, ucfacs, task = "code")[["newvals"]]
-      ucvals <- if(coded) doe_decode(newdata, orig_df, cfacs, ucfacs, task = "decode")[["newvals"]] else newdata
+      cvals <- if(coded) curdata else doe_decode(curdata, orig_df, cfacs, ucfacs, task = "code")[["newvals"]]
+      ucvals <- if(coded) doe_decode(curdata, orig_df, cfacs, ucfacs, task = "decode")[["newvals"]] else curdata
       names(cvals) <- names(ucvals) <- cfacs
       
       #Carry out prediction
       preds[[i]] <- predict(curmod, newdata = cvals)
       df[[i]] <- setNames(cbind.data.frame(cvals, ucvals, preds[[i]]), c(cfacs, ucfacs, respname))
     } else {
-      cvals <- if(coded) newdata else stop("Uncoded predictions require all uncoded factor associations to be specified!")
+      cvals <- if(coded) curdata else stop("Uncoded predictions require all uncoded factor associations to be specified!")
       names(cvals) <- cfacs
       
       #Carry out prediction (coded only, no uncoded columns)

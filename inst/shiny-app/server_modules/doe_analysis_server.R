@@ -552,8 +552,6 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         response_choices <- c(setNames("", i18n$t("None")), setNames(response_available, response_available))
         updateSelectInput(session, "response_var", choices = response_choices, selected = initial_response)
         
-        shinyjs::enable("save_analysis")
-        
         showNotification(i18n$t("Design loaded successfully."), type = "message")
       } else {
         showNotification(i18n$t("Failed to load design data."), type = "error")
@@ -565,62 +563,20 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   # Reactive for loading data based on source
   # Note: For "saved" designs, data is loaded via the load_saved_design button, not automatically
+  # Depends only on the upload itself: switching the data-source radio must not replay an earlier file
   loaded_data <- reactive({
-    req(input$data_source)   # switch() errors on NULL (no value until the browser sends one)
-    switch(input$data_source,
-      "saved" = {
-        # Saved designs are loaded via dedicated button, not automatically
+    csv_file <- input$import_file_csv
+    if (is.null(csv_file)) {
+      # No file uploaded - return NULL (user can click "Load Example" to load default data)
+      return(NULL)
+    }
+    tryCatch(
+      {
+        parse_design_file(csv_file$datapath)
+      },
+      error = function(e) {
+        showNotification(paste(i18n$t("Error loading file:"), e$message), type = "error")
         NULL
-      },
-      "import" = {
-        req(input$import_file)
-        tryCatch(
-          {
-            json_data <- jsonlite::read_json(input$import_file$datapath, simplifyVector = TRUE)
-            if (!is.null(json_data$results$design_matrix)) {
-              json_data$results$design_matrix
-            } else {
-              json_data
-            }
-          },
-          error = function(e) {
-            showNotification(paste(i18n$t("Error loading JSON:"), e$message), type = "error")
-            NULL
-          }
-        )
-      },
-      "csv" = {
-        if (!is.null(input$import_file_csv)) {
-          # User uploaded file
-          tryCatch(
-            {
-              parse_design_file(input$import_file_csv$datapath)
-            },
-            error = function(e) {
-              showNotification(paste(i18n$t("Error loading file:"), e$message), type = "error")
-              NULL
-            }
-          )
-        } else {
-          # No file uploaded - return NULL (user can click "Load Example" to load default data)
-          NULL
-        }
-      },
-      "manual" = {
-        req(input$manual_data)
-        tryCatch(
-          {
-            # Parse CSV data
-            con <- textConnection(input$manual_data)
-            data <- read.csv(con, stringsAsFactors = FALSE)
-            close(con)
-            data
-          },
-          error = function(e) {
-            showNotification(paste(i18n$t("Error parsing manual data:"), e$message), type = "error")
-            NULL
-          }
-        )
       }
     )
   })
@@ -660,10 +616,6 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       response_available <- setdiff(selectable_vars, initial_time)
       response_choices <- c(setNames("", i18n$t("None")), setNames(response_available, response_available))
       updateSelectInput(session, "response_var", choices = response_choices, selected = initial_response)
-
-      shinyjs::enable("save_analysis") # Enable save button when data is loaded
-    } else {
-      shinyjs::disable("save_analysis") # Disable save button if no data
     }
   })
 
@@ -845,6 +797,19 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     )
   })
 
+  # Columns renamed while assigned as an uncoded factor (old name -> new name). The selector
+  # keeps reporting the old name until it is re-rendered, so it is mapped here.
+  uc_renamed <- new.env(parent = emptyenv())
+
+  # Returns a uc_for_* selection if it is still a column in 'valid', otherwise NULL
+  resolve_uc_sel <- function(val, valid) {
+    if (is.null(val) || length(val) != 1 || is.na(val) || val == "") return(NULL)
+    if (!(val %in% valid) && exists(val, envir = uc_renamed, inherits = FALSE)) {
+      val <- get(val, envir = uc_renamed, inherits = FALSE)
+    }
+    if (val %in% valid) val else NULL
+  }
+
   # Helper function to get selected uncoded factors from dropdowns
   get_selected_uc_facs <- function() {
     data <- analysis_results$input_data
@@ -858,13 +823,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     selected <- character(0)
     for (cf in coded_cols) {
       input_id <- paste0("uc_for_", cf)
-      val <- input[[input_id]]
+      val <- resolve_uc_sel(input[[input_id]], setdiff(var_names, coded_cols))
       if (!is.null(val)) {
-        if (length(val) == 1) {
-          if (val != "") {
-            selected <- c(selected, val)
-          }
-        }
+        selected <- c(selected, val)
       }
     }
     unique(selected)
@@ -918,13 +879,10 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     selected_uc <- list()
     for (cf in coded_cols) {
       input_id <- paste0("uc_for_", cf)
-      val <- input[[input_id]]
+      # A selection whose column no longer exists is dropped
+      val <- resolve_uc_sel(input[[input_id]], setdiff(var_names, coded_cols))
       if (!is.null(val)) {
-        if (length(val) == 1) {
-          if (val != "") {
-            selected_uc[[cf]] <- val
-          }
-        }
+        selected_uc[[cf]] <- val
       }
     }
     
@@ -1061,7 +1019,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   # Observe for save analysis button click
   observeEvent(input$save_analysis, {
-    req(analysis_results$input_data) # Require data to be loaded
+    req(analysis_results$analysis_result) # Only a completed analysis can be saved
     # Get default directory for save dialog
     default_dir <- supercrit_user_dir(file.path("user-settings", "doe_analysis"))
     showModal(doe_analysis_save_modal_ui(ns("save_modal"), i18n, default_directory = default_dir))
@@ -1112,7 +1070,16 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   # Confirm save analysis from modal
   observeEvent(input[["save_modal-confirm_save_analysis"]], {
-    req(analysis_results$analysis_result, input[["save_modal-analysis_name"]])
+    if (is.null(analysis_results$analysis_result)) {
+      removeModal()
+      showNotification(i18n$t("Run the analysis before saving."), type = "warning")
+      return()
+    }
+    save_name <- input[["save_modal-analysis_name"]]
+    if (is.null(save_name) || trimws(save_name) == "") {
+      showNotification(i18n$t("Enter a name for your analysis"), type = "warning")
+      return()
+    }
 
     removeModal() # Close the modal
 
@@ -1129,23 +1096,31 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         # Get analysis result object
         analysis_obj <- analysis_results$analysis_result
 
-        # Add metadata to analysis object
-        analysis_obj$metadata <- list(
-          name = input[["save_modal-analysis_name"]],
-          timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
-          app_version = "0.9.0",
-          response_var = input$response_var,
-          parameters = list(
-            response_var = input$response_var,
-            time_var = input$time_var,
+        # Inputs and data the stored result was fitted with (the live inputs may have changed since)
+        run_params <- analysis_results$run_params
+        if (is.null(run_params)) {
+          run_params <- list(
+            response_var = analysis_results$response_var,
+            time_var = analysis_results$time_var,
             mod_order = as.numeric(input$mod_order),
             p_cutoff = input$p_cutoff,
             trim_method = input$trim_method,
             uc_facs = get_selected_uc_facs(),
             which_facs = input$which_facs
-          ),
+          )
+        }
+        run_data <- analysis_results$run_data
+        if (is.null(run_data)) run_data <- analysis_results$input_data
+
+        # Add metadata to analysis object
+        analysis_obj$metadata <- list(
+          name = input[["save_modal-analysis_name"]],
+          timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
+          app_version = "0.9.0",
+          response_var = run_params$response_var,
+          parameters = run_params,
           # Include input data for desirability analysis re-runs
-          input_data = analysis_results$input_data
+          input_data = run_data
         )
 
         # Generate sanitized name using user input
@@ -1208,6 +1183,11 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         # FIFO limit: Maximum 6 analyses in session storage
         # If we already have 6, remove the oldest one before adding new
         print(paste("DEBUG: Current session storage count:", length(doe_rv$saved_analyses)))
+        # Collect the IDs in use BEFORE the FIFO removal, so that neither a deleted
+        # entry's ID nor the evicted entry's ID is handed out again (the ID is the
+        # "session://<id>" key the desirability module looks analyses up by).
+        existing_ids <- suppressWarnings(as.numeric(unlist(lapply(doe_rv$saved_analyses, function(x) x$id))))
+        existing_ids <- existing_ids[!is.na(existing_ids)]
         if (length(doe_rv$saved_analyses) >= 6) {
           # Find oldest analysis based on timestamp
           timestamps <- sapply(doe_rv$saved_analyses, function(x) as.POSIXct(x$timestamp))
@@ -1221,7 +1201,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
         # Generate unique ID (timestamp-based)
         current_timestamp <- format(Sys.time(), "%Y-%m-%d %H:%M:%S")
-        new_id <- length(doe_rv$saved_analyses) + 1
+        new_id <- if (length(existing_ids) > 0) max(existing_ids) + 1 else 1
 
         print(paste("DEBUG: Creating new session entry with ID:", new_id))
 
@@ -1231,14 +1211,14 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
           name = sanitized_name,
           timestamp = current_timestamp,
           filepath = filepath, # Reference to .RData file (can be NULL)
-          response_var = input$response_var,
+          response_var = run_params$response_var,
           analysis_obj = analysis_obj # Store full object in session for doe_desir
         )
 
         print(paste("DEBUG: New entry created with name:", new_entry$name))
 
         # Add to session storage
-        doe_rv$saved_analyses[[new_id]] <- new_entry
+        doe_rv$saved_analyses[[length(doe_rv$saved_analyses) + 1]] <- new_entry
         print(paste("DEBUG: Added to session storage. New count:", length(doe_rv$saved_analyses)))
 
         # Sort analyses by timestamp (newest first) for dropdown display
@@ -1384,6 +1364,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     }
     
     colnames(data)[colnames(data) == old_name] <- new_name
+    if (new_name != old_name) assign(old_name, new_name, envir = uc_renamed)
     analysis_results$input_data <- data
     analysis_results$table_render_trigger <- analysis_results$table_render_trigger + 1  # Trigger table re-render for column rename
     
@@ -1407,6 +1388,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   observeEvent(input$clear_data, {
     analysis_results$input_data <- NULL
     analysis_results$analysis_result <- NULL
+    analysis_results$run_params <- NULL
+    analysis_results$run_data <- NULL
     analysis_results$variable_names <- NULL
     analysis_results$selectable_vars <- NULL
     prediction_results$predictions <- NULL
@@ -1531,6 +1514,12 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       showNotification(i18n$t("Please select a response variable."), type = "error")
       return()
     }
+
+    # doe_analyze() needs a time variable (run order)
+    if (is.null(input$time_var) || input$time_var == "") {
+      showNotification(i18n$t("Please select a time variable."), type = "error")
+      return()
+    }
     
     # Determine uncoded factors: must be all specified or none
     selected_uc_facs <- get_selected_uc_facs()
@@ -1573,7 +1562,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             uc_facs = uc_facs_val,
             cent_id = NA,
             resp_var = input$response_var,
-            time_var = if (input$time_var == "") NULL else input$time_var,
+            time_var = input$time_var,
             mod_order = as.numeric(input$mod_order),
             canon_thres = canon_thres_val,
             p_cutoff = input$p_cutoff,
@@ -1617,6 +1606,21 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
           analysis_results$response_var <- input$response_var
           analysis_results$time_var <- input$time_var
+
+          # Snapshot of the inputs and data this result was fitted with (used when saving)
+          analysis_results$run_params <- list(
+            response_var = input$response_var,
+            time_var = input$time_var,
+            mod_order = as.numeric(input$mod_order),
+            p_cutoff = input$p_cutoff,
+            trim_method = input$trim_method,
+            uc_facs = selected_uc_facs,
+            which_facs = input$which_facs
+          )
+          analysis_results$run_data <- data
+
+          # Predictions from the previous model no longer apply
+          prediction_results$predictions <- NULL
 
           # Enable save button now that analysis is complete
           shinyjs::enable("save_analysis")
@@ -3106,7 +3110,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   # Initial Model Plots
   output$initial_response_vs_predicted_plot <- renderPlotly({
     req(analysis_results$analysis_result)
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("InitialModel_", response, "_vs_Predicted")
 
     p <- analysis_results$analysis_result$plots$initial[[plot_name]]
@@ -3132,7 +3136,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   output$initial_response_diagnostics_plot <- renderUI({
     req(analysis_results$analysis_result)
     current_i18n <- i18n_r()  # Force reactive dependency
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("Initial Model, ", response)
 
 
@@ -3218,7 +3222,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   output$initial_response_vs_coded <- renderPlotly({
     req(analysis_results$analysis_result)
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("InitialModel_", response, "_vs_Coded")
 
     p <- analysis_results$analysis_result$plots$initial[[plot_name]]
@@ -3240,7 +3244,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   output$initial_response_vs_uncoded <- renderPlotly({
     req(analysis_results$analysis_result)
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("InitialModel_", response, "_vs_Uncoded")
 
     p <- analysis_results$analysis_result$plots$initial[[plot_name]]
@@ -3306,7 +3310,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   # Final Model Plots
   output$final_response_vs_predicted_plot <- renderPlotly({
     req(analysis_results$analysis_result)
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("FinalModel_", response, "_vs_Predicted")
 
     p <- analysis_results$analysis_result$plots$final[[plot_name]]
@@ -3332,7 +3336,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   output$final_response_diagnostics_plot <- renderUI({
     req(analysis_results$analysis_result)
     current_i18n <- i18n_r()  # Force reactive dependency
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("Final Model, ", response)
 
 
@@ -3418,7 +3422,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   output$final_response_vs_coded <- renderPlotly({
     req(analysis_results$analysis_result)
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("FinalModel_", response, "_vs_Coded")
 
     p <- analysis_results$analysis_result$plots$final[[plot_name]]
@@ -3440,7 +3444,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   output$final_response_vs_uncoded <- renderPlotly({
     req(analysis_results$analysis_result)
-    response <- input$response_var
+    response <- analysis_results$response_var
     plot_name <- paste0("FinalModel_", response, "_vs_Uncoded")
 
     p <- analysis_results$analysis_result$plots$final[[plot_name]]
@@ -3875,6 +3879,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     # Clear results first
     analysis_results$input_data <- NULL
     analysis_results$analysis_result <- NULL
+    analysis_results$run_params <- NULL
+    analysis_results$run_data <- NULL
     analysis_results$variable_names <- NULL
     analysis_results$selectable_vars <- NULL
     prediction_results$predictions <- NULL
@@ -3893,7 +3899,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       ns("response_var_wrapper")
     ))
 
-    # Reset data source to csv without the saved→csv flip that reloads data
+    # Reset data source to csv (loaded_data() ignores the radio, so this does not reload data)
     updateRadioButtons(session, "data_source", selected = "csv")
 
     # Reset other inputs
@@ -3946,6 +3952,31 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       {
         # Read the CSV file
         df <- read.csv(input$pred_import_csv$datapath, stringsAsFactors = FALSE)
+
+        # Columns are matched to the model factors by name and put in model order,
+        # because everything downstream works by column position
+        result <- analysis_results$analysis_result
+        if (!is.null(result)) {
+          if (!is.null(result$results$final$Model_Metrics$Canonical_Analysis)) {
+            coded_facs <- names(result$results$final$Model_Metrics$Canonical_Analysis$xs)
+          } else {
+            coded_facs <- result$models$final$codenames[nchar(result$models$final$codenames[, "data"]) == 1, "data"]
+          }
+          uncoded_facs <- result$models$final$realnames %||% coded_facs
+          if (all(coded_facs %in% names(df))) {
+            df <- df[, coded_facs, drop = FALSE]
+          } else if (!any(is.na(uncoded_facs)) && all(uncoded_facs %in% names(df))) {
+            df <- df[, uncoded_facs, drop = FALSE]
+          } else {
+            showNotification(
+              paste(i18n$t("Prediction CSV columns must match the model factor names:"),
+                    paste(unique(c(coded_facs, uncoded_facs[!is.na(uncoded_facs)])), collapse = ", ")),
+              type = "error", duration = 8
+            )
+            return()
+          }
+        }
+
         prediction_results$multi_input_data <- df # Directly load to multi_input_data
         prediction_results$table_render_trigger <- prediction_results$table_render_trigger + 1  # Trigger table re-render
         showNotification(i18n$t("CSV file loaded to input table."), type = "message")
@@ -4032,7 +4063,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       default_val <- round(mean(fac_range), 2)
       
       # Get current input value
-      cur_val <- input[[paste0("pred_fac_", i)]]
+      # Isolated: reading it reactively would rebuild these inputs on every keystroke
+      cur_val <- isolate(input[[paste0("pred_fac_", i)]])
       
       if (was_reset) {
         # Reset: use default midpoint
@@ -4164,9 +4196,14 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     new_fac_names <- if (is_coded) coded_facs else uncoded_facs
     
     old_data <- prediction_results$multi_input_data
+    old_fac_names <- if (is_coded) uncoded_facs else coded_facs
     
-    if (!is.null(old_data) && ncol(old_data) == length(coded_facs) && !identical(coded_facs, uncoded_facs)) {
-      # Convert each column
+    if (!is.null(old_data) && !identical(coded_facs, uncoded_facs) && setequal(colnames(old_data), new_fac_names)) {
+      # Already in the new mode (e.g. imported that way) - nothing to convert
+      prediction_results$multi_input_data <- old_data[, new_fac_names, drop = FALSE]
+    } else if (!is.null(old_data) && !identical(coded_facs, uncoded_facs) && setequal(colnames(old_data), old_fac_names)) {
+      # Convert each column (matched by name, then handled in model order)
+      old_data <- old_data[, old_fac_names, drop = FALSE]
       new_data <- old_data
       for (i in seq_along(coded_facs)) {
         coded_range <- range(orig_df[, coded_facs[i]], na.rm = TRUE)
@@ -4223,9 +4260,15 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     orig_df <- result$models$final$orig_df
     
     needs_init <- is.null(multi_data) || !identical(sort(colnames(multi_data)), sort(fac_names))
+    other_fac_names <- if (is_coded) uncoded_facs else coded_facs
     
-    if (needs_init && !is.null(multi_data) && ncol(multi_data) == length(fac_names) && !identical(coded_facs, uncoded_facs)) {
-      # Existing data with wrong column names — convert values
+    if (!needs_init && !identical(colnames(multi_data), fac_names)) {
+      # Right columns in another order - put them in model order (downstream code is positional)
+      multi_data <- multi_data[, fac_names, drop = FALSE]
+      prediction_results$multi_input_data <- multi_data
+    } else if (needs_init && !is.null(multi_data) && !identical(coded_facs, uncoded_facs) && setequal(colnames(multi_data), other_fac_names)) {
+      # Existing data in the other mode — convert values (matched by name, then handled in model order)
+      multi_data <- multi_data[, other_fac_names, drop = FALSE]
       new_data <- multi_data
       for (i in seq_along(coded_facs)) {
         coded_range <- range(orig_df[, coded_facs[i]], na.rm = TRUE)
@@ -4241,8 +4284,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       colnames(new_data) <- fac_names
       prediction_results$multi_input_data <- new_data
       multi_data <- new_data
-    } else if (is.null(multi_data)) {
-      # Fresh init — use coded 0 converted to uncoded if needed
+    } else if (needs_init) {
+      # Fresh init (no data, or data that does not belong to this model's factors) — use coded 0 converted to uncoded if needed
       init_vals <- lapply(seq_along(fac_names), function(i) {
         if (is_coded) {
           rep(0, 3)
@@ -4440,6 +4483,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
           req(prediction_results$multi_input_data)
           is_coded <- as.logical(input$pred_coded)
           newdata <- prediction_results$multi_input_data
+          # predict_doe() assigns factors by column position
+          fac_names <- if (is_coded) coded_facs else uncoded_facs
+          if (all(fac_names %in% names(newdata))) newdata <- newdata[, fac_names, drop = FALSE]
         }
 
         # Call predict_doe
@@ -4471,8 +4517,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       preds <- prediction_results$predictions
 
       if (!is.null(preds$summary$initial)) {
-        DT::datatable(
-          preds$summary$initial,
+        pred_df <- preds$summary$initial
+        dt <- DT::datatable(
+          pred_df,
           options = list(
             scrollX = TRUE,
             pageLength = 10,
@@ -4480,8 +4527,11 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             language = tablang()
           ),
           rownames = FALSE
-        ) %>%
-          formatRound("response", 3)
+        )
+        # predict_doe() names the prediction column after the response and puts it last
+        resp_col <- names(pred_df)[ncol(pred_df)]
+        if (is.numeric(pred_df[[resp_col]])) dt <- dt %>% formatRound(resp_col, 3)
+        dt
       } else {
         DT::datatable(
           data.frame(Message = i18n$t("No initial model predictions available")),
@@ -4501,8 +4551,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       preds <- prediction_results$predictions
 
       if (!is.null(preds$summary$final)) {
-        DT::datatable(
-          preds$summary$final,
+        pred_df <- preds$summary$final
+        dt <- DT::datatable(
+          pred_df,
           options = list(
             scrollX = TRUE,
             pageLength = 10,
@@ -4510,8 +4561,11 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             language = tablang()
           ),
           rownames = FALSE
-        ) %>%
-          formatRound("response", 3)
+        )
+        # predict_doe() names the prediction column after the response and puts it last
+        resp_col <- names(pred_df)[ncol(pred_df)]
+        if (is.numeric(pred_df[[resp_col]])) dt <- dt %>% formatRound(resp_col, 3)
+        dt
       } else {
         DT::datatable(
           data.frame(Message = i18n$t("No final model predictions available")),
@@ -4606,41 +4660,4 @@ parse_design_file <- function(file_path) {
   }
 
   return(data)
-
-  # suspendWhenHidden for renderUI outputs (auto-added)
-  outputOptions(output, "accordion_toggle_btn", suspendWhenHidden = FALSE)
-  outputOptions(output, "ca_warnings", suspendWhenHidden = FALSE)
-  outputOptions(output, "ca_warnings_final", suspendWhenHidden = FALSE)
-  outputOptions(output, "ca_warnings_initial", suspendWhenHidden = FALSE)
-  outputOptions(output, "canonical_analysis_summary", suspendWhenHidden = FALSE)
-  outputOptions(output, "coded_factors_info_ui", suspendWhenHidden = FALSE)
-  outputOptions(output, "column_validation_message", suspendWhenHidden = FALSE)
-  outputOptions(output, "data_preview_ui", suspendWhenHidden = FALSE)
-  outputOptions(output, "doe_analysis_HELP", suspendWhenHidden = FALSE)
-  outputOptions(output, "final_model_summary", suspendWhenHidden = FALSE)
-  outputOptions(output, "final_residual_diagnostics_plot", suspendWhenHidden = FALSE)
-  outputOptions(output, "final_response_diagnostics_plot", suspendWhenHidden = FALSE)
-  outputOptions(output, "formatted_full_report", suspendWhenHidden = FALSE)
-  outputOptions(output, "import_file_csv_div", suspendWhenHidden = FALSE)
-  outputOptions(output, "initial_model_summary", suspendWhenHidden = FALSE)
-  outputOptions(output, "initial_residual_diagnostics_plot", suspendWhenHidden = FALSE)
-  outputOptions(output, "initial_response_diagnostics_plot", suspendWhenHidden = FALSE)
-  outputOptions(output, "model_equation_final", suspendWhenHidden = FALSE)
-  outputOptions(output, "model_equation_initial", suspendWhenHidden = FALSE)
-  outputOptions(output, "model_equations", suspendWhenHidden = FALSE)
-  outputOptions(output, "optimization_methods_summary", suspendWhenHidden = FALSE)
-  outputOptions(output, "optimization_methods_summary_final", suspendWhenHidden = FALSE)
-  outputOptions(output, "optimization_methods_summary_initial", suspendWhenHidden = FALSE)
-  outputOptions(output, "optimization_type", suspendWhenHidden = FALSE)
-  outputOptions(output, "optimization_type_final", suspendWhenHidden = FALSE)
-  outputOptions(output, "optimization_type_initial", suspendWhenHidden = FALSE)
-  outputOptions(output, "pred_factor_inputs", suspendWhenHidden = FALSE)
-  outputOptions(output, "pred_import_csv_div", suspendWhenHidden = FALSE)
-  outputOptions(output, "pred_multi_range_warning", suspendWhenHidden = FALSE)
-  outputOptions(output, "pred_range_warning", suspendWhenHidden = FALSE)
-  outputOptions(output, "predicted_response", suspendWhenHidden = FALSE)
-  outputOptions(output, "predicted_response_final", suspendWhenHidden = FALSE)
-  outputOptions(output, "predicted_response_initial", suspendWhenHidden = FALSE)
-  outputOptions(output, "trimming_info", suspendWhenHidden = FALSE)
-
 }

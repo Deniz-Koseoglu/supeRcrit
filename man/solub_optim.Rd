@@ -41,7 +41,10 @@ the \code{SMILES} column of \code{\link{show_solv}}. \code{NULL} computes the pu
   per-component mole fractions>)}; it is scored by mole-fraction feature superposition in
 \code{\link{predict_solubility}} and appears in \code{solubility}/\code{enhancement}/\code{best}
 under its list name. Blends extrapolate a single-co-solvent-trained model — reliable for ranking,
-approximate in absolute value.}
+approximate in absolute value. For the EoS engines a blend is a genuine n-component solve and its
+components are database compounds: \code{csp} needs \code{names = <database names>} in the element,
+\code{ocrsphi} takes \code{smiles} and/or \code{names}. A blend whose components cannot be
+identified is skipped with a warning.}
 
 \item{workers}{number of parallel worker processes for the solubility evaluation. \code{1} (default)
 runs sequentially; \code{>1} spreads the work across background R processes (callr). The baseline and each

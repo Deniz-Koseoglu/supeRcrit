@@ -246,14 +246,14 @@
       "tr": "Yıldız noktaları faktör yüzlerindedir (±1.0)"
     },
     {
-      "en": "Enter aliasing patterns separated by commas, e.g., AB=C, AC=B",
-      "ru": "Введите схему смешения через запятую, например, AB=C, AC=B",
-      "tr": "Örtüşme desenlerini virgülle ayırarak girin, örn. AB=C, AC=B"
+      "en": "Enter one generator per aliased factor, separated by commas, e.g., AB, AC",
+      "ru": "Введите по одному генератору на каждый смешанный фактор через запятую, например, AB, AC",
+      "tr": "Her örtüşen faktör için bir üreteci virgülle ayırarak girin, örn. AB, AC"
     },
     {
-      "en": "Enter aliasing patterns as a comma-separated character vector (e.g., 'AB=C', 'AC=B')",
-      "ru": "Введите схему смешения как символьный вектор, разделённый запятыми (например, 'AB=C', 'AC=B')",
-      "tr": "Örtüşme desenlerini virgülle ayrılmış karakter vektörü olarak girin (örn. 'AB=C', 'AC=B')"
+      "en": "Each generator defines one aliased factor as a product of base factors; the number of generators must equal p. For 5 factors with p = 2 the base factors are A, B and C, and 'AB, AC' means D = AB and E = AC.",
+      "ru": "Каждый генератор задаёт один смешанный фактор как произведение базовых факторов; число генераторов должно равняться p. Для 5 факторов при p = 2 базовые факторы — A, B и C, а 'AB, AC' означает D = AB и E = AC.",
+      "tr": "Her üreteç, örtüşen bir faktörü temel faktörlerin çarpımı olarak tanımlar; üreteç sayısı p'ye eşit olmalıdır. 5 faktör ve p = 2 için temel faktörler A, B ve C'dir; 'AB, AC' ifadesi D = AB ve E = AC anlamına gelir."
     },
     {
       "en": "Circumscribed (CCC)",
@@ -419,6 +419,16 @@
       "en": "The maximum (high) level of this factor in the experimental design. For CCD designs, star points may extend beyond this range.",
       "tr": "Bu faktörün deneysel tasarımdaki maksimum (yüksek) seviyesi. CCD tasarımlarında yıldız noktaları bu aralığın ötesine uzanabilir.",
       "ru": "Максимальный (верхний) уровень фактора в экспериментальном плане. Для планов CCD звёздные точки могут выходить за этот диапазон."
+    },
+    {
+      "en": "The number of custom aliasing generators must equal the fraction (p).",
+      "tr": "Özel örtüşme üreteçlerinin sayısı kesir değerine (p) eşit olmalıdır.",
+      "ru": "Число пользовательских генераторов смешения должно равняться дробности (p)."
+    },
+    {
+      "en": "Each aliasing generator must combine two or more different base factors from:",
+      "tr": "Her örtüşme üreteci şu temel faktörlerden iki veya daha fazla farklı faktörü birleştirmelidir:",
+      "ru": "Каждый генератор смешения должен объединять два или более различных базовых фактора из:"
     }
   ]
 }

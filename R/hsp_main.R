@@ -47,7 +47,7 @@
 #' HSPs are calculated via the following equations:
 #' \deqn{\delta_{d\text{ }ref}/\delta_d = (V_{ref}/V)^{-1.25}}
 #' \deqn{\delta_{p\text{ }ref}/\delta_p = (V_{ref}/V)^{-0.5}}
-#' \deqn{\delta_{HB\text{ }ref}/\delta_{HB} = exp[-1.32\times10^{-3}\times(T_{ref}-T)-ln(V_{ref}/V)^{-0.5}]}
+#' \deqn{\delta_{HB\text{ }ref}/\delta_{HB} = exp[-1.32\times10^{-3}\times(T_{ref}-T)-ln(V_{ref}/V)^{0.5}]}
 #' The HSP distance \eqn{R_a} between the solvent (pure CO2 and/or CO2+co-solvent mixture, subscript 1) and solute
 #' (subscript 2) is then derived using:
 #' \deqn{R_a = \sqrt{4\times(\delta_{d1} - \delta_{d2})^2 + (\delta_{p1} - \delta_{p2})^2 + (\delta_{HB1} - \delta_{HB2})^2}}
@@ -132,7 +132,7 @@ sfe_mod <- function(solute, tb, crit, hsp, gorder = 0, modif = "all", modfracs =
       crit_foropt <- as.numeric(crit_value)[1]
       pares[["Critical"]][["Tc"]] <- crit_foropt
       if (!is.null(pares[["Methods"]])) pares[["Methods"]][["Tc"]] <- "experimental"
-    } else crit_foropt <- pares[["Critical"]][["Tc"]]
+    } else crit_foropt <- if("Tc" %in% names(pares[["Critical"]])) pares[["Critical"]][["Tc"]] else NA_real_   # 'Critical' may hold Tb only
     if (have_hsp) {
       hsp_foropt <- stats::setNames(as.numeric(hsp_values[1:3]), c("dD", "dP", "dHB"))
       pares[["HSP"]] <- hsp_foropt
@@ -253,20 +253,28 @@ miscomp <- function(sols, tb = "SB_corr", crit = "NL07_robust", hsp = "SP12",
   for(i in seq_along(sols)) {
     if(!silent) cat("\nWorking on compound", i, "of", length(sols),"...")
     if(!silent) cat("\nCalculating HSPs and other parameters...")
-    # Per-solute experimental override (measured Tc + HSP loaded from the database): skip GCM for this solute.
-    exp_i <- !is.null(crit_values) && length(crit_values) >= i && !is.null(crit_values[[i]]) &&
-             !is.null(hsp_values) && length(hsp_values) >= i && !is.null(hsp_values[[i]]) &&
-             isTRUE(is.finite(suppressWarnings(as.numeric(crit_values[[i]])[1]))) &&
-             all(is.finite(suppressWarnings(as.numeric(hsp_values[[i]])[1:3])))
-    if(exp_i) {
+    # Per-solute experimental override (PARTIAL-friendly, as in sfe_mod): a measured Tc and/or HSP is used
+    # directly and the GCM runs ONLY for the part(s) not supplied. Supplied values are passed to est_gcm as
+    # numerics, so no GCM method is needed (or evaluated) for them.
+    have_crit <- !is.null(crit_values) && length(crit_values) >= i && !is.null(crit_values[[i]]) &&
+                 isTRUE(is.finite(suppressWarnings(as.numeric(crit_values[[i]])[1])))
+    have_hsp  <- !is.null(hsp_values) && length(hsp_values) >= i && !is.null(hsp_values[[i]]) &&
+                 length(hsp_values[[i]]) >= 3 &&
+                 all(is.finite(suppressWarnings(as.numeric(hsp_values[[i]])[1:3])))
+    if(have_crit && have_hsp) {
       soldata  <- mol_find(sols[[i]])[["IDs"]]
       crit_opt <- as.numeric(crit_values[[i]])[1]
       hsp_opt  <- stats::setNames(as.numeric(hsp_values[[i]])[1:3], c("dD","dP","dHB"))
     } else {
-      gcmpars <- est_gcm(sols[[i]], tb[[i]], crit[[i]], hsp[[i]], vdw = NA, simplicity = simplicity, silent = TRUE)
+      gcmpars <- est_gcm(sols[[i]],
+                         if(have_crit) NA else tb[[i]],
+                         if(have_crit) as.numeric(crit_values[[i]])[1] else crit[[i]],
+                         if(have_hsp) as.numeric(hsp_values[[i]])[1:3] else hsp[[i]],
+                         vdw = NA, simplicity = simplicity, silent = TRUE)
       soldata <- gcmpars[["solute_data"]][["IDs"]]
-      crit_opt <- gcmpars[["pares"]][["Critical"]][["Tc"]]
-      hsp_opt <- gcmpars[["pares"]][["HSP"]]
+      crit_gcm <- gcmpars[["pares"]][["Critical"]]
+      crit_opt <- if(have_crit) as.numeric(crit_values[[i]])[1] else if("Tc" %in% names(crit_gcm)) crit_gcm[["Tc"]] else NA_real_
+      hsp_opt <- if(have_hsp) stats::setNames(as.numeric(hsp_values[[i]])[1:3], c("dD","dP","dHB")) else gcmpars[["pares"]][["HSP"]]
     }
 
     cat("\nCalculating miscibility enhancement...")
@@ -304,10 +312,10 @@ miscomp <- function(sols, tb = "SB_corr", crit = "NL07_robust", hsp = "SP12",
         scale_x_continuous(breaks = scales::breaks_pretty(n = 6)) +
         scale_y_continuous(breaks = scales::breaks_pretty(n = 6)) +
         scale_colour_manual(values = unname(cols[1:length(pres)]),
-                            labels = sort(unique(miscib[,"pres"])),
+                            labels = as.character(sort(pres)),
                             breaks = sort(pres)) +
         scale_shape_manual(values = c(0:2,5:7),
-                           labels = sort(unique(miscib[,"pres"])),
+                           labels = as.character(sort(pres)),
                            breaks = sort(pres)) +
         theme(aspect.ratio = 1,
               panel.background = element_blank(),

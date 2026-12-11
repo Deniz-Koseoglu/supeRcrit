@@ -144,6 +144,11 @@ NumericVector gceos_lnphi(double T, double V, NumericVector n, NumericVector d,
     NumericVector np = clone(n), nm = clone(n);
     np[i]+=h; nm[i]-=h;
     double fp = gceos_ar_rt(T,V,np,d,q,nu,g,dg,alpha,R, numu, Delta0);
+    if (n[i]-h <= 0.0) {                              // trace/absent component: forward difference, n stays >= 0
+      double f0 = gceos_ar_rt(T,V,n,d,q,nu,g,dg,alpha,R, numu, Delta0);
+      lnphi[i] = (fp-f0)/h - std::log(Z);
+      continue;
+    }
     double fm = gceos_ar_rt(T,V,nm,d,q,nu,g,dg,alpha,R, numu, Delta0);
     lnphi[i] = (fp-fm)/(2.0*h) - std::log(Z);
   }
@@ -713,6 +718,8 @@ List gceos_flash3(double T, double P, NumericVector z,
   if(!split)
     return List::create(_["status"]=2,_["nphase"]=2,_["beta"]=beta,_["x"]=x1,_["y"]=y);
   // 3) three-phase SS flash. ref=L1=x1; L2 seeded from the incipient phase wtr; V from y.
+  // The loop iterates x1/y in place, so keep the converged two-phase result for a rejected attempt.
+  NumericVector x1_2p=clone(x1), y_2p=clone(y);
   std::vector<double> lp1,lpV,lp2;
   NumericVector KV(NC), KL2(NC), x2=clone(wtr);
   // initial K from the current phase estimates
@@ -741,8 +748,9 @@ List gceos_flash3(double T, double P, NumericVector z,
     if(trivL<1e-4){ status=2; break; }               // L2 == L1 -> only two phases
     if(err<1e-10) break;
   }
+  if(status==-1) return List::create(_["status"]=-1);
   if(status!=3)
-    return List::create(_["status"]=2,_["nphase"]=2,_["beta"]=beta,_["x"]=x1,_["y"]=y);
+    return List::create(_["status"]=2,_["nphase"]=2,_["beta"]=beta,_["x"]=x1_2p,_["y"]=y_2p);
   double bL1=1.0-bV-bL2;
   return List::create(_["status"]=3,_["nphase"]=3,_["beta_V"]=bV,_["beta_L1"]=bL1,_["beta_L2"]=bL2,
                       _["y"]=y,_["x1"]=x1,_["x2"]=x2);

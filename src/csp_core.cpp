@@ -156,9 +156,19 @@ static double vroot(Ctx& ctx,double T,double lo,double hi,double Pt,bool last,in
   // WARM start: a tight geometric bracket (18 pts) around a nearby previous root usually brackets the
   // crossing immediately -- the dense/fluid volume root moves smoothly across the T,P grid. On a miss
   // (root moved out of the window) fall back to the full wide scan, so correctness is preserved.
+  // A window hit is kept only if no crossing lies beyond the window on the requested side (a
+  // scan of the remainder); otherwise the seed sits on another branch of a vdW loop and the full scan
+  // decides, so the root does not depend on the previous grid point.
   if(seed>lo && seed<hi){
     double a0=std::max(lo,seed/1.5), b0=std::min(hi,seed*1.5);
-    if(b0>a0){ double r=scan(a0,b0,18); if(!ISNA(r)) return r; }
+    if(b0>a0){ double r=scan(a0,b0,18);
+      if(!ISNA(r)){
+        // above the window: cold-scan density out to 8x, then coarse to hi
+        double c0=std::min(hi,8.0*b0);
+        bool beyond = last ? (b0<hi && (!ISNA(scan(b0,c0,16)) || (c0<hi && !ISNA(scan(c0,hi,16)))))
+                           : (a0>lo && !ISNA(scan(lo,a0,12)));
+        if(!beyond) return r;
+      } }
   }
   return scan(lo,hi,n);
 }
@@ -208,13 +218,17 @@ NumericVector csp_psat_cpp(NumericVector sig, NumericVector area0, IntegerVector
   auto g=[&](double Pt)->double{ double vL,vV; if(!roots(Pt,vL,vV)) return NA_REAL;
     return lnphi_pure(ctx,vL,T)-lnphi_pure(ctx,vV,T); };
   // outer bisection on Psat in [Plo, Phi*0.97]
-  double a=Plo, bb=Phi*0.97, ga=g(a);
-  if(ISNA(ga)) return NumericVector::create(NA_REAL,NA_REAL,NA_REAL);
-  double Psat=NA_REAL;
+  // g > 0 below Psat and < 0 above it: a root needs g(a) > 0 and a g < 0 at the upper end. Without
+  // that sign change (e.g. Psat below the vapor grid floor Plo) there is no root to report.
+  double a=Plo, bb=Phi*0.97, ga=g(a), gb=g(bb);
+  if(ISNA(ga) || !(ga>0)) return NumericVector::create(NA_REAL,NA_REAL,NA_REAL);
+  double Psat=NA_REAL; bool exact=false;
   for(int it=0;it<60;++it){ double m=0.5*(a+bb), gm=g(m);
-    if(ISNA(gm)){ bb=m; continue; }
-    if(std::fabs(gm)<1e-9 || (bb-a)<1e-10*m+1e-12){ Psat=m; break; }
-    if(ga*gm<0) bb=m; else { a=m; ga=gm; } }
+    if(ISNA(gm)){ bb=m; gb=NA_REAL; continue; }
+    if(std::fabs(gm)<1e-9){ Psat=m; exact=true; break; }
+    if((bb-a)<1e-10*m+1e-12){ Psat=m; break; }
+    if(ga*gm<0){ bb=m; gb=gm; } else { a=m; ga=gm; } }
+  if(!exact && !(gb<0)) return NumericVector::create(NA_REAL,NA_REAL,NA_REAL);
   if(ISNA(Psat)) Psat=0.5*(a+bb);
   double vL,vV; if(!roots(Psat,vL,vV)) return NumericVector::create(NA_REAL,NA_REAL,NA_REAL);
   return NumericVector::create(Psat,vL,vV);
@@ -301,7 +315,9 @@ NumericVector csp_solubility_cpp(NumericVector sig_m, NumericVector area_m, Inte
   if(ISNA(lps[0])) return RES(NA_REAL,vF,vL);
   double f_l=std::exp(lps[0])*P;
   double fus=(dHfus/(R_J*Tm))*(1.0-Tm/T), f_s;
-  if(ISNA(dCp)){
+  if(R_finite(Tm) && T>=Tm){
+    f_s=f_l;                                    // molten solute: the pure liquid is the reference, no fusion term
+  } else if(ISNA(dCp)){
     double poy=(vL*0.6022-vs_solid)*CC2M3*(PATM-P)*1e5/(R_J*T);
     f_s=f_l*std::exp(fus+poy);
   } else {

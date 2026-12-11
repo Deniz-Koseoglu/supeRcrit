@@ -178,6 +178,10 @@ merge_translation_jsons <- function(
     })
   }
   
+  # The per-module JSONs do not carry the special keys, so an unreadable translation.json must not drop them.
+  if (is.null(special_key_values[["languages"]])) special_key_values[["languages"]] <- list("en", "ru", "tr")
+  if (is.null(special_key_values[["cultural_date_format"]])) special_key_values[["cultural_date_format"]] <- "%d-%m-%Y"
+
   # 2. Start fresh - no existing translations preserved
   merged_translation_list <- list()
   existing_lookup <- list() # For preventing duplicates within current merge
@@ -244,8 +248,19 @@ merge_translation_jsons <- function(
   }
   
   # 5. Write the result back to translation.json
+  if (!length(merged_translation_list)) {
+    message("No translations found to merge; keeping the existing ", output_filename, ".")
+    return(invisible(NULL))
+  }
+  # Write to a temporary file in the same folder and rename it over the target, so an interrupted write
+  # never leaves a truncated translation.json.
+  tmp_filepath <- paste0(output_filepath, ".", Sys.getpid(), ".tmp")
+  on.exit(unlink(tmp_filepath), add = TRUE)
   tryCatch({
-    jsonlite::write_json(ordered_final_json_content, output_filepath, pretty = TRUE, auto_unbox = TRUE)
+    jsonlite::write_json(ordered_final_json_content, tmp_filepath, pretty = TRUE, auto_unbox = TRUE)
+    # A sync tool can hold the target open and block the rename; fall back to copying over it.
+    if (!suppressWarnings(file.rename(tmp_filepath, output_filepath)) &&
+        !file.copy(tmp_filepath, output_filepath, overwrite = TRUE)) stop("could not replace the existing file")
     message("Translation files successfully merged into ", output_filename, " (fresh rebuild).")
     if (verbose) {
       print(paste0("Total number of translation entries: ", length(ordered_final_json_content$translation)))
@@ -588,15 +603,6 @@ translate_grob_text <- function(grob_object, i18n, translations = NULL, wrap_wid
     if (!is.null(g$grobs)) {
       for (i in seq_along(g$grobs)) {
         g$grobs[[i]] <- translate_grob_recursive(g$grobs[[i]])
-      }
-    }
-
-    # Process childrenOrder if it exists
-    if (!is.null(g$childrenOrder)) {
-      for (child_name in g$childrenOrder) {
-        if (!is.null(g$children[[child_name]])) {
-          g$children[[child_name]] <- translate_grob_recursive(g$children[[child_name]])
-        }
       }
     }
 

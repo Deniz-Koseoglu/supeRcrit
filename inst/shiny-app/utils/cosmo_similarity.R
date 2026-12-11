@@ -33,7 +33,7 @@ cosmo_in_db <- function(name = NA, cas = NA, smiles = NA, engine = c("csp", "ocr
     if (nzchar(nm)) hit <- hit || (.cosmo_norm(nm) %in% .cosmo_norm(m$compound))
     if (nzchar(sm)) hit <- hit || (tolower(sm) %in% tolower(m$smiles))
     # CAS cells can be pipe-delimited lists (e.g. "80-56-8|7785-26-4"); match any component, like exp_db_match.
-    if (nzchar(cs)) hit <- hit || any(!is.na(m$cas) & grepl(paste0("(^|\\|)", cs, "(\\||$)"), as.character(m$cas), fixed = FALSE))
+    if (nzchar(cs)) hit <- hit || any(!is.na(m$cas) & exp_db_cas_has(m$cas, cs))
     isTRUE(hit)
   }
 }

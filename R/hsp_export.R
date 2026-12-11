@@ -87,18 +87,25 @@ hsp_export <- function(input, addres = NA, plotpars = "default", plot_format = "
   if(!all(is.na(visres))) {
     if(!silent) cat("\nExporting plots...")
     for(i in seq_along(visres)) {
-      if(plot_format=="png") {
-        png(filename = paste0(expath_plots, "/", names(visres)[i], if(is.list(pares)) paste0("_", method_vec[i]) else "", "_", solute_ids["Name"], "_", solute_ids["CAS"], "_GCM.png"),
-            type = "cairo", units="in",
-            height = plotpars["h"], width = plotpars["w"],
-            pointsize = plotpars["psize"], res = plotpars["res"])
-      } else if(plot_format=="pdf") {
-        pdf(file = paste0(expath_plots, "/", names(visres)[i], if(is.list(pares)) paste0("_", method_vec[i]) else "", "_", solute_ids["Name"], "_", solute_ids["CAS"], "_GCM.pdf"),
-            height = plotpars["h"], width = plotpars["w"],
-            pointsize = plotpars["psize"])
+      #est_gcm stores one image per group order (a list named "1"/"2"/"3"); a bare image is also accepted
+      imgs <- if(is.list(visres[[i]])) visres[[i]] else list(visres[[i]])
+      for(o in seq_along(imgs)) {
+        if(length(imgs[[o]])==1 && is.na(imgs[[o]])) next
+        plot_stem <- paste0(expath_plots, "/", names(visres)[i], if(is.list(pares)) paste0("_", method_vec[names(visres)[i]]) else "",
+                            if(is.list(visres[[i]]) && !is.null(names(imgs))) paste0("_order", names(imgs)[o]) else "",
+                            "_", solute_ids["Name"], "_", solute_ids["CAS"], "_GCM.")
+        if(plot_format=="png") {
+          png(filename = paste0(plot_stem, "png"),
+              type = "cairo", units="in",
+              height = plotpars["h"], width = plotpars["w"],
+              pointsize = plotpars["psize"], res = plotpars["res"])
+        } else if(plot_format=="pdf") {
+          pdf(file = paste0(plot_stem, "pdf"),
+              height = plotpars["h"], width = plotpars["w"],
+              pointsize = plotpars["psize"])
+        }
+        tryCatch(grid.raster(imgs[[o]]), finally = dev.off())
       }
-      grid.raster(visres[[i]])
-      dev.off()
     }
   }
 
@@ -154,7 +161,7 @@ hsp_export <- function(input, addres = NA, plotpars = "default", plot_format = "
   if(is.list(optres)) {
 
     for(i in seq_along(hsp_list)) {
-      hsp_list[[i]] <- hsp_list[[i]][1,]
+      hsp_list[[i]] <- hsp_list[[i]][1, , drop = FALSE]
       colnames(hsp_list[[i]]) <- paste0(colnames(hsp_list[[i]]), " \u00b0C")
     }
 

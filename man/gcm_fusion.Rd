@@ -12,7 +12,8 @@ gcm_fusion(smiles, Tm, ring_eq = TRUE)
 \item{Tm}{melting temperature in K.}
 
 \item{ring_eq}{include the Chickos non-aromatic-ring entropy term \eqn{33.4R + 3.7(N-3R)} in place of
-summing saturated-ring carbon values (default \code{TRUE}).}
+the ring-methylene group values (default \code{TRUE}). The cyclic-carbon and cyclic functional-group
+values are corrections added to this term.}
 }
 \value{
 list: \code{dS_tpce} (J/mol/K), \code{dHfus_Tm} and \code{dHfus_298} (kJ/mol), \code{Cp_l},

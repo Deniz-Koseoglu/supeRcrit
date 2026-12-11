@@ -76,11 +76,11 @@
 gceos_flash <- function(T, P, z, comps, model = "gceos", Kinit = NULL) {
   z <- z / sum(z)
   x <- .gceos_inputs(T, comps, model)
-  inits <- if (!is.null(Kinit)) list(Kinit) else
-    list(c(0.03, 0.015, 4), c(0.01, 0.004, 6), c(0.1, 0.05, 3), c(0.005, 0.002, 10))
-  # pad/truncate default guesses to the number of components
-  inits <- lapply(inits, function(k) { if (length(k) == length(z)) k else
-    stats::setNames(rep(k, length.out = length(z)), NULL) })
+  # default guesses: the fixed ternary set (volatile component last) only fits a
+  # 3-component system; otherwise spread K by component size (smallest -> K > 1)
+  inits <- if (!is.null(Kinit)) list(Kinit) else c(
+    if (length(z) == 3) list(c(0.03, 0.015, 4), c(0.01, 0.004, 6), c(0.1, 0.05, 3), c(0.005, 0.002, 10)),
+    list(.kphys(x$d, 0.03, 4), .kphys(x$d, 0.01, 6), .kphys(x$d, 0.1, 3), .kphys(x$d, 0.005, 10)))
   for (K0 in inits) {
     r <- .gceos_flash_run(T, P, z, x, K0, maxit = 300)
     if (!is.null(r)) {
@@ -90,6 +90,19 @@ gceos_flash <- function(T, P, z, comps, model = "gceos", Kinit = NULL) {
     }
   }
   NULL
+}
+
+# Convert the raw C++ gceos_flash3 result to the named nphase list. Internal,
+# shared by gceos_flash3_solve and the (input-cached) VLLE column relaxation.
+.gceos_flash3_post <- function(r, nm) {
+  setn <- function(v) stats::setNames(as.numeric(v), nm)
+  st <- r$status
+  if (is.null(st) || st < 1) return(list(nphase = NA_integer_, status = -1L))
+  np <- if (!is.null(r$nphase)) r$nphase else st
+  if (np == 1) return(list(nphase = 1L, status = 1L))
+  if (np == 2) return(list(nphase = 2L, status = 2L, beta = r$beta, x = setn(r$x), y = setn(r$y)))
+  list(nphase = 3L, status = 3L, beta_V = r$beta_V, beta_L1 = r$beta_L1, beta_L2 = r$beta_L2,
+       y = setn(r$y), x1 = setn(r$x1), x2 = setn(r$x2))
 }
 
 #' @title Two- or three-phase (VLLE) flash with the GC(A)-EOS
@@ -115,19 +128,6 @@ gceos_flash <- function(T, P, z, comps, model = "gceos", Kinit = NULL) {
 #'   \code{x1}, \code{x2}. Compositions are named after \code{comps}.
 #' @export
 #' @seealso \code{\link{gceos_flash}}
-# Convert the raw C++ gceos_flash3 result to the named nphase list. Internal,
-# shared by gceos_flash3_solve and the (input-cached) VLLE column relaxation.
-.gceos_flash3_post <- function(r, nm) {
-  setn <- function(v) stats::setNames(as.numeric(v), nm)
-  st <- r$status
-  if (is.null(st) || st < 1) return(list(nphase = NA_integer_, status = -1L))
-  np <- if (!is.null(r$nphase)) r$nphase else st
-  if (np == 1) return(list(nphase = 1L, status = 1L))
-  if (np == 2) return(list(nphase = 2L, status = 2L, beta = r$beta, x = setn(r$x), y = setn(r$y)))
-  list(nphase = 3L, status = 3L, beta_V = r$beta_V, beta_L1 = r$beta_L1, beta_L2 = r$beta_L2,
-       y = setn(r$y), x1 = setn(r$x1), x2 = setn(r$x2))
-}
-
 gceos_flash3_solve <- function(T, P, z, comps, model = "gceos", maxit = 300L) {
   z <- z / sum(z); nm <- names(comps)
   x <- .gceos_inputs(T, comps, model)

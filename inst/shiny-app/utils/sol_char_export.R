@@ -6,7 +6,7 @@
 # Pure R (cairo_pdf/grid) — no LaTeX/pandoc — so it deploys everywhere the app does.
 # ======================================================================================================
 
-`%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
+# NA-aware fallbacks below use `%|NA|%` (report_pdf.R, sourced first); `%||%` is the app-wide plain NULL test.
 
 # ---- Group-highlight colour palette + per-(property, order) group-ID → colour map ---------------------
 # The 15-colour highlight palette, in the EXACT order plot_gcm()/jcol_vals assigns it, so a table swatch for
@@ -70,8 +70,8 @@ solchar_export_tables <- function(gcm_results, i18n) {
   id_get <- function(k) { v <- suppressWarnings(unname(ids[k])); if (length(v) && !is.na(v) && nzchar(as.character(v))) as.character(v) else NA_character_ }
   mw     <- suppressWarnings(as.numeric(ids["MW"])[1])
 
-  exp_src <- gcm_results$exp_src %||% character(0)
-  db_src  <- gcm_results$db_src  %||% character(0)
+  exp_src <- gcm_results$exp_src %|NA|% character(0)
+  db_src  <- gcm_results$db_src  %|NA|% character(0)
   domain  <- pares$Domain
 
   # plain label + unit per raw parameter id (matches the on-screen param_formatting, HTML stripped)
@@ -103,7 +103,7 @@ solchar_export_tables <- function(gcm_results, i18n) {
     }
     if (pn %in% c("Hfus", "dS_tpce", "Cp_l", "Cp_s")) {
       if (identical(ph$Hfus_src, "manual")) return(t("user value"))
-      if (identical(ph$Hfus_tier %||% "fair", "poor")) return(t("Rough"))
+      if (identical(ph$Hfus_tier %|NA|% "fair", "poor")) return(t("Rough"))
       return(t("GCM estimate"))
     }
     if (grepl("^chrastil_", pn)) return(t("user value"))
@@ -118,8 +118,8 @@ solchar_export_tables <- function(gcm_results, i18n) {
 
   rows <- list()
   add <- function(cat, pn, val) rows[[length(rows) + 1]] <<- data.frame(
-    Category = cat, Parameter = LAB[[pn]] %||% pn, Value = fmt_val(val),
-    Unit = UNIT[[pn]] %||% "", Source = source_of(pn, suppressWarnings(as.numeric(val)[1])),
+    Category = cat, Parameter = LAB[[pn]] %|NA|% pn, Value = fmt_val(val),
+    Unit = UNIT[[pn]] %|NA|% "", Source = source_of(pn, suppressWarnings(as.numeric(val)[1])),
     stringsAsFactors = FALSE, check.names = FALSE)
 
   crit_all <- pares$Critical
@@ -224,8 +224,8 @@ solchar_group_tables <- function(groups, i18n, colmaps = NULL) {
     expr
   }
   col_math <- function(col) {
-    if (grepl("^Sum_(.+)_cont$", col)) { p <- sub("^Sum_(.+)_cont$", "\\1", col); return(paste0("bold(Sigma)*", cmath[[p]] %||% paste0('bold("', p, '")'))) }
-    if (grepl("^(.+)_cont$", col))     { p <- sub("^(.+)_cont$", "\\1", col);     return(cmath[[p]] %||% paste0('bold("', p, '")')) }
+    if (grepl("^Sum_(.+)_cont$", col)) { p <- sub("^Sum_(.+)_cont$", "\\1", col); return(paste0("bold(Sigma)*", cmath[[p]] %|NA|% paste0('bold("', p, '")'))) }
+    if (grepl("^(.+)_cont$", col))     { p <- sub("^(.+)_cont$", "\\1", col);     return(cmath[[p]] %|NA|% paste0('bold("', p, '")')) }
     plain_math(collab(col))
   }
   out <- list()
@@ -249,7 +249,7 @@ solchar_group_tables <- function(groups, i18n, colmaps = NULL) {
       if (ic %in% sel && is.numeric(df[[ic]])) df[[ic]] <- as.character(round(df[[ic]]))
     hmath <- vapply(sel, col_math, character(1))       # plotmath header labels (PDF); plain labels drive the CSV
     colnames(df) <- vapply(sel, collab, character(1))
-    out[[length(out) + 1]] <- list(title = sect[[k]] %||% k, df = df, header_math = hmath,
+    out[[length(out) + 1]] <- list(title = sect[[k]] %|NA|% k, df = df, header_math = hmath,
                                    key = k, group_fill = gfill)
   }
   out
@@ -267,10 +267,10 @@ build_solchar_pdf_report <- function(export, i18n, file, company = "supeRcrit", 
   # Solute identity — one bold-labelled field per line (SMILES wraps if long).
   id <- export$identity
   idpairs <- Filter(Negate(is.null), list(
-    if (!is.na(id$name %||% NA))   list(label = t("Name"), value = id$name) else NULL,
-    if (!is.na(id$cas %||% NA))    list(label = t("CAS"), value = id$cas) else NULL,
+    if (!is.na(id$name %|NA|% NA))   list(label = t("Name"), value = id$name) else NULL,
+    if (!is.na(id$cas %|NA|% NA))    list(label = t("CAS"), value = id$cas) else NULL,
     if (isTRUE(is.finite(id$mw)))  list(label = t("Molecular weight"), value = sprintf("%s g/mol", formatC(id$mw, format = "f", digits = 2))) else NULL,
-    if (!is.na(id$smiles %||% NA)) list(label = "SMILES", value = id$smiles) else NULL))
+    if (!is.na(id$smiles %|NA|% NA)) list(label = "SMILES", value = id$smiles) else NULL))
   if (length(idpairs))
     blocks <- c(blocks, list(rp_section_block(t("Solute identity")),
                              rp_keyvals_block(idpairs, size = 10)))
@@ -353,12 +353,15 @@ solchar_write_csv <- function(export, i18n, file) {
   }
   # identity block
   wln(t("Solute Characterization Results"))
-  wln(paste0(t("Generated"), ",", format(Sys.time(), "%d-%m-%Y %H:%M")))
-  wln(paste0(t("Name"), ",", id$name %||% ""))
-  wln(paste0(t("CAS"), ",", id$cas %||% ""))
-  wln(paste0("SMILES,", id$smiles %||% ""))
-  wln(paste0(t("Molecular weight"), ",", if (isTRUE(is.finite(id$mw))) formatC(id$mw, format = "f", digits = 2) else ""))
-  wln(paste0(t("Chrastil reference state"), ",", sprintf("%g °C / %g bar", export$sol_ref$T, export$sol_ref$P)))
+  # text cells are quoted like write.csv does (chemical names often contain commas); NA/NULL -> empty
+  q <- function(x) { x <- as.character(x %|NA|% "")[1]; if (is.na(x)) x <- ""
+    paste0('"', gsub('"', '""', x, fixed = TRUE), '"') }
+  wln(paste0(q(t("Generated")), ",", format(Sys.time(), "%d-%m-%Y %H:%M")))
+  wln(paste0(q(t("Name")), ",", q(id$name)))
+  wln(paste0(q(t("CAS")), ",", q(id$cas)))
+  wln(paste0("SMILES,", q(id$smiles)))
+  wln(paste0(q(t("Molecular weight")), ",", if (isTRUE(is.finite(id$mw))) formatC(id$mw, format = "f", digits = 2) else ""))
+  wln(paste0(q(t("Chrastil reference state")), ",", q(sprintf("%g °C / %g bar", export$sol_ref$T, export$sol_ref$P))))
   wln("")
   # predicted parameters
   if (!is.null(export$params) && nrow(export$params)) {

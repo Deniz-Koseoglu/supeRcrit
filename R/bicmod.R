@@ -18,7 +18,7 @@
 #' \strong{optional} parameters. \strong{Mandatory} parameters include pressure (\code{"pres"}; bar),
 #' temperature (\code{"temp"}; degC), mass of material loaded (\code{"mass_in"}; g), moisture content
 #' (\code{"moisture"}; %), diameter (\code{"D"}; m) and length (\code{"L"}; m) of the extraction vessel,
-#' the fraction of ethanol co-solvent (\code{"etoh"}), the real (\code{"dr"}; g/L) and apparent (\code{"dp"}; g/L)
+#' the flow rate of ethanol co-solvent (\code{"etoh"}; mL/min, \code{0} if none), the real (\code{"dr"}; g/L) and apparent (\code{"dp"}; g/L)
 #' densities of the raw material, and the number of observations/OEC points corresponding to the end of the CER (\code{"n"}).
 #' The \strong{optional} variables default to \code{NA} and include the flow rate of solvent (\code{"flow"}; units set in \code{units}),
 #' and the maximum extractable material fraction (\code{"cu"}), which \strong{must be included unless} \code{modtype} is set to \code{"cu"}.
@@ -33,8 +33,8 @@
 #' \code{c(r = 0.4, ksas = 10e-5, qc = 400, thetaf = 1, ti = 30, kf = 0.001, c3 = 0.15)}.
 #' @param etoh_frac The single \code{numeric} fraction of ethanol co-solvent (between 0-0.99). Defaults to \code{0}.
 #' Must be non-zero if \strong{flow rate} is not provided in \code{pars} and \code{pars["etoh"]} is \strong{non-zero}.
-#' @param flowpar Either \code{NA} (default) or a \code{numeric} vector of length 2 providing temperature and pressure
-#' at which flow rate of CO2 is measured.
+#' @param flowpar Either \code{NA} (default) or a \code{numeric} vector of length 2 providing pressure (bar) and temperature
+#' (degrees Celsius) at which flow rate of CO2 is measured.
 #' @param ro_co2 The supercritical CO2 density (in g/L). If not provided (\code{NA}; default),
 #' it is calculated from pressure and temperature via the equation of state selected by \code{eos}.
 #' @param eos The equation of state used to calculate CO2 density when \code{ro_co2 = NA}.
@@ -145,7 +145,7 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
     modtype <- "cu"
     cat("Argument 'modtype' includes 'cu' estimation. Cancelling building of all other models...\n")
   }
-  if(!any(c("aard","mean") %in% aggreg)) stop("The fitted parameter aggregation setting 'aggreg' may only be one of: 'aard', 'mean'!")
+  if(length(aggreg)!=1 || !aggreg %in% c("aard","mean")) stop("The fitted parameter aggregation setting 'aggreg' may only be one of: 'aard', 'mean'!")
   if(!all(modtype %in% modtps)) stop(paste0("BIC model type not recognised! Must be 'all' or one or more of: ", paste0("'", modtps, "'", collapse = ", "),"."))
   if(length(flowpar)!=2|!is.numeric(flowpar) & !all(is.na(flowpar))) stop("Pressure and temperature of flow rate measurements 'flowpar' must be a numeric vector of length 2!")
   if(!all(names(oec_vars) %in% c("x","y","slv"))) stop("Argument 'oec_vars' must be a named vector! Possible names are: 'x', 'y', and 'slv' (optional).")
@@ -175,8 +175,8 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
   } else if(mass_flow & grepl("^mL|^L",units["flow"])) stop("When 'mass_flow' is TRUE, the flow 'units' must not be volumetric!")
   if(!is.na(pars["flow"]) & "slv" %in% names(oec_vars)) {
     cat("When flow rate is provided, solvent expenditure data in 'oec' is ignored...\n")
-    oec <- oec[,!colnames(oec) %in% oec_vars["slv"]]
-    names(oec_vars) <- names(oec_vars)[!names(oec_vars) %in% "slv"]
+    oec <- oec[,!colnames(oec) %in% oec_vars["slv"], drop = FALSE]
+    oec_vars <- oec_vars[!names(oec_vars) %in% "slv"]
   }
   if(is.na(pars["flow"]) & pars["etoh"]!=0 & etoh_frac==0) stop("When CO2 flow rate is not provided and EtOH co-solvent flow is non-zero, EtOH flow fraction ('etoh_frac') MUST be provided!")
   if(any(names(oec_vars) %in% "slv") & !silent) cat("Note that when total expended solvent is given instead of a flow rate, the units must be either mL or g based on the 'mass_flow' logical switch!\n")
@@ -210,7 +210,8 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
 
   slv_tfac <- if(grepl("/h$", units["flow"])) 60 else 1
   slv_mfac <- if(grepl("^kg/", units["flow"])) 1000 else 1
-  uslv <- if(any(names(oec_vars) %in% "slv")) oec[,oec_vars["slv"]] else (t/slv_tfac)*(pars["flow"]*slv_mfac) #Volume or mass of solvent expended
+  slv_vfac <- if(grepl("^L/", units["flow"])) 1000 else 1 #L to mL
+  uslv <- if(any(names(oec_vars) %in% "slv")) oec[,oec_vars["slv"]] else (t/slv_tfac)*(pars[["flow"]]*slv_mfac*slv_vfac) #Volume (mL) or mass (g) of solvent expended
 
   moisture <- pars[["moisture"]] #Percentage moisture in raw material (%)
   etoh <- pars[["etoh"]] #Flow rate of EtOH (mL/min), if any
@@ -235,7 +236,7 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
     if(!cumulog[2] & any(names(oec_vars) %in% "slv")) uslv <- cumsum(uslv) #Cumulative solvent expended
   }
 
-  co2_flow <- if(is.na(pars["flow"])) uslv[m]/t[m] else pars[["flow"]]/slv_tfac/slv_mfac #Flow rate of CO2 (g/min or mL/min)
+  co2_flow <- if(is.na(pars["flow"])) uslv[m]/t[m] else pars[["flow"]]/slv_tfac*slv_mfac*slv_vfac #Flow rate of CO2 (g/min or mL/min)
 
   D <- pars[["D"]] #Inner diameter of vessel (m)
   L <- pars[["L"]] #Length of vessel (m)
@@ -260,8 +261,9 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
   etoh_chk <- c(pars["etoh"]>0 & etoh_frac==0, etoh_frac>0)
   if(any(etoh_chk)) {
     if(etoh_chk[1]) {
-      co2_vf <- if(units["flow"]!="mL/min") co2_flow/ro_co2 else co2_flow
-      co2_frac <- co2_vf/(co2_vf+etoh)
+      #Volumetric CO2 flow (mL/min): mass flow (g/min) is divided by density (g/L) and converted from L
+      co2_vf <- if(grepl("^mL|^L", units["flow"])) co2_flow else co2_flow/ro_co2*1000
+      co2_frac <- min(co2_vf/(co2_vf+etoh), 0.99) #'etoh_dens' accepts CO2 fractions up to 0.99
     } else if(etoh_chk[2]) co2_frac <- 1 - etoh_frac
 
     #Computation of EtOH and total CO2+EtOH density
@@ -311,14 +313,14 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
   modres <- list()
 
   #Set q and t limits
-  if(is.na(tmax)) tmax <- round(max(t, na.rm = TRUE)*1.2, -1)
-  if(is.na(qmax)) qmax <- round(max(q)*1.2,-1) #Maximum x-axis value (kg/kg solvent expended) to use to model predictions
+  if(is.na(tmax)) tmax <- kin_axlim(t)
+  if(is.na(qmax)) qmax <- kin_axlim(q) #Maximum x-axis value (kg/kg solvent expended) to use to model predictions
 
   if(!silent) cat("\nDeriving model(s)...")
 
   #SIMPLIFIED MODEL
   modres[["sim"]] <- bic_sm(yield, q, n, xu, qaver, Nm, porosity, ys, opt_est[["c3"]], Ng, est_cu = if(est_cu) TRUE else FALSE,
-                            maxq = qmax, r0 = opt_est[["r"]], ksas0 = ksas_vec, qc0 = opt_est[["qc"]])
+                            maxq = qmax, r0 = opt_est[["r"]], ksas0 = ksas_vec, qc0 = opt_est[["qc"]], aggreg = aggreg)
   if(est_cu) return(modres[["sim"]])
 
   #SIMPLIFIED MODEL BASED ON CHARACTERISTIC TIMES
@@ -331,7 +333,7 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
     modres[["cmp"]] <- bic_cmp(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu,
                                r0 = modres[["sim"]][["mod_pars"]][["r"]], ksas0 = unique(c(modres[["sim"]][["mod_pars"]][["ksas"]], ksas_vec)),
                                kf0 = opt_est[["kf"]], qc0 = opt_est[["qc"]],
-                               maxq = qmax)
+                               maxq = qmax, aggreg = aggreg)
   }
 
   #COMPILE PLOTS
@@ -353,12 +355,9 @@ bicmod <- function(oec, oec_vars, pars, opt_est = "default", etoh_frac = 0, flow
                                                pltlabs = c(title = time_titles[[i]], x = "Time (min)", y = "e (kg/kg)"))
     }
   }
-  modres[["plots"]] <- pltlst
-  isnest <- any(sapply(modres[["plots"]], function(x) class(x)=="list" & length(x)>1))
-  if(isnest) {
-    modres[["plots"]] <- flattenlist(modres[["plots"]])
-    names(modres[["plots"]]) <- sapply(names(modres[["plots"]]), function(x) paste0(gsub(".*\\.", "", x), if(grepl("_time", x)) "_time" else ""))
-  }
+  #Each 'kin_plot' result is a list (one plot per model), so the plot list is always flattened
+  modres[["plots"]] <- flattenlist(pltlst)
+  names(modres[["plots"]]) <- sapply(names(modres[["plots"]]), function(x) paste0(gsub(".*\\.", "", x), if(grepl("_time", x)) "_time" else ""))
   if(draw) print(modres[["plots"]])
 
   #COMPILE MODEL INPUT PARAMETERS

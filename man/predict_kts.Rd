@@ -16,7 +16,7 @@ predict_kts(input, newdata, get_yields = TRUE, moisture = NA)
 and percentage yield. Defaults to \code{TRUE}.}
 
 \item{moisture}{An optional \code{numeric} value showing the moisture content of the raw material
-in percent fresh weight. Only used to correct percentage yield predictions when \code{get_yields == TRUE}. Defaults to \code{NA}.}
+in percent fresh weight (must be below 100). Only used to correct percentage yield predictions when \code{get_yields == TRUE}. Defaults to \code{NA}.}
 }
 \value{
 A \code{list} of length 3 containing the \code{$predictions} as a \code{data.frame}, the \code{$input} parameters,

@@ -115,7 +115,11 @@ solubcomp <- function(solutes, cosolvent, temp_C, pres_bar, x = seq(0.05, 0.40, 
     nm <- solutes$name[i]; if (is.null(nm) || is.na(nm) || !nzchar(nm)) nm <- smi
     tmv <- if ("Tm" %in% names(solutes)) suppressWarnings(as.numeric(solutes$Tm[i])) else NA_real_
     tmv <- if (length(tmv) == 1 && is.finite(tmv)) tmv else NULL
-    valids[[length(valids) + 1]] <- list(nm = nm, smi = smi, tmv = tmv)
+    # Molar mass: the caller's `mw` when given, else from the SMILES. solub_optim's own `mw` is NA for the
+    # EoS engines, which are keyed by database name.
+    mwv <- if ("mw" %in% names(solutes)) suppressWarnings(as.numeric(solutes$mw[i])) else NA_real_
+    if (length(mwv) != 1 || !is.finite(mwv) || mwv <= 0) mwv <- .mw_from_smiles(smi)
+    valids[[length(valids) + 1]] <- list(nm = nm, smi = smi, tmv = tmv, mwv = mwv)
   }
   jobs <- list()
   for (v in valids) for (xf in fr) jobs[[length(jobs) + 1]] <- c(v, list(xf = xf))
@@ -137,7 +141,7 @@ solubcomp <- function(solutes, cosolvent, temp_C, pres_bar, x = seq(0.05, 0.40, 
         if (engine == "makarov") NULL
         else solub_optim(nm, temp_C = temp_C, pres_bar = pres_bar, Tm = tmv, silent = TRUE, engine = engine,
                          workers = inner_workers,
-                         blends = stats::setNames(list(list(names = cos_nms, x = xf * ratio)), cos_name))
+                         blends = stats::setNames(list(list(names = cos_nms, smiles = cos_smi, x = xf * ratio)), cos_name))
       } else
         solub_optim(if (engine %in% c("ocrsphi", "csp")) nm else smi, cosolvents = cos_smiles,
                     temp_C = temp_C, pres_bar = pres_bar, x = xf, Tm = tmv, silent = TRUE, engine = engine,
@@ -148,7 +152,7 @@ solubcomp <- function(solutes, cosolvent, temp_C, pres_bar, x = seq(0.05, 0.40, 
     Pr <- as.numeric(rownames(enh)); Tc <- as.numeric(colnames(enh))
     rws <- lapply(seq_along(Tc), function(ti) data.frame(Solute = nm, Fraction = xf, Temperature = Tc[ti],
       Pressure = Pr, Enhancement = round(as.numeric(enh[, ti]), 3),
-      Solubility_molfrac = as.numeric(sol[, ti]), mw = sc$mw, stringsAsFactors = FALSE))
+      Solubility_molfrac = as.numeric(sol[, ti]), mw = job$mwv, stringsAsFactors = FALSE))
     list(rows = rws, n_out = sum(!sc$domain))
   }
   if (!silent) cat("\nComparing", length(valids), "solute(s) x", length(fr), "fraction(s)",

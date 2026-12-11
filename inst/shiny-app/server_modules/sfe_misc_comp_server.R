@@ -13,7 +13,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   })
   rv <- reactiveValues(
     miscomp_results = NULL,
-    selected_saved_calc_ids = character(0), # IDs of selected saved calculations
+    selected_saved_calc_ids = character(0), # stable KEYS (sfe_calc_keys) of selected saved calculations
     current_blend = list() # Current blend being built (solvents with fractions)
   )
 
@@ -157,7 +157,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     calcs <- sfe_rv$saved_calculations
     sel <- rv$selected_saved_calc_ids
     if (!length(calcs) || !length(sel)) return(all_keys)
-    idx <- suppressWarnings(as.integer(sel)); idx <- idx[!is.na(idx) & idx >= 1 & idx <= length(calcs)]
+    idx <- match(sel, sfe_calc_keys(calcs)); idx <- idx[!is.na(idx)]
     if (!length(idx)) return(all_keys)
     nms <- vapply(calcs[idx], function(c) c$parameters$name_input %||% "", character(1))
     smi <- vapply(calcs[idx], function(c) c$parameters$smiles_input %||% "", character(1))
@@ -498,7 +498,9 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       else HTML(sprintf("<span style='color:#bbb; font-style:italic;'>%s <small>(%s)</small></span>", nm, htmltools::htmlEscape(hint(i))))
     })
     unsuit_idx <- which(!ok)
-    sel_keep <- rv$selected_saved_calc_ids[rv$selected_saved_calc_ids %in% as.character(which(ok))]
+    # choice VALUE = the entry's stable key (positions shift / are reused by other modules).
+    calc_keys <- sfe_calc_keys(calcs)
+    sel_keep <- rv$selected_saved_calc_ids[rv$selected_saved_calc_ids %in% calc_keys[ok]]
 
     has_selection <- length(sel_keep) > 0
 
@@ -522,8 +524,8 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     }
 
     disable_js <- if (length(unsuit_idx))
-      paste(sprintf("$(\"#%s input[value='%d']\").prop('disabled', true).closest('.checkbox').css('opacity','0.5');",
-                    ns("saved_calculation_checkboxes"), unsuit_idx), collapse = " ")
+      paste(sprintf("$(\"#%s input[value='%s']\").prop('disabled', true).closest('.checkbox').css('opacity','0.5');",
+                    ns("saved_calculation_checkboxes"), calc_keys[unsuit_idx]), collapse = " ")
     else ""
     disable_script <- if (nzchar(disable_js)) tags$script(HTML(sprintf("setTimeout(function(){%s}, 0);", disable_js))) else NULL
 
@@ -534,7 +536,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
           ns("saved_calculation_checkboxes"),
           label = i18n$t("Select saved calculations"),
           choiceNames = choice_names,
-          choiceValues = as.character(seq_along(calcs)),
+          choiceValues = calc_keys,
           selected = sel_keep
         ),
         disable_script
@@ -553,6 +555,17 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   observeEvent(input$saved_calculation_checkboxes, {
     rv$selected_saved_calc_ids <- input$saved_calculation_checkboxes
   }, ignoreNULL = FALSE)
+
+  # The checkboxes identify calculations by their stable KEY (sfe_calc_keys), so the ticks follow the same
+  # calculations wherever they sit in the shared list. Other modules delete entries and Solute
+  # Characterization evicts the oldest one at the 10-entry limit: drop the ticks of calculations that are
+  # gone (so they cannot resolve to whatever took their place).
+  calc_by_key <- function(key) sfe_calc_by_key(sfe_rv$saved_calculations, key)
+  observeEvent(sfe_rv$saved_calculations, {
+    old <- rv$selected_saved_calc_ids
+    new <- old[old %in% sfe_calc_keys(sfe_rv$saved_calculations)]
+    if (!identical(new, old)) rv$selected_saved_calc_ids <- new
+  }, ignoreNULL = FALSE, priority = 10)
 
   # ---- Load a compound from the experimental database (method-filtered) -> synthetic saved-calc ----
   db_refresh_comp <- reactiveVal(0)
@@ -586,8 +599,9 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     exp_hsp <- suppressWarnings(as.numeric(c(row$dD, row$dP, row$dHB))); Tc <- suppressWarnings(as.numeric(row$Tc))
     has_exp_hsp <- all(is.finite(exp_hsp)) && is.finite(Tc)
     idx <- length(sfe_rv$saved_calculations) + 1
+    new_key <- sfe_new_calc_key(sfe_rv)
     sfe_rv$saved_calculations[[idx]] <- list(
-      id = idx,
+      id = idx, key = new_key,
       display_name = paste0(row$name, " | ", if (identical(meth, "hsp")) i18n$t("DB (exp HSP)") else i18n$t("DB (ML)"),
                             " | ", format(Sys.time(), "%H:%M:%S")),
       timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), source_module = "Database",
@@ -599,7 +613,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
         melting_point = suppressWarnings(as.numeric(row$Tm)), enthalpy_vap = suppressWarnings(as.numeric(row$Hvap)),
         db_experimental = has_exp_hsp, exp_crit_value = if (has_exp_hsp) Tc else NULL,
         exp_hsp_values = if (has_exp_hsp) exp_hsp else NULL, chrastil = NULL))
-    rv$selected_saved_calc_ids <- unique(c(rv$selected_saved_calc_ids, as.character(idx)))  # auto-check it
+    rv$selected_saved_calc_ids <- unique(c(rv$selected_saved_calc_ids, new_key))  # auto-check it
     removeModal()
     showNotification(sprintf(i18n$t("Loaded '%s' from the database."), row$name), type = "message", duration = 3)
   })
@@ -611,13 +625,14 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     collect = function() {
       sel <- input$saved_calculation_checkboxes
       if (is.null(sel) || !length(sel)) return(NULL)
-      lapply(sel, function(id) {
-        cc <- sfe_rv$saved_calculations[[as.integer(id)]]
+      Filter(Negate(is.null), lapply(sel, function(id) {
+        cc <- calc_by_key(id)
+        if (is.null(cc)) return(NULL)
         list(name = cc$parameters$name_input %||% cc$display_name %||% "calculation",
              data = list(display_name = cc$display_name, timestamp = cc$timestamp,
                          source_module = cc$source_module, parameters = cc$parameters,
-                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0")))
-      })
+                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = as.character(utils::packageVersion("supeRcrit")))))
+      }))
     }))
 
   # Observer for delete button
@@ -626,14 +641,10 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     req(length(input$saved_calculation_checkboxes) > 0)
     
     # Get names of selected calculations
-    selected_indices <- as.numeric(input$saved_calculation_checkboxes)
-    selected_names <- sapply(selected_indices, function(idx) {
-      if (idx <= length(sfe_rv$saved_calculations)) {
-        sfe_rv$saved_calculations[[idx]]$display_name
-      } else {
-        NA
-      }
-    })
+    selected_names <- sapply(input$saved_calculation_checkboxes, function(key) {
+      cc <- calc_by_key(key)
+      if (!is.null(cc)) cc$display_name else NA
+    }, USE.NAMES = FALSE)
     selected_names <- na.omit(selected_names)
     
     # Show confirmation dialog
@@ -654,14 +665,13 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     removeModal()
     
     req(input$saved_calculation_checkboxes)
-    selected_indices <- sort(as.numeric(input$saved_calculation_checkboxes), decreasing = TRUE)
+    selected_indices <- match(input$saved_calculation_checkboxes, sfe_calc_keys(sfe_rv$saved_calculations))
+    selected_indices <- sort(unique(selected_indices[!is.na(selected_indices)]), decreasing = TRUE)
     
     deleted_count <- 0
     for (idx in selected_indices) {
-      if (idx <= length(sfe_rv$saved_calculations)) {
-        sfe_rv$saved_calculations[[idx]] <- NULL
-        deleted_count <- deleted_count + 1
-      }
+      sfe_rv$saved_calculations[[idx]] <- NULL
+      deleted_count <- deleted_count + 1
     }
     
     # Clean up NULLs
@@ -685,11 +695,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
 
     items <- lapply(rv$selected_saved_calc_ids, function(id) {
       # Get calculation from session storage
-      calc <- if (as.numeric(id) <= length(sfe_rv$saved_calculations)) {
-        sfe_rv$saved_calculations[[as.numeric(id)]]
-      } else {
-        NULL
-      }
+      calc <- calc_by_key(id)
 
       if (!is.null(calc)) {
         # Uniform format: bold name + CAS in parentheses (CAS omitted when absent). SMILES is never shown.
@@ -727,11 +733,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     if (length(rv$selected_saved_calc_ids) > 0) {
       for (id in rv$selected_saved_calc_ids) {
         # Get calculation from session storage
-        calc <- if (as.numeric(id) <= length(sfe_rv$saved_calculations)) {
-          sfe_rv$saved_calculations[[as.numeric(id)]]
-        } else {
-          NULL
-        }
+        calc <- calc_by_key(id)
 
         if (!is.null(calc)) {
           # Always create a 3-element NAMED vector: [SMILES, CAS, Name]
@@ -749,6 +751,8 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   # --- Blend Management Logic (Copied from sfe_mod) ---
   # Global list to keep track of fraction observers for cleanup
   fraction_observers <- list()
+  # One remove-button observer per solvent (created once, reused when the solvent is re-added)
+  remove_observers <- list()
 
   # 1. Add solvent to current blend
   observeEvent(input$add_to_blend, {
@@ -778,10 +782,12 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   observeEvent(input$equalize_blend, {
     solvents <- names(rv$current_blend)
     req(length(solvents) >= 2)
-    equal_frac <- round(100 / length(solvents), 1)
-    for (s in solvents) {
-      rv$current_blend[[s]] <- equal_frac
-      updateNumericInput(session, paste0("frac_", s), value = equal_frac)
+    # The last solvent takes the rounding remainder so the total is 100.
+    n <- length(solvents)
+    fr <- rep(round(100 / n, 1), n); fr[n] <- round(100 - sum(fr[-n]), 1)
+    for (i in seq_len(n)) {
+      rv$current_blend[[solvents[i]]] <- fr[i]
+      updateNumericInput(session, paste0("frac_", solvents[i]), value = fr[i])
     }
   })
 
@@ -838,7 +844,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       if (is.null(val) || is.na(val)) 0 else as.numeric(val)
     }), na.rm = TRUE)
     
-    total_bg <- if (total == 100) "#28a745" else "#dc3545"
+    total_bg <- if (abs(total - 100) < 0.05) "#28a745" else "#dc3545"
     # Composition unit for this blend: volume % in HSP mode, mole % for the n-component EoS (Solubility).
     unit_lab <- if (identical(input$comp_method %||% "hsp", "hsp")) i18n_r()$t("vol %") else i18n_r()$t("mol %")
     div(
@@ -862,7 +868,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     for (old_s in old_solvents) {
       if (!is.null(fraction_observers[[old_s]])) {
         fraction_observers[[old_s]]$destroy() # Destroy the observer
-        fraction_observers[[old_s]] <- NULL
+        fraction_observers[[old_s]] <<- NULL
       }
     }
 
@@ -905,9 +911,9 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   observe({
     req(length(rv$current_blend) > 0)
     for (solvent in names(rv$current_blend)) {
-      local({
+      if (is.null(remove_observers[[solvent]])) local({
         s <- solvent
-        observeEvent(input[[paste0("remove_", s)]],
+        remove_observers[[s]] <<- observeEvent(input[[paste0("remove_", s)]],
           {
             # Clear the input value in the UI
             updateNumericInput(session, paste0("frac_", s), value = NULL)
@@ -1071,7 +1077,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       style = "margin-bottom: 15px; display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;",
       ..., exp_btns(sfx))
 
-    analyte_tab <- tabPanel(i18n$t("Analyte Comparisons"),
+    analyte_tab <- tabPanel(i18n$t("Analyte Comparisons"), value = "an",
       sel_row("an",
         selectInput(ns("analyte_comparison_selector"), i18n$t("Select Analyte"),
           choices = setNames(solutes, solutes), selected = solutes[1], width = "260px"),
@@ -1079,7 +1085,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
           choices = temp_choices, selected = temp_choices[1], width = "180px")),
       plotly::plotlyOutput(ns("analyte_comparison_plot"), height = "600px"))
 
-    pres_tab <- tabPanel(i18n$t("Pressure Comparisons"),
+    pres_tab <- tabPanel(i18n$t("Pressure Comparisons"), value = "pr",
       sel_row("pr",
         selectInput(ns("pres_comparison_selector"), i18n$t("Select Pressure"),
           choices = pres_choices, selected = as.character(pressures[1]), width = "260px"),
@@ -1089,7 +1095,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
 
     tabs <- list(analyte_tab, pres_tab)
     if (multi_t) {
-      temp_tab <- tabPanel(i18n$t("Temperature Comparisons"),
+      temp_tab <- tabPanel(i18n$t("Temperature Comparisons"), value = "tm",
         sel_row("tm",
           selectInput(ns("temp_comp_solute_selector"), i18n$t("Select Analyte"),
             choices = setNames(solutes, solutes), selected = solutes[1], width = "260px"),
@@ -1178,7 +1184,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       # the ML counterpart to miscomp(). solubcomp loops solub_optim over solutes x fractions x the
       # pressure/temperature grid and returns the long data frame + out-of-domain count.
       sol_rows <- lapply(rv$selected_saved_calc_ids, function(id) {
-        calc <- if (as.numeric(id) <= length(sfe_rv$saved_calculations)) sfe_rv$saved_calculations[[as.numeric(id)]] else NULL
+        calc <- calc_by_key(id)
         if (is.null(calc)) return(NULL)
         smi <- calc$parameters$smiles_input
         if (is.null(smi) || !nzchar(smi)) return(NULL)
@@ -1215,7 +1221,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
 
       rv$miscomp_results <- list(data = cmp$data, sol_mode = TRUE,
         modifier_label = cos_name, modifier_subtitle = cos_subtitle,
-        fractions = fr, temp_C = temp_values)
+        fractions = fr, temp_C = temp_values, engine = eng)
       if (isTRUE(cmp$n_out > 0))
         showNotification(i18n$t("Some pressure/temperature points are outside the solubility model's reliable range (308-373 K, 80-360 bar)."), type = "warning", duration = 6)
       # (Result table + plot tabs are rendered by the shared mode-aware outputs defined at module scope.)
@@ -1233,7 +1239,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       # which est_gcm excludes); crit/HSP pass a valid PLACEHOLDER method, with the measured value applied
       # through the crit_values/hsp_values override for DB-experimental solutes. Manual crit/HSP that were
       # not saved fall back to the GCM estimate (warned below). Each is a per-solute list for miscomp().
-      calcs <- lapply(rv$selected_saved_calc_ids, function(id) sfe_rv$saved_calculations[[as.numeric(id)]]$parameters)
+      calcs <- lapply(rv$selected_saved_calc_ids, function(id) calc_by_key(id)$parameters)
       .is_gcm <- function(m) !is.null(m) && length(m) == 1 && !is.na(m) && nzchar(m) && !(m %in% c("manual", "none", "experimental"))
       .num1   <- function(x) { v <- suppressWarnings(as.numeric(x)[1]); if (isTRUE(is.finite(v))) v else NA_real_ }
       tb_param <- lapply(calcs, function(pp)
@@ -1247,6 +1253,20 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
         if (isTRUE(pp$db_experimental)) .num1(pp$exp_crit_value) else NULL)
       hsp_values_param <- lapply(calcs, function(pp)
         if (isTRUE(pp$db_experimental)) suppressWarnings(as.numeric(pp$exp_hsp_values)) else NULL)
+      # miscomp() applies the override only when BOTH Tc and HSP are supplied. For a solute with just one
+      # manual/experimental property, estimate the other here with its saved GCM method and supply both,
+      # so the manual value is used and not silently replaced by a GCM estimate.
+      sols_now <- combined_solutes()
+      if (length(sols_now) == length(calcs)) for (i in seq_along(calcs)) {
+        cv <- crit_values_param[[i]]; hv <- hsp_values_param[[i]]
+        has_c <- length(cv) >= 1 && isTRUE(is.finite(cv[1])); has_h <- length(hv) >= 3 && all(is.finite(hv[1:3]))
+        if (has_c == has_h) next
+        g <- tryCatch(est_gcm(sols_now[[i]], tb_param[[i]], crit_param[[i]], hsp_param[[i]], vdw = NA, hlight = FALSE,
+                              simplicity = simplicity_param[i], silent = TRUE)[["pares"]], error = function(e) NULL)
+        if (is.null(g)) next
+        if (has_c) hsp_values_param[[i]] <- suppressWarnings(as.numeric(g[["HSP"]])[1:3])
+        else crit_values_param[[i]] <- suppressWarnings(as.numeric(g[["Critical"]][["Tc"]])[1])
+      }
       # Warn when a manual/experimental crit or HSP could not be recovered -> GCM fallback for that solute.
       .have_ov <- function(v, n) length(suppressWarnings(as.numeric(v))) >= n &&
                                  all(is.finite(suppressWarnings(as.numeric(v))[seq_len(n)]))
@@ -1258,11 +1278,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       crit_values_param <- hsp_values_param <- NULL
       # Mevcut: ilk hesaplamadan tek değer
       first_calc_id <- rv$selected_saved_calc_ids[1]
-      first_calc <- if (as.numeric(first_calc_id) <= length(sfe_rv$saved_calculations)) {
-        sfe_rv$saved_calculations[[as.numeric(first_calc_id)]]
-      } else {
-        NULL
-      }
+      first_calc <- calc_by_key(first_calc_id)
       if (is.null(first_calc)) {
         showNotification(i18n$t("Error: Could not load GCM parameters from selected calculation."), type = "error")
         return(NULL)
@@ -1278,7 +1294,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     # 3. Validate GCM methods (DB-experimental compounds supply their own measured Tc + HSP, so they
     #    are exempt from needing a GCM method).
     any_db_exp <- any(vapply(rv$selected_saved_calc_ids,
-      function(id) isTRUE(sfe_rv$saved_calculations[[as.numeric(id)]]$parameters$db_experimental), logical(1)))
+      function(id) isTRUE(calc_by_key(id)$parameters$db_experimental), logical(1)))
     # (Check the RAW stored methods, not the resolved per-solute lists above.) Only block when every solute
     # has no GCM method for any property AND none is DB-experimental — otherwise the GCM placeholders below
     # can still estimate Tc/HSP from the SMILES.
@@ -1359,7 +1375,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       })
       total <- sum(current_fractions, na.rm = TRUE)
       
-      if (total != 100) {
+      if (abs(total - 100) >= 0.05) {
         showNotification(i18n$t("Blend percentages must total exactly 100%."), type = "error")
         return(NULL)
       }
@@ -1497,7 +1513,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     for (s in names(fraction_observers)) {
       if (!is.null(fraction_observers[[s]])) {
         fraction_observers[[s]]$destroy()
-        fraction_observers[[s]] <- NULL
+        fraction_observers[[s]] <<- NULL
       }
     }
 
@@ -1522,11 +1538,11 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     d <- rv$miscomp_results$data; req(d)
     t1 <- as.character(sort(unique(d$Temperature))[1]); p1 <- as.character(sort(unique(d$Pressure))[1])
     active_tab <- input$plots_active_tab
-    if (identical(active_tab, i18n$t("Pressure Comparisons")) && !is.null(input$pres_comparison_selector)) {
+    if (identical(active_tab, "pr") && !is.null(input$pres_comparison_selector)) {
       tt <- if (!is.null(input$pres_temp_selector)) input$pres_temp_selector else t1
       return(comp_ml_key("pr", input$pres_comparison_selector, tt))
     }
-    if (identical(active_tab, i18n$t("Temperature Comparisons")) && !is.null(input$temp_comp_solute_selector)) {
+    if (identical(active_tab, "tm") && !is.null(input$temp_comp_solute_selector)) {
       pp <- if (!is.null(input$temp_comp_pres_selector)) input$temp_comp_pres_selector else p1
       return(comp_ml_key("tm", input$temp_comp_solute_selector, pp))
     }
@@ -1595,8 +1611,8 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     sols <- sort(unique(d$Solute)); press <- sort(unique(d$Pressure))
     temps <- sort(unique(d$Temperature)); fracs <- sort(unique(d$Fraction))
     mode_val <- if (sol_mode) sprintf("%s (%s)", i18n$t("Solubility"),
-                                      switch(input$sol_engine %||% "csp", csp = "CSP-2021",
-                                             ocrsphi = "openCOSMO-RS-Phi", input$sol_engine %||% "csp"))
+                                      switch(rv$miscomp_results$engine %||% input$sol_engine %||% "csp", csp = "CSP-2021",
+                                             ocrsphi = "openCOSMO-RS-Phi", rv$miscomp_results$engine %||% input$sol_engine %||% "csp"))
                 else i18n$t("HSP (Miscibility)")
     Filter(Negate(is.null), list(
       list(label = i18n$t("Mode"), value = mode_val),

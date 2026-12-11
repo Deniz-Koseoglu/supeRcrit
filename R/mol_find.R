@@ -80,14 +80,27 @@ mol_find <- function(mol) {
   qu_resolver <- "xref/rn" #"cas_number"
   qu_props <- c("CanonicalSMILES", "InChI", "InChIKey") #c("smiles", "stdinchi", "stdinchikey")
 
-  #Get PubChem CID
-  cid <- as.character(webchem::get_cid(solute_ids[qu_name], from = qu_resolver, match = "first")[,2])
+  #A SMILES supplied by the caller defines the structure: PubChem then only adds InChI/InChIKey/synonyms,
+  #and a failed lookup (no network, unknown CAS) is not fatal.
+  user_smiles <- if("SMILES" %in% names(solute_ids)) solute_ids[["SMILES"]] else NA_character_
 
-  #Query for SMILES, InChI, InChiKey
-  solute_ids[c("SMILES", "InChI", "InChIKey")] <- unlist(webchem::pc_prop(cid, properties = qu_props))[2:4]
-  
+  #Get PubChem CID and query for SMILES, InChI, InChiKey
+  cid <- NA_character_
+  pc_ids <- tryCatch({
+    cid <- as.character(webchem::get_cid(solute_ids[qu_name], from = qu_resolver, match = "first")[,2])[1]
+    if(is.na(cid)) NULL else unlist(webchem::pc_prop(cid, properties = qu_props))[2:4]
+  }, error = function(e) NULL)
+  pc_ok <- length(pc_ids)==3 && !is.na(pc_ids[1])
+
+  if(pc_ok) {
+    solute_ids[c("SMILES", "InChI", "InChIKey")] <- pc_ids
+    if(!is.na(user_smiles)) solute_ids["SMILES"] <- user_smiles
+  } else if(!is.na(user_smiles)) {
+    solute_ids[c("InChI", "InChIKey")] <- NA_character_
+  } else stop(paste0("Could not resolve CAS number '", solute_ids[qu_name], "' on PubChem (no network connection or unknown CAS). Supply a SMILES string to proceed without the lookup."))
+
   #Query for synonyms (alternative names) from PubChem - get first 5
-  synonyms <- tryCatch({
+  synonyms <- if(!pc_ok) character(0) else tryCatch({
     syn_result <- webchem::pc_synonyms(cid, from = "cid")
     if (!is.null(syn_result) && length(syn_result) > 0 && !is.null(syn_result[[1]])) {
       # Get up to 5 synonyms, excluding CAS numbers (which match pattern like "123-45-6")

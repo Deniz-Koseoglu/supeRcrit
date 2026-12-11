@@ -122,6 +122,14 @@ eos_column_server <- function(input, output, session, defaults, i18n, tablang, e
   observeEvent(input$tbot_c, recolor("tbot_badge", input$tbot_c, T_RANGE[1], T_RANGE[2]), ignoreInit = TRUE)
 
   # ---- solute selection (checkbox, max 3) + load / remove --------------
+  # The registry keys are list positions, which shift when a component is removed or re-analysed (here or in
+  # another EOS tool), so the selection is also remembered by identity (name + model) and restored through it.
+  sel_track <- list(keys = character(0), ids = character(0))
+  solute_id <- function(c) paste(c$name, c$model, sep = "|")
+  observeEvent(input$solutes, {
+    reg <- solute_registry(); k <- input$solutes %||% character(0); k <- k[k %in% names(reg)]
+    sel_track <<- list(keys = k, ids = vapply(reg[k], solute_id, character(1), USE.NAMES = FALSE))
+  }, ignoreNULL = FALSE, priority = 10)
   output$components_ui <- renderUI({
     reg <- solute_registry()
     if (length(reg) == 0)
@@ -130,7 +138,11 @@ eos_column_server <- function(input, output, session, defaults, i18n, tablang, e
         p(style = "font-size: 0.9em; color: #888; margin-top: 0;",
           i18n_r()$t("Load the examples, load from disk, or build one in Components & Parameters."))))
     choices <- stats::setNames(names(reg), vapply(reg, solute_label, character(1)))
-    sel <- isolate(input$solutes); sel <- sel[sel %in% names(reg)]
+    ids <- vapply(reg, solute_id, character(1))
+    sel <- unlist(lapply(seq_along(sel_track$keys), function(j) {
+      k <- sel_track$keys[j]; id <- sel_track$ids[j]
+      if (k %in% names(reg) && identical(ids[[k]], id)) k else names(reg)[match(id, ids)] }))
+    sel <- unique(sel[!is.na(sel)])
     del <- actionButton(ns("remove_solutes"), i18n_r()$t("Remove Selected from Session"),
       icon = icon("trash-alt"), class = "btn-xs btn-danger", style = "color:white;")
     save_btn <- actionButton(ns("save_selected_solutes"), i18n_r()$t("Save Selected to Disk"),

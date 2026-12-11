@@ -75,6 +75,17 @@ rp_palette <- function() list(
   force(expr)
 }
 
+# Grob building and pagination measure text before cairo_pdf() opens. With no device open grid would start
+# R's default device (a stray window, or an Rplots.pdf in the app folder), so measure on a null pdf device.
+.rp_with_dev <- function(expr) {
+  if (grDevices::dev.cur() == 1L) {
+    grDevices::pdf(file = NULL)
+    d <- grDevices::dev.cur()
+    on.exit(try(grDevices::dev.off(d), silent = TRUE), add = TRUE)
+  }
+  force(expr)
+}
+
 # ---- A4 portrait geometry (inches) ------------------------------------------------------------------
 .RP <- list(pw = 8.27, ph = 11.69, mx = 0.6, mtop = 1.25, mbot = 0.7, gap = 0.14)
 .rp_content <- function() list(
@@ -174,7 +185,7 @@ rp_fmt_equation <- function(eq) {
 # =====================================================================================================
 # Wrap arbitrary (possibly translated / unicode) prose as a plotmath string literal so it renders upright.
 rp_pm_quote <- function(s) {
-  s <- as.character(s %||% ""); s <- gsub("\\\\", "\\\\\\\\", s); s <- gsub('"', '\\\\"', s)
+  s <- as.character(s %|NA|% ""); s <- gsub("\\\\", "\\\\\\\\", s); s <- gsub('"', '\\\\"', s)
   paste0('"', s, '"')
 }
 # Approximate the VISIBLE text of a plotmath source string (strip italic()/phantom()/sub-/superscript markup
@@ -322,11 +333,11 @@ rp_kpi_block <- function(kpis, height = 0.95, pal = rp_palette()) {
       grid::roundrectGrob(x = unit(cx, "npc"), y = unit(0.5, "npc"),
         width = unit(bw, "npc") - unit(gap, "in"), height = unit(0.85, "npc"), r = unit(3, "pt"),
         gp = grid::gpar(fill = col, col = NA)),
-      grid::textGrob(k$label %||% "", x = unit(cx, "npc"), y = unit(0.72, "npc"),
+      grid::textGrob(k$label %|NA|% "", x = unit(cx, "npc"), y = unit(0.72, "npc"),
         gp = grid::gpar(col = "white", fontsize = 9, fontface = "bold")),
-      grid::textGrob(k$value %||% "", x = unit(cx, "npc"), y = unit(0.44, "npc"),
+      grid::textGrob(k$value %|NA|% "", x = unit(cx, "npc"), y = unit(0.44, "npc"),
         gp = grid::gpar(col = "white", fontsize = 14, fontface = "bold")),
-      grid::textGrob(k$sub %||% "", x = unit(cx, "npc"), y = unit(0.22, "npc"),
+      grid::textGrob(k$sub %|NA|% "", x = unit(cx, "npc"), y = unit(0.22, "npc"),
         gp = grid::gpar(col = "white", fontsize = 7.5)))
   }
   list(type = "kpi", grob = grid::gTree(children = gl), h = height, split = FALSE)
@@ -451,7 +462,7 @@ rp_table_block <- function(df, title = NULL, pal = rp_palette(), digits = 2, bol
          base_size = bs, math_col = mci, cell_fill = cell_fill)
   })
   # plotmath headers / math cells must be measured + rendered on a cairo device (the default pdf device errors on plotmath)
-  if (!is.null(header_math) || !is.null(math_col)) .rp_on_cairo(build()) else build()
+  if (!is.null(header_math) || !is.null(math_col)) .rp_on_cairo(build()) else .rp_with_dev(build())
 }
 
 # A block of "label: value" lines with BOLD labels — compact key-value summaries (e.g. screening conditions,
@@ -505,7 +516,7 @@ rp_keyvals_block <- function(pairs, size = 10, pal = rp_palette()) {
 .rp_unfix_ar <- function(plot) { if (inherits(plot, "ggplot")) plot$theme$aspect.ratio <- NULL; plot }
 rp_plot_block <- function(plot, height = 3.0, title = NULL, pal = rp_palette(), shrink = FALSE, min_height = NULL,
                           keep_next = FALSE) {
-  g <- .rp_quiet_fonts(if (inherits(plot, "ggplot")) ggplotGrob(.rp_unfix_ar(plot)) else plot)
+  g <- .rp_quiet_fonts(if (inherits(plot, "ggplot")) .rp_with_dev(ggplotGrob(.rp_unfix_ar(plot))) else plot)
   th <- if (!is.null(title)) 0.36 else 0
   mh <- if (isTRUE(shrink)) (min(if (is.null(min_height)) 2.0 else min_height, height) + th) else NULL
   # keep_next = TRUE: the paginator keeps this plot with the block that follows (e.g. a figure above its
@@ -518,7 +529,7 @@ rp_plot_block <- function(plot, height = 3.0, title = NULL, pal = rp_palette(), 
 # diagnostic-plot galleries (e.g. DOE Analysis) so pairs of charts sit together instead of one-per-row.
 rp_plot_grid_block <- function(plots, height = 2.4, ncol = 2L, pal = rp_palette()) {
   plots <- Filter(Negate(is.null), plots); n <- length(plots); if (!n) return(rp_spacer_block(0))
-  grobs <- lapply(plots, function(p) .rp_quiet_fonts(if (inherits(p, "ggplot")) ggplotGrob(.rp_unfix_ar(p)) else p))
+  grobs <- lapply(plots, function(p) .rp_quiet_fonts(if (inherits(p, "ggplot")) .rp_with_dev(ggplotGrob(.rp_unfix_ar(p))) else p))
   gap <- 0.12
   gl <- grid::gList()
   for (i in seq_len(n)) {
@@ -532,7 +543,10 @@ rp_plot_grid_block <- function(plots, height = 2.4, ncol = 2L, pal = rp_palette(
        h = height + 0.08, split = FALSE, title_h = 0, plot_h = height, shrink = FALSE, min_h = NULL)
 }
 
-`%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
+# NA-aware fallback (NULL, length-0 or a single NA -> b). It has its own name because the app-wide `%||%`
+# (general_helpers.R) is a plain is.null test that the server modules rely on.
+`%|NA|%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
+if (!exists("%||%", mode = "function")) `%||%` <- function(x, y) if (is.null(x)) y else x
 
 # =====================================================================================================
 # PAGE FRAME (header + footer) ------------------------------------------------------------------------
@@ -563,9 +577,9 @@ rp_plot_grid_block <- function(plots, height = 2.4, ncol = 2L, pal = rp_palette(
       lx <- .RP$mx + box_w + 0.18
     }
   }
-  grid::grid.text(header$company %||% "supeRcrit", x = unit(lx, "in"), y = unit(0.62, "npc"),
+  grid::grid.text(header$company %|NA|% "supeRcrit", x = unit(lx, "in"), y = unit(0.62, "npc"),
     just = "left", gp = grid::gpar(col = "white", fontsize = 13, fontface = "bold"))
-  grid::grid.text(header$title %||% "Analysis Report", x = unit(lx, "in"), y = unit(0.34, "npc"),
+  grid::grid.text(header$title %|NA|% "Analysis Report", x = unit(lx, "in"), y = unit(0.34, "npc"),
     just = "left", gp = grid::gpar(col = "white", fontsize = 10))
   if (!is.null(header$subtitle))
     grid::grid.text(header$subtitle, x = unit(.RP$pw - .RP$mx, "in"), y = unit(0.5, "npc"),
@@ -697,7 +711,7 @@ rp_render_report <- function(file, blocks, header = list(), footer = list(), pal
   # pagination re-measures any table that splits across pages; if any table has plotmath headers, do that on
   # a cairo device (the default pdf device errors on plotmath — see .rp_on_cairo).
   has_math <- any(vapply(blocks, function(b) !is.null(b$header_math) || !is.null(b$math_col), logical(1)))
-  pages <- if (has_math) .rp_on_cairo(.rp_paginate(blocks, continued = continued)) else .rp_paginate(blocks, continued = continued)
+  pages <- if (has_math) .rp_on_cairo(.rp_paginate(blocks, continued = continued)) else .rp_with_dev(.rp_paginate(blocks, continued = continued))
   total <- max(1, length(pages))
   ct <- .rp_content()
   grDevices::cairo_pdf(filename = file, width = .RP$pw, height = .RP$ph, onefile = TRUE, family = .rp_font())

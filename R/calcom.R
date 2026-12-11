@@ -33,7 +33,7 @@
 #' (e.g. for pre- or post-processing), and the \strong{fraction of said material
 #' required relative to the mass of raw material} (>0).
 #' Both default to \code{NA} (no auxiliary materials used).
-#' @param taxrate The \code{fraction of gross profit} to be removed as tax to calculate \strong{net profit}.
+#' @param taxrate The \strong{percentage} (0-100) of gross profit to be removed as tax to calculate \strong{net profit}.
 #' @param flowpar The parameters of temperature and pressure at which flow rate is given.
 #' Used for conversion of volumetric flow to mass flow when \code{!mass_flow}.
 #' If set to \code{"auto"} (default), uses the extraction (process) pressure and temperature
@@ -272,6 +272,9 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
   #Deploy list elements
   list2env(pars, envir = environment())
 
+  #Revenue, profit and payback all need the sale price
+  if(is.na(gen[["pr_sale"]])) stop("The sale price 'pr_sale' must be provided in argument 'gen'!")
+
   #Checking auxiliary materials
   if(!any(is.na(auxpr)) & !any(is.na(auxfr))) {
 
@@ -308,7 +311,7 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
                                                                      of length 1 or 2, with each element a numeric vector of length 2!")
   recvec <- crm[c("recp","rect","sept")]
   if(!ccchk && !any(is.na(c(recvec)))) {
-    if(crm[["recp"]]>gen[["pres"]]) stop("Extraction pressure cannot be higher than the CO2 recovery pressure!")
+    if(crm[["recp"]]>gen[["pres"]]) stop("CO2 recovery pressure ('recp') cannot be higher than the extraction pressure ('pres')!")
   }
 
   if(!ccchk && !all(is.na(recvec)) & any(is.na(recvec))) stop("When recovery pressure 'recp' is provided, recovery temperature 'rect'
@@ -335,7 +338,7 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
     } else flowpar_main <- flowpar[[1]]
 
     #Calculate CO2 or water density
-    main_dens <- if(sfechk) co2dens(flowpar_main[1], flowpar_main[2], eos = eos)[[1]] else h2o_dens(flowpar_main[1], flowpar_main[2])
+    main_dens <- if(sfechk) co2dens(flowpar_main[1], flowpar_main[2], eos = eos)[[1]] else h2o_dens(temp = flowpar_main[2], pres = flowpar_main[1])
     main_flow <- main_dens/1000*gen[["flow"]]
 
   } else main_flow <- gen[["flow"]]
@@ -349,7 +352,7 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
         #Process (extraction) conditions for the SWE CO2 co-solvent; for SFE the
         #co-solvent is EtOH whose density is taken at 25 C (flowpar_csol unused).
         flowpar_csol <- c(gen[["pres"]], gen[["temp"]])
-      } else if(comode!="sfe") flowpar_csol <- flowpar[[2]]
+      } else if(!sfechk) flowpar_csol <- if(length(flowpar)>=2) flowpar[[2]] else flowpar[[1]]
 
       #Calculate CO2 density for SWE (EtOH density is a constant value at STP)
       csol_dens <- if(!sfechk) co2dens(flowpar_csol[1], flowpar_csol[2], eos = eos)[[1]] else etoh_dens(25)[[1]]
@@ -453,7 +456,10 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
   inpars <- setNames(cbind.data.frame(names(inpars), inpars), c("parameter", "value"))
   inpars[,c("units", "type", "description")] <- desc_com[["input"]][match(inpars[,"parameter"], desc_com[["input"]][,"parameter"]),
                                                                     c("units", "type", "description")]
-  inpars[inpars[,"parameter"] %in% c("flow", "csol_flow"),"units"] <- ifelse(mass_flow[1:2], "g/min", "mL/min") #Specify flow units
+  #Specify flow units ("csol_flow" is absent when no co-solvent is used)
+  flow_units <- setNames(ifelse(mass_flow[1:2], "g/min", "mL/min"), c("flow", "csol_flow"))
+  flow_rows <- inpars[,"parameter"] %in% names(flow_units)
+  inpars[flow_rows,"units"] <- flow_units[inpars[flow_rows,"parameter"]]
 
   #CC-SFE: Adjust input parameter labels
   if(ccchk) {
@@ -584,19 +590,21 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
     # is not applicable (dividing by it would give NaN). Return NA so every output renders it as "—"/N.A.
     # rather than a bogus "NaN" (issue 7). A genuine zero power rate with a real capacity still yields 0.
     res <- if(!isTRUE(is.finite(cap)) || cap <= 0) NA_real_ else cut[[paste0("pw_",x)]]*(matype/cap)
-    return(res)
-  })
+    return(rep_len(res, length(tm)))
+  }, simplify = FALSE)
+  #Rows are extraction times, columns are the steps in 'pwnms'
+  aux_req <- matrix(unlist(aux_req), nrow = length(tm), ncol = length(pwnms))
 
   #Individual aux power requirements
   for(i in seq_along(pwnms)) {
-    dlst[[paste0("pw",pwnms[i],"_req")]] <- curreq <- aux_req[i]
+    dlst[[paste0("pw",pwnms[i],"_req")]] <- curreq <- aux_req[,i]
     dlst[[paste0("pw",pwnms[i],"_cost")]] <- curreq*cut[["pr_kwh"]]
   }
 
   #Total aux power requirement. na.rm so a NOT-USED step (NA, e.g. drying with zero capacity) is skipped
   #rather than poisoning the whole aux total to NA — previously an unused step silently dropped the OTHER
   #aux utilities (e.g. milling) from total electricity / CUT / COM (issue 7 total-consistency fix).
-  aux_req <- if(length(tm)>1) rowSums(aux_req, na.rm = TRUE) else sum(aux_req, na.rm = TRUE)
+  aux_req <- rowSums(aux_req, na.rm = TRUE)
   dlst[["pwa_req"]] <- pwa_req <- sapply(aux_req, function(x) sum(c(x, cut[["pw_aux"]]), na.rm = TRUE))
   dlst[["pwa_cost"]] <- pwa_req * cut[["pr_kwh"]]
 
@@ -970,14 +978,19 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
     pltnms <- c("sc","payback")
 
     for(i in 1:2) {
-      minxv <- simout[which.min(simout[,yvar[i]]),invars[1]]
+      #The optimum is the lowest value among viable points (a negative payback is a loss, not a minimum)
+      curyv <- simout[,yvar[i]]
+      okrows <- which(is.finite(curyv) & (i==1 | curyv>0))
+      bestrow <- simout[okrows[which.min(curyv[okrows])],,drop = FALSE]
+      hasbest <- nrow(bestrow)>0
+      minxv <- bestrow[,invars[1]]
 
       pltlst[[pltnms[i]]] <- ggplot(data = simout, aes(x = .data[[invars[1]]], y = .data[[yvar[i]]])) +
-        geom_hline(yintercept = min(simout[,yvar[i]]), lty = 2, colour = "darkgreen", linewidth = 0.8) +
+        (if(hasbest) geom_hline(yintercept = bestrow[,yvar[i]], lty = 2, colour = "darkgreen", linewidth = 0.8)) +
         geom_point(pch = 16, colour = "darkred") + geom_line(colour = "darkred") +
-        geom_point(data = simout[which.min(simout[,yvar[i]]),], colour = "darkgreen", size = 2) +
-        geom_label(data = simout[which.min(simout[,yvar[i]]),], nudge_x = 1*(max(tm)-minxv),
-                   aes(label = round(.data[[yvar[i]]],2)), colour = "white", fontface = "bold", fill = "darkgreen") +
+        (if(hasbest) geom_point(data = bestrow, colour = "darkgreen", size = 2)) +
+        (if(hasbest) geom_label(data = bestrow, nudge_x = 1*(max(tm)-minxv),
+                   aes(label = round(.data[[yvar[i]]],2)), colour = "white", fontface = "bold", fill = "darkgreen")) +
         scale_x_continuous(breaks = scales::breaks_pretty(n = 6)) +
         scale_y_continuous(breaks = scales::breaks_pretty(n = 6)) +
         labs(title = plt_title[i], x = pltlab, y = plt_ylab[i]) +

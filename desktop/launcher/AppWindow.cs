@@ -22,12 +22,14 @@ namespace SupeRcritDesktop
     {
         // System-menu command ids: below 0xF000 and with the low 4 bits clear (Windows uses those bits internally).
         internal const int CmdShowLog = 0x1010, CmdCheckUpdates = 0x1020, CmdAutoUpdate = 0x1030, CmdAbout = 0x1040;
+        const int WM_QUERYENDSESSION = 0x0011, WM_ENDSESSION = 0x0016;
 
         readonly string userDataFolder, appOrigin;
         readonly UserSettings settings;   // null for the off-screen smoke-test window: bounds are neither restored nor saved
         readonly bool offscreen;
         WebView2Control web;
         bool coreReady, allowClose, initFailed;
+        bool sessionQuery;    // inside WM_QUERYENDSESSION (the form's CloseReason stays WindowsShutDown after a cancelled shutdown, so it cannot tell)
         bool browserGone;     // the WebView2 browser process of `web` has exited: that control is dead, only a new one helps
         int earlyRestarts;    // browser-process restarts before the app was requested (bounded: see OnProcessFailed)
         string pendingUrl, appUrl;
@@ -146,11 +148,23 @@ namespace SupeRcritDesktop
             {
                 // Closing the window quits supeRcrit; the owner hides us and stops R (we are closed afterwards).
                 SaveWindowState();
-                bool shutdown = e.CloseReason == CloseReason.WindowsShutDown;
-                if (!shutdown) e.Cancel = true;
-                if (CloseRequested != null) CloseRequested(shutdown);
+                // Windows shutting down: this is only the question (WM_QUERYENDSESSION) and the shutdown may still be
+                // cancelled, so agree and leave R alone; WndProc tells the owner once the session really ends.
+                if (!sessionQuery)
+                {
+                    e.Cancel = true;
+                    if (CloseRequested != null) CloseRequested(false);
+                }
             }
             base.OnFormClosing(e);
+        }
+
+        // Hides the window while the owner quits, keeping its place (a hidden window's bounds are not saved).
+        public void HideForQuit()
+        {
+            if (IsDisposed) return;
+            SaveWindowState();
+            Hide();
         }
 
         // Closes the window for good (the owner is exiting or switching to the browser).
@@ -495,6 +509,18 @@ namespace SupeRcritDesktop
 
         protected override void WndProc(ref Message m)
         {
+            // The session is ending for certain (wParam is 0 when the shutdown was cancelled after all).
+            if (m.Msg == WM_ENDSESSION && m.WParam != IntPtr.Zero && !allowClose)
+            {
+                if (CloseRequested != null) CloseRequested(true);
+            }
+            if (m.Msg == WM_QUERYENDSESSION)
+            {
+                sessionQuery = true;
+                try { base.WndProc(ref m); }
+                finally { sessionQuery = false; }
+                return;
+            }
             if (m.Msg == Native.WM_SYSCOMMAND)
             {
                 int id = (int)(m.WParam.ToInt64() & 0xFFF0);

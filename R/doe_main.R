@@ -66,27 +66,27 @@ doe_ffd <- function(levels = 2, factors = 3, cpts = 0, fnames, flims, randomize 
 
   #Export
   export_name <- paste0("A ", levels, "^", factors, " FFD (FULL FACTORIAL) DESIGN OF RESOLUTION V WITH ", nrow(doe_df), " RUNS AND ", cpts, " ADDED CENTER POINTS")
-  if(export!="none" & dir.exists(export)) doe_export(doe, export_name, expath = export)
+  if(export!="none" && dir.exists(export)) doe_export(list(doe = doe, description = export_name), export_name, expath = export)
 
   return(list(doe = doe, description = export_name))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION 3H: General Fractional Factorial Design (FrFD)
-#Only 2-level designs available for 2-5 factors
+#Only 2-level designs available for 3-5 factors
 #p-value is required and cannot exceed 'factors' (i.e. k)
-#p-value must be 1 for 2-4 factors, and 1-2 for 5 factors
+#p-value must be 1 for 3-4 factors, and 1-2 for 5 factors
 #If an 'aliasing' vector is provided, its' length must equal the p-value
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Generate a Fractional Factorial experimental design
 #'
 #' @description Generates a 2-level Fractional Factorial experimental design.
 #'
-#' @param factors The number of factors to use (between 2-5). The value must equal to the length of \code{fnames} and \code{flims}.
-#' @param p A numeric value describing the fraction of the Full Factorial design used. Must be 1 when \code{factors} are between 2-4, and 1-2 for 5 \code{factors}.
+#' @param factors The number of factors to use (between 3-5). The value must equal to the length of \code{fnames} and \code{flims}.
+#' @param p A numeric value describing the fraction of the Full Factorial design used. Must be 1 when \code{factors} are between 3-4, and 1-2 for 5 \code{factors}.
 #' @param cpts The number of center points to add to the design (0 by default).
 #' @param aliasing Either \code{"default"} or a \code{character} vector containing the aliasing patterns to use.
-#' @param fnames A \code{character} vector of factor names of length 2-5.
+#' @param fnames A \code{character} vector of factor names of length 3-5.
 #' @param flims A \code{list} of numeric vectors containing the lower and upper factor level limits \strong{in the same order as given in \code{fnames}}.
 #' @param randomize A \code{logical} indicating whether or not the run order of the design is randomized (\code{TRUE} by default).
 #' @param export Either \code{"none"} (default) or a path to export the generated design .TAB file to.
@@ -116,8 +116,8 @@ doe_frfd <- function(factors = 3, p = 1, cpts = 0, aliasing = "default", fnames,
   levels <- 2
   if(levels>2) stop("Only 2-level FrFDs are currently available!")
 
-  if(factors<2 | factors>5) stop("Only FrFDs for 2 to 5 factors are available at present!")
-  if(((factors %in% 2:4) & p!=1) | (factors==5 & !p %in% 1:2)) stop("'p' must be 1 for 'factors' between 2-4, or between 1-2 for 5 factors!")
+  if(factors<3 | factors>5) stop("Only FrFDs for 3 to 5 factors are available at present!")
+  if(((factors %in% 3:4) & p!=1) | (factors==5 & !p %in% 1:2)) stop("'p' must be 1 for 'factors' between 3-4, or between 1-2 for 5 factors!")
   if(length(aliasing) != p && !identical(aliasing, "default")) stop("The vector specified for aliased factor calculations ('aliasing') has to be of the same length as 'p'!")
 
   #Load FFD data
@@ -130,7 +130,7 @@ doe_frfd <- function(factors = 3, p = 1, cpts = 0, aliasing = "default", fnames,
   doe_df <- doe_df[doe_df[,"Standard_Order"] %in% rnum, colsub]
 
   #Determine aliasing
-  if(aliasing=="default") aliasing <- if(factors %in% 3:5 & p==1) paste0(LETTERS[1:(factors-1)], collapse = "") else if(factors==5 & p==2) c("AB","AC")
+  if(identical(aliasing, "default")) aliasing <- if(factors %in% 3:5 & p==1) paste0(LETTERS[1:(factors-1)], collapse = "") else if(factors==5 & p==2) c("AB","AC")
 
   #Get defining relation of a design and add associated column to 'doe_df'
   drel <- defrel(doe_df, factors, aliasing)
@@ -161,7 +161,7 @@ doe_frfd <- function(factors = 3, p = 1, cpts = 0, aliasing = "default", fnames,
 
   #Export
   export_name <- paste0("A ", levels, "^", factors, "-", p, " FrFD (FRACTIONAL FACTORIAL) SCREENING DESIGN OF RESOLUTION ", doe_res, " WITH ", nrow(doe_df), " RUNS AND ", cpts, " ADDED CENTER POINTS")
-  if(export!="none" & dir.exists(export)) doe_export(doe, export_name, expath = export)
+  if(export!="none" && dir.exists(export)) doe_export(list(doe = doe, description = export_name), export_name, expath = export)
 
   return(list(doe = doe, description = export_name))
 }
@@ -216,7 +216,8 @@ doe_ccd <- function(design = "CCC", levels = 3, factors = 3, cpts = 0, fnames, f
   if(cpts!=6 & (factors %in% 3:4)) cat("\nNote that 6 center points are recommended for Central Composite designs with 3-4 factors! Currently set to ", cpts, ".", sep = "")
 
   #Load FFD data
-  loadlev <- if(levels %in% 2:3) levels else if(levels>3) 2
+  #The factorial portion always comes from the 2-level table (corner points), also for the 3-level CCF
+  loadlev <- 2
   doe_df <- doe_base[[grep(paste0("FD_",loadlev), names(doe_base))]]
 
   #Modify data according to the factor number (this generates the full factorial portion of the design)
@@ -245,7 +246,7 @@ doe_ccd <- function(design = "CCC", levels = 3, factors = 3, cpts = 0, fnames, f
 
   #Export
   export_name <- paste0("A ", levels, "^", factors, " ", design, " (CENTRAL COMPOSITE) OPTIMIZATION DESIGN WITH ", 2*factors, " STAR POINTS AND ", cpts, " CENTER POINTS FOR A TOTAL OF ", nrow(doe_df), " RUNS")
-  if(export!="none" & dir.exists(export)) doe_export(doe, export_name, expath = export)
+  if(export!="none" && dir.exists(export)) doe_export(list(doe = doe, description = export_name), export_name, expath = export)
 
   return(list(doe = doe, description = export_name))
 }
@@ -312,7 +313,7 @@ doe_bbd <- function(factors = 3, cpts = 0, fnames, flims, randomize = TRUE, expo
 
   #Export
   export_name <- paste0("A 3^", factors, " BBD (BOX-BEHNKEN) OPTIMIZATION DESIGN WITH ", nrow(doe_df), " RUNS")
-  if(export!="none" & dir.exists(export)) doe_export(doe, export_name, expath = export)
+  if(export!="none" && dir.exists(export)) doe_export(list(doe = doe, description = export_name), export_name, expath = export)
 
   return(list(doe = doe, description = export_name))
 }
@@ -372,7 +373,7 @@ doe_tm <- function(levels = 2, factors = 3, fnames, flims, randomize = TRUE, exp
 
   #Export
   export_name <- paste0("A ", levels, "^", factors, " TAGUCHI DESIGN WITH ", nrow(doe_df), " RUNS")
-  if(export!="none" & dir.exists(export)) doe_export(doe, export_name, expath = export)
+  if(export!="none" && dir.exists(export)) doe_export(list(doe = doe, description = export_name), export_name, expath = export)
 
   return(list(doe = doe, description = export_name))
 }

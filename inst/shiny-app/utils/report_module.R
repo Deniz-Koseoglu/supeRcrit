@@ -28,8 +28,8 @@ build_module_pdf_report <- function(export, i18n, file, company = "supeRcrit", l
   # Smart numbers (integers get no ".00") + HTML-subset → Unicode (CO₂, MPa²) on every table / key-value / badge.
   prep_tbl <- function(df, dp) { df <- rp_fmt_df(df, dp)
     df[] <- lapply(df, function(c) if (is.character(c)) rp_unhtml(c) else c); names(df) <- rp_unhtml(names(df)); df }
-  prep_kv  <- function(kvs) lapply(kvs, function(k) { k$label <- rp_unhtml(k$label %||% ""); k$value <- rp_unhtml(k$value %||% ""); k })
-  prep_kpi <- function(ks)  lapply(ks,  function(k) { k$label <- rp_unhtml(k$label %||% ""); k$value <- rp_unhtml(k$value %||% ""); k })
+  prep_kv  <- function(kvs) lapply(kvs, function(k) { k$label <- rp_unhtml(k$label %|NA|% ""); k$value <- rp_unhtml(k$value %|NA|% ""); k })
+  prep_kpi <- function(ks)  lapply(ks,  function(k) { k$label <- rp_unhtml(k$label %|NA|% ""); k$value <- rp_unhtml(k$value %|NA|% ""); k })
 
   # The intro line IS the document title — render it prominently (large, dark, bold), not muted grey.
   blocks <- list(rp_paragraph_block(export$intro %||% t("Results report."), size = 15, col = pal$ink, face = "bold"),
@@ -52,7 +52,7 @@ build_module_pdf_report <- function(export, i18n, file, company = "supeRcrit", l
       n_content <- n_content + 1L
     }
     if (!is.null(sec$table) && is.data.frame(sec$table) && nrow(sec$table)) {
-      blocks <- c(blocks, list(rp_table_block(prep_tbl(sec$table, sec$digits %||% 4), title = rp_unhtml(sec$table_title %||% ""),
+      blocks <- c(blocks, list(rp_table_block(prep_tbl(sec$table, sec$digits %||% 4), title = rp_unhtml(sec$table_title %|NA|% ""),
         bold = sec$bold %||% NULL, text_col = sec$text_col %||% NULL, digits = sec$digits %||% 4,
         header_math = sec$header_math %||% NULL, body_size = sec$body_size %||% NULL, math_col = sec$math_col %||% NULL,
         cell_fill = sec$cell_fill %||% NULL, col_frac = sec$col_frac %||% NULL)))

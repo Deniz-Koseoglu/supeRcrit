@@ -38,7 +38,7 @@ flow rate is uneven throughout the extraction process.}
 \strong{optional} parameters. \strong{Mandatory} parameters include pressure (\code{"pres"}; bar),
 temperature (\code{"temp"}; degC), mass of material loaded (\code{"mass_in"}; g), moisture content
 (\code{"moisture"}; \%), diameter (\code{"D"}; m) and length (\code{"L"}; m) of the extraction vessel,
-the fraction of ethanol co-solvent (\code{"etoh"}), the real (\code{"dr"}; g/L) and apparent (\code{"dp"}; g/L)
+the flow rate of ethanol co-solvent (\code{"etoh"}; mL/min, \code{0} if none), the real (\code{"dr"}; g/L) and apparent (\code{"dp"}; g/L)
 densities of the raw material, and the number of observations/OEC points corresponding to the end of the CER (\code{"n"}).
 The \strong{optional} variables default to \code{NA} and include the flow rate of solvent (\code{"flow"}; units set in \code{units}),
 and the maximum extractable material fraction (\code{"cu"}), which \strong{must be included unless} \code{modtype} is set to \code{"cu"}.}
@@ -56,8 +56,8 @@ Any values not specified will be set to the following defaults:
 \item{etoh_frac}{The single \code{numeric} fraction of ethanol co-solvent (between 0-0.99). Defaults to \code{0}.
 Must be non-zero if \strong{flow rate} is not provided in \code{pars} and \code{pars["etoh"]} is \strong{non-zero}.}
 
-\item{flowpar}{Either \code{NA} (default) or a \code{numeric} vector of length 2 providing temperature and pressure
-at which flow rate of CO2 is measured.}
+\item{flowpar}{Either \code{NA} (default) or a \code{numeric} vector of length 2 providing pressure (bar) and temperature
+(degrees Celsius) at which flow rate of CO2 is measured.}
 
 \item{ro_co2}{The supercritical CO2 density (in g/L). If not provided (\code{NA}; default),
 it is calculated from pressure and temperature via the equation of state selected by \code{eos}.}

@@ -86,12 +86,24 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
   # 1. LOAD AVAILABLE SETUPS (from .RData files)
   # ============================================================================
 
+  norm_analysis_path <- function(p) {
+    nm <- names(p)
+    setNames(normalizePath(p, winslash = "/", mustWork = FALSE), nm)
+  }
+
   # Helper function to refresh available analyses (hybrid: session + file system)
   refresh_available_analyses <- function() {
     all_analyses_info <- list() # Collect analysis info with timestamps
 
     # 1. Get from file system (.RData files) with timestamps
     file_analyses <- list_doe_analyses("doe_analysis")
+    # A file saved in this session is also a session entry: list it once
+    session_paths <- unlist(lapply(doe_rv$saved_analyses, function(x) {
+      if (!is.null(x$filepath) && file.exists(x$filepath)) norm_analysis_path(x$filepath) else NULL
+    }))
+    if (length(file_analyses) > 0 && length(session_paths) > 0) {
+      file_analyses <- file_analyses[!norm_analysis_path(file_analyses) %in% session_paths]
+    }
     # print(paste("DEBUG: Found", length(file_analyses), "analyses from file system"))
     if (length(file_analyses) > 0) {
       for (i in seq_along(file_analyses)) {
@@ -255,10 +267,15 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     
     # Append seed data to saved_analyses (already has correct structure from helper)
     current_len <- length(doe_rv$saved_analyses)
+    # IDs continue after the highest one in use: the list shrinks on delete,
+    # so its length can repeat an ID that a remaining entry still holds
+    existing_ids <- suppressWarnings(as.numeric(unlist(lapply(doe_rv$saved_analyses, function(x) x$id))))
+    existing_ids <- existing_ids[!is.na(existing_ids)]
+    max_id <- if (length(existing_ids) > 0) max(existing_ids) else 0
     for (i in seq_along(new_seeds)) {
       seed <- new_seeds[[i]]
       # Update ID to avoid conflicts
-      seed$id <- current_len + i
+      seed$id <- max_id + i
       doe_rv$saved_analyses[[current_len + i]] <- seed
     }
     
@@ -316,6 +333,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
   outputOptions(output, "modbase_ui", suspendWhenHidden = FALSE)
 
   # Render optmet selectInput with i18n
+  optmet_default <- if (isTRUE(defaults$optmet %in% c("nlopt", "optim"))) defaults$optmet else "nlopt"
   output$optmet_ui <- renderUI({
     selectInput(ns("optmet"),
       tags$span(i18n_r()$t("Optimization Method"),
@@ -325,7 +343,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
         i18n_r()$t("Non-Linear (Global)"),
         i18n_r()$t("Nelder-Mead (Local)")
       )),
-      selected = defaults$optmet %||% "nlopt"
+      selected = optmet_default
     )
   })
   outputOptions(output, "optmet_ui", suspendWhenHidden = FALSE)
@@ -472,6 +490,11 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
         tryCatch({
           file.remove(filepath)
           deleted_count <- deleted_count + 1
+          # Drop the session copy of this file too, or it is listed again
+          deleted_path <- norm_analysis_path(filepath)
+          doe_rv$saved_analyses <- Filter(function(x) {
+            is.null(x$filepath) || !identical(unname(norm_analysis_path(x$filepath)), unname(deleted_path))
+          }, doe_rv$saved_analyses)
         }, error = function(e) {
           showNotification(
             paste0(i18n$t("Error deleting file: "), e$message),
@@ -666,6 +689,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
 
             # Store the FULL analysis object (already contains doe_analyze result)
             # No need to transform - we'll use it directly
+            # Same-named analyses get distinct keys instead of replacing each other
+            setup_name <- make.unique(c(names(loaded_data), setup_name))[length(loaded_data) + 1]
             loaded_data[[setup_name]] <- analysis_obj
             print(paste("DEBUG: Loaded setup:", setup_name))
           },
@@ -676,6 +701,18 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             )
           }
         )
+      }
+
+      # Only one model per response can be optimised: keep the first
+      loaded_resps <- sapply(loaded_data, function(x) x$metadata$parameters$response_var %||% NA_character_)
+      dup_resps <- duplicated(loaded_resps) & !is.na(loaded_resps)
+      if (any(dup_resps)) {
+        showNotification(
+          paste(i18n$t("Several selected analyses model the same response; only the first one is used for:"),
+                paste(unique(loaded_resps[dup_resps]), collapse = ", ")),
+          type = "warning", duration = 10
+        )
+        loaded_data <- loaded_data[!dup_resps]
       }
 
       desir_data$loaded_setups_data <- loaded_data
@@ -767,9 +804,13 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
   # 4. DYNAMIC DESIRABILITY SETTINGS UI
   # ============================================================================
 
+  # Responses shown by the last render of the settings UI (NULL when empty)
+  last_settings_responses <- NULL
+
   output$desirability_settings_ui <- renderUI({
     # Check if any analyses have been loaded
     if (length(desir_data$loaded_setups_data) == 0) {
+      last_settings_responses <<- NULL
       return(div(
         class = "text-muted", 
         style = "font-style: italic; padding: 10px 0;",
@@ -789,6 +830,11 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
       return(div(class = "alert alert-info", i18n$t("No responses found in loaded analyses.")))
     }
 
+    # Values typed for a previous set of responses stay in `input` under the
+    # same positional ids; they are reused only while the responses are unchanged
+    keep_inputs <- identical(last_settings_responses, responses)
+    last_settings_responses <<- responses
+    cur_input <- function(id) if (keep_inputs) isolate(input[[id]]) else NULL
 
 
     # Create settings for each response
@@ -800,34 +846,16 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
       resp_max <- desir_data$response_info[[resp]][["max"]] %||% 100
       resp_badge <- paste0(round(resp_min, 2), "\u2013", round(resp_max, 2))
       
-      # Auto-correct helper (suppress notification when input hasn't been set by user yet)
-      clamp_val <- function(val, lo, hi, field_name, input_exists = TRUE) {
-        if (!is.null(val) && !is.na(val) && (val < lo || val > hi)) {
-          if (input_exists) {
-            showNotification(paste0(resp, " ", field_name, " ", i18n$t("was adjusted to the valid range.")), type = "warning")
-          }
-          max(lo, min(hi, val))
-        } else val
-      }
+      # Defaults span the observed range, rounded outwards so that they
+      # cannot meet or cross for a narrow range
+      lower_def <- floor(resp_min * 100) / 100
+      upper_def <- ceiling(resp_max * 100) / 100
+      lower_val <- cur_input(paste0("lower_", i)) %||% lower_def
+      upper_val <- cur_input(paste0("upper_", i)) %||% upper_def
+      target_val <- cur_input(paste0("target_", i)) %||% signif(mean(c(lower_def, upper_def)), 4)
+      obj_val <- cur_input(paste0("obj_", i)) %||% "max"
       
-      lower_input <- input[[paste0("lower_", i)]]
-      upper_input <- input[[paste0("upper_", i)]]
-      target_input <- input[[paste0("target_", i)]]
-
-      lower_val <- clamp_val(
-        lower_input %||% ceiling(resp_min),
-        resp_min, resp_max, i18n$t("Lower Limit"), !is.null(lower_input)
-      )
-      upper_val <- clamp_val(
-        upper_input %||% floor(resp_max),
-        resp_min, resp_max, i18n$t("Upper Limit"), !is.null(upper_input)
-      )
-      target_val <- clamp_val(
-        target_input %||% round(mean(c(resp_min, resp_max)), 1),
-        resp_min, resp_max, i18n$t("Target Value"), !is.null(target_input)
-      )
-      
-      is_target <- identical(input[[paste0("obj_", i)]], "trg")
+      is_target <- identical(obj_val, "trg")
 
       tagList(
         h4(paste(i18n$t("Response"), i, ":", resp)),
@@ -845,7 +873,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
                 c("max", "min", "trg"),
                 c(i18n$t("Maximize"), i18n$t("Minimize"), i18n$t("Target"))
               ),
-              selected = input[[paste0("obj_", i)]] %||% "max",
+              selected = obj_val,
               width = "100%"
             )
           ),
@@ -862,7 +890,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
                   style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
                 )
               ),
-              numericInput(ns(paste0("target_", i)), label = NULL, value = round(target_val, 2), step = 0.1)
+              numericInput(ns(paste0("target_", i)), label = NULL, value = target_val, step = 0.1)
             )
           )
         ),
@@ -882,7 +910,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
                   style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
                 )
               ),
-              numericInput(ns(paste0("lower_", i)), label = NULL, value = round(lower_val, 2), step = 0.1)
+              numericInput(ns(paste0("lower_", i)), label = NULL, value = lower_val, step = 0.1)
             )
           ),
           div(
@@ -898,7 +926,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
                   style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
                 )
               ),
-              numericInput(ns(paste0("upper_", i)), label = NULL, value = round(upper_val, 2), step = 0.1)
+              numericInput(ns(paste0("upper_", i)), label = NULL, value = upper_val, step = 0.1)
             )
           )
         ),
@@ -918,7 +946,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
                   style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
                 )
               ),
-              numericInput(ns(paste0("weight1_", i)), label = NULL, value = input[[paste0("weight1_", i)]] %||% 1, min = 0.1, max = 10, step = 0.1)
+              numericInput(ns(paste0("weight1_", i)), label = NULL, value = cur_input(paste0("weight1_", i)) %||% 1, min = 0.1, max = 10, step = 0.1)
             )
           ),
           div(
@@ -932,7 +960,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
                   style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
                 )
               ),
-              numericInput(ns(paste0("weight2_", i)), label = NULL, value = input[[paste0("weight2_", i)]] %||% 1, min = 0.1, max = 10, step = 0.1)
+              numericInput(ns(paste0("weight2_", i)), label = NULL, value = cur_input(paste0("weight2_", i)) %||% 1, min = 0.1, max = 10, step = 0.1)
             )
           )
         ),
@@ -968,7 +996,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     coded_factors <- grep("^[A-Z]$", names(data), value = TRUE)
     
     # Get uncoded factor names if available
-    realnames <- first_analysis$models$final$realnames
+    realnames <- get_aligned_realnames(first_analysis, coded_factors)
     
     # Determine factor type
     factor_type <- input$dtype %||% "coded"
@@ -1108,6 +1136,15 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     }, ignoreInit = TRUE)
   })
   
+  # Helper: uncoded names aligned with the coded factor letters (NA where
+  # unknown). The final model keeps names only for factors that survive
+  # trimming, so they are taken from the complete initial model by letter.
+  get_aligned_realnames <- function(first_analysis, coded_factors) {
+    rn <- tryCatch(first_analysis$models$initial$realnames, error = function(e) NULL)
+    if (is.null(rn) || !is.character(rn) || anyNA(rn)) return(NULL)
+    unname(setNames(rn, LETTERS[seq_along(rn)])[coded_factors])
+  }
+
   # Helper: get current factor range based on dtype
   get_factor_range <- function(fac) {
     tryCatch({
@@ -1117,7 +1154,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
       if (!(fac %in% coded_factors)) return(NULL)
       
       idx <- which(coded_factors == fac)
-      realnames <- tryCatch(first_analysis$models$final$realnames, error = function(e) NULL)
+      realnames <- get_aligned_realnames(first_analysis, coded_factors)
       factor_type <- input$dtype %||% "coded"
       is_coded <- factor_type == "coded"
       has_uncoded <- !is.null(realnames) && length(realnames) >= idx && !is.na(realnames[idx])
@@ -1144,7 +1181,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
       data <- first_analysis$metadata$input_data
       coded_factors <- grep("^[A-Z]$", names(data), value = TRUE)
       idx <- which(coded_factors == fac)
-      realnames <- tryCatch(first_analysis$models$final$realnames, error = function(e) NULL)
+      realnames <- get_aligned_realnames(first_analysis, coded_factors)
       factor_type <- input$dtype %||% "coded"
       has_uncoded <- !is.null(realnames) && length(realnames) >= idx && !is.na(realnames[idx])
       
@@ -1305,12 +1342,20 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
 
             print(paste("Response", i, "values - lower:", lower, "upper:", upper, "objective:", objective))
 
+            # A zero-width or inverted range gives a degenerate desirability function
+            if (!isTRUE(is.finite(lower)) || !isTRUE(is.finite(upper)) || lower >= upper) {
+              stop(paste(i18n$t("Lower Limit must be less than Upper Limit for response:"), resp))
+            }
+
             if (objective == "trg") {
               target_id <- paste0("target_", i)
               target <- input[[target_id]]
 
               if (is.null(target)) {
                 stop(paste("Missing target value for response", i, ":", resp))
+              }
+              if (!isTRUE(is.finite(target)) || target <= lower || target >= upper) {
+                stop(paste(i18n$t("Target Value must lie between the Lower and Upper Limits for response:"), resp))
               }
 
               dsrng[[resp]] <- c(lower, target, upper)
@@ -1808,7 +1853,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     first_analysis <- desir_data$loaded_setups_data[[1]]
     data <- first_analysis$metadata$input_data
     c_facs <- grep("^[A-Z]$", names(data), value = TRUE)
-    realnames <- tryCatch(first_analysis$models$final$realnames, error = function(e) NULL)
+    realnames <- get_aligned_realnames(first_analysis, c_facs)
     uc_facs <- if (!is.null(realnames) && !any(is.na(realnames))) realnames else c_facs
     resps <- unique(sapply(desir_data$loaded_setups_data, function(x) x$metadata$parameters$response_var))
     list(c_facs = c_facs, uc_facs = uc_facs, resps = resps)
@@ -2175,7 +2220,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     # Reset Global Parameters to defaults
     updateSelectInput(session, "dtype", selected = defaults$dtype %||% "coded")
     updateSelectInput(session, "modbase", selected = defaults$modbase %||% "final")
-    updateSelectInput(session, "optmet", selected = defaults$optmet %||% "nlopt")
+    updateSelectInput(session, "optmet", selected = optmet_default)
     updateSelectInput(session, "kmed", selected = defaults$kmed %||% "NA")
     updateNumericInput(session, "spts_random", value = defaults$spts_random)
     updateNumericInput(session, "spts_data", value = defaults$spts_data)

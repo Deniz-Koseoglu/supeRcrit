@@ -143,7 +143,7 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
                                                                                 NA, or set to 'default'!")
   # Extract data from model list
   if (!silent) cat("\nPreparing data...")
-  prepres <- desir_prep(mods, modbase)
+  prepres <- desir_prep(mods, modbase, eqbase = modbase)
   # list2env(prepres, envir = environment())
   doe_df <- prepres[["doe_df"]]
   eqs <- prepres[["eqs"]]
@@ -183,10 +183,10 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
       misnms <- which(!names(frng) %in% c_facs)
       if (!silent) cat("\nRemoving the following ", length(misnms), " unrecognized names from 'frng': ", names(frng)[misnms], "...", sep = "")
       frng <- frng[-misnms]
-    } else if (length(frng) != length(c_facs)) {
-      misfacs <- which(!c_facs %in% names(frng))
-      for (i in misfacs) frng[c_facs[i]] <- range(doe_df[, relfacs[i]])
     }
+    # Factors without a specified range use their full range
+    misfacs <- which(!c_facs %in% names(frng))
+    for (i in misfacs) frng[[c_facs[i]]] <- range(doe_df[, relfacs[i]])
   } else if (length(frng) == 1 & frng == "default") {
     if (!silent) cat("\nSetting default factor limits since specific ranges were not provided...")
     frng <- setNames(lapply(relfacs, function(x) range(doe_df[, x])), c_facs)

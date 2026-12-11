@@ -14,7 +14,8 @@ doe_insig(model, facs, resp_var, trim_method = "stepwise", p_cutoff = NA)
 \item{resp_var}{A string specifying the response variable name.}
 
 \item{trim_method}{Which method(s) of pruning insignificant effects should be applied?
-One or more of: \code{"stepwise"} (stepwise regression, default), \code{"p_cutoff"} (p-value cutoff), or \code{"both"}.}
+One or more of: \code{"stepwise"} (stepwise regression, default), \code{"p_cutoff"} (p-value cutoff), \code{"both"},
+or \code{"none"} (no effects are removed).}
 
 \item{p_cutoff}{The p-value cutoff to use when \code{trim_method} includes \code{"p_cutoff"} (between 0 and 1).
 Values of 0.01-0.05 are usually appropriate based on the desired level of confidence.}

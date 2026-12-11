@@ -15,7 +15,7 @@ moderr(act, pred, m = length(act))
 A named \code{numeric} vector containing the calculated AARD (\code{"aard"}), RMSE (\code{"rmse"}), and R2 (\code{"r2"}) values.
 }
 \description{
-Calculates the Average Absolute Relative Deviation (AARD), Round-Mean Squared Error (RMSE), and the R2 (R-Squared) value
+Calculates the Average Absolute Relative Deviation (AARD), Root-Mean-Square Error (RMSE), and the R2 (R-Squared) value
 of any model given predicted and actual values alongside the number of recorded observations (data points).
 }
 \details{
@@ -23,7 +23,7 @@ The Average Absolute Relative Deviation (\eqn{AARD}) is defined as:
 \deqn{AARD = 100 \times \sum{\vert (x_{pred} - x_{act})/x_{act}\vert}/m}
 
 The RMSE and R2 value are defined by:
-\deqn{RMSE = \sum{\sqrt{(x_{pred}-x_{act})^2}/m}}
+\deqn{RMSE = \sqrt{\sum{(x_{pred}-x_{act})^2}/m}}
 \deqn{R2 = 1 - [\sum{(x_{act} - x_{pred})^2}]/[\sum{(x_{act} - \bar{x}_{act})^2}]}
 
 In all the above equations, \eqn{m} is the number of observations, while \eqn{x_{pred}} and \eqn{x_{act}} are predicted

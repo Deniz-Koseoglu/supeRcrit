@@ -16,7 +16,7 @@ bic_ct(
   modpts = 100,
   thetaf0 = 1,
   ti0 = 30,
-  maxt = round(max(t) * 1.2, -1)
+  maxt = kin_axlim(t)
 )
 }
 \arguments{
@@ -58,7 +58,7 @@ at the end of CER (\code{"tprime"} and \eqn{"eprime"}), and the initial fraction
 (\eqn{k_sa_s}; \code{"ksas"}). See \code{\link{show_pars}} for detailed description of these parameters.
 \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-AARD (\code{"aard"}), round mean squared error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 }
 }
 \description{

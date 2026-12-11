@@ -94,6 +94,10 @@ exp_db_add <- function(name, cas, smiles, key, Tb = NA, Tc = NA, Pc = NA, Vc = N
   row$hvap_src <- if (is.finite(row$Hvap)) "user-added" else NA_character_
   row$dHfus_src <- if (is.finite(row$dHfus)) "user-added" else NA_character_
   rd <- exp_db_user_read(strict = TRUE); cur <- rd$value
+  if (!is.null(cur) && nrow(cur)) {                               # a file saved under an older schema
+    for (cc in setdiff(names(row), names(cur))) cur[[cc]] <- NA
+    cur <- cur[, names(row), drop = FALSE]
+  }
   new <- if (!is.null(cur) && nrow(cur)) rbind(cur[cur$key != key, , drop = FALSE], row) else row
   # Atomic replace (temp file + rename) so a crash mid-save cannot truncate the file; the previous version
   # is kept as exp_db_user.rds.bak (unless the rows came from that .bak: see exp_db_user_read).
@@ -159,7 +163,7 @@ ocrsphi_compute_status <- function(name, smiles = NULL, T_C = 40, meta = ocrsphi
   if (is.null(meta) || !nrow(meta)) return(list(code = "not_fitted", Tm_C = NA_real_))
   i <- match(norm(name), norm(meta$compound))
   if (is.na(i) && !is.null(smiles) && length(smiles) == 1 && nzchar(smiles))
-    i <- match(tolower(smiles), tolower(meta$smiles))
+    i <- match(smiles, meta$smiles)   # SMILES case is semantic (aromatic vs aliphatic); matches R/ocrsphi.R
   if (is.na(i)) return(list(code = "not_fitted", Tm_C = NA_real_))
   Tm <- suppressWarnings(as.numeric(meta$Tm[i])); dH <- suppressWarnings(as.numeric(meta$dHfus[i]))
   Tk <- suppressWarnings(as.numeric(T_C)[1]) + 273.15; Tm_C <- if (is.finite(Tm)) Tm - 273.15 else NA_real_
@@ -185,7 +189,7 @@ db_engine_eligible <- function(names, engine, smiles = NULL) {
     m <- ocrsphi_fitted_meta()
     if (is.null(m)) return(rep(FALSE, length(names)))
     hit <- q %in% norm(m$compound)
-    if (!is.null(smiles)) hit <- hit | (!is.na(smiles) & nzchar(smiles) & tolower(smiles) %in% tolower(m$smiles))
+    if (!is.null(smiles)) hit <- hit | (!is.na(smiles) & nzchar(smiles) & smiles %in% m$smiles)   # case-sensitive: SMILES case is semantic
     hit
   } else rep(TRUE, length(names))
 }
@@ -250,6 +254,12 @@ exp_db_method_keep <- function(db, method) {
     rep(TRUE, nrow(db)))
 }
 
+# TRUE for each CAS cell (possibly a pipe-delimited list) that holds `cas` as one of its entries. The
+# comparison is literal: `cas` is user-typed text and must never be used as a regular expression.
+exp_db_cas_has <- function(cells, cas) {
+  vapply(strsplit(as.character(cells), "|", fixed = TRUE), function(v) isTRUE(cas %in% trimws(v)), logical(1))
+}
+
 # Offline match of a compound to the experimental DB: SMILES (canonical) > CAS (exact, pipe-aware) > Name.
 # Matching is against the passed `db` (use exp_db_all() so user additions are matched too). NULL/"" skipped.
 exp_db_match <- function(db, smiles = NULL, cas = NULL, name = NULL) {
@@ -258,7 +268,7 @@ exp_db_match <- function(db, smiles = NULL, cas = NULL, name = NULL) {
     k <- tryCatch(exp_canon_key(smiles), error = function(e) NA_character_)
     if (!is.na(k)) { i <- which(db$key == k); if (length(i)) return(db[i[1], ]) } }
   if (!is.null(cas)) { cc <- trimws(cas)
-    if (nzchar(cc)) { i <- which(!is.na(db$cas) & grepl(paste0("(^|\\|)", cc, "(\\||$)"), db$cas)); if (length(i)) return(db[i[1], ]) } }
+    if (nzchar(cc)) { i <- which(!is.na(db$cas) & exp_db_cas_has(db$cas, cc)); if (length(i)) return(db[i[1], ]) } }
   if (!is.null(name)) { nq <- tolower(trimws(name))
     if (nzchar(nq)) { i <- which(!is.na(db$name) & tolower(db$name) == nq); if (length(i)) return(db[i[1], ]) } }
   NULL
@@ -569,7 +579,7 @@ exp_db_add_save <- function(input, session, i18n, close = TRUE) {
     }
     casq <- trimws(input$add_cas %||% "")
     if (nzchar(casq)) {
-      jc <- which(!is.na(dball$cas) & grepl(paste0("(^|\\|)", casq, "(\\||$)"), dball$cas) & dball$key != key)
+      jc <- which(!is.na(dball$cas) & exp_db_cas_has(dball$cas, casq) & dball$key != key)
       if (length(jc)) showNotification(sprintf(i18n$t("Note: CAS %s is also used by a different compound ('%s')."), casq, dball$name[jc[1]]), type = "warning", duration = 7, session = session)
     }
   }

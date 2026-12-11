@@ -106,8 +106,19 @@ apply_global_settings <- function(session, settings, default_settings) {
 update_input_by_type <- function(session, input_id, value) {
   if (is.null(value)) return(invisible(NULL))
 
+  # JSON arrays arrive as lists (read_json, simplifyVector = FALSE): flatten an array of strings to a vector.
+  if (is.list(value) && length(value) > 0 && all(vapply(value, function(v) is.character(v) && length(v) == 1, logical(1)))) {
+    value <- unlist(value, use.names = FALSE)
+  }
+  # Free-entry (create = TRUE) selectize inputs: the values must also be sent as choices or they are dropped.
+  create_tag_settings <- c("k1_est", "k2_est", "ksas_est", "teval")
+
   tryCatch({
-    if (is.logical(value) && length(value) == 1) {
+    if (sub("^.*-", "", input_id) %in% create_tag_settings && (is.character(value) || is.numeric(value)) && !anyNA(value)) {
+      value <- as.character(value)
+      updateSelectizeInput(session, input_id, choices = value, selected = value)
+
+    } else if (is.logical(value) && length(value) == 1) {
       updateCheckboxInput(session, input_id, value = value)
 
     } else if (is.numeric(value) && length(value) == 1) {

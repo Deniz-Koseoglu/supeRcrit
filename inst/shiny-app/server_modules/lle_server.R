@@ -197,9 +197,14 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       choices = stats::setNames(SOLV$name, SOLV$name), selected = selected, server = FALSE)
   }
 
+  # Example selections that the engine / database observers must keep when the example itself changes
+  # the engine or database (their round-trip would otherwise repopulate the defaults).
+  pending_ex <- NULL
   # Initial population + repopulate on engine / database change.
   observeEvent(input$engine, {
     eng <- input$engine %||% "csac"
+    p <- pending_ex
+    if (!is.null(p)) { if (isTRUE(p$wait_engine)) pending_ex$wait_engine <<- FALSE else p <- NULL }
     # openCOSMO-RS-Phi and CS25 support the Two-phase flash ONLY — restrict the mode dropdown to it so the
     # other modes are not even selectable (COSMO-SAC-dsp keeps all three).
     mode_full <- stats::setNames(c("screen", "flash", "optimize"),
@@ -209,11 +214,12 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     if (eng %in% c("ocrsphi", "cs25")) {
       updateSelectInput(session, "mode", choices = mode_full[mode_full == "flash"], selected = "flash")
     } else {
-      sel_mode <- isolate(input$mode) %||% "screen"; if (!(sel_mode %in% mode_full)) sel_mode <- "screen"
+      sel_mode <- p$mode %||% isolate(input$mode) %||% "screen"; if (!(sel_mode %in% mode_full)) sel_mode <- "screen"
       updateSelectInput(session, "mode", choices = mode_full, selected = sel_mode)
     }
     if (identical(eng, "ocrsphi")) populate_solutes_feed("ocrsphi", NULL)
-    else populate_solutes_feed("csac", input$database %||% "chaos")
+    else populate_solutes_feed("csac", p$db %||% input$database %||% "chaos", solutes_sel = p$solutes, feed_sel = p$feed)
+    if (!is.null(pending_ex) && !isTRUE(pending_ex$wait_engine) && !isTRUE(pending_ex$wait_db)) pending_ex <<- NULL
     populate_solvents(isolate(input$candidate_solvents) %||% SOLV_DEFAULT)
     # Engine-appropriate auto-search: COSMO-SAC-dsp gets the fast extended library; openCOSMO-RS-Phi
     # offers its whole profiled set; CS25 is local/serial so it is hand-pick only (use COSMO-SAC-dsp to
@@ -226,7 +232,11 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     updateSelectInput(session, "cand_source", choices = ch, selected = sel)
   }, ignoreInit = FALSE)
   observeEvent(input$database, {
-    if (identical(input$engine %||% "csac", "csac")) populate_solutes_feed("csac", input$database)
+    p <- pending_ex
+    if (!is.null(p)) { if (isTRUE(p$wait_db)) pending_ex$wait_db <<- FALSE else p <- NULL }
+    if (!is.null(p)) populate_solutes_feed("csac", p$db, solutes_sel = p$solutes, feed_sel = p$feed)
+    else if (identical(input$engine %||% "csac", "csac")) populate_solutes_feed("csac", input$database)
+    if (!is.null(pending_ex) && !isTRUE(pending_ex$wait_engine) && !isTRUE(pending_ex$wait_db)) pending_ex <<- NULL
   }, ignoreInit = TRUE)
 
   # Separation selectivity needs >=2 solutes; with fewer, offer only the distribution objective.
@@ -388,6 +398,9 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
 
   # Per-solute concentration list: one row per selected solute (first = target, rest = co-extract), each
   # with its own input, plus a unit toggle (mole fraction / g·L⁻¹). Modelled on the DOE factor rows.
+  # Input-id suffix for a solute's concentration field. It encodes every character, so two identifiers that
+  # differ only in punctuation (e.g. E/Z SMILES) get different ids.
+  conc_key <- function(nm) paste(utf8ToInt(enc2utf8(nm)), collapse = "_")
   output$solute_conc_ui <- renderUI({
     sols <- input$solutes; sols <- sols[nzchar(sols)]; if (!length(sols)) return(NULL)
     unit <- input$conc_unit %||% "molfrac"; gL <- identical(unit, "gL")
@@ -412,7 +425,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
           selected = unit)))
     db <- input$database %||% "ud"; engine <- input$engine %||% "csac"
     rows <- lapply(seq_along(sols), function(i) {
-      nm <- sols[i]; key <- gsub("[^A-Za-z0-9]", "_", nm)
+      nm <- sols[i]; key <- conc_key(nm)
       dn <- disp_name(nm, db, engine)
       # A CHAOS value that did not resolve to a common name is a pasted, off-database SMILES → FastSigma.
       is_custom <- identical(db, "chaos") && identical(dn, nm)
@@ -469,7 +482,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     # The solvent:feed ratio is ALWAYS optimised — scan a range and report the best point (no fixed value).
     tagList(
       tags$label(class = "control-label", style = "display:flex; justify-content:space-between; align-items:center; gap:8px;",
-        tags$span(lab, input_help(i18n_r()$t("The solvent:feed ratio is always scanned over this range; the optimum (best balance of solvent used vs separation) is reported alongside the temperature optimum."),
+        tags$span(lab, input_help(i18n_r()$t("The COSMO-SAC-dsp two-phase flash scans the solvent:feed ratio over this range and reports the optimum (best balance of solvent used vs separation) alongside the temperature optimum. The other engines and Optimize blend run at the mid-point of the range."),
           title = i18n_r()$t("Solvent : feed"), buttonLabel = i18n_r()$t("OK"))),
         tags$span(style = "display:flex; align-items:center; gap:6px;",
           tags$span(i18n_r()$t("Toggle units:"), style = "font-size:10px;color:#6c757d;white-space:nowrap;"),
@@ -606,30 +619,50 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
   }
   # Converts a solvent VOLUME % (of solvent in solvent+feed) to a mole ratio using representative molar
   # volumes:  r = vf·V_m(feed) / ((1−vf)·V_m(solvent)).  vf in [0,1].
+  # Returns NA when a molar volume is unavailable.
   vol_to_ratio <- function(volpct, solv_ids, feed, db) {
     vf <- volpct / 100; if (!isTRUE(is.finite(vf)) || vf <= 0 || vf >= 1) return(1)
     vms <- suppressWarnings(mean(vapply(solv_ids, function(s) mol_vol(s, db), numeric(1)), na.rm = TRUE))
     vmf <- mol_vol(feed, db)
-    if (!isTRUE(is.finite(vms)) || !isTRUE(is.finite(vmf)) || vms <= 0) return(1)
+    if (!isTRUE(is.finite(vms)) || !isTRUE(is.finite(vmf)) || vms <= 0) return(NA_real_)
     vf * vmf / ((1 - vf) * vms)
   }
   # Converts a solvent:feed MASS ratio to a mole ratio:  r = massratio · MW(feed) / mean(MW(solvent)).
+  # Returns NA when a molecular weight is unavailable.
   mass_to_ratio <- function(massr, solv_ids, feed, db) {
     if (!isTRUE(is.finite(massr)) || massr <= 0) return(1)
     mws <- suppressWarnings(mean(vapply(solv_ids, function(s) mw_of(s, db), numeric(1)), na.rm = TRUE))
     mwf <- mw_of(feed, db)
-    if (!isTRUE(is.finite(mws)) || !isTRUE(is.finite(mwf)) || mws <= 0) return(massr)
+    if (!isTRUE(is.finite(mws)) || !isTRUE(is.finite(mwf)) || mws <= 0) return(NA_real_)
     massr * mwf / mws
+  }
+  # openCOSMO-RS-Phi compounds are plain names; the MW / molar-volume lookups read the curated COSMO-SAC
+  # set, so map a name to its entry there (normalised name, then the extended solvent library). "" if none.
+  ocr_ud_id <- function(nm) {
+    if (is.null(nm) || !length(nm) || is.na(nm) || !nzchar(nm)) return("")
+    norm <- function(x) gsub("[^a-z0-9]", "", tolower(x))
+    cmp <- tryCatch(supeRcrit::csac_compounds("ud"), error = function(e) NULL)
+    if (is.null(cmp)) return("")
+    i <- match(norm(nm), norm(cmp$name)); if (!is.na(i)) return(cmp$name[i])
+    lib <- tryCatch(.lle_ext_lib(), error = function(e) NULL)
+    if (!is.null(lib) && nrow(lib)) { j <- match(norm(nm), norm(lib$name))
+      if (!is.na(j) && !is.na(lib$ud_name[j]) && nzchar(lib$ud_name[j])) return(lib$ud_name[j]) }
+    ""
   }
   cfg_from_inputs <- function() {
     engine <- input$engine %||% "csac"; db <- input$database %||% "ud"; feed <- input$feed
     sols <- input$solutes; sols <- sols[nzchar(sols)]; cunit <- input$conc_unit %||% "molfrac"
+    # Identifiers + database for the MW / molar-volume lookups behind the unit conversions.
+    ocr <- identical(engine, "ocrsphi"); pdb <- if (ocr) "ud" else db
+    pid <- function(x) if (ocr) vapply(x, ocr_ud_id, character(1), USE.NAMES = FALSE) else x
+    feed_p <- if (is.null(feed) || !length(feed)) "" else pid(feed)
+    conv_bad <- character(0); sf_conv_bad <- FALSE
     # per-solute mole fractions (converting g·L⁻¹ where selected)
     sf_vec <- vapply(sols, function(nm) {
-      v <- suppressWarnings(as.numeric(input[[paste0("conc_", gsub("[^A-Za-z0-9]", "_", nm))]]))
+      v <- suppressWarnings(as.numeric(input[[paste0("conc_", conc_key(nm))]]))
       if (!isTRUE(is.finite(v)) || v <= 0) return(0.01)
-      x <- if (identical(cunit, "gL")) gL_to_x(v, nm, feed, db) else v
-      if (!isTRUE(is.finite(x))) x <- 0.01
+      x <- if (identical(cunit, "gL")) gL_to_x(v, pid(nm), feed_p, pdb) else v
+      if (!isTRUE(is.finite(x))) { conv_bad <<- c(conv_bad, disp_name(nm, db, engine)); x <- 0.01 }
       max(1e-6, min(0.9, x))
     }, numeric(1))
     names(sf_vec) <- sols
@@ -649,15 +682,19 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     # Solvent:feed is ALWAYS scanned/optimised. Convert the scan range to a mole ratio per the chosen unit
     # (volume % or mass ratio -> mole ratio; mol ratio as-is).
     sf_unit <- sf_unit_rv()
-    solv_ids <- if (identical(engine, "csac")) solvent_ids(solvents_vec, "csac", db) else character(0)
-    to_r <- function(v) if (identical(sf_unit, "vol")) vol_to_ratio(v, solv_ids, feed, db)
-                        else if (identical(sf_unit, "mass")) mass_to_ratio(v, solv_ids, feed, db) else v
+    solv_ids <- if (ocr) pid(solvents_vec) else solvent_ids(solvents_vec, "csac", db)
+    to_r <- function(v) if (identical(sf_unit, "vol")) vol_to_ratio(v, solv_ids, feed_p, pdb)
+                        else if (identical(sf_unit, "mass")) mass_to_ratio(v, solv_ids, feed_p, pdb) else v
     sfo <- TRUE
     rng <- input$sf_range %||% (if (identical(sf_unit, "vol")) c(20, 80) else c(0.5, 10))
-    lo <- to_r(rng[1]); hi <- to_r(rng[2]); if (hi < lo) { t <- lo; lo <- hi; hi <- t }
-    sf_grid <- unique(round(seq(lo, hi, length.out = 6), 4)); solvent_ratio <- lo
+    lo <- to_r(rng[1]); hi <- to_r(rng[2])
+    # An unconvertible range is flagged and do_run() stops the run (never a silent mole-ratio fallback).
+    if (!isTRUE(is.finite(lo)) || !isTRUE(is.finite(hi))) { sf_conv_bad <- TRUE; lo <- hi <- 1 }
+    if (hi < lo) { t <- lo; lo <- hi; hi <- t }
+    # The COSMO-SAC-dsp flash scans sf_grid; every other path runs at one ratio — the mid-point of the range.
+    sf_grid <- unique(round(seq(lo, hi, length.out = 6), 4)); solvent_ratio <- stats::median(sf_grid)
     list(engine = engine, db = db, mode = input$mode %||% "screen", solutes = sols, feed = feed,
-      cand_source = cand_src,
+      cand_source = cand_src, sf_conv_bad = sf_conv_bad, conc_conv_bad = unique(conv_bad),
       solvents = solvents_vec, temp = input$temp, temp_min = tr[1], temp_max = tr[2],
       temp_step = input$temp_step, solute_frac = sf_scalar, sf_vec = sf_vec, solvent_ratio = solvent_ratio,
       sf_grid = sf_grid, sf_optimize = sfo, pressure = input$pressure, dsp = isTRUE(input$dsp),
@@ -699,6 +736,13 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     if (is.null(feed) || !nzchar(feed)) { notify(i18n_r()$t("Input required"),
       i18n_r()$t("Please choose a feed / diluent phase."), type = "warning"); return() }
     if (mode %in% c("flash", "optimize")) {
+      # The ratio and the concentrations enter the flash / optimizer only (Quick screen is infinite dilution).
+      if (isTRUE(cfg$sf_conv_bad) && (length(cfg$solvents) || identical(cfg$cand_source, "all_ocrsphi"))) { notify(i18n_r()$t("Solvent : feed"),
+        i18n_r()$t("The solvent:feed range could not be converted to a mole ratio: the molecular weight or molar volume of the feed or of the candidate solvents is not available. Switch the basis to mol ratio (Toggle units) and run again."),
+        type = "warning"); return() }
+      if (length(cfg$conc_conv_bad)) { notify(i18n_r()$t("Solute concentrations"),
+        sprintf(i18n_r()$t("The g·L⁻¹ concentration could not be converted to a mole fraction (molecular weight or feed molar volume not available) for: %s. Switch the unit to mol·mol⁻¹ and run again."),
+          paste(cfg$conc_conv_bad, collapse = ", ")), type = "warning"); return() }
       rng_err <- .temp_range_error(cfg)   # per-field bounds (mirrors the badges): Min/Max −20–250 °C, Step 1–100
       if (!is.null(rng_err)) { notify(i18n_r()$t("Temperature range"), rng_err, type = "warning"); return() }
       if (!isTRUE(is.finite(cfg$temp_min)) || !isTRUE(is.finite(cfg$temp_max)) || cfg$temp_min >= cfg$temp_max) {
@@ -777,7 +821,18 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     } else {
       solvent_names <- cfg$solvents[nzchar(cfg$solvents)]
       if (identical(engine, "ocrsphi")) {
-        solv <- if (length(solvent_names)) solvent_ids(solvent_names, "ocrsphi", db) else character(0)
+        # An empty vector means "whole profiled set" to the worker, so it is sent for that source only.
+        if (identical(cfg$cand_source %||% "pick", "all_ocrsphi")) solv <- character(0)
+        else {
+          if (!length(solvent_names)) { notify(i18n_r()$t("No solvents"),
+            i18n_r()$t("Add at least one candidate solvent."), type = "warning"); return() }
+          solv <- solvent_ids(solvent_names, "ocrsphi", db)
+          if (!length(solv)) { notify(i18n_r()$t("No solvents"),
+            i18n_r()$t("None of the chosen solvents is available in the openCOSMO-RS-Phi set."), type = "warning"); return() }
+          dropped <- setdiff(solvent_names, solv)
+          if (length(dropped)) showNotification(sprintf(i18n_r()$t("Not in the openCOSMO-RS-Phi set (skipped): %s"),
+            paste(dropped, collapse = ", ")), type = "warning", duration = 9)
+        }
       } else {
         if (!length(solvent_names)) { notify(i18n_r()$t("No solvents"),
           i18n_r()$t("Add at least one candidate solvent."), type = "warning"); return() }
@@ -861,7 +916,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       rv$flash_meta <- list(solutes = solutes, solutes_disp = sdisp, feed = fdisp, db = engine, ns_solute = length(solutes), sf_scan = FALSE)
       if (!is.null(result$best)) { ph <- result$best$phase; ph$disp <- ph$component
         rv$flash_best <- list(phase = ph, solvent = res$solvent_disp[result$best$bi], Tc = result$best$Tc, beta = result$best$beta,
-          sf_ratio = if (cs25) result$best$sf_ratio %||% NULL else NULL) }
+          sf_ratio = result$best$sf_ratio) }
       else rv$flash_best <- NULL
     } else {
       key_col <- if (identical(db, "chaos")) SOLV$smiles else SOLV$name
@@ -991,7 +1046,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
 
     if (identical(cfg$engine %||% "csac", "ocrsphi")) {
       picks <- solvent_ids(cfg$solvents[nzchar(cfg$solvents)], "ocrsphi", db)
-      pool <- if (length(picks)) setdiff(picks, c(feed, solutes))
+      pool <- if (!identical(cfg$cand_source %||% "pick", "all_ocrsphi")) setdiff(picks, c(feed, solutes))
               else setdiff(supeRcrit::ocrsphi_lle_compounds(), c(feed, solutes))
       P_bar <- cfg$pressure; if (is.null(P_bar) || is.na(P_bar) || P_bar <= 0) P_bar <- 1.01325
       res <- tryCatch(withProgress(message = i18n_r()$t("Solving two-phase flash over solvents and temperature..."), value = 0.5, {
@@ -1010,7 +1065,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
         comps <- c(feed, res$solvent[ti], solutes); z <- c(1, sr, rep(sf, length(solutes)))
         fl <- tryCatch(supeRcrit::ocrsphi_lle_flash(comps, z = z, T = res$T_K[ti], P = P_bar * 1e5), error = function(e) NULL)
         if (!is.null(fl) && isTRUE(fl$split)) { ph <- fl$phase; ph$disp <- ph$component
-          rv$flash_best <- list(phase = ph, solvent = res$solvent_disp[ti], Tc = res$T_K[ti] - 273.15, beta = fl$beta) }
+          rv$flash_best <- list(phase = ph, solvent = res$solvent_disp[ti], Tc = res$T_K[ti] - 273.15, beta = fl$beta, sf_ratio = sr) }
       }
       if (!any(res$split %in% TRUE))
         showNotification(i18n_r()$t("No candidate solvent forms two liquid phases with the feed under these conditions — all are miscible with the diluent."), type = "warning", duration = 9)
@@ -1079,7 +1134,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
         comps <- c(feed_cs, res$solvent[ti], solutes_cs); z <- c(1, sr, rep(sf, length(solutes_cs)))
         fl <- tryCatch(cs25_lle_flash(comps, z = z, T = res$T_K[ti], sess = sess), error = function(e) NULL)
         if (!is.null(fl) && isTRUE(fl$split)) { ph <- fl$phase; ph$disp <- ph$component
-          rv$flash_best <- list(phase = ph, solvent = res$solvent_disp[ti], Tc = res$T_K[ti] - 273.15, beta = fl$beta) }
+          rv$flash_best <- list(phase = ph, solvent = res$solvent_disp[ti], Tc = res$T_K[ti] - 273.15, beta = fl$beta, sf_ratio = sr) }
       }
       if (!any(res$split %in% TRUE))
         showNotification(i18n_r()$t("No candidate solvent forms two liquid phases with the feed under these conditions — all are miscible with the diluent."), type = "warning", duration = 9)
@@ -1684,6 +1739,9 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     removeModal()
     ex <- lle_examples[[as.integer(input$example_pick %||% 1)]]
     # Reflect the example in every control (so the UI shows what ran).
+    wait_engine <- !identical(input$engine %||% "csac", ex$engine); wait_db <- !identical(input$database, ex$db)
+    pending_ex <<- if (wait_engine || wait_db)
+      list(solutes = ex$solutes, feed = ex$feed, mode = ex$mode, db = ex$db, wait_engine = wait_engine, wait_db = wait_db)
     updateSelectInput(session, "engine", selected = ex$engine)
     updateSelectInput(session, "mode", selected = ex$mode)
     updateSelectInput(session, "database", selected = ex$db)

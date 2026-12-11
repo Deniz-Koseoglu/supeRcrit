@@ -189,6 +189,15 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
         actionButton(ns("confirm_example"), i18n$t("Load"), class = "btn-primary", style = "color: white;"))))
   })
 
+  # Switches the Tc / Tb method to Manual and sets its value. While a GCM method is selected the manual
+  # field is not in the page, so the value is also kept here for the side UI to pick up when it re-renders.
+  pending_manual <- list()
+  set_manual <- function(which, value) {
+    if (!identical(input[[paste0(which, "_method")]] %||% "manual", "manual")) pending_manual[[which]] <<- list(value = value)
+    updateSelectInput(session, paste0(which, "_method"), selected = "manual")
+    updateNumericInput(session, paste0(which, "_manual"), value = value)
+  }
+
   observeEvent(input$confirm_example, {
     p <- presets[[input$example_pick]]; if (is.null(p)) { removeModal(); return() }
     name_on(TRUE); smiles_on(TRUE)
@@ -196,10 +205,8 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     updateTextInput(session, "cas", value = p$cas)
     updateTextInput(session, "name", value = input$example_pick)
     updateTextInput(session, "smiles", value = p$smiles)
-    updateSelectInput(session, "tc_method", selected = "manual")
-    updateSelectInput(session, "tb_method", selected = "manual")
-    updateNumericInput(session, "tc_manual", value = p$Tc)
-    updateNumericInput(session, "tb_manual", value = p$Tb)
+    set_manual("tc", p$Tc)
+    set_manual("tb", p$Tb)
     removeModal()
     showNotification(sprintf(i18n$t("Loaded example: %s"), input$example_pick), type = "message", duration = 2)
   })
@@ -219,8 +226,8 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     updateTextInput(session, "cas",    value = if (!is.na(row$cas))    sub("\\|.*$", "", row$cas) else "")
     updateTextInput(session, "name",   value = if (!is.na(row$name))   row$name   else "")
     updateTextInput(session, "smiles", value = if (!is.na(row$smiles)) row$smiles else "")
-    if (is.finite(row$Tb)) { updateSelectInput(session, "tb_method", selected = "manual"); updateNumericInput(session, "tb_manual", value = round(row$Tb, 2)) }
-    if (is.finite(row$Tc)) { updateSelectInput(session, "tc_method", selected = "manual"); updateNumericInput(session, "tc_manual", value = round(row$Tc, 2)) }
+    if (is.finite(row$Tb)) set_manual("tb", round(row$Tb, 2))
+    if (is.finite(row$Tc)) set_manual("tc", round(row$Tc, 2))
     removeModal()
     showNotification(sprintf(i18n$t("Loaded '%s' from the database."), row$name), type = "message", duration = 3)
   })
@@ -247,10 +254,10 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
         if (is.finite(r$Tc)) actionButton(ns("notify_load_tc"), HTML(paste0(i18n_r()$t("Load"), " <i>T</i><sub>c</sub>")), class = "btn-info btn-xs", style = "color:white;")))
   })
   observeEvent(input$notify_load_tb, { r <- db_match(); req(r, is.finite(r$Tb))
-    updateSelectInput(session, "tb_method", selected = "manual"); updateNumericInput(session, "tb_manual", value = round(r$Tb, 2))
+    set_manual("tb", round(r$Tb, 2))
     showNotification(i18n$t("Loaded experimental Tb."), type = "message", duration = 2) })
   observeEvent(input$notify_load_tc, { r <- db_match(); req(r, is.finite(r$Tc))
-    updateSelectInput(session, "tc_method", selected = "manual"); updateNumericInput(session, "tc_manual", value = round(r$Tc, 2))
+    set_manual("tc", round(r$Tc, 2))
     showNotification(i18n$t("Loaded experimental Tc."), type = "message", duration = 2) })
 
   # ---- Tc / Tb method selectors + side input (gorder | manual) ---------
@@ -278,18 +285,20 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
 
   output$tc_side_ui <- renderUI({
     m <- input$tc_method %||% "manual"
+    pv <- NULL; if (m == "manual") { pv <- pending_manual$tc; pending_manual$tc <<- NULL }
     if (m == "manual")
       badge_num("tc_manual", "tc_badge", "<i>T</i><sub>c</sub> (K)",
-        "Critical temperature in Kelvin.", isolate(input$tc_manual) %||% NA_real_, TC_RANGE[1], TC_RANGE[2], 1)
+        "Critical temperature in Kelvin.", if (!is.null(pv)) pv$value else isolate(input$tc_manual) %||% NA_real_, TC_RANGE[1], TC_RANGE[2], 1)
     else gorder_input("tc_gorder", "tc_gorder_badge", m)
   })
   outputOptions(output, "tc_side_ui", suspendWhenHidden = FALSE)
 
   output$tb_side_ui <- renderUI({
     m <- input$tb_method %||% "manual"
+    pv <- NULL; if (m == "manual") { pv <- pending_manual$tb; pending_manual$tb <<- NULL }
     if (m == "manual")
       badge_num("tb_manual", "tb_badge", "<i>T</i><sub>b</sub> (K)",
-        "Normal boiling point in Kelvin (Psat = 1 atm).", isolate(input$tb_manual) %||% NA_real_, TB_RANGE[1], TB_RANGE[2], 0.1)
+        "Normal boiling point in Kelvin (Psat = 1 atm).", if (!is.null(pv)) pv$value else isolate(input$tb_manual) %||% NA_real_, TB_RANGE[1], TB_RANGE[2], 0.1)
     else gorder_input("tb_gorder", "tb_gorder_badge", m)
   })
   outputOptions(output, "tb_side_ui", suspendWhenHidden = FALSE)
@@ -957,11 +966,9 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     updateTextInput(session, "cas", value = "")
     updateTextInput(session, "name", value = "")
     updateTextInput(session, "smiles", value = "")
-    updateSelectInput(session, "tc_method", selected = "manual")
-    updateSelectInput(session, "tb_method", selected = "manual")
+    set_manual("tc", NA_real_)
+    set_manual("tb", NA_real_)
     updateSelectInput(session, "dc_method", selected = "boiling")
-    updateNumericInput(session, "tc_manual", value = NA)
-    updateNumericInput(session, "tb_manual", value = NA)
     updateSelectizeInput(session, "teval", choices = c("350", "400", "450"), selected = c("350", "400", "450"))
     eos_state$result <- NULL
     shinyjs::disable("save_to_disk")

@@ -16,15 +16,15 @@ doe_frfd(
 )
 }
 \arguments{
-\item{factors}{The number of factors to use (between 2-5). The value must equal to the length of \code{fnames} and \code{flims}.}
+\item{factors}{The number of factors to use (between 3-5). The value must equal to the length of \code{fnames} and \code{flims}.}
 
-\item{p}{A numeric value describing the fraction of the Full Factorial design used. Must be 1 when \code{factors} are between 2-4, and 1-2 for 5 \code{factors}.}
+\item{p}{A numeric value describing the fraction of the Full Factorial design used. Must be 1 when \code{factors} are between 3-4, and 1-2 for 5 \code{factors}.}
 
 \item{cpts}{The number of center points to add to the design (0 by default).}
 
 \item{aliasing}{Either \code{"default"} or a \code{character} vector containing the aliasing patterns to use.}
 
-\item{fnames}{A \code{character} vector of factor names of length 2-5.}
+\item{fnames}{A \code{character} vector of factor names of length 3-5.}
 
 \item{flims}{A \code{list} of numeric vectors containing the lower and upper factor level limits \strong{in the same order as given in \code{fnames}}.}
 

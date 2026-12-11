@@ -15,7 +15,7 @@
 #     ...))
 # ======================================================================================================
 
-`%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
+# NA-aware fallbacks below use `%|NA|%` (report_pdf.R, sourced first); `%||%` is the app-wide plain NULL test.
 
 build_comp_pdf_report <- function(export, i18n, file, company = "supeRcrit", logo = NULL) {
   t <- function(x) tryCatch(i18n$t(x), error = function(e) x)
@@ -44,7 +44,7 @@ build_comp_pdf_report <- function(export, i18n, file, company = "supeRcrit", log
   for (g in (export$groups %||% list())) {
     pls <- Filter(function(p) !is.null(p) && !is.null(p$plot), g$plots %||% list())
     if (!length(pls)) next
-    blocks <- c(blocks, list(rp_section_block(g$title %||% t("Comparison"))))
+    blocks <- c(blocks, list(rp_section_block(g$title %|NA|% t("Comparison"))))
     leg <- ggleg(pls[[1]]$plot)                                   # one legend for the whole family
     panels <- lapply(pls, function(pl) tryCatch(
       ggplot2::ggplotGrob(pl$plot + ggplot2::theme(legend.position = "none")),

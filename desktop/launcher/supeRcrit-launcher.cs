@@ -41,7 +41,9 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -58,6 +60,11 @@ namespace SupeRcritDesktop
         // Both names are listed in the installer's AppMutex, so setup waits for a running app/self-test to close.
         const string MutexName = "Local\\supeRcrit-desktop-launcher";
         const string SelfTestMutexName = "Local\\supeRcrit-desktop-selftest";
+        // The same two, visible from every Windows session (also in AppMutex): Setup/uninstall started by another
+        // user, or elevated in another session, cannot see the Local\ ones. Markers only - never waited on.
+        const string GlobalMutexName = "Global\\supeRcrit-desktop-launcher";
+        const string GlobalSelfTestMutexName = "Global\\supeRcrit-desktop-selftest";
+        static Mutex globalMarker;   // static: referenced for the whole process lifetime, so the GC never closes it
 
         static string installDir, dataDir, logDir, workDir, portFile, logFile;
         static StreamWriter log;
@@ -138,6 +145,7 @@ namespace SupeRcritDesktop
                     if (r != int.MinValue) return r;
                     owned = true;   // the previous instance has gone and we took over the mutex: start normally
                 }
+                HoldGlobalMarker(GlobalMutexName);
                 try { return Run(); }
                 catch (Exception ex)
                 {
@@ -169,7 +177,10 @@ namespace SupeRcritDesktop
         // Returns the exit code to use, or int.MinValue when the old instance has gone and we now own the mutex.
         static int SecondInstance(ref Mutex mutex)
         {
-            DateTime until = DateTime.Now.AddSeconds(30);
+            // No mutex handle: it belongs to an instance we may not open (one started as administrator), so there is
+            // nothing to wait on or take over. Allow only a moment for an instance that is still setting itself up.
+            bool noMutex = mutex == null;
+            DateTime until = DateTime.Now.AddSeconds(noMutex ? 3 : 30);
             for (;;)
             {
                 // First: maybe nobody is running any more (an instance that died leaves an abandoned mutex, and a
@@ -191,14 +202,39 @@ namespace SupeRcritDesktop
 
                 // No answer: the running instance is shutting down (it stops listening first). Wait to take over.
                 if (DateTime.Now >= until) break;
-                if (TryTakeMutex(mutex, 500)) return int.MinValue;
+                if (noMutex) Thread.Sleep(500);
+                else if (TryTakeMutex(mutex, 500)) return int.MinValue;
             }
             // Close our handle first: an open handle keeps the mutex alive, so later launches would believe an
             // instance is still running (and the installer would wait for one) for as long as this box is shown.
             CloseMutex(ref mutex);
-            MessageBox.Show(Tr.T("supeRcrit is closing. Please try again in a few seconds."),
+            MessageBox.Show(noMutex ? Tr.T("supeRcrit is already running, but its window could not be brought to the front (it may have been started as administrator). Switch to it from the taskbar, or close it and start supeRcrit again.")
+                                    : Tr.T("supeRcrit is closing. Please try again in a few seconds."),
                             "supeRcrit", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
+        }
+
+        // Creates (or opens) the session-independent marker mutex and keeps the handle until the process ends.
+        // Everyone may open it for SYNCHRONIZE (all the installer needs). Best effort: any failure is ignored -
+        // the launcher must start regardless, and the Local\ mutex still covers the usual same-session case.
+        static void HoldGlobalMarker(string name)
+        {
+            if (globalMarker != null) return;
+            try
+            {
+                MutexSecurity sec = new MutexSecurity();
+                sec.AddAccessRule(new MutexAccessRule(new SecurityIdentifier(WellKnownSidType.WorldSid, null),
+                                                      MutexRights.Synchronize | MutexRights.ReadPermissions, AccessControlType.Allow));
+                bool created;
+                globalMarker = new Mutex(false, name, out created, sec);
+            }
+            catch
+            {
+                // It exists already and may not be opened with full access (another user's or an elevated
+                // instance made it): a SYNCHRONIZE handle keeps it alive for us just the same.
+                try { globalMarker = Mutex.OpenExisting(name, MutexRights.Synchronize); }
+                catch { globalMarker = null; }
+            }
         }
 
         static bool TryTakeMutex(Mutex m, int ms)
@@ -505,6 +541,7 @@ namespace SupeRcritDesktop
                                                 MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 3;
                 }
+                HoldGlobalMarker(GlobalSelfTestMutexName);
                 try { return RunSelfTestInner(); }
                 catch (Exception ex)
                 {

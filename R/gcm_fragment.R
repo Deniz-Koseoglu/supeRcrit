@@ -226,17 +226,18 @@ gcm_fragment <- function(solute, scheme, mode = "simple") {
     # within a group, take largest atom-sets first, then any not overlapping assigned atoms
     sets <- sets[order(-lengths(sets))]
     for (s in sets) {
-      # group SMARTS map only heavy atoms; use the match atom-set directly (no heavy re-index)
+      # match atom-sets are 0-based CDK indices (a few SMARTS also map an explicit H); used directly
       if (length(s) && !any(s %in% assigned)) {
         assigned <- c(assigned, s)
         gid <- as.character(scheme$id[gi])
         counts[gid] <- counts[gid] + 1L
-        assignment[as.character(s)] <- gid
+        hs <- s[(s + 1L) %in% heavy]                       # 'assignment' is keyed by 1-based heavy-atom index
+        assignment[as.character(hs + 1L)] <- gid
         group_atoms[[gid]] <- c(group_atoms[[gid]], s)     # exact disjoint assignment (for visualisation)
       }
     }
   }
-  list(counts = counts[counts > 0], covered = length(assigned), n_heavy = length(heavy),
+  list(counts = counts[counts > 0], covered = sum((assigned + 1L) %in% heavy), n_heavy = length(heavy),
        assignment = assignment, group_atoms = group_atoms)
 }
 

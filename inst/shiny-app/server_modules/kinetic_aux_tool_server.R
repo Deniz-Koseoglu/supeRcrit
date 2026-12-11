@@ -102,7 +102,7 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
     req(input$substance)
     rng <- substance_meta[[input$substance]]$pres
     cur <- isolate(input$pres)
-    if (is.null(cur) || is.na(cur)) cur <- rng$default
+    if (is.null(cur) || is.na(cur) || cur < rng$min || cur > rng$max) cur <- rng$default
     is_used <- isolate(pres_used())
 
     pres_input <- numericInput(
@@ -134,7 +134,7 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
     req(input$substance)
     rng <- substance_meta[[input$substance]]$temp
     cur <- isolate(input$temp)
-    if (is.null(cur) || is.na(cur)) cur <- rng$default
+    if (is.null(cur) || is.na(cur) || cur < rng$min || cur > rng$max) cur <- rng$default
 
     tags$div(
       tags$label(
@@ -231,9 +231,9 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
   # =========================================================================
   # Auto-correct observers: clamp out-of-range numeric inputs and notify.
   # =========================================================================
-  observe({
-    req(input$substance, input$pres)
-    rng <- substance_meta[[input$substance]]$pres
+  observeEvent(input$pres, {
+    req(isolate(input$substance), input$pres)
+    rng <- substance_meta[[isolate(input$substance)]]$pres
     val <- input$pres
     if (!is.null(val) && !is.na(val) && (val < rng$min || val > rng$max)) {
       clamped <- max(rng$min, min(rng$max, val))
@@ -245,11 +245,11 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
       )
       updateNumericInput(session, "pres", value = clamped)
     }
-  })
+  }, ignoreInit = TRUE)
 
-  observe({
-    req(input$substance, input$temp)
-    rng <- substance_meta[[input$substance]]$temp
+  observeEvent(input$temp, {
+    req(isolate(input$substance), input$temp)
+    rng <- substance_meta[[isolate(input$substance)]]$temp
     val <- input$temp
     if (!is.null(val) && !is.na(val) && (val < rng$min || val > rng$max)) {
       clamped <- max(rng$min, min(rng$max, val))
@@ -261,7 +261,7 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
       )
       updateNumericInput(session, "temp", value = clamped)
     }
-  })
+  }, ignoreInit = TRUE)
 
   # CO2 fraction auto-correct to [0, 0.99].
   observeEvent(input$co2_frac, {
@@ -378,6 +378,10 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
           etoh_disp <- to_user_units(unname(results["etoh"]))
           mix_disp  <- to_user_units(unname(results["co2_etoh"]))
           show_mixture <- isTRUE(co2f > 0) && !is.na(mix_disp)
+          # Captured here so the note keeps describing this calculation.
+          co2_disp <- to_user_units(co2_rho_g_per_L)
+          pres_cap <- input$pres
+          temp_cap <- input$temp
           output$results <- renderUI({
             tagList(
               h5(tags$strong(i18n_r()$t("Ethanol Density Results"))),
@@ -404,10 +408,10 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
                     sprintf(
                       "%s %s %s, %s %s.",
                       i18n_r()$t("Mixture density computed via the Linear Blend Rule using a CO\u2082 density of"),
-                      fmt_num(to_user_units(co2_rho_g_per_L)),
+                      fmt_num(co2_disp),
                       i18n_r()$t(units_sel),
                       i18n_r()$t("at"),
-                      paste0(input$pres, " ", i18n_r()$t("bar"), " / ", input$temp, " \u00b0C")
+                      paste0(pres_cap, " ", i18n_r()$t("bar"), " / ", temp_cap, " \u00b0C")
                     )
                   )
                 )

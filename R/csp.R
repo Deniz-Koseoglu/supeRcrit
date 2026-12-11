@@ -179,7 +179,9 @@ csp_compounds <- function() {
 .csp_smiles_of <- function(key, d) {
   s <- NULL
   if (!is.null(d$fusion$smiles)) s <- d$fusion$smiles[d$fusion$jcosmo == key][1]
-  if (is.null(s) || is.na(s) || !nzchar(s)) return(NULL)
+  # The merged fusion table does not carry the SMILES of a user-added compound; its store entry does.
+  if (is.null(s) || is.na(s) || !nzchar(s)) s <- .csp_user_load()[[key]]$smiles
+  if (is.null(s) || length(s) != 1L || is.na(s) || !nzchar(s)) return(NULL)
   s
 }
 
@@ -296,7 +298,9 @@ csp_solubility <- function(compound, T, P, model = c("2021", "2019"),
   n <- max(length(T), length(P)); T <- rep_len(T, n); P <- rep_len(P, n)
   # Warm-started sweep: thread each point's fluid + liquid volume roots into the next as scan seeds. The
   # roots move smoothly across a (T,P) grid, so the wide volume-root scans collapse to a tight bracket
-  # (with a full-scan fallback on a miss). Numerically identical to the old per-point vapply.
+  # (with a full-scan fallback on a miss). A seeded root is also checked against a scan of the rest of the
+  # range and the full scan decides when another crossing exists, so the result does not depend on the
+  # previous point: it matches the unseeded per-point call to scan resolution.
   out <- numeric(n); vF <- -1; vL <- -1
   for (i in seq_len(n)) {
     r <- csp_solubility_raw(d$co2, sol, cpar, par, T[i], P[i], fr$Tm, fr$dHfus, fr$vs,
@@ -440,8 +444,11 @@ csp_sle_solvent_raw <- function(solute, solvent, sol_par, solv_par, T, Tm, dHfus
                                 dCp = NA_real_, P = 1.01325) {
   R_GAS <- 8.314462
   vapply(T, function(Tk) {
+    # At or above the melting point there is no solid phase to saturate against (the fusion term would
+    # turn positive, K > 1): the SLE limit is the pure molten solute, x2 = 1.
+    if (is.finite(Tm) && is.finite(Tk) && Tk >= Tm) return(1)
     fus <- (dHfus / (R_GAS * Tm)) * (1 - Tm / Tk)
-    lnK <- if (is.na(dCp)) fus else fus - (dCp / R_GAS) * (log(Tm / Tk) - Tm / Tk + 1)
+    lnK <- if (!length(dCp) || is.na(dCp[1])) fus else fus - (dCp[1] / R_GAS) * (log(Tm / Tk) - Tm / Tk + 1)
     K <- exp(lnK)
     lnphi_pure <- .csp_lnphi(list(solute), 1.0, list(sol_par), Tk, P, liquid = TRUE)[1]
     if (is.na(lnphi_pure)) return(NA_real_)
@@ -492,10 +499,11 @@ csp_sle_solvent <- function(solute, solvent, T, model = c("2021", "2019"),
   if (is.null(sol_par))  stop(sprintf("Solute '%s' has no CSP(%s) parameters.", ks, model), call. = FALSE)
   if (is.null(solv_par)) stop(sprintf("Solvent '%s' has no CSP(%s) parameters.", kv, model), call. = FALSE)
   fr <- d$fusion[d$fusion$jcosmo == ks, ]
+  if (!nrow(fr)) fr <- data.frame(Tm = NA_real_, dHfus = NA_real_, fusCp = NA_real_)
   Tm    <- if (!is.null(Tm))    Tm    else fr$Tm
   dHfus <- if (!is.null(dHfus)) dHfus else fr$dHfus
   dCp   <- if (!is.null(fusCp)) fusCp else fr$fusCp
-  if (length(Tm) != 1 || is.na(Tm) || is.na(dHfus))
+  if (length(Tm) != 1 || length(dHfus) != 1 || is.na(Tm) || is.na(dHfus))
     stop(sprintf("Solute '%s' lacks fusion data (Tm/dHfus); supply Tm= and dHfus=.", ks), call. = FALSE)
   data.frame(T = T,
              x2 = csp_sle_solvent_raw(d$profiles[[ks]], d$profiles[[kv]], sol_par, solv_par,
