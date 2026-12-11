@@ -268,8 +268,11 @@ var
 begin
   Result := False;
   D := AddBackslash(Dir);
-  if not (DirExists(D + 'R\bin') or DirExists(D + 'R\library') or DirExists(D + 'jre\bin') or
-          DirExists(D + 'jre\lib') or DirExists(D + 'R.old\bin') or DirExists(D + 'R.old\library') or
+  // Both trees are required: a folder holding only "R" may be somebody's own R or package library, and
+  // taking it over would delete it.
+  if not (DirExists(D + 'R\bin') or DirExists(D + 'R\library') or
+          DirExists(D + 'R.old\bin') or DirExists(D + 'R.old\library')) then Exit;
+  if not (DirExists(D + 'jre\bin') or DirExists(D + 'jre\lib') or
           DirExists(D + 'jre.old\bin') or DirExists(D + 'jre.old\lib')) then Exit;
   if not FindFirst(D + '*', FR) then Exit;
   Result := True;
