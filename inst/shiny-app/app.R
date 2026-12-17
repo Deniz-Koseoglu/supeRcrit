@@ -668,7 +668,7 @@ server <- function(input, output, session) {
   observeEvent(input$show_about, {
     pkg_version <- tryCatch(
       as.character(utils::packageVersion("supeRcrit")),
-      error = function(e) "0.9.2"
+      error = function(e) "0.9.3"
     )
     showModal(modalDialog(
       title = tags$div(

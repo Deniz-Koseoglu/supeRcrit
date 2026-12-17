@@ -714,7 +714,76 @@ namespace SupeRcritDesktop
                 }
             }
             catch (Exception ex) { Log("Cannot shorten the home path: " + ex.Message); }
+            string rTemp = SpaceFreeTempDir(env);
+            if (rTemp != null) env["TMPDIR"] = rTemp;
             ApplyProxy(env);
+        }
+
+        // R refuses to start when the path of its temporary folder contains a space ("'R_TempDir' contains space").
+        // It first tries the folder's 8.3 short name, but some PCs (often managed ones) keep no short names, and a
+        // user name with a space then puts a space into %TEMP%. In that case R gets a folder without spaces that
+        // the user can write (created if needed). Null when R's own choice is fine.
+        static string SpaceFreeTempDir(System.Collections.Specialized.StringDictionary env)
+        {
+            string cur = null;
+            foreach (string k in new string[] { "TMPDIR", "TMP", "TEMP" })   // R's order: the first existing folder
+            {
+                string v = env.ContainsKey(k) ? env[k] : null;
+                if (!string.IsNullOrEmpty(v) && Directory.Exists(v)) { cur = v; break; }
+            }
+            if (cur == null || !HasSpace(cur)) return null;
+            string sp = Native.ShortPath(cur);
+            if (sp != null && !HasSpace(sp)) return null;   // R finds this short form by itself
+            Log("The temporary folder's path contains a space and has no short form without one: " + cur);
+            string sid = "user";
+            try { sid = WindowsIdentity.GetCurrent().User.Value; } catch { }
+            // 1. In supeRcrit's data folder (fine unless the user profile path itself has a space);
+            // 2. a folder of this user's own under ProgramData (C:\ProgramData has no space), readable by this user only.
+            string[] cands = { Path.Combine(dataDir, "tmp"),
+                               Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "supeRcrit", "tmp", sid) };
+            for (int i = 0; i < cands.Length; i++)
+            {
+                try
+                {
+                    string c = cands[i];
+                    if (!Directory.Exists(c))
+                    {
+                        if (i == 0) Directory.CreateDirectory(c);
+                        else CreatePrivateDir(c);
+                    }
+                    string s = HasSpace(c) ? Native.ShortPath(c) : c;
+                    if (s == null || HasSpace(s)) continue;
+                    string probe = Path.Combine(s, "supeRcrit-write-test.tmp");
+                    File.WriteAllText(probe, "ok");
+                    File.Delete(probe);
+                    Log("R's temporary files go to " + s + " instead.");
+                    return s;
+                }
+                catch (Exception ex) { Log("Cannot use " + cands[i] + " for R's temporary files: " + ex.Message); }
+            }
+            throw new Exception(Tr.F("The path of the Windows folder for temporary files contains a space, which the R calculation engine does not accept, and no folder without spaces could be created instead.\n\nTemporary folder: {0}\n\nPlease ask your IT department to set the TEMP and TMP environment variables to a folder without spaces, for example C:\\Temp.", cur));
+        }
+
+        static bool HasSpace(string s)
+        {
+            foreach (char c in s) if (char.IsWhiteSpace(c)) return true;
+            return false;
+        }
+
+        // A folder only this user (and, as in the user's own profile, SYSTEM and the administrators) can open: R's
+        // temporary files may be copies of the user's data files.
+        static void CreatePrivateDir(string dir)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(dir));
+            InheritanceFlags inh = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+            DirectorySecurity ds = new DirectorySecurity();
+            ds.SetAccessRuleProtection(true, false);
+            foreach (SecurityIdentifier who in new SecurityIdentifier[] {
+                         WindowsIdentity.GetCurrent().User,
+                         new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+                         new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) })
+                ds.AddAccessRule(new FileSystemAccessRule(who, FileSystemRights.FullControl, inh, PropagationFlags.None, AccessControlType.Allow));
+            Directory.CreateDirectory(dir, ds);
         }
 
         // R's libcurl knows nothing about the Windows proxy settings: pass the one that applies to PubChem.
