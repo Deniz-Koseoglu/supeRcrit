@@ -312,7 +312,8 @@ supercrit_user_dir <- function(subdir = NULL) {
   base <- tryCatch(tools::R_user_dir("supeRcrit", "data"), error = function(e) NA_character_)
   if (is.na(base) || !nzchar(base)) base <- file.path(tempdir(), "supeRcrit")
   path <- if (is.null(subdir) || !nzchar(subdir)) base else file.path(base, subdir)
-  if (!dir.exists(path)) try(dir.create(path, recursive = TRUE, showWarnings = FALSE), silent = TRUE)
+  if (!isTRUE(tryCatch(dir.exists(path), error = function(e) FALSE)))
+    try(dir.create(path, recursive = TRUE, showWarnings = FALSE), silent = TRUE)
   path
 }
 
@@ -824,6 +825,21 @@ supercrit_get_volumes <- function() {
   res
 }
 
+# shinyFiles directory-picker roots: Home + the drives above. A folder R cannot check is left out, never fatal:
+# for a Windows user with non-ASCII letters in their name (e.g. "Türker"), R may garble the home path
+# ("C:\Users\T rker"), and dir.exists() / normalizePath() on it then throws "file name conversion problem",
+# which closed every session in the desktop app. (The desktop launcher also passes R the 8.3 short form.)
+supercrit_dir_roots <- function() {
+  r <- c(Home = Sys.getenv("HOME"), supercrit_get_volumes())
+  ok <- vapply(r, function(p) isTRUE(tryCatch(nzchar(p) && dir.exists(p), error = function(e) FALSE)), logical(1))
+  r <- r[ok]
+  np <- vapply(r, function(p) tryCatch(suppressWarnings(normalizePath(p, winslash = "/", mustWork = FALSE)),
+                                       error = function(e) p), character(1))
+  r <- r[!duplicated(np)]
+  if (length(r) == 0) r <- c(Computer = if (.Platform$OS.type == "windows") "C:/" else "/")
+  r
+}
+
 # Package-wide "Save Selected to Disk" for the solute / component lists. Wires a Save button
 # (opts$trigger) to a directory-picker modal (text field + shinyFiles browse) and writes ONE JSON file
 # per selected item, so the saved files round-trip through each module's existing multi-file "Load from
@@ -833,7 +849,7 @@ supercrit_get_volumes <- function() {
 # `session$ns` namespaces them), so the same ids can be reused across modules without collision.
 setup_save_selected_to_disk <- function(input, session, i18n_r, opts) {
   ns <- session$ns
-  volumes <- c(Home = Sys.getenv("HOME"), supercrit_get_volumes())
+  volumes <- supercrit_dir_roots()
   shinyFiles::shinyDirChoose(input, opts$browse, roots = volumes, session = session)
   observeEvent(input[[opts$browse]], {
     req(input[[opts$browse]])

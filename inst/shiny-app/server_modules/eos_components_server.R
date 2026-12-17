@@ -884,7 +884,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
   })
 
   # ---- save to disk (modal: choose filename + directory) ---------------
-  eos_volumes <- c(Home = Sys.getenv("HOME"), supercrit_get_volumes())
+  eos_volumes <- supercrit_dir_roots()
   shinyFiles::shinyDirChoose(input, "save_modal-browse_directory", roots = eos_volumes, session = session)
 
   observeEvent(input[["save_modal-browse_directory"]], {

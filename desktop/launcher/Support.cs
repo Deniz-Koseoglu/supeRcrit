@@ -33,6 +33,21 @@ namespace SupeRcritDesktop
         internal static extern bool AppendMenu(IntPtr hMenu, uint uFlags, UIntPtr uIDNewItem, string lpNewItem);
         [DllImport("user32.dll")] internal static extern uint CheckMenuItem(IntPtr hMenu, uint uIDCheckItem, uint uCheck);
 
+        // The 8.3 short form of an existing path (its long form when the volume keeps no short names), or null.
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern uint GetShortPathName(string longPath, StringBuilder shortPath, uint size);
+
+        internal static string ShortPath(string path)
+        {
+            try
+            {
+                StringBuilder sb = new StringBuilder(1024);
+                uint n = GetShortPathName(path, sb, (uint)sb.Capacity);
+                return n > 0 && n < sb.Capacity ? sb.ToString() : null;
+            }
+            catch { return null; }
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
         [DllImport("user32.dll")] static extern bool FlashWindowEx(ref FLASHWINFO pwfi);

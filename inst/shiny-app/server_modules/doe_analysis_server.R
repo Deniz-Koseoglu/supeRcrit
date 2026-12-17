@@ -1026,10 +1026,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   })
   
   # Set up shinyFiles directory chooser with system volumes
-  volumes <- c(
-    Home = Sys.getenv("HOME"),
-    supercrit_get_volumes()
-  )
+  volumes <- supercrit_dir_roots()
   shinyFiles::shinyDirChoose(
     input, 
     "save_modal-browse_directory", 

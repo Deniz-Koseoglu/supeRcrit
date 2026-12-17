@@ -2600,10 +2600,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
   # ===== SAVE TO DISK FUNCTIONALITY =====
 
   # Set up shinyFiles directory chooser with system volumes
-  volumes <- c(
-    Home = Sys.getenv("HOME"),
-    supercrit_get_volumes()
-  )
+  volumes <- supercrit_dir_roots()
   shinyFiles::shinyDirChoose(
     input, 
     "save_modal-browse_directory", 
