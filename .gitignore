@@ -29,3 +29,7 @@ src/*.dll
 Rplots.pdf
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+
+# Local backups and cloud-sync conflict copies
+*.bak_*
+* (1).*
