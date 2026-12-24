@@ -80,7 +80,10 @@ Suggests:
     fingerprint,
     rsm,
     readxl,
-    qpdf
+    qpdf,
+    htmltools,
+    car,
+    pdftools
 Remotes:
     CDK-R/depict
 Encoding: UTF-8
