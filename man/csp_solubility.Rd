@@ -45,6 +45,13 @@ single value is recycled). The CO2 fraction is \code{1 - sum(x)}. Because COSMO-
 multi-component model, the co-solvent (or blend) effect is computed from the mole-fraction-mixed
 sigma profiles of the CO2 + co-solvent(s) fluid -- a physically grounded mixing rule (unlike an
 empirical or black-box one).}
+
+\item{fusion_fallback}{if \code{TRUE} and the fusion route lacks the melting point, enthalpy of fusion
+or solid molar volume, estimate the missing values from the solute SMILES by group contribution.
+Default \code{FALSE} (missing fusion data is an error).}
+
+\item{smiles}{optional solute SMILES for \code{fusion_fallback}; \code{NULL} (default) looks it up
+from the compound.}
 }
 \value{
 Numeric vector of solute mole fractions y2 (length = recycled length of T, P).

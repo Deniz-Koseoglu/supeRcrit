@@ -229,6 +229,11 @@ csp_compounds <- function() {
 #'   multi-component model, the co-solvent (or blend) effect is computed from the mole-fraction-mixed
 #'   sigma profiles of the CO2 + co-solvent(s) fluid -- a physically grounded mixing rule (unlike an
 #'   empirical or black-box one).
+#' @param fusion_fallback if \code{TRUE} and the fusion route lacks the melting point, enthalpy of fusion
+#'   or solid molar volume, estimate the missing values from the solute SMILES by group contribution.
+#'   Default \code{FALSE} (missing fusion data is an error).
+#' @param smiles optional solute SMILES for \code{fusion_fallback}; \code{NULL} (default) looks it up
+#'   from the compound.
 #' @return Numeric vector of solute mole fractions y2 (length = recycled length of T, P).
 #' @seealso \code{\link{csp_compounds}} for the available compound set;
 #'   \code{\link{csp_solubility_raw}} for the low-level engine taking explicit profiles/parameters.

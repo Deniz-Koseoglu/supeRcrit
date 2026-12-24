@@ -49,6 +49,9 @@ does not support blends.}
 
 \item{silent}{A \code{logical}: suppress console progress when \code{TRUE}.}
 
+\item{engine}{solubility engine passed to \code{\link{solub_optim}}: \code{"makarov"} (default),
+\code{"ocrsphi"} or \code{"csp"}.}
+
 \item{workers}{number of parallel worker processes for the (independent) per-solute x per-fraction
 \code{\link{solub_optim}} evaluations. \code{1} (default) runs sequentially; \code{>1} spreads the
 solute x fraction jobs across background R processes (callr; each worker its own process, so the COSMO-SAC-Phi

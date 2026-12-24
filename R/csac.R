@@ -151,6 +151,9 @@ csac_gamma <- function(solute, solvent, T = 298.15, dsp = TRUE, database = c("ud
 #' @param database \code{"ud"} (default, 2259 named compounds) or \code{"chaos"} (~53k, SMILES-keyed;
 #'   see \code{\link{csac_dataset}}). For \code{"chaos"} always pass a candidate \code{solvents} list:
 #'   a full 53k screen is impractical.
+#' @param predict estimate the profile of a compound missing from the database from its SMILES with
+#'   \code{\link{fastsigma_profile}}. \code{NULL} (default) means \code{TRUE} for \code{database = "chaos"}
+#'   and \code{FALSE} for \code{"ud"} (see \code{\link{csac_gamma}}).
 #' @return data frame ordered by descending \code{D}, with columns \code{solvent}, \code{gamma_feed},
 #'   \code{gamma_solvent}, \code{D}, \code{capacity}, and (with \code{coextract}) \code{selectivity}.
 #' @examples

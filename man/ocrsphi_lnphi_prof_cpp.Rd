@@ -15,6 +15,21 @@ ocrsphi_lnphi_prof_cpp(
   verbose = FALSE
 )
 }
+\arguments{
+\item{profile1, profile2}{clustered profiles of components 1 and 2.}
+
+\item{pc_params}{2 x 4 matrix, rows c(b_i, delta_m0, delta_mT, b_h).}
+
+\item{temperature}{temperature (K).}
+
+\item{pressure}{pressure (Pa).}
+
+\item{x1}{mole fraction of component 1.}
+
+\item{root}{0 = dense/liquid-like root (default, scCO2), 1 = vapor-like root.}
+
+\item{verbose}{print diagnostics.}
+}
 \description{
 openCOSMO-RS-Phi single-phase fugacity coefficients from STORED clustered profiles (fast; no re-parse)
 }

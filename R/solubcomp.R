@@ -35,6 +35,8 @@
 #' @param plt_title A \code{logical}: add titles to the static plots.
 #' @param draw A \code{logical}: auto-print the static plots (\code{TRUE} by default).
 #' @param silent A \code{logical}: suppress console progress when \code{TRUE}.
+#' @param engine solubility engine passed to \code{\link{solub_optim}}: \code{"makarov"} (default),
+#'   \code{"ocrsphi"} or \code{"csp"}.
 #' @param workers number of parallel worker processes for the (independent) per-solute x per-fraction
 #'   \code{\link{solub_optim}} evaluations. \code{1} (default) runs sequentially; \code{>1} spreads the
 #'   solute x fraction jobs across background R processes (callr; each worker its own process, so the COSMO-SAC-Phi

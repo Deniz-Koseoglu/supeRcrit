@@ -39,7 +39,7 @@
 }
 
 #Light vectorised re-computation of calcom()'s specific cost (SC_per_kg) for SFE / SWE batch processes.
-#'P' is a list of the five argument groups (gen, crm, cut, col, fci), each element a vector over the rows.
+# P is a list of the five argument groups (gen, crm, cut, col, fci), each element a vector over the rows.
 #Mirrors calcom() step by step (see its Details); validated against calcom() when the objective is built.
 .cost_light <- function(P, tm, resp, a, dens_fun) {
   n <- length(tm)

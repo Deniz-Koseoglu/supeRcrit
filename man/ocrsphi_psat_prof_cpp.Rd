@@ -12,6 +12,17 @@ ocrsphi_psat_prof_cpp(
   verbose = FALSE
 )
 }
+\arguments{
+\item{profile}{clustered profile (from ocrsphi_export_profile_cpp).}
+
+\item{pc_params}{length-4 vector c(b_i, delta_m0, delta_mT, b_h).}
+
+\item{temps}{temperatures (K).}
+
+\item{pressure_guess}{initial pressure guess (Pa).}
+
+\item{verbose}{print diagnostics.}
+}
 \description{
 openCOSMO-RS-Phi pure-component vapor pressure from a STORED clustered profile (fast; no re-parse)
 }

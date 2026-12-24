@@ -165,6 +165,8 @@
 #' @param database \code{"ud"} (default, 2259 named compounds) or \code{"chaos"} (~53k, SMILES-keyed).
 #' @param predict estimate missing profiles from SMILES with FastSigma (defaults \code{TRUE} for
 #'   \code{"chaos"}, \code{FALSE} for \code{"ud"}).
+#' @param K_init optional starting K-values (one per component). \code{NULL} (default) uses the built-in
+#'   initialisations, trying several starts until a two-phase split is found.
 #' @param max_iter,tol successive-substitution controls.
 #' @return list with \code{split} (logical; \code{TRUE} if two phases), \code{beta} (mole fraction of
 #'   phase II), \code{phase} (data frame: component, z, x1, x2, gamma1, gamma2, \code{D} = x1/x2), and

@@ -6,6 +6,11 @@
 \usage{
 ocrsphi_export_profile_cpp(profile_path, verbose = FALSE)
 }
+\arguments{
+\item{profile_path}{path to a pure-component \code{.orcacosmo} sigma profile.}
+
+\item{verbose}{print diagnostics.}
+}
 \description{
 Parses + clusters a profile ONCE and returns the compact clustered representation
 (the 6 segment-type arrays + Area/Volume/charge/group). Store this in the bundle and feed it

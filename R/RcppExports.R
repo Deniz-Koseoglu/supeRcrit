@@ -126,16 +126,31 @@ gceos_column_ns <- function(N, Tvec, P, f, l_in, v_in, dmat, q, nu, glist, dglis
 #' (the 6 segment-type arrays + Area/Volume/charge/group). Store this in the bundle and feed it
 #' back via the *_prof compute functions to avoid re-parsing on every call. Mirrors how CSP stores
 #' its sigma profiles (sig/area/hbt).
+#'
+#' @param profile_path path to a pure-component `.orcacosmo` sigma profile.
+#' @param verbose print diagnostics.
 ocrsphi_export_profile_cpp <- function(profile_path, verbose = FALSE) {
     .Call(`_supeRcrit_ocrsphi_export_profile_cpp`, profile_path, verbose)
 }
 
 #' openCOSMO-RS-Phi pure-component vapor pressure from an .orcacosmo file path
+#'
+#' @param profile_path path to a pure-component `.orcacosmo` sigma profile.
+#' @param pc_params length-4 vector c(b_i, delta_m0, delta_mT, b_h).
+#' @param temps temperatures (K).
+#' @param pressure_guess initial pressure guess (Pa).
+#' @param verbose print diagnostics.
 ocrsphi_psat_cpp <- function(profile_path, pc_params, temps, pressure_guess = 101325.0, verbose = FALSE) {
     .Call(`_supeRcrit_ocrsphi_psat_cpp`, profile_path, pc_params, temps, pressure_guess, verbose)
 }
 
 #' openCOSMO-RS-Phi pure-component vapor pressure from a STORED clustered profile (fast; no re-parse)
+#'
+#' @param profile clustered profile (from ocrsphi_export_profile_cpp).
+#' @param pc_params length-4 vector c(b_i, delta_m0, delta_mT, b_h).
+#' @param temps temperatures (K).
+#' @param pressure_guess initial pressure guess (Pa).
+#' @param verbose print diagnostics.
 ocrsphi_psat_prof_cpp <- function(profile, pc_params, temps, pressure_guess = 101325.0, verbose = FALSE) {
     .Call(`_supeRcrit_ocrsphi_psat_prof_cpp`, profile, pc_params, temps, pressure_guess, verbose)
 }
@@ -175,7 +190,9 @@ ocrsphi_flash_binary_cpp <- function(prof1, prof2, pc_params, temperature, press
 #' @param Tvec,Pbar length-n grid temperatures (K) and pressures (bar).
 #' @param xc length-(N-2) solute-free co-solvent mole fractions (empty for a bare CO2+solute binary).
 #' @param Tm,dHfus solute melting point (K) and enthalpy of fusion (J/mol); NA -> treated as liquid.
-#' @param Rg gas constant (J/mol/K). @param max_it,tol fixed-point cap and relative tolerance.
+#' @param Rg gas constant (J/mol/K).
+#' @param max_it,tol fixed-point iteration cap and relative tolerance.
+#' @param verbose print diagnostics.
 ocrsphi_solubility_cpp <- function(profiles, pc_params, Tvec, Pbar, xc, Tm, dHfus, Rg, max_it = 100L, tol = 1e-7, verbose = FALSE) {
     .Call(`_supeRcrit_ocrsphi_solubility_cpp`, profiles, pc_params, Tvec, Pbar, xc, Tm, dHfus, Rg, max_it, tol, verbose)
 }
@@ -201,6 +218,14 @@ ocrsphi_lnphi_cpp <- function(prof1, prof2, pc_params, temperature, pressure, x1
 }
 
 #' openCOSMO-RS-Phi single-phase fugacity coefficients from STORED clustered profiles (fast; no re-parse)
+#'
+#' @param profile1,profile2 clustered profiles of components 1 and 2.
+#' @param pc_params 2 x 4 matrix, rows c(b_i, delta_m0, delta_mT, b_h).
+#' @param temperature temperature (K).
+#' @param pressure pressure (Pa).
+#' @param x1 mole fraction of component 1.
+#' @param root 0 = dense/liquid-like root (default, scCO2), 1 = vapor-like root.
+#' @param verbose print diagnostics.
 ocrsphi_lnphi_prof_cpp <- function(profile1, profile2, pc_params, temperature, pressure, x1, root = 0L, verbose = FALSE) {
     .Call(`_supeRcrit_ocrsphi_lnphi_prof_cpp`, profile1, profile2, pc_params, temperature, pressure, x1, root, verbose)
 }
@@ -209,6 +234,14 @@ ocrsphi_lnphi_prof_cpp <- function(profile1, profile2, pc_params, temperature, p
 #' `profiles` is a list of N clustered profiles, `pc_params` an N x 4 matrix, `x` a length-N mole-
 #' fraction vector. Returns ln(phi_i)/phi_i for all N components. Generalises the binary path so the
 #' cascade + co-solvent modules can model solute + CO2 + one-or-more co-solvents (n-component).
+#'
+#' @param profiles list of N clustered profiles.
+#' @param pc_params N x 4 matrix, rows c(b_i, delta_m0, delta_mT, b_h).
+#' @param temperature temperature (K).
+#' @param pressure pressure (Pa).
+#' @param x length-N mole-fraction vector.
+#' @param root 0 = dense/liquid-like root (default), 1 = vapor-like root.
+#' @param verbose print diagnostics.
 ocrsphi_lnphi_n_prof_cpp <- function(profiles, pc_params, temperature, pressure, x, root = 0L, verbose = FALSE) {
     .Call(`_supeRcrit_ocrsphi_lnphi_n_prof_cpp`, profiles, pc_params, temperature, pressure, x, root, verbose)
 }

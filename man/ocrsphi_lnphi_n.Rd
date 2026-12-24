@@ -19,9 +19,15 @@ ocrsphi_lnphi_n(
 
 \item{pc_params}{N x 4 matrix (or list of length-4 vectors), rows \code{c(b_i, delta_m0, delta_mT, b_h)}.}
 
-\item{temperature}{K. @param pressure Pa. @param x Length-N mole-fraction vector.}
+\item{temperature}{Temperature (K).}
 
-\item{root}{\code{"liquid"} (dense, default) or \code{"vapor"}. @param verbose Print diagnostics.}
+\item{pressure}{Pressure (Pa).}
+
+\item{x}{Length-N mole-fraction vector.}
+
+\item{root}{\code{"liquid"} (dense, default) or \code{"vapor"}.}
+
+\item{verbose}{Print diagnostics.}
 }
 \value{
 List with \code{lnphi}, \code{phi} (length N), \code{molar_volume}, \code{density}, \code{status}, \code{T}, \code{P}.

@@ -43,6 +43,10 @@
 #' @param comps,model Component list and GC-EOS model (as in \code{gceos_flash}).
 #' @param type \code{"bubble"} or \code{"dew"}.
 #' @param Prange Pressure search bracket (atm).
+#' @param Kinit optional starting K-values (warm start, e.g. from a neighbouring point). \code{NULL}
+#'   (default) uses physical estimates.
+#' @param xin internal: pre-computed GC-EOS inputs for \code{T} and \code{comps}, which speeds up
+#'   repeated calls. \code{NULL} (default) computes them.
 #' @return A \code{list} with \code{P} (atm), the incipient phase composition and
 #'   \code{K}, or \code{NULL} if no boundary is found in \code{Prange}.
 #' @export
@@ -125,6 +129,10 @@ gceos_pxy <- function(T, comps, model = "gceos",
 #' @param model GC-EOS model.
 #' @param xrange Liquid mole-fraction range of component 1 to search.
 #' @param Prange Pressure search bracket (atm).
+#' @param Kinit optional starting K-values for the bubble-point solver (warm start). \code{NULL}
+#'   (default) uses physical estimates.
+#' @param nrefine length-2 integer: numbers of coarse and fine refinement steps used to locate the
+#'   critical apex (default \code{c(12, 8)}).
 #' @return A \code{list} with \code{T}, \code{x_c}, \code{y_c}, \code{P_c} (atm),
 #'   or \code{NULL} if no apex is found.
 #' @export

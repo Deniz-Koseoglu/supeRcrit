@@ -32,6 +32,11 @@
 #'   components are database compounds: \code{csp} needs \code{names = <database names>} in the element,
 #'   \code{ocrsphi} takes \code{smiles} and/or \code{names}. A blend whose components cannot be
 #'   identified is skipped with a warning.
+#' @param blend_top_n when \code{>= 2} (and \code{engine} is not \code{"makarov"}), also score every
+#'   50:50 pair of the \code{blend_top_n} best single co-solvents as a blend at the same total fraction
+#'   \code{x}. \code{0} (default) disables automatic blends.
+#' @param engine solubility engine: \code{"makarov"} (default), \code{"ocrsphi"} (openCOSMO-RS-Phi) or
+#'   \code{"csp"} (COSMO-SAC-Phi).
 #' @param workers number of parallel worker processes for the solubility evaluation. \code{1} (default)
 #'   runs sequentially; \code{>1} spreads the work across background R processes (callr). The baseline and each
 #'   (independent) co-solvent are one job each; additionally, when FEWER co-solvents are screened than

@@ -6,6 +6,8 @@
 #' `*_prof` compute path skip the per-call `.orcacosmo` re-parse (~30x faster fitting).
 #' @param refresh If TRUE, ignore the in-memory cache and re-read the bundle from disk (use after an
 #'   `assemble_bundle.R` rebuild within a live session).
+#' @param variant `"4par"` (default: the shipped Markgraf 4-parameter fits) or `"zini"` (consistent
+#'   5-parameter ZINI dispersion fits). Both bundles hold the same sigma profiles.
 #' @return A list: `co2`/`co2_par`, `profiles` (named clustered profiles), `params`, `meta`, `level`.
 #' @export
 ocrsphi_data <- function(refresh = FALSE, variant = c("4par", "zini")) {
@@ -63,8 +65,8 @@ ocrsphi_profile <- function(compound) {
 #' pure-component path is validated bit-identical to the upstream pybind11 build
 #' (methanol Psat at 280/298.15/320 K = 6051.9 / 16774.5 / 48376.1 Pa).
 #'
-#' @param profile_path Path to a pure-component `.orcacosmo` sigma profile
-#'   (level: CPCM BP86 def2-TZVP + def2-TZVPD single point).
+#' @param profile A clustered profile (from [ocrsphi_profile()]), a bundled compound name, or a path to
+#'   a pure-component `.orcacosmo` sigma profile (level: CPCM BP86 def2-TZVP + def2-TZVPD single point).
 #' @param pc_params Length-4 numeric vector `c(b_i, delta_m0, delta_mT, b_h)`.
 #' @param temperatures Numeric vector of temperatures (K).
 #' @param pressure_guess Initial pressure guess (Pa). Default 101325.
@@ -329,8 +331,11 @@ ocrsphi_fit_params <- function(profile, temperatures, Psat_exp,
 #' CO2 + one or more co-solvents). Evaluates one fluid phase at fixed `(T, P, x)`.
 #' @param profiles List of N profiles (clustered lists, bundled names, or `.orcacosmo` paths).
 #' @param pc_params N x 4 matrix (or list of length-4 vectors), rows `c(b_i, delta_m0, delta_mT, b_h)`.
-#' @param temperature K. @param pressure Pa. @param x Length-N mole-fraction vector.
-#' @param root `"liquid"` (dense, default) or `"vapor"`. @param verbose Print diagnostics.
+#' @param temperature Temperature (K).
+#' @param pressure Pressure (Pa).
+#' @param x Length-N mole-fraction vector.
+#' @param root `"liquid"` (dense, default) or `"vapor"`.
+#' @param verbose Print diagnostics.
 #' @return List with `lnphi`, `phi` (length N), `molar_volume`, `density`, `status`, `T`, `P`.
 #' @seealso [ocrsphi_lnphi()], [ocrsphi_solubility()]
 #' @export
@@ -359,11 +364,13 @@ ocrsphi_lnphi_n <- function(profiles, pc_params, temperature, pressure, x,
 #' liquids (`T >= Tm`) the infinite-dilution (Henry) limit.
 #'
 #' @param compound Solute name present in the bundle (see [ocrsphi_data()] `meta`).
-#' @param T Temperature(s) in K. @param P Pressure(s) in bar (recycled with `T`).
+#' @param T Temperature(s) in K.
+#' @param P Pressure(s) in bar (recycled with `T`).
 #' @param cosolvent Optional character vector of co-solvent names (must be in the bundle).
 #' @param x Co-solvent mole fraction(s) on a solute-free basis (recycled to `cosolvent`).
 #' @param dHfus,Tm Optional fusion overrides (J/mol, K); default from the bundle.
 #' @param bias_correct Apply the bundle's global log-bias correction if present. No-op until fitted.
+#' @param variant Parameter bundle: `"4par"` (default) or `"zini"`; see [ocrsphi_data()].
 #' @return Numeric vector of mole-fraction solubilities `y2` (NA where unavailable).
 #' @seealso [ocrsphi_solid_solubility()], [ocrsphi_lnphi_n()], [csp_solubility()]
 #' @export
@@ -506,7 +513,8 @@ ocrsphi_lle_flash <- function(components, z = NULL, T = 298.15, P = 101325,
 #' @param solutes solute name(s) (first two define selectivity).
 #' @param solvents candidate extraction-solvent names (bundled).
 #' @param feed diluent (default \code{"Water"}).
-#' @param T temperature(s) in K. @param P pressure (Pa; default 101325).
+#' @param T temperature(s) in K.
+#' @param P pressure (Pa; default 101325).
 #' @param solute_frac,solvent_ratio feed make-up (see \code{\link{csac_lle_extract}}).
 #' @return data frame ordered best-first: solvent, T_K, split, \code{D_<solute>}, selectivity, beta.
 #' @seealso \code{\link{ocrsphi_lle_flash}}, \code{\link{csac_lle_extract}}

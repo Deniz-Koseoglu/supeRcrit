@@ -30,3 +30,4 @@
 ^cleanup_and_isolate\.ps1$
 ^desktop$
 ^\.github$
+^Rplots\.pdf$

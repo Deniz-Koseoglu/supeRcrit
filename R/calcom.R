@@ -51,6 +51,9 @@
 #' (mL/min or g/min) instead of batch load (kg), and \code{gen[["extime"]]} is ignored.
 #' @param use_coefs A \code{logical} denoting whether to use pre-defined coefficients to calculate COM (\code{TRUE}) from
 #' CUT, CRM, FMC, and COL, or whether to sue a simple sum instead (\code{FALSE}, \strong{default}).
+#' @param coefs A \strong{named} \code{numeric} vector of multipliers for the cost components when \code{use_coefs = FALSE}:
+#' \code{fci}, \code{col}, \code{crm} and \code{cut}. COM = crm*CRM + cut*CUT + fci*FCI + col*COL. Defaults to 1 for each (a plain sum).
+#' Ignored when \code{use_coefs = TRUE} (Turton coefficients are used).
 #' @param export An \strong{existing} folder path into which the results are exported as a .CSV file and accompanying graphics (if any).
 #' Defaults to \code{"none"} (the results are not exported).
 #' @param response_unit The unit of the primary response variable. One of: \code{"percent"} (default, yield as percentage of raw material),

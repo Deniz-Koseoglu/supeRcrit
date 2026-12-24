@@ -139,7 +139,8 @@ GCEOS_R <- 82.06   # cm^3 atm / mol / K  (matches the g* parameter units)
 #' @title Evaluate the GC-EOS at a given temperature, volume and composition
 #' @description Returns the residual Helmholtz energy, pressure, compressibility
 #'   factor and log-fugacity coefficients of a mixture from the GC-EOS.
-#' @param T Temperature (K). @param V Total volume (cm3).
+#' @param T Temperature (K).
+#' @param V Total volume (cm3).
 #' @param comps List of components; each a \code{list} with \code{groups} (named
 #'   integer vector of GC-EOS group counts), \code{dc} (critical diameter,
 #'   cm/mol), \code{Tc} (critical temperature, K) and \code{n} (moles).

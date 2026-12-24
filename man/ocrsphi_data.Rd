@@ -9,6 +9,9 @@ ocrsphi_data(refresh = FALSE, variant = c("4par", "zini"))
 \arguments{
 \item{refresh}{If TRUE, ignore the in-memory cache and re-read the bundle from disk (use after an
 \code{assemble_bundle.R} rebuild within a live session).}
+
+\item{variant}{\code{"4par"} (default: the shipped Markgraf 4-parameter fits) or \code{"zini"} (consistent
+5-parameter ZINI dispersion fits). Both bundles hold the same sigma profiles.}
 }
 \value{
 A list: \code{co2}/\code{co2_par}, \code{profiles} (named clustered profiles), \code{params}, \code{meta}, \code{level}.

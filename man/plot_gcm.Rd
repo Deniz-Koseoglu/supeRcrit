@@ -25,6 +25,12 @@ Only relevant if \code{hlight} is \code{TRUE}.}
 \item{draw_plot}{A \code{logical} determining whether the plot is drawn.}
 
 \item{plot_title}{A \code{logical} determining whether the plot should be annotated.}
+
+\item{method}{Optional GCM method code(s) (e.g. \code{"JR"}, \code{"NL07"}). When given, the atoms are
+coloured by the groups that method matches instead of by \code{smarts}. Default \code{NULL}.}
+
+\item{order}{Group order to highlight when \code{method} is given: \code{1} (first-order groups, default)
+or higher for the method's higher-order groups.}
 }
 \value{
 The molecule visualization as an \code{array}.

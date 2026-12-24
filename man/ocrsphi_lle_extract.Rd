@@ -21,7 +21,9 @@ ocrsphi_lle_extract(
 
 \item{feed}{diluent (default \code{"Water"}).}
 
-\item{T}{temperature(s) in K. @param P pressure (Pa; default 101325).}
+\item{T}{temperature(s) in K.}
+
+\item{P}{pressure (Pa; default 101325).}
 
 \item{solute_frac, solvent_ratio}{feed make-up (see \code{\link{csac_lle_extract}}).}
 }

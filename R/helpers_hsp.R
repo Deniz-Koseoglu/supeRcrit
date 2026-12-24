@@ -46,6 +46,10 @@ show_gcm <- function() {
 #' @param hlight A \code{logical} indicating whether substructures are highlighted.
 #' @param draw_plot A \code{logical} determining whether the plot is drawn.
 #' @param plot_title A \code{logical} determining whether the plot should be annotated.
+#' @param method Optional GCM method code(s) (e.g. \code{"JR"}, \code{"NL07"}). When given, the atoms are
+#' coloured by the groups that method matches instead of by \code{smarts}. Default \code{NULL}.
+#' @param order Group order to highlight when \code{method} is given: \code{1} (first-order groups, default)
+#' or higher for the method's higher-order groups.
 #'
 #' @return The molecule visualization as an \code{array}.
 #' @export

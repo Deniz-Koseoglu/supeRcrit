@@ -14,6 +14,9 @@ ocrsphi_psat(
 )
 }
 \arguments{
+\item{profile}{A clustered profile (from \code{\link[=ocrsphi_profile]{ocrsphi_profile()}}), a bundled compound name, or a path to
+a pure-component \code{.orcacosmo} sigma profile (level: CPCM BP86 def2-TZVP + def2-TZVPD single point).}
+
 \item{pc_params}{Length-4 numeric vector \code{c(b_i, delta_m0, delta_mT, b_h)}.}
 
 \item{temperatures}{Numeric vector of temperatures (K).}
@@ -23,9 +26,6 @@ ocrsphi_psat(
 \item{molar_mass}{Optional molar mass (kg/mol) to also return mass densities.}
 
 \item{verbose}{Print engine binary specs and convergence messages.}
-
-\item{profile_path}{Path to a pure-component \code{.orcacosmo} sigma profile
-(level: CPCM BP86 def2-TZVP + def2-TZVPD single point).}
 }
 \value{
 A \code{data.frame} with columns \code{T_K}, \code{Psat_Pa}, \code{Psat_bar},

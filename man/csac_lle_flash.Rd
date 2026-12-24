@@ -33,6 +33,9 @@ csac_lle_flash(
 \code{"chaos"}, \code{FALSE} for \code{"ud"}).}
 
 \item{max_iter, tol}{successive-substitution controls.}
+
+\item{K_init}{optional starting K-values (one per component). \code{NULL} (default) uses the built-in
+initialisations, trying several starts until a two-phase split is found.}
 }
 \value{
 list with \code{split} (logical; \code{TRUE} if two phases), \code{beta} (mole fraction of

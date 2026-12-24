@@ -29,7 +29,11 @@ ocrsphi_solubility_cpp(
 
 \item{Tm, dHfus}{solute melting point (K) and enthalpy of fusion (J/mol); NA -> treated as liquid.}
 
-\item{Rg}{gas constant (J/mol/K). @param max_it,tol fixed-point cap and relative tolerance.}
+\item{Rg}{gas constant (J/mol/K).}
+
+\item{max_it, tol}{fixed-point iteration cap and relative tolerance.}
+
+\item{verbose}{print diagnostics.}
 }
 \description{
 Builds the molecule set (CO2, then co-solvent(s), then the solute last) ONCE and then, per grid point,

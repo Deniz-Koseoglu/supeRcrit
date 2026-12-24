@@ -32,6 +32,10 @@ screen of ~2259 takes tens of seconds).}
 \item{database}{\code{"ud"} (default, 2259 named compounds) or \code{"chaos"} (~53k, SMILES-keyed;
 see \code{\link{csac_dataset}}). For \code{"chaos"} always pass a candidate \code{solvents} list:
 a full 53k screen is impractical.}
+
+\item{predict}{estimate the profile of a compound missing from the database from its SMILES with
+\code{\link{fastsigma_profile}}. \code{NULL} (default) means \code{TRUE} for \code{database = "chaos"}
+and \code{FALSE} for \code{"ud"} (see \code{\link{csac_gamma}}).}
 }
 \value{
 data frame ordered by descending \code{D}, with columns \code{solvent}, \code{gamma_feed},

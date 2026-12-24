@@ -17,6 +17,21 @@ ocrsphi_lnphi_n_prof_cpp(
   verbose = FALSE
 )
 }
+\arguments{
+\item{profiles}{list of N clustered profiles.}
+
+\item{pc_params}{N x 4 matrix, rows c(b_i, delta_m0, delta_mT, b_h).}
+
+\item{temperature}{temperature (K).}
+
+\item{pressure}{pressure (Pa).}
+
+\item{x}{length-N mole-fraction vector.}
+
+\item{root}{0 = dense/liquid-like root (default), 1 = vapor-like root.}
+
+\item{verbose}{print diagnostics.}
+}
 \description{
 openCOSMO-RS-Phi N-component single-phase fugacity coefficients from STORED clustered profiles.
 \code{profiles} is a list of N clustered profiles, \code{pc_params} an N x 4 matrix, \code{x} a length-N mole-

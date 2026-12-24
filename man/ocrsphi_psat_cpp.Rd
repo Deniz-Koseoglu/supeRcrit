@@ -12,6 +12,17 @@ ocrsphi_psat_cpp(
   verbose = FALSE
 )
 }
+\arguments{
+\item{profile_path}{path to a pure-component \code{.orcacosmo} sigma profile.}
+
+\item{pc_params}{length-4 vector c(b_i, delta_m0, delta_mT, b_h).}
+
+\item{temps}{temperatures (K).}
+
+\item{pressure_guess}{initial pressure guess (Pa).}
+
+\item{verbose}{print diagnostics.}
+}
 \description{
 openCOSMO-RS-Phi pure-component vapor pressure from an .orcacosmo file path
 }

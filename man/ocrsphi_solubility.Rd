@@ -19,7 +19,9 @@ ocrsphi_solubility(
 \arguments{
 \item{compound}{Solute name present in the bundle (see \code{\link[=ocrsphi_data]{ocrsphi_data()}} \code{meta}).}
 
-\item{T}{Temperature(s) in K. @param P Pressure(s) in bar (recycled with \code{T}).}
+\item{T}{Temperature(s) in K.}
+
+\item{P}{Pressure(s) in bar (recycled with \code{T}).}
 
 \item{cosolvent}{Optional character vector of co-solvent names (must be in the bundle).}
 
@@ -28,6 +30,8 @@ ocrsphi_solubility(
 \item{dHfus, Tm}{Optional fusion overrides (J/mol, K); default from the bundle.}
 
 \item{bias_correct}{Apply the bundle's global log-bias correction if present. No-op until fitted.}
+
+\item{variant}{Parameter bundle: \code{"4par"} (default) or \code{"zini"}; see \code{\link[=ocrsphi_data]{ocrsphi_data()}}.}
 }
 \value{
 Numeric vector of mole-fraction solubilities \code{y2} (NA where unavailable).

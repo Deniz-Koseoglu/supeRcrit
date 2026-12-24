@@ -108,6 +108,9 @@ static molecule ocrs_build_mol_from_prof(const List& prof, int index) {
 //' (the 6 segment-type arrays + Area/Volume/charge/group). Store this in the bundle and feed it
 //' back via the *_prof compute functions to avoid re-parsing on every call. Mirrors how CSP stores
 //' its sigma profiles (sig/area/hbt).
+//'
+//' @param profile_path path to a pure-component `.orcacosmo` sigma profile.
+//' @param verbose print diagnostics.
 // [[Rcpp::export]]
 List ocrsphi_export_profile_cpp(std::string profile_path, bool verbose = false) {
   display = [verbose](std::string s){ if (verbose) Rcpp::Rcout << s; };
@@ -235,6 +238,12 @@ static List ocrs_psat_core(NumericVector pc_params, NumericVector temps, double 
 }
 
 //' openCOSMO-RS-Phi pure-component vapor pressure from an .orcacosmo file path
+//'
+//' @param profile_path path to a pure-component `.orcacosmo` sigma profile.
+//' @param pc_params length-4 vector c(b_i, delta_m0, delta_mT, b_h).
+//' @param temps temperatures (K).
+//' @param pressure_guess initial pressure guess (Pa).
+//' @param verbose print diagnostics.
 // [[Rcpp::export]]
 List ocrsphi_psat_cpp(std::string profile_path, NumericVector pc_params,
                       NumericVector temps, double pressure_guess = 101325.0, bool verbose = false) {
@@ -251,6 +260,12 @@ List ocrsphi_psat_cpp(std::string profile_path, NumericVector pc_params,
 }
 
 //' openCOSMO-RS-Phi pure-component vapor pressure from a STORED clustered profile (fast; no re-parse)
+//'
+//' @param profile clustered profile (from ocrsphi_export_profile_cpp).
+//' @param pc_params length-4 vector c(b_i, delta_m0, delta_mT, b_h).
+//' @param temps temperatures (K).
+//' @param pressure_guess initial pressure guess (Pa).
+//' @param verbose print diagnostics.
 // [[Rcpp::export]]
 List ocrsphi_psat_prof_cpp(List profile, NumericVector pc_params,
                            NumericVector temps, double pressure_guess = 101325.0, bool verbose = false) {
@@ -638,7 +653,9 @@ static List ocrs_lnphi_core(NumericMatrix pc_params, double temperature, double 
 //' @param Tvec,Pbar length-n grid temperatures (K) and pressures (bar).
 //' @param xc length-(N-2) solute-free co-solvent mole fractions (empty for a bare CO2+solute binary).
 //' @param Tm,dHfus solute melting point (K) and enthalpy of fusion (J/mol); NA -> treated as liquid.
-//' @param Rg gas constant (J/mol/K). @param max_it,tol fixed-point cap and relative tolerance.
+//' @param Rg gas constant (J/mol/K).
+//' @param max_it,tol fixed-point iteration cap and relative tolerance.
+//' @param verbose print diagnostics.
 // [[Rcpp::export]]
 NumericVector ocrsphi_solubility_cpp(List profiles, NumericMatrix pc_params,
                                      NumericVector Tvec, NumericVector Pbar, NumericVector xc,
@@ -751,6 +768,14 @@ List ocrsphi_lnphi_cpp(std::string prof1, std::string prof2, NumericMatrix pc_pa
 }
 
 //' openCOSMO-RS-Phi single-phase fugacity coefficients from STORED clustered profiles (fast; no re-parse)
+//'
+//' @param profile1,profile2 clustered profiles of components 1 and 2.
+//' @param pc_params 2 x 4 matrix, rows c(b_i, delta_m0, delta_mT, b_h).
+//' @param temperature temperature (K).
+//' @param pressure pressure (Pa).
+//' @param x1 mole fraction of component 1.
+//' @param root 0 = dense/liquid-like root (default, scCO2), 1 = vapor-like root.
+//' @param verbose print diagnostics.
 // [[Rcpp::export]]
 List ocrsphi_lnphi_prof_cpp(List profile1, List profile2, NumericMatrix pc_params,
                             double temperature, double pressure, double x1, int root = 0, bool verbose = false) {
@@ -770,6 +795,14 @@ List ocrsphi_lnphi_prof_cpp(List profile1, List profile2, NumericMatrix pc_param
 //' `profiles` is a list of N clustered profiles, `pc_params` an N x 4 matrix, `x` a length-N mole-
 //' fraction vector. Returns ln(phi_i)/phi_i for all N components. Generalises the binary path so the
 //' cascade + co-solvent modules can model solute + CO2 + one-or-more co-solvents (n-component).
+//'
+//' @param profiles list of N clustered profiles.
+//' @param pc_params N x 4 matrix, rows c(b_i, delta_m0, delta_mT, b_h).
+//' @param temperature temperature (K).
+//' @param pressure pressure (Pa).
+//' @param x length-N mole-fraction vector.
+//' @param root 0 = dense/liquid-like root (default), 1 = vapor-like root.
+//' @param verbose print diagnostics.
 // [[Rcpp::export]]
 List ocrsphi_lnphi_n_prof_cpp(List profiles, NumericMatrix pc_params,
                               double temperature, double pressure, NumericVector x,

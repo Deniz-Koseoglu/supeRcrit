@@ -7,7 +7,9 @@
 gceos_eval(T, V, comps, model = "gceos")
 }
 \arguments{
-\item{T}{Temperature (K). @param V Total volume (cm3).}
+\item{T}{Temperature (K).}
+
+\item{V}{Total volume (cm3).}
 
 \item{comps}{List of components; each a \code{list} with \code{groups} (named
 integer vector of GC-EOS group counts), \code{dc} (critical diameter,

@@ -24,6 +24,12 @@ gceos_critical(
 \item{xrange}{Liquid mole-fraction range of component 1 to search.}
 
 \item{Prange}{Pressure search bracket (atm).}
+
+\item{Kinit}{optional starting K-values for the bubble-point solver (warm start). \code{NULL}
+(default) uses physical estimates.}
+
+\item{nrefine}{length-2 integer: numbers of coarse and fine refinement steps used to locate the
+critical apex (default \code{c(12, 8)}).}
 }
 \value{
 A \code{list} with \code{T}, \code{x_c}, \code{y_c}, \code{P_c} (atm),

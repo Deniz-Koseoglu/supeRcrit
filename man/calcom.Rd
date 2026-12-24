@@ -85,6 +85,10 @@ In \code{"cc_sfe"} mode, \code{gen[["load"]]} is interpreted as the feed flow ra
 \item{use_coefs}{A \code{logical} denoting whether to use pre-defined coefficients to calculate COM (\code{TRUE}) from
 CUT, CRM, FMC, and COL, or whether to sue a simple sum instead (\code{FALSE}, \strong{default}).}
 
+\item{coefs}{A \strong{named} \code{numeric} vector of multipliers for the cost components when \code{use_coefs = FALSE}:
+\code{fci}, \code{col}, \code{crm} and \code{cut}. COM = crm\emph{CRM + cut}CUT + fci\emph{FCI + col}COL. Defaults to 1 for each (a plain sum).
+Ignored when \code{use_coefs = TRUE} (Turton coefficients are used).}
+
 \item{export}{An \strong{existing} folder path into which the results are exported as a .CSV file and accompanying graphics (if any).
 Defaults to \code{"none"} (the results are not exported).}
 

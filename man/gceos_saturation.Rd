@@ -26,6 +26,12 @@ the vapor for \code{"dew"}.}
 \item{type}{\code{"bubble"} or \code{"dew"}.}
 
 \item{Prange}{Pressure search bracket (atm).}
+
+\item{Kinit}{optional starting K-values (warm start, e.g. from a neighbouring point). \code{NULL}
+(default) uses physical estimates.}
+
+\item{xin}{internal: pre-computed GC-EOS inputs for \code{T} and \code{comps}, which speeds up
+repeated calls. \code{NULL} (default) computes them.}
 }
 \value{
 A \code{list} with \code{P} (atm), the incipient phase composition and
