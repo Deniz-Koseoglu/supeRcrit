@@ -120,7 +120,7 @@ tws_deg_eq <- function(t, k1, k2, f, kd, c0 = 1, mode = c("parallel", "consecuti
 #' (which parameters were held fixed), \code{errors} (AARD, RMSE and R2 from \code{\link{moderr}}), \code{plateau} (asymptotic
 #' or maximum yield), \code{fitted} (data with model predictions), \code{curve} (a smooth model curve with yield, degraded and
 #' remaining amounts), \code{plot} (a \code{ggplot}), \code{optim} (best objective, convergence code and the number of starts
-#' within 0.1\% of the best objective), and \code{mode}.
+#' within 0.1% of the best objective), and \code{mode}.
 #' @export
 #'
 #' @examples

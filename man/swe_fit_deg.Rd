@@ -44,7 +44,7 @@ A \code{list} with \code{pars} (named vector \code{k1}, \code{k2}, \code{f}, \co
 (which parameters were held fixed), \code{errors} (AARD, RMSE and R2 from \code{\link{moderr}}), \code{plateau} (asymptotic
 or maximum yield), \code{fitted} (data with model predictions), \code{curve} (a smooth model curve with yield, degraded and
 remaining amounts), \code{plot} (a \code{ggplot}), \code{optim} (best objective, convergence code and the number of starts
-within 0.1\\% of the best objective), and \code{mode}.
+within 0.1\% of the best objective), and \code{mode}.
 }
 \description{
 Fits \code{\link{tws_deg_eq}} (rate constants \eqn{k_1}, \eqn{k_2}, fast-site fraction \eqn{f} and degradation
