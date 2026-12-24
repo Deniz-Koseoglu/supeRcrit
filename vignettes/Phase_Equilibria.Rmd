@@ -39,7 +39,7 @@ gceos_decompose("CC(=O)O", model = "gcaeos")     # acetic acid -> one CH3COOH gr
 gceos_decompose("CC(=O)O", model = "gceos")      # GC-EOS splits it into CH3 + COOH
 ```
 
-The bundled parameter sets are returned by `gceos_params`: the consolidated Fornari (`"fornari2007"`, 59 groups), the association set (`"gcaeos"`), and the literature-validated Diaz limonene/linalool/CO~2~ deterpenation set (`"diaz2005"`). Each set carries the group-interaction parameters plus a table of pure-component critical temperatures and energy parameters (`dc`):
+The bundled parameter sets are returned by `gceos_params`: the consolidated Fornari set (`"gceos"`, 60 groups), the association set (`"gcaeos"`), and the literature-validated Diaz limonene/linalool/CO~2~ deterpenation set (`"diaz2005"`). Each set carries the group-interaction parameters plus a table of pure-component critical temperatures and energy parameters (`dc`):
 
 ```{r params, message = FALSE}
 diaz <- gceos_params("diaz2005")
@@ -107,7 +107,7 @@ The critical pressure here (~10.2 MPa at 323 K) sits right at typical deterpenat
 
 ## Counter-current fractionation column
 
-`gceos_column_ns_solve` simulates an isothermal (or thermal-gradient) equilibrium-stage counter-current column with external reflux, using a Naphtali-Sandholm simultaneous-correction (block-tridiagonal Newton) solver. The oil feed enters near the top, supercritical CO~2~ enters at the bottom, the raffinate (heavy, less-volatile product) leaves the bottom, and the solvent-rich extract leaves the top. Reflux purifies the extract.
+The column solver is currently an internal function (the Fractionation Column module of the app is being revised), so it is called with the `:::` operator. `gceos_column_ns_solve` simulates an isothermal (or thermal-gradient) equilibrium-stage counter-current column with external reflux, using a Naphtali-Sandholm simultaneous-correction (block-tridiagonal Newton) solver. The oil feed enters near the top, supercritical CO~2~ enters at the bottom, the raffinate (heavy, less-volatile product) leaves the bottom, and the solvent-rich extract leaves the top. Reflux purifies the extract.
 
 Run at the optimum of Diaz et al. (2005, Table 6) — 10 MPa, 334 K, 28 stages, feed at stage 11, reflux ratio 2.27, and a large solvent-to-feed ratio — the column reproduces the published high-purity deterpenation. Because the operating point sits in a narrow near-critical window, the solver is warm-started along a solvent-to-feed continuation (the `init` argument carries the previous solution forward):
 
@@ -116,7 +116,7 @@ zoil <- c(0.9823, 0.0177, 0)            # 98/2 wt% limonene/linalool feed (mole 
 P    <- 10e6 / 101325                   # 10 MPa in atm
 prev <- NULL
 for (SF in c(seq(20, 560, by = 40), 567)) {
-  r <- gceos_column_ns_solve(N = 28, T = 334.06, P = P, comps = comps,
+  r <- supeRcrit:::gceos_column_ns_solve(N = 28, T = 334.06, P = P, comps = comps,
                              FL = 1, zL = zoil, FV = SF, zV = c(0, 0, 1),
                              feedL = 11, reflux = 2.27, solvent = "CO2",
                              model = diaz, init = prev)
@@ -131,7 +131,7 @@ w  <- r$raffinate$x[1:2] * MW
 r$recovery["limonene"]        # limonene recovery ~ 0.9996      (Diaz 0.9996)
 ```
 
-This matches Diaz's reported raffinate purity (~98 wt% linalool), linalool recovery (~95–97 %), and top limonene purity (~99.9 wt%), with the mass balance closed to within 1e-3. The hydraulic column dimensions (diameter, height) that fit these stages into a real vessel are obtained from `gceos_column_sizing`, and `gceos_column_optimize` searches the operating window (T, P, S/F, reflux) directly. A per-stage temperature vector passed to `T` simulates a thermal-gradient column (internal reflux).
+This matches Diaz's reported raffinate purity (~98 wt% linalool), linalool recovery (~95–97 %), and top limonene purity (~99.9 wt%), with the mass balance closed to within 1e-3. The hydraulic column dimensions (diameter, height) that fit these stages into a real vessel are obtained from the internal `gceos_column_sizing`, and `gceos_column_optimize` searches the operating window (T, P, S/F, reflux) directly. A per-stage temperature vector passed to `T` simulates a thermal-gradient column (internal reflux).
 
 ## Association: free fatty acids, water and alcohols
 
@@ -148,4 +148,4 @@ gceos_flash(333, 5e6 / 101325, z = c(0.9, 0.1), comps = comps_ffa, model = gca)
 
 ## The interactive Process Simulation module
 
-Every function above is also exposed in the Shiny dashboard (`run_app()`) under **Process Simulation**, split into three tabs: **Components** (build and decompose a component, fit or look up its `dc`), **Phase Behaviour** (flash, P-x envelopes, critical loci), and **Column** (configure and run the counter-current fractionation column, with reflux, thermal gradients, sizing, and operating-window optimisation), each with interactive figures and downloadable tables.
+Every function above is also exposed in the Shiny dashboard (`run_app()`) under **Process Simulation**, split into two tabs: **Components** (build and decompose a component, fit or look up its `dc`) and **Phase Behaviour** (flash, P-x envelopes, critical loci), each with interactive figures and downloadable tables. The counter-current **Column** tab is temporarily hidden while it is being revised.

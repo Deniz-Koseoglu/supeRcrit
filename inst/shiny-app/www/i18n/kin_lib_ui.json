@@ -1,0 +1,979 @@
+{
+  "translation": [
+    {
+      "en": "kin_lib_help_en",
+      "ru": "kin_lib_help_ru",
+      "tr": "kin_lib_help_tr"
+    },
+    {
+      "en": "Logistic",
+      "ru": "Логистическая",
+      "tr": "Lojistik"
+    },
+    {
+      "en": "Hyperbolic",
+      "ru": "Гиперболическая",
+      "tr": "Hiperbolik"
+    },
+    {
+      "en": "Single exponential",
+      "ru": "Одноэкспоненциальная",
+      "tr": "Tek üstel"
+    },
+    {
+      "en": "Parallel kinetic model",
+      "ru": "Параллельная кинетическая модель",
+      "tr": "Paralel kinetik model"
+    },
+    {
+      "en": "Three-line spline",
+      "ru": "Трёхлинейный сплайн",
+      "tr": "Üç doğrulu spline"
+    },
+    {
+      "en": "Hot-ball diffusion",
+      "ru": "Диффузия «горячий шар»",
+      "tr": "Sıcak küre difüzyonu"
+    },
+    {
+      "en": "Shrinking core",
+      "ru": "Сжимающееся ядро",
+      "tr": "Küçülen çekirdek"
+    },
+    {
+      "en": "Compare Models",
+      "ru": "Сравнить модели",
+      "tr": "Modelleri Karşılaştır"
+    },
+    {
+      "en": "Extraction Kinetics Model Library",
+      "ru": "Библиотека моделей кинетики экстракции",
+      "tr": "Ekstraksiyon Kinetiği Model Kütüphanesi"
+    },
+    {
+      "en": "Extraction Curve",
+      "ru": "Кривая экстракции",
+      "tr": "Ekstraksiyon Eğrisi"
+    },
+    {
+      "en": "Example Dataset",
+      "ru": "Пример данных",
+      "tr": "Örnek Veri Seti"
+    },
+    {
+      "en": "Published SFE extraction curves bundled with the package (sfex). Load one to try the models.",
+      "ru": "Опубликованные кривые СКФ-экстракции, входящие в пакет (sfex). Загрузите одну, чтобы опробовать модели.",
+      "tr": "Pakete dahil yayımlanmış SFE ekstraksiyon eğrileri (sfex). Modelleri denemek için birini yükleyin."
+    },
+    {
+      "en": "Upload CSV/Excel File",
+      "ru": "Загрузить файл CSV/Excel",
+      "tr": "CSV/Excel Dosyası Yükle"
+    },
+    {
+      "en": "A table with a header row: time (min) and/or specific solvent amount q (kg/kg) and the cumulative yield. Comma, semicolon or tab separated text, or the first sheet of an .xlsx file.",
+      "ru": "Таблица со строкой заголовков: время (мин) и/или удельное количество растворителя q (кг/кг) и накопленный выход. Текст с разделителями (запятая, точка с запятой или табуляция) или первый лист файла .xlsx.",
+      "tr": "Başlık satırlı bir tablo: süre (dk) ve/veya özgül çözücü miktarı q (kg/kg) ile kümülatif verim. Virgül, noktalı virgül veya sekmeyle ayrılmış metin ya da bir .xlsx dosyasının ilk sayfası."
+    },
+    {
+      "en": "2. Data (paste or edit)",
+      "ru": "2. Данные (вставьте или отредактируйте)",
+      "tr": "2. Veriler (yapıştırın veya düzenleyin)"
+    },
+    {
+      "en": "Abscissa",
+      "ru": "Абсцисса",
+      "tr": "Apsis"
+    },
+    {
+      "en": "Time (min) or the specific solvent amount q (kg solvent per kg raw material). The physical models (hot ball, shrinking core) need time.",
+      "ru": "Время (мин) или удельное количество растворителя q (кг растворителя на кг сырья). Физическим моделям («горячий шар», сжимающееся ядро) требуется время.",
+      "tr": "Süre (dk) veya özgül çözücü miktarı q (kg ham madde başına kg çözücü). Fiziksel modeller (sıcak küre, küçülen çekirdek) süre gerektirir."
+    },
+    {
+      "en": "Specific solvent q (kg/kg)",
+      "ru": "Удельный расход растворителя q (кг/кг)",
+      "tr": "Özgül çözücü q (kg/kg)"
+    },
+    {
+      "en": "Models",
+      "ru": "Модели",
+      "tr": "Modeller"
+    },
+    {
+      "en": "Models to compare",
+      "ru": "Модели для сравнения",
+      "tr": "Karşılaştırılacak modeller"
+    },
+    {
+      "en": "Each selected model is fitted by multi-start least squares and ranked. Models with as many parameters as data points are skipped.",
+      "ru": "Каждая выбранная модель подгоняется методом наименьших квадратов с множественным стартом и ранжируется. Модели, у которых параметров столько же, сколько точек данных, пропускаются.",
+      "tr": "Seçilen her model çok başlangıçlı en küçük kareler yöntemiyle uydurulur ve sıralanır. Veri noktası sayısı kadar parametresi olan modeller atlanır."
+    },
+    {
+      "en": "Rank by",
+      "ru": "Ранжировать по",
+      "tr": "Sıralama ölçütü"
+    },
+    {
+      "en": "AICc (default) is recommended for the few points of a typical extraction curve. Akaike weights are always computed on an information criterion.",
+      "ru": "AICc (по умолчанию) рекомендуется для небольшого числа точек типичной кривой экстракции. Веса Акаике всегда рассчитываются по информационному критерию.",
+      "tr": "Tipik bir ekstraksiyon eğrisinin az sayıdaki noktası için AICc (varsayılan) önerilir. Akaike ağırlıkları her zaman bir bilgi ölçütü üzerinden hesaplanır."
+    },
+    {
+      "en": "The shrinking-core model is slow: about 20-50 s per fit (and per bootstrap replicate).",
+      "ru": "Модель сжимающегося ядра работает медленно: около 20–50 с на подгонку (и на каждую бутстреп-реплику).",
+      "tr": "Küçülen çekirdek modeli yavaştır: uydurma başına (ve bootstrap tekrarı başına) yaklaşık 20-50 s."
+    },
+    {
+      "en": "Fix the asymptotic yield",
+      "ru": "Зафиксировать асимптотический выход",
+      "tr": "Asimptotik verimi sabitle"
+    },
+    {
+      "en": "Hold the extractable content (m0, e_lim or y_inf) at a known value, e.g. from an exhaustive extraction. Recommended for the physical models, whose parameters are otherwise strongly correlated.",
+      "ru": "Зафиксировать извлекаемое содержание (m0, e_lim или y_inf) на известном значении, например из исчерпывающей экстракции. Рекомендуется для физических моделей, параметры которых иначе сильно коррелируют.",
+      "tr": "Ekstrakte edilebilir içeriği (m0, e_lim veya y_inf) bilinen bir değerde tutun, ör. tükenmeli bir ekstraksiyondan. Parametreleri aksi halde güçlü biçimde ilişkili olan fiziksel modeller için önerilir."
+    },
+    {
+      "en": "Asymptotic yield (yield units)",
+      "ru": "Асимптотический выход (единицы выхода)",
+      "tr": "Asimptotik verim (verim birimi)"
+    },
+    {
+      "en": "Known extractable content, in the units of the yield column.",
+      "ru": "Известное извлекаемое содержание в единицах столбца выхода.",
+      "tr": "Verim sütununun biriminde bilinen ekstrakte edilebilir içerik."
+    },
+    {
+      "en": "Model Constants",
+      "ru": "Константы моделей",
+      "tr": "Model Sabitleri"
+    },
+    {
+      "en": "Only needed for the physical models (hot ball, shrinking core) and for P/T predictions.",
+      "ru": "Нужны только для физических моделей («горячий шар», сжимающееся ядро) и для прогнозов по P/T.",
+      "tr": "Yalnızca fiziksel modeller (sıcak küre, küçülen çekirdek) ve P/T tahminleri için gereklidir."
+    },
+    {
+      "en": "Particle diameter (mm)",
+      "ru": "Диаметр частиц (мм)",
+      "tr": "Partikül çapı (mm)"
+    },
+    {
+      "en": "Mean particle diameter of the milled raw material. Used by the hot-ball and shrinking-core models.",
+      "ru": "Средний диаметр частиц измельчённого сырья. Используется моделями «горячего шара» и сжимающегося ядра.",
+      "tr": "Öğütülmüş ham maddenin ortalama partikül çapı. Sıcak küre ve küçülen çekirdek modellerinde kullanılır."
+    },
+    {
+      "en": "Extraction pressure; the shrinking-core model computes the CO2 density from P and T.",
+      "ru": "Давление экстракции; модель сжимающегося ядра рассчитывает плотность CO2 по P и T.",
+      "tr": "Ekstraksiyon basıncı; küçülen çekirdek modeli CO2 yoğunluğunu P ve T'den hesaplar."
+    },
+    {
+      "en": "Extraction temperature.",
+      "ru": "Температура экстракции.",
+      "tr": "Ekstraksiyon sıcaklığı."
+    },
+    {
+      "en": "Shrinking-core model",
+      "ru": "Модель сжимающегося ядра",
+      "tr": "Küçülen çekirdek modeli"
+    },
+    {
+      "en": "Bed length (m)",
+      "ru": "Длина слоя (м)",
+      "tr": "Yatak uzunluğu (m)"
+    },
+    {
+      "en": "Length of the packed bed in the lab extractor.",
+      "ru": "Длина насыпного слоя в лабораторном экстракторе.",
+      "tr": "Laboratuvar ekstraktöründeki dolgu yatağın uzunluğu."
+    },
+    {
+      "en": "Bed diameter (m)",
+      "ru": "Диаметр слоя (м)",
+      "tr": "Yatak çapı (m)"
+    },
+    {
+      "en": "Inner diameter of the lab extractor.",
+      "ru": "Внутренний диаметр лабораторного экстрактора.",
+      "tr": "Laboratuvar ekstraktörünün iç çapı."
+    },
+    {
+      "en": "Loaded mass (g)",
+      "ru": "Загруженная масса (г)",
+      "tr": "Yüklenen kütle (g)"
+    },
+    {
+      "en": "Mass of raw material loaded in the extractor.",
+      "ru": "Масса сырья, загруженного в экстрактор.",
+      "tr": "Ekstraktöre yüklenen ham madde kütlesi."
+    },
+    {
+      "en": "CO₂ flow (g/min)",
+      "ru": "Расход CO₂ (г/мин)",
+      "tr": "CO₂ akışı (g/dk)"
+    },
+    {
+      "en": "Solvent mass flow rate.",
+      "ru": "Массовый расход растворителя.",
+      "tr": "Çözücü kütle akış hızı."
+    },
+    {
+      "en": "Solubility (g/g CO₂)",
+      "ru": "Растворимость (г/г CO₂)",
+      "tr": "Çözünürlük (g/g CO₂)"
+    },
+    {
+      "en": "Solubility of the extract in the solvent at the extraction conditions (g solute per g solvent).",
+      "ru": "Растворимость экстракта в растворителе при условиях экстракции (г растворённого вещества на г растворителя).",
+      "tr": "Ekstraksiyon koşullarında ekstraktın çözücüdeki çözünürlüğü (g çözücü başına g çözünen)."
+    },
+    {
+      "en": "Extractable fraction x0 (g/g)",
+      "ru": "Извлекаемая доля x0 (г/г)",
+      "tr": "Ekstrakte edilebilir oran x0 (g/g)"
+    },
+    {
+      "en": "Initial extractable solute content of the raw material (g solute per g feed).",
+      "ru": "Исходное содержание извлекаемого вещества в сырье (г вещества на г сырья).",
+      "tr": "Ham maddenin başlangıçtaki ekstrakte edilebilir çözünen içeriği (g besleme başına g çözünen)."
+    },
+    {
+      "en": "Bed porosity",
+      "ru": "Порозность слоя",
+      "tr": "Yatak gözenekliliği"
+    },
+    {
+      "en": "Inter-particle void fraction of the bed (0-1).",
+      "ru": "Доля межчастичного свободного объёма слоя (0–1).",
+      "tr": "Yatağın partiküller arası boşluk oranı (0-1)."
+    },
+    {
+      "en": "Random starts",
+      "ru": "Случайные стартовые точки",
+      "tr": "Rastgele başlangıçlar"
+    },
+    {
+      "en": "Number of seeded random starting points screened before the local searches.",
+      "ru": "Число случайных стартовых точек (с фиксированным зерном), просматриваемых перед локальными поисками.",
+      "tr": "Yerel aramalardan önce taranan, tohumlu rastgele başlangıç noktası sayısı."
+    },
+    {
+      "en": "Random seed",
+      "ru": "Зерно генератора",
+      "tr": "Rastgele tohum"
+    },
+    {
+      "en": "Seed for the starting points (results are reproducible).",
+      "ru": "Зерно для стартовых точек (результаты воспроизводимы).",
+      "tr": "Başlangıç noktaları için tohum (sonuçlar tekrarlanabilir)."
+    },
+    {
+      "en": "Model Ranking",
+      "ru": "Ранжирование моделей",
+      "tr": "Model Sıralaması"
+    },
+    {
+      "en": "Uncertainty",
+      "ru": "Неопределённость",
+      "tr": "Belirsizlik"
+    },
+    {
+      "en": "Uncertainty Settings",
+      "ru": "Настройки неопределённости",
+      "tr": "Belirsizlik Ayarları"
+    },
+    {
+      "en": "Hessian: fast asymptotic standard errors from the least-squares Jacobian. Bootstrap: residual resampling and refitting (slower, more robust for non-linear models).",
+      "ru": "Гессиан: быстрые асимптотические стандартные ошибки по якобиану МНК. Бутстреп: повторная выборка остатков и переподгонка (медленнее, надёжнее для нелинейных моделей).",
+      "tr": "Hessian: en küçük kareler Jacobian'ından hızlı asimptotik standart hatalar. Bootstrap: artıkların yeniden örneklenmesi ve yeniden uydurma (daha yavaş, doğrusal olmayan modeller için daha sağlam)."
+    },
+    {
+      "en": "Hessian (asymptotic)",
+      "ru": "Гессиан (асимптотический)",
+      "tr": "Hessian (asimptotik)"
+    },
+    {
+      "en": "Bootstrap",
+      "ru": "Бутстреп",
+      "tr": "Bootstrap"
+    },
+    {
+      "en": "Confidence level",
+      "ru": "Доверительный уровень",
+      "tr": "Güven düzeyi"
+    },
+    {
+      "en": "Confidence level of the intervals (e.g. 0.95).",
+      "ru": "Доверительный уровень интервалов (например, 0,95).",
+      "tr": "Aralıkların güven düzeyi (ör. 0,95)."
+    },
+    {
+      "en": "Bootstrap replicates",
+      "ru": "Число бутстреп-реплик",
+      "tr": "Bootstrap tekrarları"
+    },
+    {
+      "en": "Number of bootstrap refits (200 is a good default; at least 20).",
+      "ru": "Число бутстреп-переподгонок (200 — хорошее значение по умолчанию; не менее 20).",
+      "tr": "Bootstrap yeniden uydurma sayısı (200 iyi bir varsayılandır; en az 20)."
+    },
+    {
+      "en": "Seed for the bootstrap resampling.",
+      "ru": "Зерно для бутстреп-выборки.",
+      "tr": "Bootstrap yeniden örneklemesi için tohum."
+    },
+    {
+      "en": "Run Uncertainty Analysis",
+      "ru": "Выполнить анализ неопределённости",
+      "tr": "Belirsizlik Analizini Çalıştır"
+    },
+    {
+      "en": "Parameter Confidence Intervals",
+      "ru": "Доверительные интервалы параметров",
+      "tr": "Parametre Güven Aralıkları"
+    },
+    {
+      "en": "Parameter Correlation Matrix",
+      "ru": "Корреляционная матрица параметров",
+      "tr": "Parametre Korelasyon Matrisi"
+    },
+    {
+      "en": "Global Fit",
+      "ru": "Глобальная подгонка",
+      "tr": "Global Uydurma"
+    },
+    {
+      "en": "Multi-temperature subcritical-water extraction curves bundled with the package (swex).",
+      "ru": "Кривые экстракции субкритической водой при нескольких температурах, входящие в пакет (swex).",
+      "tr": "Pakete dahil, birden çok sıcaklıkta alt kritik su ekstraksiyon eğrileri (swex)."
+    },
+    {
+      "en": "Curve label",
+      "ru": "Название кривой",
+      "tr": "Eğri etiketi"
+    },
+    {
+      "en": "A unique name for the curve (e.g. 300 bar / 40 °C).",
+      "ru": "Уникальное название кривой (например, 300 бар / 40 °C).",
+      "tr": "Eğri için benzersiz bir ad (ör. 300 bar / 40 °C)."
+    },
+    {
+      "en": "Particle diameter for this curve (blank = the value under Model Constants).",
+      "ru": "Диаметр частиц для этой кривой (пусто = значение из «Константы моделей»).",
+      "tr": "Bu eğri için partikül çapı (boş = Model Sabitleri altındaki değer)."
+    },
+    {
+      "en": "Pressure of this run (needed for P/T predictions).",
+      "ru": "Давление этого опыта (нужно для прогнозов по P/T).",
+      "tr": "Bu deneyin basıncı (P/T tahminleri için gerekli)."
+    },
+    {
+      "en": "Temperature of this run (needed for P/T predictions).",
+      "ru": "Температура этого опыта (нужна для прогнозов по P/T).",
+      "tr": "Bu deneyin sıcaklığı (P/T tahminleri için gerekli)."
+    },
+    {
+      "en": "Upload curve",
+      "ru": "Загрузить кривую",
+      "tr": "Eğri yükle"
+    },
+    {
+      "en": "Two columns: abscissa (time or q, same type as the main curve) and cumulative yield.",
+      "ru": "Два столбца: абсцисса (время или q, того же типа, что у основной кривой) и накопленный выход.",
+      "tr": "İki sütun: apsis (süre veya q, ana eğriyle aynı türde) ve kümülatif verim."
+    },
+    {
+      "en": "Add Curve",
+      "ru": "Добавить кривую",
+      "tr": "Eğri Ekle"
+    },
+    {
+      "en": "Update Curve",
+      "ru": "Обновить кривую",
+      "tr": "Eğriyi Güncelle"
+    },
+    {
+      "en": "Remove Curve",
+      "ru": "Удалить кривую",
+      "tr": "Eğriyi Kaldır"
+    },
+    {
+      "en": "Copy Main Curve",
+      "ru": "Копировать основную кривую",
+      "tr": "Ana Eğriyi Kopyala"
+    },
+    {
+      "en": "Global Fit Settings",
+      "ru": "Настройки глобальной подгонки",
+      "tr": "Global Uydurma Ayarları"
+    },
+    {
+      "en": "Scale curves",
+      "ru": "Масштабировать кривые",
+      "tr": "Eğrileri ölçekle"
+    },
+    {
+      "en": "Divide each curve's residuals by its maximum yield so curves of very different magnitude contribute comparably.",
+      "ru": "Делить остатки каждой кривой на её максимальный выход, чтобы кривые очень разного масштаба вносили сопоставимый вклад.",
+      "tr": "Çok farklı büyüklükteki eğrilerin benzer katkı yapması için her eğrinin artıklarını maksimum verimine böl."
+    },
+    {
+      "en": "Run Global Fit",
+      "ru": "Выполнить глобальную подгонку",
+      "tr": "Global Uydurmayı Çalıştır"
+    },
+    {
+      "en": "Parameters per Curve",
+      "ru": "Параметры по кривым",
+      "tr": "Eğri Başına Parametreler"
+    },
+    {
+      "en": "Shared vs Separate Fits (F-test)",
+      "ru": "Общие и раздельные подгонки (F-тест)",
+      "tr": "Ortak ve Ayrı Uydurmalar (F-testi)"
+    },
+    {
+      "en": "Predict at New P/T",
+      "ru": "Прогноз при новых P/T",
+      "tr": "Yeni P/T'de Tahmin"
+    },
+    {
+      "en": "Runs (fitted parameters at each P, T)",
+      "ru": "Опыты (подогнанные параметры при каждых P, T)",
+      "tr": "Deneyler (her P, T'deki uydurulmuş parametreler)"
+    },
+    {
+      "en": "Fit Each Curve",
+      "ru": "Подогнать каждую кривую",
+      "tr": "Her Eğriyi Uydur"
+    },
+    {
+      "en": "Fits the chosen model to every curve of the Global Fit tab separately and fills the run table with the parameters, pressures and temperatures. You can also paste your own values.",
+      "ru": "Подгоняет выбранную модель к каждой кривой вкладки «Глобальная подгонка» по отдельности и заполняет таблицу опытов параметрами, давлениями и температурами. Можно также вставить собственные значения.",
+      "tr": "Seçilen modeli Global Uydurma sekmesindeki her eğriye ayrı ayrı uydurur ve deney tablosunu parametreler, basınçlar ve sıcaklıklarla doldurur. Kendi değerlerinizi de yapıştırabilirsiniz."
+    },
+    {
+      "en": "New pressure (bar)",
+      "ru": "Новое давление (бар)",
+      "tr": "Yeni basınç (bar)"
+    },
+    {
+      "en": "Pressure at which to predict the extraction curve.",
+      "ru": "Давление, при котором прогнозируется кривая экстракции.",
+      "tr": "Ekstraksiyon eğrisinin tahmin edileceği basınç."
+    },
+    {
+      "en": "New temperature (°C)",
+      "ru": "Новая температура (°C)",
+      "tr": "Yeni sıcaklık (°C)"
+    },
+    {
+      "en": "Temperature at which to predict the extraction curve.",
+      "ru": "Температура, при которой прогнозируется кривая экстракции.",
+      "tr": "Ekstraksiyon eğrisinin tahmin edileceği sıcaklık."
+    },
+    {
+      "en": "Abscissa maximum",
+      "ru": "Максимум абсциссы",
+      "tr": "Apsis üst sınırı"
+    },
+    {
+      "en": "Upper end of the predicted curve (blank = 120% of the largest run abscissa).",
+      "ru": "Верхняя граница прогнозируемой кривой (пусто = 120% наибольшей абсциссы опытов).",
+      "tr": "Tahmin edilen eğrinin üst ucu (boş = deneylerin en büyük apsisinin %120'si)."
+    },
+    {
+      "en": "Response Surfaces",
+      "ru": "Поверхности отклика",
+      "tr": "Yanıt Yüzeyleri"
+    },
+    {
+      "en": "yield units",
+      "ru": "единицы выхода",
+      "tr": "verim birimi"
+    },
+    {
+      "en": "Abscissa column",
+      "ru": "Столбец абсциссы",
+      "tr": "Apsis sütunu"
+    },
+    {
+      "en": "Column holding the time (min) or the specific solvent amount q (kg/kg).",
+      "ru": "Столбец со временем (мин) или удельным количеством растворителя q (кг/кг).",
+      "tr": "Süreyi (dk) veya özgül çözücü miktarını q (kg/kg) içeren sütun."
+    },
+    {
+      "en": "Yield column",
+      "ru": "Столбец выхода",
+      "tr": "Verim sütunu"
+    },
+    {
+      "en": "Column holding the cumulative yield (any consistent unit, e.g. % or g/100 g).",
+      "ru": "Столбец с накопленным выходом (любые согласованные единицы, например % или г/100 г).",
+      "tr": "Kümülatif verimi içeren sütun (tutarlı herhangi bir birim, ör. % veya g/100 g)."
+    },
+    {
+      "en": "Data loaded. Check the abscissa and yield columns.",
+      "ru": "Данные загружены. Проверьте столбцы абсциссы и выхода.",
+      "tr": "Veriler yüklendi. Apsis ve verim sütunlarını kontrol edin."
+    },
+    {
+      "en": "The abscissa and yield columns must be different.",
+      "ru": "Столбцы абсциссы и выхода должны различаться.",
+      "tr": "Apsis ve verim sütunları farklı olmalıdır."
+    },
+    {
+      "en": "At least 4 complete data points are needed.",
+      "ru": "Нужно не менее 4 полных точек данных.",
+      "tr": "En az 4 tam veri noktası gereklidir."
+    },
+    {
+      "en": "Select at least one model.",
+      "ru": "Выберите хотя бы одну модель.",
+      "tr": "En az bir model seçin."
+    },
+    {
+      "en": "The physical models need a time abscissa and were skipped.",
+      "ru": "Физическим моделям нужна абсцисса времени; они пропущены.",
+      "tr": "Fiziksel modeller zaman apsisi gerektirir ve atlandı."
+    },
+    {
+      "en": "Enter the particle diameter (Model Constants) for the physical models.",
+      "ru": "Введите диаметр частиц («Константы моделей») для физических моделей.",
+      "tr": "Fiziksel modeller için partikül çapını girin (Model Sabitleri)."
+    },
+    {
+      "en": "Fitting models...",
+      "ru": "Подгонка моделей...",
+      "tr": "Modeller uyduruluyor..."
+    },
+    {
+      "en": "The shrinking-core model can take up to a minute.",
+      "ru": "Модель сжимающегося ядра может считаться до минуты.",
+      "tr": "Küçülen çekirdek modeli bir dakikaya kadar sürebilir."
+    },
+    {
+      "en": "Best model: %s",
+      "ru": "Лучшая модель: %s",
+      "tr": "En iyi model: %s"
+    },
+    {
+      "en": "Akaike weight",
+      "ru": "Вес Акаике",
+      "tr": "Akaike ağırlığı"
+    },
+    {
+      "en": "Rank",
+      "ru": "Ранг",
+      "tr": "Sıra"
+    },
+    {
+      "en": "fixed",
+      "ru": "фиксированный",
+      "tr": "sabit"
+    },
+    {
+      "en": "derived",
+      "ru": "производный",
+      "tr": "türetilmiş"
+    },
+    {
+      "en": "Extraction kinetics model comparison",
+      "ru": "Сравнение моделей кинетики экстракции",
+      "tr": "Ekstraksiyon kinetiği model karşılaştırması"
+    },
+    {
+      "en": "Messages from the fitting routines",
+      "ru": "Сообщения процедур подгонки",
+      "tr": "Uydurma rutinlerinden mesajlar"
+    },
+    {
+      "en": "Best model",
+      "ru": "Лучшая модель",
+      "tr": "En iyi model"
+    },
+    {
+      "en": "Fitted model whose parameter uncertainty is estimated.",
+      "ru": "Подогнанная модель, для параметров которой оценивается неопределённость.",
+      "tr": "Parametre belirsizliği tahmin edilecek uydurulmuş model."
+    },
+    {
+      "en": "Bootstrap refits...",
+      "ru": "Бутстреп-переподгонки...",
+      "tr": "Bootstrap yeniden uydurmaları..."
+    },
+    {
+      "en": "Too few successful bootstrap refits.",
+      "ru": "Слишком мало успешных бутстреп-переподгонок.",
+      "tr": "Başarılı bootstrap yeniden uydurması çok az."
+    },
+    {
+      "en": "Computing the Hessian...",
+      "ru": "Вычисление гессиана...",
+      "tr": "Hessian hesaplanıyor..."
+    },
+    {
+      "en": "Select a fitted model.",
+      "ru": "Выберите подогнанную модель.",
+      "tr": "Uydurulmuş bir model seçin."
+    },
+    {
+      "en": "Slow bootstrap",
+      "ru": "Медленный бутстреп",
+      "tr": "Yavaş bootstrap"
+    },
+    {
+      "en": "Each shrinking-core refit takes several seconds: %d replicates may take about %s minutes.",
+      "ru": "Каждая переподгонка модели сжимающегося ядра занимает несколько секунд: %d реплик могут занять около %s мин.",
+      "tr": "Her küçülen çekirdek yeniden uydurması birkaç saniye sürer: %d tekrar yaklaşık %s dakika sürebilir."
+    },
+    {
+      "en": "Consider the Hessian method or fewer replicates first.",
+      "ru": "Сначала попробуйте метод гессиана или меньшее число реплик.",
+      "tr": "Önce Hessian yöntemini veya daha az tekrarı deneyin."
+    },
+    {
+      "en": "Run anyway",
+      "ru": "Всё равно выполнить",
+      "tr": "Yine de çalıştır"
+    },
+    {
+      "en": "Std. error",
+      "ru": "Станд. ошибка",
+      "tr": "Std. hata"
+    },
+    {
+      "en": "RSE (%)",
+      "ru": "Отн. ст. ошибка (%)",
+      "tr": "Bağıl SH (%)"
+    },
+    {
+      "en": "Lower",
+      "ru": "Нижняя",
+      "tr": "Alt"
+    },
+    {
+      "en": "Upper",
+      "ru": "Верхняя",
+      "tr": "Üst"
+    },
+    {
+      "en": "Bootstrap: %d of %d refits succeeded.",
+      "ru": "Бутстреп: успешно %d из %d переподгонок.",
+      "tr": "Bootstrap: %d / %d yeniden uydurma başarılı."
+    },
+    {
+      "en": "Identifiability warnings",
+      "ru": "Предупреждения об идентифицируемости",
+      "tr": "Tanımlanabilirlik uyarıları"
+    },
+    {
+      "en": "No identifiability problems detected.",
+      "ru": "Проблем с идентифицируемостью не обнаружено.",
+      "tr": "Tanımlanabilirlik sorunu bulunmadı."
+    },
+    {
+      "en": "Parameter correlation",
+      "ru": "Корреляция параметров",
+      "tr": "Parametre korelasyonu"
+    },
+    {
+      "en": "Stored curves",
+      "ru": "Сохранённые кривые",
+      "tr": "Kayıtlı eğriler"
+    },
+    {
+      "en": "Curves of the global fit. Selecting one loads it into the editor below for changes.",
+      "ru": "Кривые глобальной подгонки. Выбранная кривая загружается в редактор ниже для изменения.",
+      "tr": "Global uydurmanın eğrileri. Birini seçmek onu değişiklik için aşağıdaki düzenleyiciye yükler."
+    },
+    {
+      "en": "Enter a curve label.",
+      "ru": "Введите название кривой.",
+      "tr": "Bir eğri etiketi girin."
+    },
+    {
+      "en": "A curve with this label already exists; use Update Curve.",
+      "ru": "Кривая с таким названием уже есть; используйте «Обновить кривую».",
+      "tr": "Bu etikete sahip bir eğri zaten var; Eğriyi Güncelle'yi kullanın."
+    },
+    {
+      "en": "Curve '%s' added.",
+      "ru": "Кривая «%s» добавлена.",
+      "tr": "'%s' eğrisi eklendi."
+    },
+    {
+      "en": "Select a stored curve first.",
+      "ru": "Сначала выберите сохранённую кривую.",
+      "tr": "Önce kayıtlı bir eğri seçin."
+    },
+    {
+      "en": "Curve",
+      "ru": "Кривая",
+      "tr": "Eğri"
+    },
+    {
+      "en": "Max. abscissa",
+      "ru": "Макс. абсцисса",
+      "tr": "Maks. apsis"
+    },
+    {
+      "en": "Max. yield",
+      "ru": "Макс. выход",
+      "tr": "Maks. verim"
+    },
+    {
+      "en": "Kinetic model fitted simultaneously to all curves (the three-line spline is not supported).",
+      "ru": "Кинетическая модель, подгоняемая одновременно ко всем кривым (трёхлинейный сплайн не поддерживается).",
+      "tr": "Tüm eğrilere aynı anda uydurulan kinetik model (üç doğrulu spline desteklenmez)."
+    },
+    {
+      "en": "Kinetic model whose parameters are described by response surfaces in P and T.",
+      "ru": "Кинетическая модель, параметры которой описываются поверхностями отклика по P и T.",
+      "tr": "Parametreleri P ve T'de yanıt yüzeyleriyle tanımlanan kinetik model."
+    },
+    {
+      "en": "Shared parameters",
+      "ru": "Общие параметры",
+      "tr": "Ortak parametreler"
+    },
+    {
+      "en": "Parameters common to all curves (e.g. a diffusivity or rate constant); the others are fitted per curve.",
+      "ru": "Параметры, общие для всех кривых (например, коэффициент диффузии или константа скорости); остальные подгоняются для каждой кривой.",
+      "tr": "Tüm eğriler için ortak parametreler (ör. bir difüzivite veya hız sabiti); diğerleri her eğri için ayrı uydurulur."
+    },
+    {
+      "en": "Response surface",
+      "ru": "Поверхность отклика",
+      "tr": "Yanıt yüzeyi"
+    },
+    {
+      "en": "Quadratic: b0 + b1 P + b2 T + b3 P² + b4 T² + b5 PT; terms that cannot be estimated from the runs are dropped.",
+      "ru": "Квадратичная: b0 + b1 P + b2 T + b3 P² + b4 T² + b5 PT; члены, которые нельзя оценить по опытам, отбрасываются.",
+      "tr": "Kuadratik: b0 + b1 P + b2 T + b3 P² + b4 T² + b5 PT; deneylerden tahmin edilemeyen terimler çıkarılır."
+    },
+    {
+      "en": "Quadratic",
+      "ru": "Квадратичная",
+      "tr": "Kuadratik"
+    },
+    {
+      "en": "Interaction",
+      "ru": "С взаимодействием",
+      "tr": "Etkileşimli"
+    },
+    {
+      "en": "Linear",
+      "ru": "Линейная",
+      "tr": "Doğrusal"
+    },
+    {
+      "en": "Parameter transform",
+      "ru": "Преобразование параметров",
+      "tr": "Parametre dönüşümü"
+    },
+    {
+      "en": "Log: model the logarithm of positive parameters (keeps predicted rate constants and diffusivities positive).",
+      "ru": "Логарифм: моделировать логарифм положительных параметров (прогнозируемые константы скорости и коэффициенты диффузии остаются положительными).",
+      "tr": "Log: pozitif parametrelerin logaritmasını modelle (tahmin edilen hız sabitleri ve difüziviteler pozitif kalır)."
+    },
+    {
+      "en": "Logarithm",
+      "ru": "Логарифм",
+      "tr": "Logaritma"
+    },
+    {
+      "en": "Add at least two curves.",
+      "ru": "Добавьте не менее двух кривых.",
+      "tr": "En az iki eğri ekleyin."
+    },
+    {
+      "en": "The physical models need a time abscissa.",
+      "ru": "Физическим моделям нужна абсцисса времени.",
+      "tr": "Fiziksel modeller zaman apsisi gerektirir."
+    },
+    {
+      "en": "Running global fit...",
+      "ru": "Выполняется глобальная подгонка...",
+      "tr": "Global uydurma çalışıyor..."
+    },
+    {
+      "en": "The shrinking-core model can take several minutes.",
+      "ru": "Модель сжимающегося ядра может считаться несколько минут.",
+      "tr": "Küçülen çekirdek modeli birkaç dakika sürebilir."
+    },
+    {
+      "en": "Global fit",
+      "ru": "Глобальная подгонка",
+      "tr": "Global uydurma"
+    },
+    {
+      "en": "No shared parameters",
+      "ru": "Нет общих параметров",
+      "tr": "Ortak parametre yok"
+    },
+    {
+      "en": "p-value",
+      "ru": "p-значение",
+      "tr": "p-değeri"
+    },
+    {
+      "en": "SSE (shared)",
+      "ru": "SSE (общие)",
+      "tr": "SSE (ortak)"
+    },
+    {
+      "en": "SSE (separate)",
+      "ru": "SSE (раздельные)",
+      "tr": "SSE (ayrı)"
+    },
+    {
+      "en": "AICc (shared)",
+      "ru": "AICc (общие)",
+      "tr": "AICc (ortak)"
+    },
+    {
+      "en": "AICc (separate)",
+      "ru": "AICc (раздельные)",
+      "tr": "AICc (ayrı)"
+    },
+    {
+      "en": "Estimate at a search bound:",
+      "ru": "Оценка на границе поиска:",
+      "tr": "Arama sınırındaki tahmin:"
+    },
+    {
+      "en": "Overall: R² = %.4f, AARD = %.2f%%, %d points, %d parameters.",
+      "ru": "Итого: R² = %.4f, AARD = %.2f%%, точек: %d, параметров: %d.",
+      "tr": "Genel: R² = %.4f, AARD = %.2f%%, %d nokta, %d parametre."
+    },
+    {
+      "en": "* shared parameter",
+      "ru": "* общий параметр",
+      "tr": "* ortak parametre"
+    },
+    {
+      "en": "No shared parameters (or an individual fit failed): no F-test.",
+      "ru": "Нет общих параметров (или не удалась отдельная подгонка): F-тест не выполняется.",
+      "tr": "Ortak parametre yok (veya tekil bir uydurma başarısız oldu): F-testi yok."
+    },
+    {
+      "en": "p = %.3g > 0.05: sharing the parameters does not significantly worsen the fit.",
+      "ru": "p = %.3g > 0,05: общие параметры не ухудшают подгонку значимо.",
+      "tr": "p = %.3g > 0,05: parametrelerin ortak olması uyumu anlamlı biçimde kötüleştirmiyor."
+    },
+    {
+      "en": "p = %.3g < 0.05: the shared-parameter model fits significantly worse than separate fits.",
+      "ru": "p = %.3g < 0,05: модель с общими параметрами описывает данные значимо хуже раздельных подгонок.",
+      "tr": "p = %.3g < 0,05: ortak parametreli model ayrı uydurmalardan anlamlı biçimde daha kötü uyuyor."
+    },
+    {
+      "en": "Add curves in the Global Fit tab first.",
+      "ru": "Сначала добавьте кривые на вкладке «Глобальная подгонка».",
+      "tr": "Önce Global Uydurma sekmesinde eğri ekleyin."
+    },
+    {
+      "en": "Fitting each curve...",
+      "ru": "Подгонка каждой кривой...",
+      "tr": "Her eğri uyduruluyor..."
+    },
+    {
+      "en": "Run table filled from the individual fits.",
+      "ru": "Таблица опытов заполнена по отдельным подгонкам.",
+      "tr": "Deney tablosu tekil uydurmalardan dolduruldu."
+    },
+    {
+      "en": "Fill the run table first.",
+      "ru": "Сначала заполните таблицу опытов.",
+      "tr": "Önce deney tablosunu doldurun."
+    },
+    {
+      "en": "At least 3 complete runs (P, T and all parameters) are needed.",
+      "ru": "Нужно не менее 3 полных опытов (P, T и все параметры).",
+      "tr": "En az 3 tam deney (P, T ve tüm parametreler) gereklidir."
+    },
+    {
+      "en": "Enter the new pressure and temperature.",
+      "ru": "Введите новые давление и температуру.",
+      "tr": "Yeni basınç ve sıcaklığı girin."
+    },
+    {
+      "en": "Fitting response surfaces...",
+      "ru": "Подгонка поверхностей отклика...",
+      "tr": "Yanıt yüzeyleri uyduruluyor..."
+    },
+    {
+      "en": "Predicted extraction curve",
+      "ru": "Прогнозируемая кривая экстракции",
+      "tr": "Tahmin edilen ekstraksiyon eğrisi"
+    },
+    {
+      "en": "Condition",
+      "ru": "Условие",
+      "tr": "Koşul"
+    },
+    {
+      "en": "Runs (data)",
+      "ru": "Опыты (данные)",
+      "tr": "Deneyler (veri)"
+    },
+    {
+      "en": "Transform",
+      "ru": "Преобразование",
+      "tr": "Dönüşüm"
+    },
+    {
+      "en": "Adj. R²",
+      "ru": "Скорр. R²",
+      "tr": "Düz. R²"
+    },
+    {
+      "en": "Within run range",
+      "ru": "В пределах диапазона опытов",
+      "tr": "Deney aralığı içinde"
+    },
+    {
+      "en": "Within convex hull",
+      "ru": "Внутри выпуклой оболочки",
+      "tr": "Dışbükey zarf içinde"
+    },
+    {
+      "en": "The new conditions lie outside the range of the runs: the prediction is an extrapolation.",
+      "ru": "Новые условия лежат вне диапазона опытов: прогноз является экстраполяцией.",
+      "tr": "Yeni koşullar deney aralığının dışında: tahmin bir ekstrapolasyondur."
+    },
+    {
+      "en": "All inputs and results were reset.",
+      "ru": "Все входные данные и результаты сброшены.",
+      "tr": "Tüm girdiler ve sonuçlar sıfırlandı."
+    },
+    {
+      "en": "Data points",
+      "ru": "Точки данных",
+      "tr": "Veri noktaları"
+    },
+    {
+      "en": "Parameter Uncertainty",
+      "ru": "Неопределённость параметров",
+      "tr": "Parametre Belirsizliği"
+    },
+    {
+      "en": "Extraction Kinetics Model Library - Report",
+      "ru": "Библиотека моделей кинетики экстракции — отчёт",
+      "tr": "Ekstraksiyon Kinetiği Model Kütüphanesi - Rapor"
+    },
+    {
+      "en": "Comparison, uncertainty and global fits of extraction-kinetics models.",
+      "ru": "Сравнение, неопределённость и глобальные подгонки моделей кинетики экстракции.",
+      "tr": "Ekstraksiyon kinetiği modellerinin karşılaştırması, belirsizliği ve global uydurmaları."
+    },
+    {
+      "en": "Error exporting:",
+      "ru": "Ошибка экспорта:",
+      "tr": "Dışa aktarma hatası:"
+    }
+  ]
+}

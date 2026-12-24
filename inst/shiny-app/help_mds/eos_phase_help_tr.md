@@ -24,5 +24,13 @@ P–x,y ve kritik eğri sekmeleri tek bir çözünen gerektirir (ikili CO2 + ç�
 
 **Notlar**
 
-- Sıcaklıklar °C, basınçlar bar cinsindendir; diyagramlar etkileşimlidir (tam nokta için fareyle üzerine gelin).
+- Sıcaklıklar varsayılan olarak °C, basınçlar bar cinsindendir; **Ayarlar**'da seçilen başka bir görüntüleme birimi (K / °F, MPa / psi / atm) girdilerde, tablolarda, diyagramlarda ve dışa aktarımlarda kullanılır. Diyagramlar etkileşimlidir (tam nokta için fareyle üzerine gelin).
 - "Yakınsamadı" sonucu genellikle koşulların iki fazlı bölgenin dışında olduğu anlamına gelir (örneğin kritik eğrinin üzerinde).
+
+**Separatör Dizisi**
+
+Ekstraktörden çıkan CO2 bakımından zengin ekstraktın kademeli basınç düşürülmesini simüle eder. **Akış bileşimini** (CO2 dahil mol veya kütle kesirleri; ör. %97,5 mol CO2), çözünenlerin molar kütlelerini (kütle bazlı sonuçlar için), **EOS modelini** (varsayılan: bileşenlerin modeli) ve akış sırasına göre **1–4 separatörü** (basınç, sıcaklık) girin. Her separatör ideal bir denge flaşıdır: sıvı faz(lar)ı o separatörün fraksiyonu olarak toplanır, buhar devam eder; son separatörden çıkan buhar **CO2 geri dönüşüdür**.
+
+- **Separatörler** tablosu — faz sayısı, sıvı akışı, sıvıda çözünmüş CO2 ve her fraksiyonun CO2'siz bileşimi (mol%, molar kütleler verilirse ağ.% da).
+- **Dağılım** — her bileşenin beslemesinin her separatörde geri kazanılan ve geri dönüşle kaybedilen payı, yığılmış çubuk grafikle.
+- **İlk separatör basıncını tara** — diziyi ilk separatör basıncının bir aralığında tekrarlar ve her çözünenin S1'deki geri kazanımını ile hedef çözünenin oradaki saflığını çizer; ağır bir fraksiyonu hafif olandan en iyi ayıran basamağı seçmeye yardımcı olur.

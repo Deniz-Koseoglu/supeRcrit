@@ -4,7 +4,16 @@
       "en": "Stepwise",
       "ru": "Пошаговый",
       "tr": "Adım Adım"
+    },
+    {
+      "en": "Equivalent solvent (ε)",
+      "ru": "Эквивалентный растворитель (ε)",
+      "tr": "Eşdeğer çözücü (ε)"
+    },
+    {
+      "en": "State",
+      "ru": "Состояние",
+      "tr": "Durum"
     }
- 
   ]
 }

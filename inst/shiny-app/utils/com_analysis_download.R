@@ -1,5 +1,9 @@
 # com_analysis_download.R
 
+# Display units of pressure / temperature in the report text (utils/units.R; bar / °C without it)
+.com_uo   <- function(x, q) if (exists("u_out", mode = "function")) u_out(x, q) else x
+.com_ulab <- function(q) if (exists("u_lab", mode = "function")) u_lab(q) else c(P = "bar", T = "°C")[[q]]
+
 # ---- Auxiliary-material description localisation (shared by every COM translation path) --------------
 # Dynamic auxiliary-material rows carry descriptions of the form "<prefix>: <material name>", where the
 # material name is arbitrary user text (any language) and must NEVER be used as a translation key: doing
@@ -121,7 +125,8 @@ com_input_param_sections <- function(input_df, i18n) {
     df <- data.frame(
       Parameter = vapply(as.character(sub$Description), t_desc, character(1)),
       Value     = as.character(sub$Value),
-      Unit      = vapply(u, t, character(1)),
+      # display units of pressure / temperature rows (psi, °F, ...) are shown as they are
+      Unit      = vapply(u, function(x) if (exists("com_is_unit_label") && com_is_unit_label(x)) x else t(x), character(1)),
       stringsAsFactors = FALSE, check.names = FALSE)
     out[[length(out) + 1]] <- list(title = g$title, df = df)
   }
@@ -207,10 +212,11 @@ com_waterfall_data <- function(costs, simple, response_details, row_idx, taxrate
        revenue = revenue, gross = gross, net = net, has_tax = has_tax)
 }
 
-com_stacked_waterfall_bar <- function(wf, i18n) {
+com_stacked_waterfall_bar <- function(wf, i18n, currency = "USD") {
   t <- function(x) tryCatch(i18n$t(x), error = function(e) x)
+  sy <- com_cur_symbol(currency)
   sdollar <- function(x) { x <- as.numeric(x); if (!is.finite(x)) return(""); ax <- abs(x)
-    s <- if (ax >= 1e6) sprintf("$%.1fM", ax / 1e6) else if (ax >= 1e3) sprintf("$%.0fK", ax / 1e3) else sprintf("$%.0f", ax)
+    s <- if (ax >= 1e6) sprintf("%s%.1fM", sy, ax / 1e6) else if (ax >= 1e3) sprintf("%s%.0fK", sy, ax / 1e3) else sprintf("%s%.0f", sy, ax)
     if (x < 0) paste0("-", s) else s }
   rev_lab <- t("Revenue"); gp_lab <- t("Gross Profit"); np_lab <- t("Net Profit")
   cat_levels <- c(wf$cats, rev_lab, gp_lab, if (isTRUE(wf$has_tax)) np_lab)
@@ -260,14 +266,19 @@ com_stacked_waterfall_bar <- function(wf, i18n) {
 #   `curves`        optional list(sc=<ggplot>, payback=<ggplot>) — the extraction-curve graphs
 #   `sel_time`      the selected extraction time (min) the single-point results correspond to
 #   `process_summary` optional list(product, volume, temp, pressure, time) for the top-of-report summary
+#   `extras`        optional list from com_extra_results() (investment, sensitivity, Monte Carlo, energy,
+#                   biorefinery, CAPEX estimate, plant schedule) -> com_pdf_extra_blocks()
+#   `currency`      currency code for the amount symbols (labels are already rewritten by the caller's i18n)
 # Robust: skips any missing table/plot/section.
 build_com_pdf_report <- function(comres, costs, i18n, file,
                                  company = "supeRcrit", logo = NULL, headline = NULL,
                                  input_sections = NULL, per_response = NULL, curves = NULL,
-                                 sel_time = NULL, waterfall = NULL, process_summary = NULL) {
+                                 sel_time = NULL, waterfall = NULL, process_summary = NULL,
+                                 extras = NULL, currency = "USD") {
   t <- function(x) tryCatch(i18n$t(x), error = function(e) x)
   pal <- rp_palette()
-  usd <- function(v) if (isTRUE(is.finite(v))) paste0("$", format(round(as.numeric(v)), big.mark = ",")) else "—"
+  sy <- com_cur_symbol(currency)
+  usd <- function(v) if (isTRUE(is.finite(v))) paste0(sy, format(round(as.numeric(v)), big.mark = ",")) else "—"
   fmtv <- function(v) { v <- suppressWarnings(as.numeric(v))
     if (!isTRUE(is.finite(v))) "—" else formatC(v, format = "fg", digits = 4, big.mark = ",") }
 
@@ -282,12 +293,17 @@ build_com_pdf_report <- function(comres, costs, i18n, file,
         sprintf("%s: %s", t("Product(s)"), ps$product) else "",
       if (!is.null(ps$volume))
         sprintf("%s: %s L", t("Extraction system volume"), fmtv(ps$volume)) else "",
+      # ps$temp / ps$pressure are already in the display units (the caller converts them)
       if (!is.null(ps$temp) || !is.null(ps$pressure))
-        sprintf("%s: %s °C / %s bar", t("Process conditions"), fmtv(ps$temp), fmtv(ps$pressure)) else "",
+        sprintf("%s: %s %s / %s %s", t("Process conditions"), fmtv(ps$temp), .com_ulab("T"), fmtv(ps$pressure), .com_ulab("P")) else "",
       if (!is.null(ps$time))
         sprintf("%s: %s %s", t("Extraction time (selected)"), fmtv(ps$time), t("min")) else ""))
+    # Extraction curve taken from a fitted kinetic model (Two-Site / BIC "Send to Cost Analysis")
+    curve_blk <- if (!is.null(ps$curve) && length(ps$curve) && nzchar(ps$curve))
+      list(rp_paragraph_block(sprintf("%s: %s", t("Extraction curve source"), ps$curve), size = 9.5, col = pal$ink))
+      else list()
     if (length(parts)) blocks <- c(blocks, list(rp_section_block(t("Process summary")),
-      rp_paragraph_block(paste(parts, collapse = "    •    "), size = 10, col = pal$ink),
+      rp_paragraph_block(paste(parts, collapse = "    •    "), size = 10, col = pal$ink)), curve_blk, list(
       rp_paragraph_block(t("All single-point figures below pertain to the selected extraction time."),
                          size = 9, col = pal$muted)))
   } else if (!is.null(sel_time) && isTRUE(is.finite(suppressWarnings(as.numeric(sel_time))))) {
@@ -336,7 +352,7 @@ build_com_pdf_report <- function(comres, costs, i18n, file,
   # Specific cost and revenue are not among the KPI boxes; surface them as a short note.
   if (!is.null(headline)) {
     hp <- paste(Filter(nzchar, c(
-      if (!is.null(headline$sc))      sprintf("%s: $%.2f/kg", t("Specific cost"), headline$sc) else "",
+      if (!is.null(headline$sc))      sprintf("%s: %s%.2f/kg", t("Specific cost"), sy, headline$sc) else "",
       if (!is.null(headline$revenue)) sprintf("%s: %s %s", t("Revenue"), usd(headline$revenue), t("per month")) else "")),
       collapse = "    •    ")
     if (nzchar(hp)) blocks <- c(blocks, list(rp_paragraph_block(hp, size = 10, col = pal$ink)))
@@ -344,7 +360,7 @@ build_com_pdf_report <- function(comres, costs, i18n, file,
 
   # ---- Cost breakdown: a DOUGHNUT (left) + a financial BAR chart (right, wider) side by side ----
   dabbr <- function(x) { x <- abs(as.numeric(x))
-    if (!isTRUE(is.finite(x))) "" else if (x >= 1e6) sprintf("$%.1fM", x/1e6) else if (x >= 1e3) sprintf("$%.0fK", x/1e3) else sprintf("$%.0f", x) }
+    if (!isTRUE(is.finite(x))) "" else if (x >= 1e6) sprintf("%s%.1fM", sy, x/1e6) else if (x >= 1e3) sprintf("%s%.0fK", sy, x/1e3) else sprintf("%s%.0f", sy, x) }
   vals <- c(costs$CRM, costs$CUT, costs$COL, costs$FCI)
   labs <- c("CRM", "CUT", "COL", "FMC"); cols4 <- pal$kpi[1:4]; ok <- is.finite(vals) & vals > 0
   if (any(ok)) {
@@ -373,7 +389,7 @@ build_com_pdf_report <- function(comres, costs, i18n, file,
     # (mirrors the Shiny cost_waterfall_chart); otherwise a single Revenue + Profit pair from `headline`.
     multi <- !is.null(waterfall) && length(waterfall$products) > 1
     if (multi) {
-      bar <- com_stacked_waterfall_bar(waterfall, i18n)
+      bar <- com_stacked_waterfall_bar(waterfall, i18n, currency)
     } else {
       bcat <- c("CRM","CUT","COL","FMC","COM"); bval <- c(-costs$CRM,-costs$CUT,-costs$COL,-costs$FCI,-costs$COM)
       bcol <- c(cols4, "#34495e")
@@ -443,6 +459,10 @@ build_com_pdf_report <- function(comres, costs, i18n, file,
     if (inherits(cv$payback, "ggplot")) blocks <- c(blocks, list(rp_plot_block(cv$payback, height = 2.7)))
   }
 
+  # ---- Investment / sensitivity / Monte Carlo / energy / biorefinery / CAPEX / schedule (when computed) ----
+  ex_blocks <- tryCatch(com_pdf_extra_blocks(extras, i18n, pal, currency), error = function(e) list())
+  if (length(ex_blocks)) blocks <- c(blocks, ex_blocks)
+
   # ---- Input parameters (appendix: the exact inputs the scenario was computed from) ----
   # Distinct slate-blue scheme so the reference inputs read as a separate section from the green results.
   if (length(input_sections)) {
@@ -463,6 +483,126 @@ build_com_pdf_report <- function(comres, costs, i18n, file,
                   subtitle = format(Sys.time(), "%d-%m-%Y"), logo = logo),
     footer = list(left = format(Sys.time(), "%d-%m-%Y %H:%M"), center = "supeRcrit",
                   page_fmt = t("Page %d of %d")), palette = pal, continued = t("continued"))
+}
+
+# ---- Extra report sections: investment, sensitivity, Monte Carlo, energy, biorefinery, CAPEX, schedule ------
+# `extras` is the list assembled by com_extra_results() in com_analysis_server.R (tables/plots already
+# translated and currency-labelled with the helpers of com_analysis_helpers.R). Each part is optional.
+com_pdf_extra_blocks <- function(extras, i18n, pal = rp_palette(), currency = "USD") {
+  if (is.null(extras) || !length(extras)) return(list())
+  t <- function(x) tryCatch(i18n$t(x), error = function(e) x)
+  cont <- t("continued")
+  money <- function(v) com_money(v, currency)
+  f2 <- function(v, d = 2) if (isTRUE(is.finite(suppressWarnings(as.numeric(v))))) formatC(as.numeric(v), format = "f", digits = d, big.mark = ",") else "—"
+  blocks <- list()
+  add <- function(...) blocks <<- c(blocks, list(...))
+  # Build each chart's grob on a cairo device with the report font: rp_plot_block() would measure the text on
+  # the null pdf() device (Helvetica metrics), which clips long Cyrillic/Turkish axis and legend labels.
+  pb <- function(p, ...) {
+    g <- if (inherits(p, "ggplot")) tryCatch(.rp_quiet_fonts(.rp_on_cairo(ggplot2::ggplotGrob(.rp_unfix_ar(p)))),
+                                            error = function(e) p) else p
+    rp_plot_block(g, ...)
+  }
+
+  inv <- extras$investment
+  if (!is.null(inv)) {
+    k <- inv$kpis; a <- inv$args
+    add(rp_section_block(t("Investment appraisal")))
+    add(rp_kpi_block(list(
+      list(label = t("NPV"), value = money(k$npv), sub = sprintf("r = %s%%", f2(100 * a$rate, 1)),
+           color = if (isTRUE(k$npv >= 0)) "#27ae60" else "#c0392b"),
+      list(label = t("IRR"), value = if (isTRUE(is.finite(k$irr))) sprintf("%.1f%%", 100 * k$irr) else "—",
+           sub = t("per year"), color = "#2980b9"),
+      list(label = t("Disc. payback"), value = if (isTRUE(is.finite(k$disc_payback))) f2(k$disc_payback) else t("Not reached"),
+           sub = t("years"), color = "#f39c12"),
+      list(label = t("Profitability index"), value = f2(k$pi), sub = t("PV / investment"), color = "#8e44ad"))))
+    ramp <- paste(round(100 * a$ramp, 1), collapse = ", ")
+    add(rp_paragraph_block(paste0(
+      if (!is.null(inv$time) && !is.null(inv$best_time))
+        paste0(sprintf(t("Appraised at an extraction time of %s min (highest NPV at %s min)."), format(inv$time), format(inv$best_time)), " ") else "",
+      sprintf("%s: %s %s; %s: %s%%; %s: %s%%; %s: %s %s; %s: %s%%; %s: %s; %s: %s%%; %s: %s%%; %s: %s%%.",
+              t("Project life"), a$life, t("years"), t("Discount rate"), f2(100 * a$rate, 1), t("Corporate tax rate"), f2(100 * a$tax, 1),
+              t("Depreciation period"), f2(a$dep_years, 0), t("years"), t("Working capital"), f2(100 * a$wc_frac, 1),
+              t("Salvage value"), money(a$salvage), t("Ramp-up utilisation"), ramp,
+              t("Price escalation"), f2(100 * a$escalation[["revenue"]], 1), t("Cost escalation"), f2(100 * a$escalation[["cost"]], 1))),
+      size = 8.5, col = pal$muted, keep_prev = TRUE))
+    if (inherits(inv$plot, "ggplot")) add(pb(inv$plot, height = 2.8, title = t("Cumulative discounted cash flow")))
+    if (is.data.frame(inv$table) && nrow(inv$table))
+      add(rp_table_block(inv$table, title = paste0(t("Annual cash flow"), " (", currency, ")"), pal = pal, digits = 0, continued = cont))
+    if (inherits(inv$npv_plot, "ggplot")) add(pb(inv$npv_plot, height = 2.5, title = t("NPV vs extraction time")))
+  }
+
+  sen <- extras$sensitivity
+  if (!is.null(sen)) {
+    add(rp_section_block(t("Tornado sensitivity")))
+    add(rp_paragraph_block(sprintf(t("Each input varied by ±%s%%; result: %s."), format(100 * sen$delta),
+                                   com_metric_label(sen$metric, t, currency)), size = 8.5, col = pal$muted))
+    if (inherits(sen$plot, "ggplot")) add(pb(sen$plot, height = max(2.2, 0.32 * nrow(sen$table) + 1.2)))
+    if (is.data.frame(sen$table)) add(rp_table_block(sen$table, pal = pal, continued = cont))
+  }
+
+  mc <- extras$montecarlo
+  if (!is.null(mc)) {
+    add(rp_section_block(t("Monte Carlo risk analysis")))
+    add(rp_paragraph_block(sprintf("%s: %.1f%%  •  %s", t("Probability that NPV > 0"), 100 * mc$p_pos,
+                                   sprintf(t("%s draws (%s method)"), mc$n, if (identical(mc$method, "fast")) t("fast") else t("full"))),
+                           size = 10, col = pal$ink))
+    if (is.data.frame(mc$inputs)) add(rp_table_block(mc$inputs, title = t("Uncertain inputs"), pal = pal))
+    if (inherits(mc$hist, "ggplot")) add(pb(mc$hist, height = 2.4))
+    if (inherits(mc$cdf, "ggplot")) add(pb(mc$cdf, height = 2.4))
+    if (is.data.frame(mc$table)) add(rp_table_block(mc$table, title = t("Percentiles"), pal = pal))
+  }
+
+  en <- extras$energy
+  if (!is.null(en)) {
+    k <- en$kpis; ip <- en$inputs
+    add(rp_section_block(t("Energy & CO2 footprint")))
+    add(rp_kpi_block(list(
+      list(label = t("kWh per kg extract"), value = f2(k$kwh_per_kg, 1), sub = t("final energy"), color = "#2980b9"),
+      list(label = t("kg CO2e per kg extract"), value = f2(k$co2e_per_kg, 2), sub = t("incl. CO2 make-up"), color = "#16a085"),
+      list(label = t("kWh per batch"), value = f2(k$final_kwh, 1), sub = t("electricity + fuel"), color = "#34495e"),
+      list(label = t("kg CO2e per batch"), value = f2(k$co2e, 1), sub = t("emissions"), color = "#7f8c8d"))))
+    # sfe_energy() inputs are bar / degC: shown in the display units
+    pu <- .com_ulab("P"); tu <- .com_ulab("T")
+    add(rp_paragraph_block(sprintf(paste0("%s: %s ", pu, " / %s ", tu, " → %s ", pu, " / %s ", tu, "; %s: %s kg/h, %s min; %s: %s; %s: %s kg CO2e/kWh."),
+                                   t("Process"), f2(.com_uo(ip$ext_pres, "P"), 0), f2(.com_uo(ip$ext_temp, "T"), 0),
+                                   f2(.com_uo(ip$sep_pres[length(ip$sep_pres)], "P"), 0),
+                                   f2(.com_uo(ip$sep_temp[length(ip$sep_temp)], "T"), 0), t("CO2 flow"), f2(ip$flow, 1), f2(ip$time, 0),
+                                   t("CO2 recycle"), if (identical(ip$recycle, "compressor")) t("Gas compressor") else t("Liquid pump (condensed)"),
+                                   t("Electricity emission factor"), f2(ip$grid_ef, 3)), size = 8.5, col = pal$muted, keep_prev = TRUE))
+    if (inherits(en$plot, "ggplot")) add(pb(en$plot, height = 2.8))
+    if (is.data.frame(en$table)) add(rp_table_block(en$table, pal = pal, continued = cont))
+  }
+
+  bio <- extras$biorefinery
+  if (!is.null(bio)) {
+    add(rp_section_block(t("Second stage on residue (biorefinery)")))
+    rs <- bio$residue
+    if (inherits(bio$plot, "ggplot")) add(pb(bio$plot, height = 2.8))
+    add(rp_paragraph_block(sprintf(t("Residue: %s kg per stage-1 batch; %s kg/month produced, %s kg/month needed by stage 2 (coverage %s%%)."),
+                                   f2(rs$residue_per_batch_kg, 2), f2(rs$residue_produced_kg_month, 0),
+                                   f2(rs$residue_required_kg_month, 0), f2(100 * rs$coverage, 0)), size = 8.5, col = pal$muted,
+                           keep_prev = TRUE))
+    if (is.data.frame(bio$table)) {
+      # Page-width subset (the cost split is in the chart above); amounts without decimals
+      tb <- bio$table[, c(1, 4, 9, 10, 11, 12, 13, 14), drop = FALSE]
+      for (j in 3:5) tb[[j]] <- formatC(as.numeric(tb[[j]]), format = "f", digits = 0, big.mark = ",")
+      tb[[1]] <- as.character(tb[[1]])
+      add(rp_table_block(tb, pal = pal, continued = cont))
+    }
+  }
+
+  if (!is.null(extras$capex)) {
+    add(rp_section_block(t("Estimate capital investment (CAPEX)")))
+    add(rp_table_block(extras$capex$table, pal = pal, digits = 0))
+    add(rp_paragraph_block(t("Order-of-magnitude (class 5, about -30% to +50%) estimate scaled from a reference industrial SFE plant (2 x 400 L, 300 bar, US$ 1.65 million in 2006; Meireles 2006) with the six-tenths rule, a pressure factor and the CEPCI cost index. Supplier quotations can differ considerably."),
+                           size = 8, col = pal$muted, keep_prev = TRUE))
+  }
+  if (!is.null(extras$schedule)) {
+    add(rp_section_block(t("Plant schedule (several extractors)")))
+    add(rp_table_block(extras$schedule$table, pal = pal))
+  }
+  blocks
 }
 
 

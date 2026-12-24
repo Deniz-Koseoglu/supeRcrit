@@ -854,6 +854,221 @@
       "en": "Payback period is measured against the total capital investment of %s.",
       "ru": "Срок окупаемости рассчитан относительно суммарных капитальных вложений %s.",
       "tr": "Geri ödeme süresi, %s toplam sermaye yatırımına göre ölçülür."
+    },
+    {
+      "en": "1 extractor (cost model)",
+      "ru": "1 экстрактор (модель затрат)",
+      "tr": "1 ekstraktör (maliyet modeli)"
+    },
+    {
+      "en": "Annual raw-material capacity (kg)",
+      "ru": "Годовая производительность по сырью (кг)",
+      "tr": "Yıllık hammadde kapasitesi (kg)"
+    },
+    {
+      "en": "Batch interval (min)",
+      "ru": "Интервал между загрузками (мин)",
+      "tr": "Partiler arası süre (dk)"
+    },
+    {
+      "en": "Batches per day",
+      "ru": "Загрузок в сутки",
+      "tr": "Günlük parti sayısı"
+    },
+    {
+      "en": "Batches per month",
+      "ru": "Загрузок в месяц",
+      "tr": "Aylık parti sayısı"
+    },
+    {
+      "en": "Combined",
+      "ru": "Итого (обе ступени)",
+      "tr": "Birleşik"
+    },
+    {
+      "en": "Cost",
+      "ru": "Стоимость",
+      "tr": "Maliyet"
+    },
+    {
+      "en": "Cycles per month",
+      "ru": "Циклов в месяц",
+      "tr": "Aylık döngü sayısı"
+    },
+    {
+      "en": "Depreciation",
+      "ru": "Амортизация",
+      "tr": "Amortisman"
+    },
+    {
+      "en": "Discounted cash flow",
+      "ru": "Дисконтированный денежный поток",
+      "tr": "İndirgenmiş nakit akışı"
+    },
+    {
+      "en": "Distribution",
+      "ru": "Распределение",
+      "tr": "Dağılım"
+    },
+    {
+      "en": "EBITDA",
+      "ru": "EBITDA",
+      "tr": "FAVÖK"
+    },
+    {
+      "en": "Electricity",
+      "ru": "Электроэнергия",
+      "tr": "Elektrik"
+    },
+    {
+      "en": "Electricity (kWh)",
+      "ru": "Электроэнергия (кВтч)",
+      "tr": "Elektrik (kWh)"
+    },
+    {
+      "en": "Emissions (kg CO2e)",
+      "ru": "Выбросы (кг CO2e)",
+      "tr": "Emisyonlar (kg CO2e)"
+    },
+    {
+      "en": "Emissions (kg CO2e/batch)",
+      "ru": "Выбросы (кг CO2e/загрузку)",
+      "tr": "Emisyonlar (kg CO2e/parti)"
+    },
+    {
+      "en": "Extract (kg/month)",
+      "ru": "Экстракт (кг/мес)",
+      "tr": "Ekstrakt (kg/ay)"
+    },
+    {
+      "en": "Final energy (kWh)",
+      "ru": "Конечная энергия (кВтч)",
+      "tr": "Nihai enerji (kWh)"
+    },
+    {
+      "en": "Final energy (kWh/batch)",
+      "ru": "Конечная энергия (кВтч/загрузку)",
+      "tr": "Nihai enerji (kWh/parti)"
+    },
+    {
+      "en": "Fixed cash cost",
+      "ru": "Постоянные денежные затраты",
+      "tr": "Sabit nakit maliyet"
+    },
+    {
+      "en": "Fuel (kWh)",
+      "ru": "Топливо (кВтч)",
+      "tr": "Yakıt (kWh)"
+    },
+    {
+      "en": "High value",
+      "ru": "Верхнее значение",
+      "tr": "Yüksek değer"
+    },
+    {
+      "en": "IRR (%)",
+      "ru": "IRR (%)",
+      "tr": "İVO (%)"
+    },
+    {
+      "en": "Item",
+      "ru": "Статья",
+      "tr": "Kalem"
+    },
+    {
+      "en": "Labour + fixed",
+      "ru": "Труд + постоянные",
+      "tr": "İşçilik + sabit"
+    },
+    {
+      "en": "Low value",
+      "ru": "Нижнее значение",
+      "tr": "Düşük değer"
+    },
+    {
+      "en": "Output",
+      "ru": "Результат",
+      "tr": "Çıktı"
+    },
+    {
+      "en": "Pump hours per month",
+      "ru": "Часов работы насоса в месяц",
+      "tr": "Aylık pompa çalışma saati"
+    },
+    {
+      "en": "Pump utilisation (%)",
+      "ru": "Загрузка насоса (%)",
+      "tr": "Pompa kullanım oranı (%)"
+    },
+    {
+      "en": "Result at high value",
+      "ru": "Результат при верхнем значении",
+      "tr": "Yüksek değerdeki sonuç"
+    },
+    {
+      "en": "Result at low value",
+      "ru": "Результат при нижнем значении",
+      "tr": "Düşük değerdeki sonuç"
+    },
+    {
+      "en": "Share (%)",
+      "ru": "Доля (%)",
+      "tr": "Pay (%)"
+    },
+    {
+      "en": "Stage",
+      "ru": "Ступень",
+      "tr": "Aşama"
+    },
+    {
+      "en": "Std. deviation",
+      "ru": "Станд. отклонение",
+      "tr": "Std. sapma"
+    },
+    {
+      "en": "Swing",
+      "ru": "Размах",
+      "tr": "Salınım"
+    },
+    {
+      "en": "Tax",
+      "ru": "Налог",
+      "tr": "Vergi"
+    },
+    {
+      "en": "Thermal duty (kWh)",
+      "ru": "Тепловая нагрузка (кВтч)",
+      "tr": "Isıl yük (kWh)"
+    },
+    {
+      "en": "Triangular",
+      "ru": "Треугольное",
+      "tr": "Üçgen"
+    },
+    {
+      "en": "Uniform",
+      "ru": "Равномерное",
+      "tr": "Düzgün"
+    },
+    {
+      "en": "Unit operation",
+      "ru": "Стадия процесса",
+      "tr": "Birim işlem"
+    },
+    {
+      "en": "Utilisation (%)",
+      "ru": "Загрузка мощностей (%)",
+      "tr": "Kapasite kullanımı (%)"
+    },
+    {
+      "en": "Variable cost",
+      "ru": "Переменные затраты",
+      "tr": "Değişken maliyet"
+    },
+    {
+      "en": "extractors",
+      "ru": "экстракторов",
+      "tr": "ekstraktör"
     }
   ]
 }

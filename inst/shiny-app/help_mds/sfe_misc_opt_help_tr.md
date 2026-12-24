@@ -18,6 +18,10 @@ Pozitif ME%, ko-çözücünün çözücü karışımını HSP uzayında çözün
 
 Özel ko-çözücü karışımları, belirlenen hacim fraksiyonlarında iki veya daha fazla çözücü birleştirilerek oluşturulabilir.
 
+### Mutlak Çözünürlüğün Belirsizliği
+
+Çözünürlük modunda sıralama tablosu, medyan mutlak çözünürlüğün **alt / üst %90** sınırlarını da listeler. Bunlar seçilen modelin doğrulama artıklarından gelir (saf CO2'de ölçülen ve tahmin edilen çözünürlükler, log10 ölçeği, bileşik ağırlıklı %5 / %95 yüzdelikler): CSP-2021 için paketteki kaynak veri ölçümleri, openCOSMO-RS-Phi için ayrılmış (ham çözünürlüğe uydurulan çözünenler) veya harici (buhar basıncına uydurulan çözünenler) doğrulama noktaları. Bantlar genellikle bir ila iki büyüklük mertebesi genişliğindedir; bu nedenle ko-çözücü **sıralaması** ve **artış oranı** (saf CO2 ve ko-çözücülü tahminlerdeki hatalar büyük ölçüde birbirini götürür) mutlak değerden daha güvenilirdir. Ko-çözücü ile gerçek belirsizlik saf CO2 bandından daha büyüktür. Bkz. *Yardımcı Araçlar → Model Doğrulama*.
+
 ### Kaynaklar
 
 **Bell, Ian H., Wronski, Jorrit, Quoilin, Sylvain, Lemort, Vincent** (2014), *Industrial & Engineering Chemistry Research* **53** (6), pp. 2498-2508. [DOI](https://doi.org/10.1021/ie4033999)

@@ -33,18 +33,35 @@ desir_export <- function(input, expath = getwd(), detailed = FALSE, silent = FAL
   if(!silent) cat("\nExporting results to: ", fpath, "...", sep = "")
 
   #Export data
-  exp_titles <- c("factor limits and parameters", "response limits and parameters", "model performance metrics and equations",
-                  "original input data with desirability function results added",
-                  "comprehensive desirabililty optimization data from random and doe starting points",
-                  "unique desirability optimization solutions", "function call")
-  exp_nms <- names(input)
+  exp_titles <- c(factor_lims = "factor limits and parameters", response_lims = "response limits and parameters",
+                  mod_sums = "model performance metrics and equations",
+                  orig_data = "original input data with desirability function results added",
+                  output_data = "comprehensive desirabililty optimization data from random and doe starting points",
+                  unique_solutions = "unique desirability optimization solutions", call = "function call",
+                  cost = "cost of manufacturing objective", categorical = "categorical factors and levels",
+                  combination_summary = "best solution of each categorical level combination")
+  exp_nms <- intersect(names(exp_titles), names(input))
+  #Cost objective (when used): a flat table of its settings (the cost function itself is not exported)
+  if ("cost" %in% exp_nms) {
+    cst <- input[["cost"]]
+    fm <- cst[["factor_map"]]
+    held <- cst[["held"]]
+    input[["cost"]] <- data.frame(
+      setting = c("name", "goal", "limits", "weights", "importance", "yield_response", "method", "factor_map", "held_factors"),
+      value = c(as.character(cst[["name"]]), as.character(cst[["goal"]]), paste(cst[["limits"]], collapse = ", "),
+                paste(cst[["weights"]], collapse = ", "), as.character(cst[["importance"]]),
+                as.character(cst[["yield_response"]]), if (is.null(cst[["method"]])) NA_character_ else as.character(cst[["method"]]),
+                if (length(fm)) paste0(names(fm), " = ", fm, collapse = "; ") else "",
+                if (length(held)) paste0(names(held), " = ", signif(held, 6), collapse = "; ") else ""),
+      stringsAsFactors = FALSE)
+  }
 
-  cat("DESIRABILITY FUNCTION RESULTS FROM ", nrow(input[["response_lims"]]),
+  cat("DESIRABILITY FUNCTION RESULTS FROM ", nrow(input[["response_lims"]]) - ("cost" %in% names(input)),
       " MODELS EMPLOYING ", nrow(input[["factor_lims"]]), " FACTORS EACH", file = fpath, sep = "", append = TRUE)
 
   for(i in seq_along(exp_nms)) {
     if(!detailed & exp_nms[i]=="output_data") next else {
-      cat("\n", toupper(exp_titles[i]), "\n", file = fpath, sep = "", append = TRUE)
+      cat("\n", toupper(exp_titles[[exp_nms[i]]]), "\n", file = fpath, sep = "", append = TRUE)
       if(exp_nms[i]=="call") cat(input[[exp_nms[i]]], file = fpath, sep = "", append = TRUE)
       else fwrite(input[[exp_nms[i]]], file = fpath, na = "", sep = fwsep, col.names = TRUE, append = TRUE)
       cat("\n", file = fpath, append = TRUE)

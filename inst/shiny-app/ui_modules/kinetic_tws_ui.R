@@ -5,11 +5,17 @@ kinetic_tws_ui <- function(id, defaults, i18n) {
   tagList(
     column(
       width = 5,
-      # Action row: Reset | Calculate | Export (CSV + PDF dropdown, enabled once results exist).
+      # Action row: Reset | Calculate | Export (CSV + PDF dropdown) | Send to Cost Analysis (both enabled once results exist).
       fluidRow(
-        column(4, actionButton(ns("reset"), i18n$t("Reset"), class = "btn btn-default btn-block")),
-        column(4, actionButton(ns("calculate"), i18n$t("Calculate"), class = "btn btn-primary btn-block", style = "color: white;")),
-        rp_export_dropdown_col(ns, i18n, "has_results", width = 4)
+        column(3, actionButton(ns("reset"), i18n$t("Reset"), class = "btn btn-default btn-block")),
+        column(3, actionButton(ns("calculate"), i18n$t("Calculate"), class = "btn btn-primary btn-block", style = "color: white;")),
+        rp_export_dropdown_col(ns, i18n, "has_results", width = 3),
+        # Send the fitted model curve to Cost Analysis (enabled by the server once a model exists). The tooltip
+        # sits on the wrapper div: a disabled <button> shows no title of its own.
+        column(3, with_tooltip(div(shinyjs::disabled(actionButton(ns("send_to_com"), i18n$t("Send to Cost Analysis"),
+          icon = icon("coins"), class = "btn btn-info btn-block",
+          style = "color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"))),
+          "Send the fitted model curve (yield vs. time) to Cost Analysis to find the cost-optimal extraction time"))
       ),
       br(),
       box(

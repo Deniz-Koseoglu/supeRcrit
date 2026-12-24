@@ -111,10 +111,13 @@ gceos_flash3 <- function(T, P, z, d, q, nu, g, dg, alpha, R, maxit = 200L, numu 
 #' GC-EOS Naphtali-Sandholm column solver (isothermal, isobaric). Inputs are the
 #' external component feed flows f(j,i), the initial component flows l_in/v_in,
 #' the solvent index sidx0 (0-based, -1 if none) and reflux ratio. Returns the
-#' converged l, v, K matrices plus status/iters/residual.
+#' converged l, v, K matrices plus status/iters/residual. GCA-EOS association:
+#' numu (na x NC site counts, T-independent) and Delta0list (one na x na strength
+#' matrix per stage, since Delta0 depends on the stage temperature); both NULL
+#' for plain GC-EOS.
 #' @noRd
-gceos_column_ns <- function(N, Tvec, P, f, l_in, v_in, dmat, q, nu, glist, dglist, alpha, R, sidx0, reflux, max_iter = 200L, tol = 1e-8, refl_damp = 0.1) {
-    .Call(`_supeRcrit_gceos_column_ns`, N, Tvec, P, f, l_in, v_in, dmat, q, nu, glist, dglist, alpha, R, sidx0, reflux, max_iter, tol, refl_damp)
+gceos_column_ns <- function(N, Tvec, P, f, l_in, v_in, dmat, q, nu, glist, dglist, alpha, R, sidx0, reflux, max_iter = 200L, tol = 1e-8, refl_damp = 0.1, numu = NULL, Delta0list = NULL) {
+    .Call(`_supeRcrit_gceos_column_ns`, N, Tvec, P, f, l_in, v_in, dmat, q, nu, glist, dglist, alpha, R, sidx0, reflux, max_iter, tol, refl_damp, numu, Delta0list)
 }
 
 #' Export the clustered openCOSMO-RS-Phi sigma profile from an .orcacosmo file

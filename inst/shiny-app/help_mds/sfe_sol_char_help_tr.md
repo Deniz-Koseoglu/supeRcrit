@@ -14,6 +14,16 @@ Bu modül, süperkritik ekstraksiyon proses tasarımı için gerekli termofiziks
 
 Molekülün GKY gruplarına nasıl ayrıştırıldığını kontrol eder. **Otomatik** her yöntem için en iyi ayarı seçer. **Basit** örtüşen gruplara izin verir. **Normal** örtüşmeleri engeller. **Karmaşık** tüm olası parçalanma kalıplarını değerlendirir (daha yavaş ama daha kapsamlı).
 
+### Belirsizlik (%90 aralığı)
+
+Tahmin edilen parametreler tablosundaki **%90 aralığı** sütunu, her tahmin edilen özellik için yöntemin doğrulama bileşiklerindeki hatalarının %90'ını kapsayan bandı verir: tahmin, o yöntemin işaretli artıklarının (ölçülen − tahmin edilen) %5 ve %95 yüzdelikleri kadar kaydırılır. Hatalar sıcaklıklar (Tk, Te) için kelvin, Hansen parametreleri için MPa^0.5, Pc, Vc, van der Waals hacmi ve entalpiler için yüzde olarak alınır; bu nedenle sapmalı bir yöntem merkezde olmayan bir aralık verir. Kaynaklar: paketteki GCM doğrulaması (yalnızca uygulanabilirlik alanındaki bileşikler), ML erime noktası ve ΔHbuharlaşma modellerinin ayrılmış setleri ve güvenilirlik düzeyine göre ayrılmış Chickos–Acree ΔHerime doğrulaması (ΔHerime doğrulamasında deneysel erime noktaları kullanıldı; ML erime noktasıyla hata daha büyüktür).
+
+Deneysel / veritabanı veya kullanıcı değerleri, *Kaba* veya *Alan dışı* olarak işaretlenen değerler ve doğrulama seti olmayan yöntemler (Hukkerikar, Chickos ΔHbuharlaşma korelasyonu, Chrastil katsayıları) için aralık gösterilmez. Aralık bir garanti değil, ampirik bir hata bandıdır: doğrulama setine benzemeyen bileşikler bu aralığın dışına düşebilir. Tüm yöntemlerin istatistikleri *Yardımcı Araçlar → Model Doğrulama* bölümünde listelenir.
+
+### Görüntüleme birimleri
+
+Basınçlar (kritik basınç, Chrastil referans basıncı) ve Chrastil referans sıcaklığı **Ayarlar**'da seçilen birimlerle gösterilir. Kaynama, erime ve kritik sıcaklıklar kelvin olarak, °F seçildiğinde ise °F olarak gösterilir. Hesaplamalar her zaman K, °C ve bar ile yapılır. Global doğrulama grafikleri ve grup katkıları yöntemlerin kendi birimlerinde (K, bar) kalır.
+
 ### Kaynaklar
 
 **Bell, Ian H., Wronski, Jorrit, Quoilin, Sylvain, Lemort, Vincent** (2014), *Industrial & Engineering Chemistry Research* **53** (6), pp. 2498-2508. [DOI](https://doi.org/10.1021/ie4033999)

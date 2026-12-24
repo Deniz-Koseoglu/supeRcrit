@@ -9,6 +9,36 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
   ns <- session$ns
   i18n_r <- reactive({ i18n })
 
+  # ---- Display units (utils/units.R): calculations stay in degC / bar; only the user boundary converts ----
+  if (!exists("u_out", mode = "function")) source(system.file("shiny-app", "utils", "units.R", package = "supeRcrit"), local = TRUE)
+  .u_def <- function(q) { if (identical(q, "Tabs")) return(FALSE)          # TRUE when display == internal unit
+    qq <- if (identical(q, "dT")) "T" else q
+    identical(units_pref()[[qq]], UNIT_INTERNAL[[qq]]) }
+  # Rewrite the unit inside an (already translated) label / format string: "°C" -> preferred T unit, "(bar)" -> P unit
+  .uT <- function(s) if (identical(units_pref()$T, "C")) s else gsub("\u00B0C", u_lab("T"), s, fixed = TRUE)
+  .uP <- function(s) if (identical(units_pref()$P, "bar")) s else
+    gsub("\\((bar|\u0431\u0430\u0440)\\)", paste0("(", u_lab("P"), ")"), s)
+  # Internal value -> value shown in an input (unchanged with the default units; tidy rounding otherwise)
+  .u_disp <- function(x, q) if (is.null(x) || .u_def(q)) x else round(u_out(x, q), 4)
+  # Range-badge bounds in the display unit
+  .u_rng <- function(lo, hi, q) if (.u_def(q)) c(lo, hi) else round(u_out(c(lo, hi), q), 2)
+  # Value for a server-rendered P/T input: the input's current value, converted when the unit it was last
+  # shown in differs from the current preference (so a unit switch keeps the same physical value).
+  .u_shown <- new.env(parent = emptyenv())
+  .u_val <- function(id, q, default) {
+    qq <- if (q %in% c("Tabs", "dT")) "T" else q
+    now <- units_pref()[[qq]]; old <- .u_shown[[id]] %||% UNIT_INTERNAL[[qq]]
+    cur <- input[[id]]; .u_shown[[id]] <- now
+    if (is.null(cur)) return(.u_disp(default, q))
+    if (identical(old, now)) cur else round(u_out(u_in(cur, q, unit = old), q, unit = now), 4)
+  }
+  applied_units <- reactiveVal(list(P = "bar", T = "C"))   # unit of the static (UI-built) labels
+  if (is.function(session$userData$units)) observeEvent(session$userData$units(), {
+    u <- units_pref(); if (identical(u, applied_units())) return()
+    shinyjs::html("trange_unit", paste0(" (", u_lab("T"), ")"))   # "Temperature range (°C)" group label
+    applied_units(u)
+  }, ignoreInit = FALSE)
+
   rv <- reactiveValues(res = NULL, meta = NULL, flash = NULL, flash_meta = NULL, flash_best = NULL,
                        opt = NULL, opt_meta = NULL)
   # Background-run state for the cancellable Two-phase flash / Optimize blend (callr worker + poll + kill).
@@ -167,7 +197,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     }
   }
 
-  populate_solutes_feed <- function(engine, db, solutes_sel = NULL, feed_sel = NULL) {
+  populate_solutes_feed <- function(engine, db, solutes_sel = NULL, feed_sel = NULL, extra = NULL) {
     if (identical(engine, "ocrsphi")) {
       ch <- ocrsphi_choices()
       fd <- feed_sel %||% (if ("Water" %in% ch) "Water" else if (length(ch)) ch[1] else "")
@@ -178,6 +208,8 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
         options = list(placeholder = i18n_r()$t("Search name or CAS — type to filter")))
     } else {
       ch <- db_choices(db)
+      # 'extra' = named SMILES choices not in the list (e.g. a compound sent from Solute Characterization)
+      if (identical(db, "chaos") && length(extra)) ch <- c(extra[!extra %in% ch], ch)
       opt <- if (identical(db, "chaos")) list(create = TRUE) else list()
       # In CHAOS, a pasted SMILES not on the list is accepted (create=TRUE) and resolved by FastSigma.
       sol_ph <- if (identical(db, "chaos")) i18n_r()$t("Search name/CAS, or paste a SMILES (FastSigma)")
@@ -218,7 +250,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       updateSelectInput(session, "mode", choices = mode_full, selected = sel_mode)
     }
     if (identical(eng, "ocrsphi")) populate_solutes_feed("ocrsphi", NULL)
-    else populate_solutes_feed("csac", p$db %||% input$database %||% "chaos", solutes_sel = p$solutes, feed_sel = p$feed)
+    else populate_solutes_feed("csac", p$db %||% input$database %||% "chaos", solutes_sel = p$solutes, feed_sel = p$feed, extra = p$extra)
     if (!is.null(pending_ex) && !isTRUE(pending_ex$wait_engine) && !isTRUE(pending_ex$wait_db)) pending_ex <<- NULL
     populate_solvents(isolate(input$candidate_solvents) %||% SOLV_DEFAULT)
     # Engine-appropriate auto-search: COSMO-SAC-dsp gets the fast extended library; openCOSMO-RS-Phi
@@ -234,7 +266,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
   observeEvent(input$database, {
     p <- pending_ex
     if (!is.null(p)) { if (isTRUE(p$wait_db)) pending_ex$wait_db <<- FALSE else p <- NULL }
-    if (!is.null(p)) populate_solutes_feed("csac", p$db, solutes_sel = p$solutes, feed_sel = p$feed)
+    if (!is.null(p)) populate_solutes_feed("csac", p$db, solutes_sel = p$solutes, feed_sel = p$feed, extra = p$extra)
     else if (identical(input$engine %||% "csac", "csac")) populate_solutes_feed("csac", input$database)
     if (!is.null(pending_ex) && !isTRUE(pending_ex$wait_engine) && !isTRUE(pending_ex$wait_db)) pending_ex <<- NULL
   }, ignoreInit = TRUE)
@@ -371,29 +403,31 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
 
   # ---------- input renders ----------
   # Single extraction temperature (screen mode) — range badge, italic T symbol.
-  output$temp_ui <- renderUI(local_range_badge_input("temp", i18n_r()$t("Temperature (°C)"),
-    value = input$temp %||% defaults$temp, min_val = -20, max_val = 250, step = 1,
+  output$temp_ui <- renderUI({ rg <- .u_rng(-20, 250, "T"); local_range_badge_input("temp", .uT(i18n_r()$t("Temperature (°C)")),
+    value = .u_val("temp", "T", defaults$temp), min_val = rg[1], max_val = rg[2], step = 1,
     help_content = i18n_r()$t("Extraction temperature. Distribution and mutual solubility both depend on it; the flash/optimize modes scan a range instead."),
-    help_title = i18n_r()$t("Temperature")))
-  output$pressure_ui <- renderUI(local_range_badge_input("pressure", i18n_r()$t("Pressure (bar)"),
-    value = input$pressure %||% 1.01325, min_val = 0.1, max_val = 500, step = 0.5,
-    help_content = i18n_r()$t("System pressure for the openCOSMO-RS-Phi equation-of-state flash (fugacities are equated at this pressure)."), help_title = i18n_r()$t("Pressure")))
+    help_title = i18n_r()$t("Temperature")) })
+  output$pressure_ui <- renderUI({ rg <- .u_rng(0.1, 500, "P")
+    local_range_badge_input("pressure", .uP(i18n_r()$t("Pressure (bar)")),
+    value = .u_val("pressure", "P", 1.01325), min_val = rg[1], max_val = rg[2],
+    step = if (.u_def("P")) 0.5 else signif(u_out(0.5, "P"), 2),
+    help_content = i18n_r()$t("System pressure for the openCOSMO-RS-Phi equation-of-state flash (fugacities are equated at this pressure)."), help_title = i18n_r()$t("Pressure")) })
   output$multistart_ui <- renderUI(local_range_badge_input("multistart", i18n_r()$t("Multistart seeds"),
     value = input$multistart %||% 4, min_val = 1, max_val = 12, step = 1,
     help_content = i18n_r()$t("Number of simplex-grid seeds refined by local search so the blend optimiser does not get stuck in a poor local optimum."), help_title = i18n_r()$t("Multistart seeds")))
 
   # Temperature-scan Min / Max / Step (flash + optimize). Each is a range-badge input that re-evaluates on
   # every edit and turns the badge red when its value leaves the valid window (−20–250 °C; step 1–100 °C).
-  output$temp_lo_ui <- renderUI(local_range_badge_input("temp_lo", i18n_r()$t("Min"),
-    value = input$temp_lo %||% defaults$temp, min_val = -20, max_val = 250, step = 1))   # group label carries the help
+  output$temp_lo_ui <- renderUI({ rg <- .u_rng(-20, 250, "T"); local_range_badge_input("temp_lo", i18n_r()$t("Min"),
+    value = .u_val("temp_lo", "T", defaults$temp), min_val = rg[1], max_val = rg[2], step = 1) })   # group label carries the help
   outputOptions(output, "temp_lo_ui", suspendWhenHidden = FALSE)
-  output$temp_hi_ui <- renderUI(local_range_badge_input("temp_hi", i18n_r()$t("Max"),
-    value = input$temp_hi %||% 60, min_val = -20, max_val = 250, step = 1))
+  output$temp_hi_ui <- renderUI({ rg <- .u_rng(-20, 250, "T"); local_range_badge_input("temp_hi", i18n_r()$t("Max"),
+    value = .u_val("temp_hi", "T", 60), min_val = rg[1], max_val = rg[2], step = 1) })
   outputOptions(output, "temp_hi_ui", suspendWhenHidden = FALSE)
-  output$temp_step_ui <- renderUI(local_range_badge_input("temp_step", i18n_r()$t("Step"),
-    value = input$temp_step %||% 10, min_val = 1, max_val = 100, step = 1,
+  output$temp_step_ui <- renderUI({ rg <- .u_rng(1, 100, "dT"); local_range_badge_input("temp_step", i18n_r()$t("Step"),
+    value = .u_val("temp_step", "dT", 10), min_val = rg[1], max_val = rg[2], step = 1,
     help_content = i18n_r()$t("Temperature increment across the scan. Smaller steps resolve the optimum more finely but take longer."),
-    help_title = i18n_r()$t("Step")))
+    help_title = i18n_r()$t("Step")) })
   outputOptions(output, "temp_step_ui", suspendWhenHidden = FALSE)
 
   # Per-solute concentration list: one row per selected solute (first = target, rest = co-extract), each
@@ -547,10 +581,11 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       n <- tryCatch(length(supeRcrit::ocrsphi_lle_compounds()), error = function(e) 0)
       msg <- sprintf(i18n_r()$t("Auto-searching the entire openCOSMO-RS-Phi set (%s compounds)."), format(n, big.mark = ","))
     } else {
-      Tc <- suppressWarnings(as.numeric(input$temp %||% (input$temp_range %||% c(25))[1])); if (!isTRUE(is.finite(Tc))) Tc <- 25
+      Tc <- suppressWarnings(u_in(input$temp %||% (input$temp_range %||% c(25))[1], "T")); if (!isTRUE(is.finite(Tc))) Tc <- 25
       n <- tryCatch(lle_extended_count(Tc, eng, db), error = function(e) 0)
       extra <- if (identical(eng, "cs25")) i18n_r()$t(" CS25 runs locally and serially, so this can take a few minutes.") else ""
-      msg <- paste0(sprintf(i18n_r()$t("Auto-searching %d solvents from the extended library (those liquid at %g °C)."), n, Tc), extra)
+      msg <- paste0(sprintf(.uT(i18n_r()$t("Auto-searching %d solvents from the extended library (those liquid at %g °C).")), n,
+                            if (.u_def("T")) Tc else round(u_out(Tc, "T"), 2)), extra)
     }
     div(style = "margin:-4px 0 10px;", tags$span(msg,
       style = "font-size:11px; background:#eef2f7; color:#3c5a80; border-radius:3px; padding:2px 7px;"))
@@ -668,13 +703,13 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     names(sf_vec) <- sols
     sf_scalar <- if (length(sf_vec)) mean(sf_vec) else 0.01
     # temperature range -> min/max numeric inputs (existing run code reads temp_min/temp_max)
-    tlo <- suppressWarnings(as.numeric(input$temp_lo)); thi <- suppressWarnings(as.numeric(input$temp_hi))
+    tlo <- suppressWarnings(u_in(input$temp_lo, "T")); thi <- suppressWarnings(u_in(input$temp_hi, "T"))   # display -> degC
     if (!isTRUE(is.finite(tlo))) tlo <- defaults$temp
     if (!isTRUE(is.finite(thi))) thi <- 60
     tr <- c(tlo, thi)
     # Candidate source: hand-picked list, the extended auto-search library, or (ocrsphi) its whole set.
     cand_src <- input$cand_source %||% "pick"
-    T_rep <- suppressWarnings(as.numeric(input$temp %||% tr[1])); if (!isTRUE(is.finite(T_rep))) T_rep <- 25
+    T_rep <- suppressWarnings(u_in(input$temp, "T") %||% tr[1]); if (!isTRUE(is.finite(T_rep))) T_rep <- 25
     solvents_vec <- if (identical(cand_src, "extended")) lle_extended_solvents(T_rep, engine, db)
                     else if (identical(cand_src, "all_ocrsphi")) character(0)
                     else input$candidate_solvents
@@ -695,9 +730,9 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     sf_grid <- unique(round(seq(lo, hi, length.out = 6), 4)); solvent_ratio <- stats::median(sf_grid)
     list(engine = engine, db = db, mode = input$mode %||% "screen", solutes = sols, feed = feed,
       cand_source = cand_src, sf_conv_bad = sf_conv_bad, conc_conv_bad = unique(conv_bad),
-      solvents = solvents_vec, temp = input$temp, temp_min = tr[1], temp_max = tr[2],
-      temp_step = input$temp_step, solute_frac = sf_scalar, sf_vec = sf_vec, solvent_ratio = solvent_ratio,
-      sf_grid = sf_grid, sf_optimize = sfo, pressure = input$pressure, dsp = isTRUE(input$dsp),
+      solvents = solvents_vec, temp = u_in(input$temp, "T"), temp_min = tr[1], temp_max = tr[2],
+      temp_step = u_in(input$temp_step, "dT"), solute_frac = sf_scalar, sf_vec = sf_vec, solvent_ratio = solvent_ratio,
+      sf_grid = sf_grid, sf_optimize = sfo, pressure = u_in(input$pressure, "P"), dsp = isTRUE(input$dsp),
       objective = input$objective %||% "selectivity", multistart = input$multistart,
       warm = isTRUE(input$warmstart), opt_method = input$opt_method %||% "gamma_inf")
   }
@@ -1227,7 +1262,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     req(rv$flash); df <- rv$flash; sdisp <- rv$flash_meta$solutes_disp; ns_sol <- rv$flash_meta$ns_solute
     out <- .tbl0(nrow(df))
     out[[i18n_r()$t("Solvent")]] <- df$solvent_disp
-    out[[i18n_r()$t("T (°C)")]] <- round(df$T_K - 273.15, 1)
+    out[[.uT(i18n_r()$t("T (°C)"))]] <- round(u_out(df$T_K, "Tabs"), 1)
     if (isTRUE(rv$flash_meta$sf_scan) && !is.null(df$sf_ratio)) out[[i18n_r()$t("Solvent : feed")]] <- signif(df$sf_ratio, 3)
     out[[i18n_r()$t("Two phases?")]] <- ifelse(df$split %in% TRUE, i18n_r()$t("yes"),
       sprintf("<span style='color:#b71c1c;'>&#9888; %s</span>", i18n_r()$t("no (single phase)")))
@@ -1246,11 +1281,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     out[[i18n_r()$t("Raffinate (feed-rich) x")]] <- signif(ph$x1, 4)
     out[[i18n_r()$t("Extract (solvent-rich) x")]] <- signif(ph$x2, 4)
     out[[i18n_r()$t("D = extract / raffinate")]] <- signif(ph$x2 / ph$x1, 4)
-    cap <- if (is.null(rv$flash_best$sf_ratio))
-      sprintf(i18n_r()$t("Best: %s at %s °C — extract-phase fraction β = %s"),
-        rv$flash_best$solvent, round(rv$flash_best$Tc, 1), signif(rv$flash_best$beta, 3))
-    else sprintf(i18n_r()$t("Best: %s at %s °C, solvent:feed %s — extract-phase fraction β = %s"),
-      rv$flash_best$solvent, round(rv$flash_best$Tc, 1), signif(rv$flash_best$sf_ratio, 3), signif(rv$flash_best$beta, 3))
+    cap <- .phase_caption()
     DT::datatable(out, rownames = FALSE, selection = "none", escape = FALSE, extensions = "Buttons",
       caption = cap, options = list(pageLength = 12, order = list(), dom = "Bfrtip", language = tablang(),
         buttons = create_dt_export_buttons(i18n_r, "supercrit_lle_phase_compositions"))) })
@@ -1259,16 +1290,16 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     req(rv$flash); df <- rv$flash[rv$flash$split %in% TRUE, , drop = FALSE]; req(nrow(df) > 0)
     multi <- rv$flash_meta$ns_solute >= 2
     df$yval <- if (multi) df$selectivity else df$D1
-    df$Tc <- df$T_K - 273.15
+    df$Tc <- u_out(df$T_K, "Tabs")   # display temperature unit
     best_by <- tapply(df$yval, df$solvent_disp, function(v) suppressWarnings(max(v, na.rm = TRUE)))
     topn <- names(sort(best_by, decreasing = TRUE))[seq_len(min(6, length(best_by)))]
     df <- df[df$solvent_disp %in% topn, , drop = FALSE]
     df$solvent_disp <- factor(df$solvent_disp, levels = topn)
     plotly::plot_ly(df, x = ~Tc, y = ~yval, color = ~solvent_disp, type = "scatter", mode = "lines+markers",
-      hovertemplate = "%{fullData.name}<br>T = %{x:.1f} °C<br>%{y:.3g}<extra></extra>") |>
+      hovertemplate = paste0("%{fullData.name}<br>T = %{x:.1f} ", u_lab("T"), "<br>%{y:.3g}<extra></extra>")) |>
       plotly::layout(
         title = if (multi) i18n_r()$t("Separation selectivity vs temperature") else i18n_r()$t("Distribution coefficient vs temperature"),
-        xaxis = list(title = i18n_r()$t("Temperature (°C)")),
+        xaxis = list(title = .uT(i18n_r()$t("Temperature (°C)"))),
         yaxis = list(title = if (multi) i18n_r()$t("Selectivity S") else i18n_r()$t("Distribution D")),
         legend = list(title = list(text = i18n_r()$t("Solvent")))) })
 
@@ -1352,7 +1383,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     lbl <- if (identical(rv$opt_meta$objective, "selectivity")) i18n_r()$t("Best selectivity (S)") else i18n_r()$t("Best distribution D")
     valueBox(format(signif(rv$opt$value, 4)), lbl, icon = icon("bullseye"), color = "aqua") })
   output$opt_temp_vb <- renderValueBox({ req(rv$opt)
-    valueBox(sprintf("%.0f °C", rv$opt$T_K - 273.15), i18n_r()$t("Best temperature"), icon = icon("temperature-half"), color = "blue") })
+    valueBox(sprintf("%.0f %s", u_out(rv$opt$T_K, "Tabs"), u_lab("T")), i18n_r()$t("Best temperature"), icon = icon("temperature-half"), color = "blue") })
 
   output$opt_recipe_table <- DT::renderDataTable({ req(rv$opt); m <- rv$opt_meta
     pct <- round(100 * rv$opt$composition, 1); keep <- pct >= 1; if (!any(keep)) keep <- rep(TRUE, length(pct))
@@ -1360,7 +1391,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     out[[i18n_r()$t("Solvent")]] <- m$solvents_disp[keep]
     out[[i18n_r()$t("Blend fraction (mol %)")]] <- pct[keep]
     DT::datatable(out, rownames = FALSE, selection = "none", extensions = "Buttons",
-      caption = sprintf(i18n_r()$t("At %.0f °C — per-solute D: %s"), rv$opt$T_K - 273.15,
+      caption = sprintf(.uT(i18n_r()$t("At %.0f °C — per-solute D: %s")), u_out(rv$opt$T_K, "Tabs"),
         paste(sprintf("%s = %.3g", m$solutes_disp, rv$opt$D), collapse = ", ")),
       options = list(dom = "Bfrtip", order = list(), language = tablang(),
         buttons = create_dt_export_buttons(i18n_r, "supercrit_lle_blend_recipe"))) })
@@ -1370,7 +1401,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     out[[i18n_r()$t("Solvent / blend")]] <- pr$Blend
     lbl <- if (identical(rv$opt_meta$objective, "selectivity")) i18n_r()$t("Selectivity S") else i18n_r()$t("Distribution D")
     out[[lbl]] <- pr$Value
-    out[[i18n_r()$t("T (°C)")]] <- pr$Tc
+    out[[.uT(i18n_r()$t("T (°C)"))]] <- if (.u_def("T")) pr$Tc else round(u_out(pr$Tc, "T"), 1)
     DT::datatable(out, rownames = FALSE, selection = "none", extensions = "Buttons",
       caption = i18n_r()$t("Candidate solvents & blends, ranked best first."),
       options = list(pageLength = 10, order = list(), dom = "Bfrtip", language = tablang(),
@@ -1456,13 +1487,13 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
   flash_gg <- reactive({
     req(rv$flash); df <- rv$flash[rv$flash$split %in% TRUE, , drop = FALSE]; req(nrow(df) > 0)
     multi <- rv$flash_meta$ns_solute >= 2
-    df$yval <- if (multi) df$selectivity else df$D1; df$Tc <- df$T_K - 273.15
+    df$yval <- if (multi) df$selectivity else df$D1; df$Tc <- u_out(df$T_K, "Tabs")
     best_by <- tapply(df$yval, df$solvent_disp, function(v) suppressWarnings(max(v, na.rm = TRUE)))
     topn <- names(sort(best_by, decreasing = TRUE))[seq_len(min(6, length(best_by)))]
     df <- df[df$solvent_disp %in% topn, , drop = FALSE]; df$solvent_disp <- factor(df$solvent_disp, levels = topn)
     ggplot2::ggplot(df, ggplot2::aes(x = Tc, y = yval, colour = solvent_disp)) +
       ggplot2::geom_line(linewidth = 0.9) + ggplot2::geom_point(size = 1.6) +
-      ggplot2::labs(x = i18n_r()$t("Temperature (°C)"),
+      ggplot2::labs(x = .uT(i18n_r()$t("Temperature (°C)")),
         y = if (multi) i18n_r()$t("Selectivity S") else i18n_r()$t("Distribution D"), colour = i18n_r()$t("Solvent"),
         title = if (multi) i18n_r()$t("Separation selectivity vs temperature") else i18n_r()$t("Distribution coefficient vs temperature")) +
       ggplot2::theme_minimal(base_size = 11)
@@ -1501,8 +1532,8 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     if (is.null(rv$flash)) return(NULL)
     fl <- rv$flash[rv$flash$split %in% TRUE, , drop = FALSE]; if (!nrow(fl)) return(NULL)
     ns <- rv$flash_meta$ns_solute %||% 1L; sdisp <- rv$flash_meta$solutes_disp
-    out <- data.frame(fl$solvent_disp, round(fl$T_K - 273.15, 1), check.names = FALSE, stringsAsFactors = FALSE)
-    names(out) <- c(i18n_r()$t("Solvent"), i18n_r()$t("T (°C)"))
+    out <- data.frame(fl$solvent_disp, round(u_out(fl$T_K, "Tabs"), 1), check.names = FALSE, stringsAsFactors = FALSE)
+    names(out) <- c(i18n_r()$t("Solvent"), .uT(i18n_r()$t("T (°C)")))
     for (k in seq_len(ns)) out[[sprintf("%s: %s", i18n_r()$t("D"), sdisp[k])]] <- signif(fl[[paste0("D", k)]], 4)   # per-solute D (matches the on-screen table)
     if (ns >= 2 && !is.null(fl$selectivity)) out[[i18n_r()$t("Selectivity S")]] <- signif(fl$selectivity, 4)
     out[[i18n_r()$t("Solvent in raffinate (mol·mol⁻¹)")]] <- signif(fl$solvent_in_raffinate, 3)
@@ -1519,9 +1550,10 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
   }
   .phase_caption <- function() {
     if (is.null(rv$flash_best)) return(NULL)
+    Tb <- round(u_out(rv$flash_best$Tc, "T"), 1)   # best temperature in the display unit
     if (is.null(rv$flash_best$sf_ratio))
-      sprintf(i18n_r()$t("Best: %s at %s °C — extract-phase fraction β = %s"), rv$flash_best$solvent, round(rv$flash_best$Tc, 1), signif(rv$flash_best$beta, 3))
-    else sprintf(i18n_r()$t("Best: %s at %s °C, solvent:feed %s — extract-phase fraction β = %s"), rv$flash_best$solvent, round(rv$flash_best$Tc, 1), signif(rv$flash_best$sf_ratio, 3), signif(rv$flash_best$beta, 3))
+      sprintf(.uT(i18n_r()$t("Best: %s at %s °C — extract-phase fraction β = %s")), rv$flash_best$solvent, Tb, signif(rv$flash_best$beta, 3))
+    else sprintf(.uT(i18n_r()$t("Best: %s at %s °C, solvent:feed %s — extract-phase fraction β = %s")), rv$flash_best$solvent, Tb, signif(rv$flash_best$sf_ratio, 3), signif(rv$flash_best$beta, 3))
   }
   # Best blend composition (per-component mol %) — mirrors output$opt_recipe_table.
   .tbl_recipe <- function() {
@@ -1533,8 +1565,9 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
   # Ranked candidate solvents & blends — mirrors output$opt_trace_table.
   .tbl_trace <- function() {
     if (is.null(rv$opt_pairs)) return(NULL); sel <- identical(rv$opt_meta$objective, "selectivity")
-    out <- data.frame(rv$opt_pairs$Blend, rv$opt_pairs$Value, rv$opt_pairs$Tc, check.names = FALSE, stringsAsFactors = FALSE)
-    names(out) <- c(i18n_r()$t("Solvent / blend"), if (sel) i18n_r()$t("Selectivity S") else i18n_r()$t("Distribution D"), i18n_r()$t("T (°C)")); out
+    Tc <- if (.u_def("T")) rv$opt_pairs$Tc else round(u_out(rv$opt_pairs$Tc, "T"), 1)
+    out <- data.frame(rv$opt_pairs$Blend, rv$opt_pairs$Value, Tc, check.names = FALSE, stringsAsFactors = FALSE)
+    names(out) <- c(i18n_r()$t("Solvent / blend"), if (sel) i18n_r()$t("Selectivity S") else i18n_r()$t("Distribution D"), .uT(i18n_r()$t("T (°C)"))); out
   }
   # ----- PDF-specific formatting (the on-screen DT tables colour-code + badge; the PDF mirrors that) -----
   # Number formatters (elementwise → no cross-row decimal alignment): D / selectivity as thousands-separated
@@ -1566,7 +1599,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     list(label = i18n_r()$t("Best solvent / blend"), value = rv$opt_best_label %||% "", color = .KPI$green),
     list(label = if (identical(rv$opt_meta$objective, "selectivity")) i18n_r()$t("Best selectivity (S)") else i18n_r()$t("Best distribution D"),
          value = .pf_D(rv$opt$value), color = .KPI$aqua),
-    list(label = i18n_r()$t("Best temperature"), value = paste0(.pf_T(rv$opt$T_K - 273.15), " °C"), color = .KPI$blue))
+    list(label = i18n_r()$t("Best temperature"), value = paste0(.pf_T(u_out(rv$opt$T_K, "Tabs")), " ", u_lab("T")), color = .KPI$blue))
 
   # Ranked-solvents PDF table (top 20) with a per-cell colour matrix: Sustainability cells take the GSK band
   # colour, Notes cells go red (miscible-with-feed warning) or green (food-grade) like the on-screen spans.
@@ -1595,7 +1628,7 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     if (is.null(rv$flash)) return(NULL)
     fl <- rv$flash[rv$flash$split %in% TRUE, , drop = FALSE]; if (!nrow(fl)) return(NULL)
     ns <- rv$flash_meta$ns_solute %||% 1L; sdisp <- rv$flash_meta$solutes_disp
-    cols <- list(fl$solvent_disp, .pf_T(fl$T_K - 273.15)); nm <- c(i18n_r()$t("Solvent"), i18n_r()$t("T (°C)"))
+    cols <- list(fl$solvent_disp, .pf_T(u_out(fl$T_K, "Tabs"))); nm <- c(i18n_r()$t("Solvent"), .uT(i18n_r()$t("T (°C)")))
     for (k in seq_len(ns)) { cols <- c(cols, list(.pf_D(fl[[paste0("D", k)]]))); nm <- c(nm, sprintf("%s: %s", i18n_r()$t("D"), sdisp[k])) }
     if (ns >= 2 && !is.null(fl$selectivity)) { cols <- c(cols, list(.pf_D(fl$selectivity))); nm <- c(nm, i18n_r()$t("Selectivity S")) }
     cols <- c(cols, list(.pf_mf(fl$solvent_in_raffinate), .pf_mf(fl$feed_in_extract)))
@@ -1614,8 +1647,8 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
   # (so the separate "optimal composition" table is no longer needed).
   .pdf_trace_tbl <- function() {
     if (is.null(rv$opt_pairs)) return(NULL); sel <- identical(rv$opt_meta$objective, "selectivity")
-    cols <- list(rv$opt_pairs$Blend, .pf_D(rv$opt_pairs$Value), .pf_T(rv$opt_pairs$Tc))
-    names(cols) <- c(i18n_r()$t("Solvent / blend"), if (sel) i18n_r()$t("Selectivity S") else i18n_r()$t("Distribution D"), i18n_r()$t("T (°C)"))
+    cols <- list(rv$opt_pairs$Blend, .pf_D(rv$opt_pairs$Value), .pf_T(if (.u_def("T")) rv$opt_pairs$Tc else u_out(rv$opt_pairs$Tc, "T")))
+    names(cols) <- c(i18n_r()$t("Solvent / blend"), if (sel) i18n_r()$t("Selectivity S") else i18n_r()$t("Distribution D"), .uT(i18n_r()$t("T (°C)")))
     as.data.frame(cols, check.names = FALSE, stringsAsFactors = FALSE)
   }
 
@@ -1685,9 +1718,18 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       pid <- showNotification(i18n_r()$t("Preparing export..."), type = "message", duration = NULL); on.exit(removeNotification(pid), add = TRUE)
       tryCatch({
         export <- .lle_pdf_export(); req(!is.null(export))
-        build_lle_pdf_report(export, i18n_r(), file, company = .appver(), logo = .applogo())
+        .lle_write_pdf(file, export)
       }, error = function(e) showNotification(paste(i18n_r()$t("Error exporting plots:"), e$message), type = "error", duration = 8))
     })
+  # The PDF report writer shared by Export > PDF and the combined project report (Project menu).
+  .lle_write_pdf <- function(file, export = NULL) isolate({
+    if (is.null(export)) export <- .lle_pdf_export()
+    if (is.null(export)) stop("No liquid-liquid extraction results to report.")
+    build_lle_pdf_report(export, i18n_r(), file, company = .appver(), logo = .applogo())
+  })
+  if (exists("register_report")) register_report(session, id = "lle", title = i18n$t("Liquid-Liquid Extraction"),
+    fn = function(file) .lle_write_pdf(file),
+    available = function() isolate(!is.null(rv$res) || !is.null(rv$flash) || !is.null(rv$opt)))
 
   # ---------- Per-plot download (single PDF via ggsave on the plot's ggplot twin), matching Co-Solvent Comparison ----------
   .plot_dl <- function(gg_fun, stub) downloadHandler(
@@ -1735,6 +1777,28 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
       footer = tagList(modalButton(i18n_r()$t("Cancel")),
         actionButton(ns("example_go"), i18n_r()$t("Load & Run"), class = "btn btn-primary", style = "color:white;"))))
   })
+  # ---- Compound handed over from Solute Characterization ("Send to Liquid-Liquid Extraction") ----
+  # Uses the COSMO-SAC CHAOS database: a known compound (matched by CAS) is selected by its CHAOS SMILES;
+  # anything else is added as a SMILES solute, which FastSigma resolves.
+  observeEvent(session$userData$xfer$compound, {
+    cmp <- session$userData$xfer$compound
+    if (is.null(cmp) || !identical(cmp$target, "lle") || !nzchar(cmp$smiles %||% "")) return()
+    smi <- cmp$smiles; extra <- NULL
+    known <- tryCatch(enrich_chaos(supeRcrit::csac_compounds("chaos")), error = function(e) NULL)
+    hit <- if (!is.null(known) && !is.na(cmp$cas %||% NA)) which(.cas_fmt(known$cas) == .cas_fmt(cmp$cas)) else integer(0)
+    if (length(hit)) smi <- known$smiles[hit[1]]
+    else extra <- stats::setNames(smi, paste0(cmp$name %||% smi, "  (SMILES)"))
+    feed <- if (identical(input$engine %||% "csac", "csac") && identical(input$database, "chaos")) (input$feed %||% chaos_def$feed) else chaos_def$feed
+    wait_engine <- !identical(input$engine %||% "csac", "csac"); wait_db <- !identical(input$database, "chaos")
+    pending_ex <<- if (wait_engine || wait_db)
+      list(solutes = smi, feed = feed, db = "chaos", extra = extra, wait_engine = wait_engine, wait_db = wait_db)
+    updateSelectInput(session, "engine", selected = "csac")
+    updateSelectInput(session, "database", selected = "chaos")
+    populate_solutes_feed("csac", "chaos", solutes_sel = smi, feed_sel = feed, extra = extra)
+    showNotification(sprintf(i18n_r()$t("Added '%s' from Solute Characterization as the solute (COSMO-SAC, CHAOS database)."),
+                             cmp$name %||% smi), type = "message", duration = 5)
+  }, ignoreInit = FALSE)  # FALSE: modules start on demand, so the hand-off can predate this observer
+
   observeEvent(input$example_go, {
     removeModal()
     ex <- lle_examples[[as.integer(input$example_pick %||% 1)]]
@@ -1748,10 +1812,10 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     if (!is.null(ex$objective)) updateSelectInput(session, "objective", selected = ex$objective)
     populate_solutes_feed(ex$engine, ex$db, solutes_sel = ex$solutes, feed_sel = ex$feed)
     populate_solvents(ex$solvents)
-    if (!is.null(ex$temp)) updateNumericInput(session, "temp", value = ex$temp)
-    if (!is.null(ex$temp_min)) updateNumericInput(session, "temp_lo", value = ex$temp_min)
-    if (!is.null(ex$temp_max)) updateNumericInput(session, "temp_hi", value = ex$temp_max)
-    if (!is.null(ex$temp_step)) updateNumericInput(session, "temp_step", value = ex$temp_step)
+    if (!is.null(ex$temp)) updateNumericInput(session, "temp", value = .u_disp(ex$temp, "T"))   # examples are in degC
+    if (!is.null(ex$temp_min)) updateNumericInput(session, "temp_lo", value = .u_disp(ex$temp_min, "T"))
+    if (!is.null(ex$temp_max)) updateNumericInput(session, "temp_hi", value = .u_disp(ex$temp_max, "T"))
+    if (!is.null(ex$temp_step)) updateNumericInput(session, "temp_step", value = .u_disp(ex$temp_step, "dT"))
     # Run directly from the example config (independent of the async selectize updates above).
     cfg <- list(engine = ex$engine, db = ex$db, mode = ex$mode, solutes = ex$solutes, feed = ex$feed,
       solvents = ex$solvents, temp = ex$temp, temp_min = ex$temp_min, temp_max = ex$temp_max,
@@ -1770,9 +1834,9 @@ lle_server <- function(input, output, session, defaults, i18n, tablang) {
     updateSelectInput(session, "database", selected = "ud")
     populate_solutes_feed("csac", "ud")
     populate_solvents(SOLV_DEFAULT)
-    updateNumericInput(session, "temp", value = defaults$temp)
-    updateNumericInput(session, "temp_lo", value = defaults$temp)
-    updateNumericInput(session, "temp_hi", value = 60)
+    updateNumericInput(session, "temp", value = .u_disp(defaults$temp, "T"))
+    updateNumericInput(session, "temp_lo", value = .u_disp(defaults$temp, "T"))
+    updateNumericInput(session, "temp_hi", value = .u_disp(60, "T"))
     sf_unit_rv("mass")
     updateCheckboxInput(session, "sf_optimize", value = FALSE)
     updateCheckboxInput(session, "dsp", value = TRUE)

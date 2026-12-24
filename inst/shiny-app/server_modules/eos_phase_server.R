@@ -8,6 +8,32 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
   ns <- session$ns
   i18n_r <- reactive({ i18n })
 
+  # ---- Display units (utils/units.R) ------------------------------------
+  # The module's user-facing quantities are internally degC (temperatures: flash / P-x,y T, locus sweep, separator
+  # stages) and bar (flash P, separator stages, scan, P-x,y + critical-locus pressures; the EOS itself works in K /
+  # atm and is converted right at the package calls). Display = the preferred unit via u_out / u_in with q = "T" /
+  # "P"; with the default preference (bar, degC) these are identities, so the module shows exactly what it always
+  # did. Stored results (eos_state / sep_state) stay internal; tables / plots / exports convert at render time.
+  if (!exists("u_out", mode = "function")) source(system.file("shiny-app", "utils", "units.R", package = "supeRcrit"), local = TRUE)
+  t_def <- function() identical(units_pref()$T, "C")
+  p_def <- function() identical(units_pref()$P, "bar")
+  # Rewrite the unit inside an (already translated) label: "°C" -> preferred T unit, "(bar)" -> preferred P unit
+  .uT <- function(s) if (t_def()) s else gsub("°C", u_lab("T"), s, fixed = TRUE)
+  .uP <- function(s) if (p_def()) s else gsub("\\((bar|\u0431\u0430\u0440)\\)", paste0("(", u_lab("P"), ")"), s)
+  # Display value of a server-rendered T / P input: its current value, converted when the unit it was last shown
+  # in differs from the current preference (a unit switch keeps the physical value); else the internal default.
+  .u_shown <- new.env(parent = emptyenv())
+  .u_val <- function(id, q, default, digits = 4) {
+    now <- units_pref()[[q]]; old <- .u_shown[[id]] %||% now
+    cur <- isolate(input[[id]]); .u_shown[[id]] <- now
+    if (is.null(cur)) return(if (is.null(default) || identical(now, UNIT_INTERNAL[[q]])) default
+                             else round(u_out(suppressWarnings(as.numeric(default)), q), digits))
+    if (identical(old, now)) cur else round(u_out(u_in(suppressWarnings(as.numeric(cur)), q, unit = old), q, unit = now), digits)
+  }
+  .u_rng <- function(r, q) if (identical(units_pref()[[q]], UNIT_INTERNAL[[q]])) r else round(u_out(r, q), 2)
+  .num_in <- function(x, q) if (is.null(x)) NULL else u_in(suppressWarnings(as.numeric(x)), q)   # display -> internal (identity by default)
+  p_dig <- function() if (identical(units_pref()$P, "MPa")) 3 else 1   # decimals of a displayed pressure (1 in bar, as before)
+
   bar2atm <- function(b) b * 0.986923
   atm2bar <- function(a) a * 1.01325
   model_pretty <- function(m) switch(m %||% "gceos",
@@ -49,38 +75,42 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
   })
 
   # ---- range-badge helper (label_node may be HTML / i18n tag) ----------
-  badge_num <- function(id_in, badge_id, label_node, helptxt, value, lo, hi, step) {
-    bad <- is.null(value) || is.na(value) || value < lo || value > hi
+  # `value` is in the display unit; `lo` / `hi` are the internal bounds of quantity q ("T" degC | "P" bar).
+  badge_num <- function(id_in, badge_id, label_node, helptxt, value, lo, hi, step, q = "T") {
+    vi <- .num_in(value, q)
+    bad <- is.null(vi) || is.na(vi) || vi < lo || vi > hi
+    rd <- .u_rng(c(lo, hi), q)
     tags$div(
       tags$label(class = "control-label", style = "display:flex; align-items:center; justify-content:space-between; width:100%;",
         tags$span(label_node, input_help(i18n_r()$t(helptxt), buttonLabel = i18n_r()$t("OK"))),
-        tags$span(paste0(lo, "–", hi), id = ns(badge_id),
+        tags$span(paste0(round(rd[1]), "–", round(rd[2])), id = ns(badge_id),
           style = sprintf("font-size:10px; padding:1px 5px; border-radius:3px; background-color:%s; color:white; font-weight:normal;",
                           if (bad) "#dc3545" else "#6c757d"))),
-      numericInput(ns(id_in), label = NULL, value = value, min = lo, max = hi, step = step))
+      numericInput(ns(id_in), label = NULL, value = value, min = rd[1], max = rd[2], step = step))
   }
   recolor <- function(badge_id, value, lo, hi) {
     bad <- is.null(value) || length(value) == 0 || any(is.na(value)) || any(value < lo) || any(value > hi)
     shinyjs::runjs(sprintf("$('#%s').css('background-color','%s');", ns(badge_id), if (bad) "#dc3545" else "#6c757d"))
   }
-  observeEvent(input$temp_c, recolor("temp_badge", input$temp_c, T_RANGE[1], T_RANGE[2]), ignoreInit = TRUE)
-  observeEvent(input$pres_bar, recolor("pres_badge", input$pres_bar, P_RANGE[1], P_RANGE[2]), ignoreInit = TRUE)
-  observeEvent(input$tmin_c, recolor("tmin_badge", input$tmin_c, T_RANGE[1], T_RANGE[2]), ignoreInit = TRUE)
-  observeEvent(input$tmax_c, recolor("tmax_badge", input$tmax_c, T_RANGE[1], T_RANGE[2]), ignoreInit = TRUE)
-  observeEvent(input$locus_tvals, recolor("ltv_badge", suppressWarnings(as.numeric(input$locus_tvals)), T_RANGE[1], T_RANGE[2]),
+  # badges / range checks compare INTERNAL values (inputs converted from the display unit) with the internal ranges
+  observeEvent(input$temp_c, recolor("temp_badge", .num_in(input$temp_c, "T"), T_RANGE[1], T_RANGE[2]), ignoreInit = TRUE)
+  observeEvent(input$pres_bar, recolor("pres_badge", .num_in(input$pres_bar, "P"), P_RANGE[1], P_RANGE[2]), ignoreInit = TRUE)
+  observeEvent(input$tmin_c, recolor("tmin_badge", .num_in(input$tmin_c, "T"), T_RANGE[1], T_RANGE[2]), ignoreInit = TRUE)
+  observeEvent(input$tmax_c, recolor("tmax_badge", .num_in(input$tmax_c, "T"), T_RANGE[1], T_RANGE[2]), ignoreInit = TRUE)
+  observeEvent(input$locus_tvals, recolor("ltv_badge", .num_in(input$locus_tvals, "T"), T_RANGE[1], T_RANGE[2]),
                ignoreInit = TRUE, ignoreNULL = FALSE)
 
   validate_ranges <- function() {
     bad <- c()
-    chk <- function(v, lo, hi, lbl) if (is.null(v) || is.na(v) || v < lo || v > hi) bad <<- c(bad, i18n$t(lbl))
-    chk(input$temp_c, T_RANGE[1], T_RANGE[2], "Temperature (°C)")
-    chk(input$pres_bar, P_RANGE[1], P_RANGE[2], "Pressure (bar)")
+    chk <- function(v, lo, hi, lbl) if (is.null(v) || is.na(v) || v < lo || v > hi) bad <<- c(bad, lbl)
+    chk(.num_in(input$temp_c, "T"), T_RANGE[1], T_RANGE[2], .uT(i18n$t("Temperature (°C)")))
+    chk(.num_in(input$pres_bar, "P"), P_RANGE[1], P_RANGE[2], .uP(i18n$t("Pressure (bar)")))
     if ((input$locus_mode %||% "range") == "tags") {
-      v <- suppressWarnings(as.numeric(input$locus_tvals))
+      v <- .num_in(input$locus_tvals, "T")
       if (length(v) > 0 && (any(is.na(v)) || any(v < T_RANGE[1]) || any(v > T_RANGE[2]))) bad <- c(bad, i18n$t("Temperatures"))
     } else {
-      chk(input$tmin_c, T_RANGE[1], T_RANGE[2], "T min (°C)")
-      chk(input$tmax_c, T_RANGE[1], T_RANGE[2], "T max (°C)")
+      chk(.num_in(input$tmin_c, "T"), T_RANGE[1], T_RANGE[2], .uT(i18n$t("T min (°C)")))
+      chk(.num_in(input$tmax_c, "T"), T_RANGE[1], T_RANGE[2], .uT(i18n$t("T max (°C)")))
     }
     if (length(bad) == 0) return(NULL)
     paste(i18n$t("Out of range:"), paste(unique(bad), collapse = ", "))
@@ -208,7 +238,7 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
         list(name = cc$name %||% "component",
              data = list(name = cc$name, model = cc$model %||% "gceos", smiles = cc$smiles %||% "",
                          cas = cc$cas %||% "", groups = as.list(cc$groups), Tc = cc$Tc, Tb = cc$Tb %||% NA, dc = cc$dc,
-                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0")))
+                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = as.character(utils::packageVersion("supeRcrit")))))
       })
     }))
 
@@ -229,11 +259,12 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
 
   # ---- conditions / composition / locus range --------------------------
   output$conditions_ui <- renderUI({
+    units_pref()                                             # re-render (converted values + unit labels) on a unit change
     fluidRow(
-      column(6, badge_num("temp_c", "temp_badge", i18n_r()$t("Temperature (°C)"), "Temperature for the flash and the P-x,y diagram.",
-        isolate(input$temp_c) %||% (defaults$temp_c %||% 50), T_RANGE[1], T_RANGE[2], 1)),
-      column(6, badge_num("pres_bar", "pres_badge", i18n_r()$t("Pressure (bar)"), "Pressure for the flash.",
-        isolate(input$pres_bar) %||% (defaults$pres_bar %||% 100), P_RANGE[1], P_RANGE[2], 1))
+      column(6, badge_num("temp_c", "temp_badge", .uT(i18n_r()$t("Temperature (°C)")), "Temperature for the flash and the P-x,y diagram.",
+        .u_val("temp_c", "T", defaults$temp_c %||% 50), T_RANGE[1], T_RANGE[2], 1, q = "T")),
+      column(6, badge_num("pres_bar", "pres_badge", .uP(i18n_r()$t("Pressure (bar)")), "Pressure for the flash.",
+        .u_val("pres_bar", "P", defaults$pres_bar %||% 100), P_RANGE[1], P_RANGE[2], 1, q = "P"))
     )
   })
   outputOptions(output, "conditions_ui", suspendWhenHidden = FALSE)
@@ -287,17 +318,21 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
   outputOptions(output, "locus_mode_ui", suspendWhenHidden = FALSE)
 
   output$locus_range_ui <- renderUI({
+    units_pref()                                             # re-render (converted values + unit labels) on a unit change
     if ((input$locus_mode %||% "range") == "tags") {
-      cur <- isolate(input$locus_tvals) %||% c("30", "50", "70")
+      cur <- .u_val("locus_tvals", "T", c("30", "50", "70"), digits = 2)
+      cur <- if (is.numeric(cur)) as.character(cur) else cur
+      trd <- .u_rng(T_RANGE, "T")                            # chip-colouring bounds in the display unit
       chip_render <- I(sprintf("{ item: function(item, escape) {
-          var v = parseFloat(item.value); var oor = isNaN(v) || v < %d || v > %d;
+          var v = parseFloat(item.value); var oor = isNaN(v) || v < %s || v > %s;
           var s = oor ? 'background-color:#dc3545; border-color:#dc3545; color:white;' : '';
-          return '<div class=\"item\" style=\"' + s + '\">' + escape(item.value) + '</div>'; } }", T_RANGE[1], T_RANGE[2]))
-      bad0 <- { v <- suppressWarnings(as.numeric(cur)); length(v) == 0 || any(is.na(v)) || any(v < T_RANGE[1]) || any(v > T_RANGE[2]) }
+          return '<div class=\"item\" style=\"' + s + '\">' + escape(item.value) + '</div>'; } }",
+          if (t_def()) sprintf("%d", T_RANGE[1]) else sprintf("%.2f", trd[1]), if (t_def()) sprintf("%d", T_RANGE[2]) else sprintf("%.2f", trd[2])))
+      bad0 <- { v <- .num_in(cur, "T"); length(v) == 0 || any(is.na(v)) || any(v < T_RANGE[1]) || any(v > T_RANGE[2]) }
       tags$div(
         tags$label(class = "control-label", style = "display:flex; align-items:center; justify-content:space-between; width:100%;",
-          tags$span(HTML(paste0(i18n_r()$t("Temperatures"), " (°C)"))),
-          tags$span(paste0(T_RANGE[1], "–", T_RANGE[2]), id = ns("ltv_badge"),
+          tags$span(HTML(paste0(i18n_r()$t("Temperatures"), " (", u_lab("T"), ")"))),
+          tags$span(paste0(round(trd[1]), "–", round(trd[2])), id = ns("ltv_badge"),
             style = sprintf("font-size:10px; padding:1px 5px; border-radius:3px; background-color:%s; color:white; font-weight:normal;",
                             if (bad0) "#dc3545" else "#6c757d"))),
         selectizeInput(ns("locus_tvals"), label = NULL, choices = as.character(cur), selected = as.character(cur),
@@ -306,10 +341,10 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
             placeholder = i18n_r()$t("Type a temperature and press Enter"))))
     } else {
       fluidRow(
-        column(4, badge_num("tmin_c", "tmin_badge", HTML(paste0("<i>T</i><sub>min</sub> (°C)")), "Lowest temperature of the sweep.",
-          isolate(input$tmin_c) %||% (defaults$tmin_c %||% 20), T_RANGE[1], T_RANGE[2], 1)),
-        column(4, badge_num("tmax_c", "tmax_badge", HTML(paste0("<i>T</i><sub>max</sub> (°C)")), "Highest temperature of the sweep.",
-          isolate(input$tmax_c) %||% (defaults$tmax_c %||% 90), T_RANGE[1], T_RANGE[2], 1)),
+        column(4, badge_num("tmin_c", "tmin_badge", HTML(paste0("<i>T</i><sub>min</sub> (", u_lab("T"), ")")), "Lowest temperature of the sweep.",
+          .u_val("tmin_c", "T", defaults$tmin_c %||% 20), T_RANGE[1], T_RANGE[2], 1, q = "T")),
+        column(4, badge_num("tmax_c", "tmax_badge", HTML(paste0("<i>T</i><sub>max</sub> (", u_lab("T"), ")")), "Highest temperature of the sweep.",
+          .u_val("tmax_c", "T", defaults$tmax_c %||% 90), T_RANGE[1], T_RANGE[2], 1, q = "T")),
         column(4, numericInput(ns("npts"), i18n_r()$t("Points"), value = isolate(input$npts) %||% (defaults$npts %||% 6), min = 3, max = 16, step = 1))
       )
     }
@@ -339,13 +374,15 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
 
     # A cleared Points field is NA (not NULL), which seq() rejects.
     npts <- suppressWarnings(as.numeric(input$npts)); if (length(npts) != 1 || !is.finite(npts)) npts <- 6
+    # inputs are in the display units -> internal degC / bar (identity in the default units)
+    temp_c <- .num_in(input$temp_c, "T"); pres_bar <- .num_in(input$pres_bar, "P")
     Tvec <- if ((input$locus_mode %||% "range") == "tags") {
-      tv <- sort(unique(suppressWarnings(as.numeric(input$locus_tvals)))); tv[is.finite(tv)] + 273.15
-    } else seq((input$tmin_c %||% 20) + 273.15, (input$tmax_c %||% 90) + 273.15, length.out = max(3, min(16, round(npts))))
+      tv <- sort(unique(.num_in(input$locus_tvals, "T"))); tv[is.finite(tv)] + 273.15
+    } else seq((.num_in(input$tmin_c, "T") %||% 20) + 273.15, (.num_in(input$tmax_c, "T") %||% 90) + 273.15, length.out = max(3, min(16, round(npts))))
 
     eos_state$ctx <- list(comps = comps, model = model, nms = nms,
-      T_K = (input$temp_c %||% 50) + 273.15, P_atm = bar2atm(input$pres_bar %||% 100), z = z,
-      Tvec = Tvec, is_binary = (length(sel) == 1), temp_c = input$temp_c, pres_bar = input$pres_bar, mass = isTRUE(input$mass_basis))
+      T_K = (temp_c %||% 50) + 273.15, P_atm = bar2atm(pres_bar %||% 100), z = z,
+      Tvec = Tvec, is_binary = (length(sel) == 1), temp_c = temp_c, pres_bar = pres_bar, mass = isTRUE(input$mass_basis))
     eos_state$flash <- NULL; eos_state$pxy <- NULL; eos_state$locus <- NULL
     updateTabsetPanel(session, "result_tabs", selected = "flash")
     compute_flash()
@@ -411,7 +448,8 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
     fr <- eos_state$flash; if (is.null(fr)) return(placeholder("spinner", i18n_r()$t("Computing...")))
     fl <- fr$fl
     cond <- tags$p(style = "font-size:14px; color:#555;",
-      HTML(sprintf("<i>T</i> = %s °C &nbsp;·&nbsp; <i>P</i> = %s bar%s", fmt_num(ctx$temp_c, 2), fmt_num(ctx$pres_bar, 1),
+      HTML(sprintf("<i>T</i> = %s %s &nbsp;·&nbsp; <i>P</i> = %s %s%s", fmt_num(u_out(ctx$temp_c, "T"), 2), u_lab("T"),
+        fmt_num(u_out(ctx$pres_bar, "P"), p_dig()), u_lab("P"),
         if (ctx$mass) paste0(" &nbsp;·&nbsp; ", i18n_r()$t("mass basis")) else "")))
     body <- if (is.null(fl) || is.na(fl$nphase) || fl$status < 1)
       div(class = "alert alert-warning", i18n_r()$t("The flash did not converge for these conditions."))
@@ -466,7 +504,7 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
       return(tagList(result_header(ctx), div(class = "alert alert-warning", i18n_r()$t("No two-phase envelope found in the pressure range."))))
     pxy_title <- h5(style = "margin:0;",
       tags$strong(HTML(paste(disp_name(ctx$nms), collapse = " + "))),
-      HTML(sprintf(" %s %s °C", i18n_r()$t("at"), fmt_num(ctx$temp_c, 2))),
+      HTML(sprintf(" %s %s %s", i18n_r()$t("at"), fmt_num(u_out(ctx$temp_c, "T"), 2), u_lab("T"))),
       tags$small(style = "color:#6c757d;", paste0("  (", model_pretty(ctx$model), ")")))
     tagList(plot_header_row(pxy_title, "pxy_plot", "pxy_data"),
       plotly::plotlyOutput(ns("pxy_plot"), height = "430px"),
@@ -490,14 +528,14 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
   output$pxy_plot <- plotly::renderPlotly({
     pr <- eos_state$pxy; req(pr, pr$px); d <- pr$px[is.finite(pr$px$P), , drop = FALSE]
     cx <- if (!is.null(pr$crit) && is.finite(pr$crit$x_c)) pr$crit$x_c else NA_real_
-    cP <- if (!is.null(pr$crit) && is.finite(pr$crit$P_c)) atm2bar(pr$crit$P_c) else NA_real_
+    cP <- if (!is.null(pr$crit) && is.finite(pr$crit$P_c)) u_out(atm2bar(pr$crit$P_c), "P") else NA_real_   # display unit
     # Keep only the SUB-critical branch (liquid x up to the critical composition) and draw in x-order.
     # Grid points past the apex (x1 > x_c) are beyond the critical point and do NOT lie on the two-phase
     # envelope; including them — especially after sorting by pressure — produced a fold/horizontal spur
     # near the top of the diagram. P is monotonic over the kept range, so x-order is the natural curve order.
     if (is.finite(cx)) d <- d[d$x1 <= cx + 1e-6, , drop = FALSE]
     d <- d[order(d$x1), , drop = FALSE]
-    bx <- d$x1; dx <- d$y1; py <- atm2bar(d$P)
+    bx <- d$x1; dx <- d$y1; py <- u_out(atm2bar(d$P), "P")
     # Close the envelope at the mixture critical point: bubble (liquid x) and dew (vapour y) meet at x = y = x_c.
     if (is.finite(cx) && is.finite(cP)) { bx <- c(bx, cx); dx <- c(dx, cx); py <- c(py, cP) }
     p <- plotly::plot_ly()
@@ -506,22 +544,22 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
     p <- plotly::add_trace(p, x = dx, y = py, type = "scatter", mode = "lines+markers",
       name = i18n$t("dew (vapour)"), line = list(color = "#e67e22"), marker = list(color = "#e67e22", size = 6))
     if (!is.null(pr$crit))
-      p <- plotly::add_trace(p, x = pr$crit$x_c, y = atm2bar(pr$crit$P_c), type = "scatter", mode = "markers",
-        name = sprintf("%s: %s bar @ x=%s", i18n$t("critical"), fmt_num(atm2bar(pr$crit$P_c), 1), fmt_num(pr$crit$x_c, 3)),
+      p <- plotly::add_trace(p, x = pr$crit$x_c, y = u_out(atm2bar(pr$crit$P_c), "P"), type = "scatter", mode = "markers",
+        name = sprintf("%s: %s %s @ x=%s", i18n$t("critical"), fmt_num(u_out(atm2bar(pr$crit$P_c), "P"), p_dig()), u_lab("P"), fmt_num(pr$crit$x_c, 3)),
         marker = list(color = "#c0392b", size = 13, symbol = "x"))
     plotly::layout(p,
       xaxis = list(title = paste0("<i>x</i>, <i>y</i> &nbsp; ", co2_html, " (mol)"), range = c(0, 1), showline = TRUE, linecolor = "#bbb"),
-      yaxis = list(title = "<i>P</i> (bar)", rangemode = "tozero", showline = TRUE, linecolor = "#bbb"),
+      yaxis = list(title = paste0("<i>P</i> (", u_lab("P"), ")"), rangemode = "tozero", showline = TRUE, linecolor = "#bbb"),
       legend = list(x = 0.02, y = 0.98, xanchor = "left", yanchor = "top", bgcolor = "rgba(255,255,255,0.6)"),
       margin = list(l = 55, r = 10, t = 10, b = 45))
   })
   output$locus_plot <- plotly::renderPlotly({
     lr <- eos_state$locus; req(lr, lr$loc); d <- lr$loc[is.finite(lr$loc$P_atm), , drop = FALSE]
-    p <- plotly::plot_ly(x = d$T - 273.15, y = atm2bar(d$P_atm), type = "scatter", mode = "lines+markers",
+    p <- plotly::plot_ly(x = u_out(d$T - 273.15, "T"), y = u_out(atm2bar(d$P_atm), "P"), type = "scatter", mode = "lines+markers",
       line = list(color = "#c0392b", width = 2), marker = list(color = "#c0392b", size = 7),
-      hovertemplate = "T = %{x:.1f} °C<br>Pc = %{y:.1f} bar<extra></extra>")
-    plotly::layout(p, xaxis = list(title = "<i>T</i> (°C)", showline = TRUE, linecolor = "#bbb"),
-      yaxis = list(title = paste0(i18n$t("critical"), " <i>P</i> (bar)"), rangemode = "tozero", showline = TRUE, linecolor = "#bbb"),
+      hovertemplate = paste0("T = %{x:.1f} ", u_lab("T"), "<br>Pc = %{y:.", p_dig(), "f} ", u_lab("P"), "<extra></extra>"))
+    plotly::layout(p, xaxis = list(title = paste0("<i>T</i> (", u_lab("T"), ")"), showline = TRUE, linecolor = "#bbb"),
+      yaxis = list(title = paste0(i18n$t("critical"), " <i>P</i> (", u_lab("P"), ")"), rangemode = "tozero", showline = TRUE, linecolor = "#bbb"),
       margin = list(l = 55, r = 10, t = 10, b = 45))
   })
 
@@ -532,16 +570,300 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
     "var g=document.getElementById('%s'); var d=g&&(g.querySelector('.js-plotly-plot')||g); if(d&&window.Plotly)Plotly.downloadImage(d,{format:'png',filename:'supercrit_critical_locus',width:1000,height:700});", ns("locus_plot"))))
   output$pxy_data <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_pxy"), ".csv"),
-    content = function(file) { pr <- eos_state$pxy; req(pr, pr$px)
-      d <- pr$px; d$P_bar <- atm2bar(d$P); utils::write.csv(d[, c("x1", "y1", "P_bar")], file, row.names = FALSE) })
+    content = function(file) { req(eos_state$pxy, eos_state$pxy$px); utils::write.csv(.pxy_csv_df(), file, row.names = FALSE) })
   output$locus_data <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_critical_locus"), ".csv"),
-    content = function(file) { lr <- eos_state$locus; req(lr, lr$loc)
-      d <- lr$loc; d$T_C <- d$T - 273.15; d$Pc_bar <- atm2bar(d$P_atm)
-      utils::write.csv(d[, c("T_C", "x_c", "Pc_bar")], file, row.names = FALSE) })
+    content = function(file) { req(eos_state$locus, eos_state$locus$loc); utils::write.csv(.locus_csv_df(), file, row.names = FALSE) })
+  # P-x,y / critical-locus data in the display units; columns x1, y1, P_<unit> and T_<unit>, x_c, Pc_<unit>
+  # (P_bar / T_C / Pc_bar in the default units, as before)
+  .pxy_csv_df <- function() {
+    pr <- eos_state$pxy; if (is.null(pr) || is.null(pr$px)) return(NULL)
+    d <- pr$px; d$P_bar <- u_out(atm2bar(d$P), "P"); d <- d[, c("x1", "y1", "P_bar")]
+    names(d)[3] <- paste0("P_", units_pref()$P); d
+  }
+  .locus_csv_df <- function() {
+    lr <- eos_state$locus; if (is.null(lr) || is.null(lr$loc)) return(NULL)
+    d <- lr$loc; d$T_C <- u_out(d$T - 273.15, "T"); d$Pc_bar <- u_out(atm2bar(d$P_atm), "P"); d <- d[, c("T_C", "x_c", "Pc_bar")]
+    names(d)[c(1, 3)] <- c(paste0("T_", units_pref()$T), paste0("Pc_", units_pref()$P)); d
+  }
+
+  # ---- Separator train (cascade depressurisation) ------------------------
+  # The CO2-rich extract (CO2 + the selected solute(s)) is flashed through 1-4 separators in series with
+  # gceos_separator_train(); gceos_separator_scan() sweeps the first separator's pressure. Both are reached
+  # via ::: so the app also works before the NAMESPACE is regenerated (@export-tagged in R/gceos_separators.R).
+  SEP_MODELS <- c("gceos", "gcaeos", "gceos-hmw", "gceos-fae", "diaz2005", "ganan2011")
+  SEP_DEF <- data.frame(P = c(80, 50, 40, 30), T = c(45, 30, 25, 20))
+  SEP_P_RANGE <- c(1, 400)
+  sep_state <- reactiveValues(res = NULL, scan = NULL, ctx = NULL)
+
+  sep_selected <- reactive({
+    reg <- solute_registry(); sel <- input$solutes %||% character(0); sel <- sel[sel %in% names(reg)]
+    reg[sel]
+  })
+  output$sep_inputs_ui <- renderUI({
+    selc <- sep_selected(); n <- length(selc)
+    if (n == 0) return(placeholder("filter", i18n_r()$t("Select 1-2 solutes on the left to simulate the separator train.")))
+    nms <- vapply(selc, function(c) c$name, character(1))
+    unit <- if (isTRUE(input$sep_mass)) i18n_r()$t("g·g⁻¹") else i18n_r()$t("mol·mol⁻¹")
+    zdef <- if (n >= 2) c(0.975, 0.02, 0.005) else c(0.975, 0.025)
+    zlab <- c(co2_html, nms)
+    zfld <- lapply(seq_len(n + 1), function(i) column(4, numericInput(ns(paste0("sep_z", i)),
+      HTML(sprintf("%s <span style='color:#888; font-weight:normal;'>(%s)</span>", zlab[i], unit)),
+      value = isolate(input[[paste0("sep_z", i)]]) %||% zdef[i], min = 0, max = 1, step = 0.005)))
+    mwfld <- lapply(seq_len(n), function(i) column(4, numericInput(ns(paste0("sep_mw", i + 1)),
+      HTML(sprintf("<i>M</i><sub>W</sub> %s (g/mol)", nms[i])),
+      value = isolate(input[[paste0("sep_mw", i + 1)]]) %||% (if (is.finite(selc[[i]]$mw %||% NA)) round(selc[[i]]$mw, 2) else NA),
+      min = 1, step = 0.01)))
+    mdl <- resolve_model()$model; if (is.na(mdl)) mdl <- "gceos"
+    tagList(
+      tags$p(style = "font-size:13px; color:#555; margin-bottom:6px;",
+        i18n_r()$t("The extract stream (CO2 + solutes) is let down through the separators in series; each separator collects the liquid phase(s) and passes the vapour on. The vapour leaving the last separator is the CO2 recycle.")),
+      tags$label(class = "control-label", i18n_r()$t("Stream composition")),
+      fluidRow(zfld),
+      div(style = "display:flex; align-items:center; gap:16px; margin:-6px 0 8px 0;",
+        uiOutput(ns("sep_total_badge"), inline = TRUE),
+        div(class = "eos-mass-toggle",
+          checkboxInput(ns("sep_mass"), i18n_r()$t("Mass fractions"), value = isolate(input$sep_mass) %||% FALSE))),
+      fluidRow(
+        mwfld,
+        column(4, selectInput(ns("sep_model"), i18n_r()$t("EOS Model"),
+          choices = stats::setNames(SEP_MODELS, vapply(SEP_MODELS, model_pretty, character(1))),
+          selected = { cur <- isolate(input$sep_model); if (!is.null(cur) && cur %in% SEP_MODELS) cur else mdl }))),
+      fluidRow(column(4, numericInput(ns("sep_flow"), i18n_r()$t("Feed flow (mol/h)"),
+        value = isolate(input$sep_flow) %||% 100, min = 0.001, step = 10))))
+  })
+  outputOptions(output, "sep_inputs_ui", suspendWhenHidden = FALSE)
+  # keep the model picker on the components' model when the selection changes
+  observeEvent(resolve_model(), {
+    mdl <- resolve_model()$model; if (!is.na(mdl) && mdl %in% SEP_MODELS) updateSelectInput(session, "sep_model", selected = mdl)
+  }, ignoreInit = TRUE)
+
+  sep_total <- reactive({
+    n <- length(sep_selected())
+    sum(vapply(seq_len(n + 1), function(i) { v <- input[[paste0("sep_z", i)]]; if (is.null(v) || is.na(v)) 0 else as.numeric(v) }, numeric(1)))
+  })
+  output$sep_total_badge <- renderUI({
+    tot <- sep_total(); ok <- abs(tot - 1) < 1e-6
+    tags$span(strong(i18n_r()$t("Total fraction:")), " ",
+      span(fmt_num(tot, 4), style = sprintf("background-color:%s; color:white; font-weight:bold; padding:2px 8px; border-radius:4px;",
+        if (ok) "#28a745" else "#dc3545")))
+  })
+
+  output$sep_stages_ui <- renderUI({
+    if (!length(sep_selected())) return(NULL)
+    units_pref()                                             # re-render (converted values + unit labels) on a unit change
+    ns_n <- suppressWarnings(as.integer(input$sep_n %||% 2)); if (!is.finite(ns_n)) ns_n <- 2L
+    prd <- .u_rng(SEP_P_RANGE, "P"); trd <- .u_rng(T_RANGE, "T")
+    rows <- lapply(seq_len(ns_n), function(i) fluidRow(
+      column(2, tags$div(style = "margin-top:30px; font-weight:bold;", paste0("S", i))),
+      column(5, numericInput(ns(paste0("sep_P", i)), if (i == 1) HTML(paste0("<i>P</i> (", u_lab("P"), ")")) else NULL,
+        value = .u_val(paste0("sep_P", i), "P", SEP_DEF$P[i]), min = prd[1], max = prd[2], step = 5)),
+      column(5, numericInput(ns(paste0("sep_T", i)), if (i == 1) HTML(paste0("<i>T</i> (", u_lab("T"), ")")) else NULL,
+        value = .u_val(paste0("sep_T", i), "T", SEP_DEF$T[i]), min = trd[1], max = trd[2], step = 1))))
+    tagList(
+      fluidRow(column(4, selectInput(ns("sep_n"), i18n_r()$t("Number of separators"), choices = 1:4, selected = ns_n))),
+      tags$div(style = "max-width:520px;", rows))
+  })
+  outputOptions(output, "sep_stages_ui", suspendWhenHidden = FALSE)
+
+  output$sep_buttons_ui <- renderUI({
+    selc <- sep_selected(); if (!length(selc)) return(NULL)
+    units_pref()                                             # re-render (converted values + unit labels) on a unit change
+    nms <- vapply(selc, function(c) c$name, character(1))
+    prd <- .u_rng(c(1, 400), "P")
+    tagList(
+      div(style = "margin:6px 0 10px 0;",
+        actionButton(ns("sep_run"), i18n_r()$t("Run Separator Train"), icon = icon("play"), class = "btn-primary", style = "color:white;")),
+      tags$details(style = "margin-bottom:10px;",
+        tags$summary(style = "cursor:pointer; font-weight:bold;", i18n_r()$t("Scan the first separator pressure")),
+        div(style = "padding:8px 0 0 0;",
+          fluidRow(
+            column(3, numericInput(ns("sep_scan_from"), HTML(paste0(i18n_r()$t("From"), " (", u_lab("P"), ")")), value = .u_val("sep_scan_from", "P", 55), min = prd[1], max = prd[2], step = 5)),
+            column(3, numericInput(ns("sep_scan_to"), HTML(paste0(i18n_r()$t("To"), " (", u_lab("P"), ")")), value = .u_val("sep_scan_to", "P", 95), min = prd[1], max = prd[2], step = 5)),
+            column(2, numericInput(ns("sep_scan_n"), i18n_r()$t("Points"), value = isolate(input$sep_scan_n) %||% 6, min = 3, max = 15, step = 1)),
+            column(4, selectInput(ns("sep_scan_target"), i18n_r()$t("Target solute"), choices = nms,
+              selected = if (!is.null(isolate(input$sep_scan_target)) && isolate(input$sep_scan_target) %in% nms) isolate(input$sep_scan_target) else nms[length(nms)]))),
+          actionButton(ns("sep_scan_run"), i18n_r()$t("Run Pressure Scan"), icon = icon("chart-line"), class = "btn-info btn-sm"))),
+      tags$hr())
+  })
+  outputOptions(output, "sep_buttons_ui", suspendWhenHidden = FALSE)
+
+  # Collect + validate the separator inputs -> list(comps, z, stages, model, MW, flow, nms) or a message string
+  .sep_ctx <- function() {
+    selc <- sep_selected(); n <- length(selc)
+    if (n < 1) return(i18n$t("Select at least one solute."))
+    mdl <- input$sep_model %||% resolve_model()$model; if (is.null(mdl) || is.na(mdl)) mdl <- "gceos"
+    if (resolve_model()$conflict) return(i18n$t("The selected components were built with different EOS models. Pick components of the same model."))
+    nms <- make.unique(c("CO2", vapply(selc, function(c) c$name, character(1))))
+    comps <- stats::setNames(c(list(list(groups = c(CO2 = 1), dc = CO2_DC, Tc = CO2_TC, n = 1)),
+      lapply(selc, function(c) list(groups = c$groups, dc = c$dc, Tc = c$Tc, n = 1))), nms)
+    zin <- vapply(seq_len(n + 1), function(i) suppressWarnings(as.numeric(input[[paste0("sep_z", i)]] %||% NA)), numeric(1))
+    if (any(!is.finite(zin)) || any(zin < 0) || abs(sum(zin) - 1) >= 1e-6) return(i18n$t("Feed fractions must sum to exactly 1."))
+    mw <- c(CO2_MW, vapply(seq_len(n), function(i) suppressWarnings(as.numeric(input[[paste0("sep_mw", i + 1)]] %||% NA)), numeric(1)))
+    mw_ok <- all(is.finite(mw) & mw > 0)
+    if (isTRUE(input$sep_mass)) {
+      if (!mw_ok) return(i18n$t("Enter the molar masses to use mass fractions."))
+      zin <- zin / mw
+    }
+    z <- stats::setNames(zin / sum(zin), nms)
+    if (z[["CO2"]] < 0.5) return(i18n$t("The stream must be CO2-rich (at least 50 mol% CO2)."))
+    k <- suppressWarnings(as.integer(input$sep_n %||% 2)); if (!is.finite(k)) k <- 2L
+    # stage inputs are in the display units -> internal bar / degC (the defaults are internal)
+    in_or <- function(id, q, def) { v <- input[[id]]; if (is.null(v)) def else suppressWarnings(as.numeric(.num_in(v, q))) }
+    P <- vapply(seq_len(k), function(i) in_or(paste0("sep_P", i), "P", SEP_DEF$P[i]), numeric(1))
+    Tc <- vapply(seq_len(k), function(i) in_or(paste0("sep_T", i), "T", SEP_DEF$T[i]), numeric(1))
+    if (any(!is.finite(P)) || any(P < SEP_P_RANGE[1] | P > SEP_P_RANGE[2]) || any(!is.finite(Tc)) || any(Tc < T_RANGE[1] | Tc > T_RANGE[2])) {
+      if (t_def() && p_def())
+        return(sprintf(i18n$t("Separator pressures must be %s-%s bar and temperatures %s-%s °C."), SEP_P_RANGE[1], SEP_P_RANGE[2], T_RANGE[1], T_RANGE[2]))
+      prd <- .u_rng(SEP_P_RANGE, "P"); trd <- .u_rng(T_RANGE, "T")
+      return(sprintf(i18n$t("Separator pressures must be %s-%s %s and temperatures %s-%s %s."),
+                     prd[1], prd[2], u_lab("P"), trd[1], trd[2], u_lab("T")))
+    }
+    flow <- suppressWarnings(as.numeric(input$sep_flow %||% 100)); if (!length(flow) || !is.finite(flow) || flow <= 0) flow <- 100
+    list(comps = comps, z = z, nms = nms, model = mdl, flow = flow, mass = isTRUE(input$sep_mass),
+         stages = data.frame(P_bar = P, T_C = Tc), MW = if (mw_ok) stats::setNames(mw, nms) else NULL)
+  }
+
+  observeEvent(input$sep_run, {
+    ctx <- .sep_ctx(); if (is.character(ctx)) { showNotification(ctx, type = "error", duration = 5); return() }
+    if (is.unsorted(rev(ctx$stages$P_bar)))
+      showNotification(i18n$t("Separator pressures normally decrease along the train."), type = "warning", duration = 4)
+    res <- withProgress(message = i18n$t("Simulating the separator train..."), value = 0.4,
+      tryCatch(supeRcrit:::gceos_separator_train(ctx$z, ctx$comps, ctx$stages, flow = ctx$flow, model = ctx$model,
+                                                 solvent = "CO2", MW = ctx$MW), error = function(e) e))
+    if (inherits(res, "error")) { showNotification(paste(i18n$t("Separator calculation failed:"), conditionMessage(res)), type = "error", duration = 8); return() }
+    sep_state$res <- res; sep_state$ctx <- ctx; sep_state$scan <- NULL
+  })
+  observeEvent(input$sep_scan_run, {
+    ctx <- .sep_ctx(); if (is.character(ctx)) { showNotification(ctx, type = "error", duration = 5); return() }
+    from <- .num_in(input$sep_scan_from, "P"); to <- .num_in(input$sep_scan_to, "P")   # display -> internal bar
+    np <- suppressWarnings(as.integer(input$sep_scan_n)); if (!length(np) || !is.finite(np)) np <- 6L
+    np <- max(3L, min(15L, np))
+    if (!length(from) || !length(to) || any(!is.finite(c(from, to))) || from >= to || from < SEP_P_RANGE[1] || to > SEP_P_RANGE[2]) {
+      msg <- if (p_def()) sprintf(i18n$t("Enter a pressure range within %s-%s bar (From < To)."), SEP_P_RANGE[1], SEP_P_RANGE[2])
+             else { prd <- .u_rng(SEP_P_RANGE, "P"); sprintf(i18n$t("Enter a pressure range within %s-%s %s (From < To)."), prd[1], prd[2], u_lab("P")) }
+      showNotification(msg, type = "error", duration = 5); return() }
+    tgt_name <- input$sep_scan_target %||% ctx$nms[length(ctx$nms)]
+    tgt <- ctx$nms[-1][match(tgt_name, vapply(sep_selected(), function(c) c$name, character(1)))]
+    if (is.na(tgt)) tgt <- ctx$nms[length(ctx$nms)]
+    if (nrow(ctx$stages) > 1 && from <= ctx$stages$P_bar[2])
+      showNotification(i18n$t("Part of the scan lies at or below the second separator's pressure."), type = "warning", duration = 5)
+    sc <- withProgress(message = i18n$t("Scanning the first separator pressure..."), value = 0.3,
+      tryCatch(supeRcrit:::gceos_separator_scan(ctx$z, ctx$comps, ctx$stages, P1_bar = seq(from, to, length.out = np),
+                                                target = tgt, flow = ctx$flow, model = ctx$model, solvent = "CO2", MW = ctx$MW),
+               error = function(e) e))
+    if (inherits(sc, "error")) { showNotification(paste(i18n$t("Separator calculation failed:"), conditionMessage(sc)), type = "error", duration = 8); return() }
+    sc$target <- tgt; sep_state$scan <- sc; sep_state$ctx <- ctx
+  })
+
+  # ---- separator result tables / plots (plain localised headers; reused by the PDF + CSV) ----
+  .sep_note <- function(x) vapply(x, function(s) if (is.na(s) || !nzchar(s)) "" else i18n_r()$t(s), character(1), USE.NAMES = FALSE)
+  .sep_stages_df <- function(compact = FALSE) {
+    r <- sep_state$res; ctx <- sep_state$ctx; if (is.null(r)) return(NULL)
+    st <- r$stages; sol <- ctx$nms[-1]
+    out <- data.frame(st$separator, u_out(st$P_bar, "P"), u_out(st$T_C, "T"), st$n_phases, signif(st$liquid_mol, 4), round(st$solvent_in_liquid_mol_pct, 2),
+                      check.names = FALSE, stringsAsFactors = FALSE)                   # P / T in the display units
+    names(out) <- c(i18n_r()$t("Separator"), paste0("P (", u_lab("P"), ")"), paste0("T (", u_lab("T"), ")"), i18n_r()$t("Phases"), i18n_r()$t("Liquid (mol/h)"),
+                    paste0("CO₂ ", i18n_r()$t("in liquid"), " (mol%)"))
+    for (s in sol) out[[paste0(s, " (mol%, ", i18n_r()$t("CO₂-free"), ")")]] <- round(st[[paste0(s, "_mol_pct")]], 2)
+    if (!is.null(ctx$MW)) {
+      out[[i18n_r()$t("Solutes (g/h)")]] <- signif(st$liquid_g, 4)
+      for (s in sol) out[[paste0(s, " (wt%, ", i18n_r()$t("CO₂-free"), ")")]] <- round(st[[paste0(s, "_wt_pct")]], 2)
+    }
+    out[[i18n_r()$t("Note")]] <- .sep_note(st$note)
+    if (compact) {                                           # PDF: narrower table
+      names(out)[1] <- "#"
+      if (all(!nzchar(out[[ncol(out)]]))) out[[ncol(out)]] <- NULL
+    }
+    out
+  }
+  .sep_dist_df <- function() {
+    r <- sep_state$res; if (is.null(r)) return(NULL)
+    d <- r$distribution; cols <- setdiff(names(d), "component")
+    out <- data.frame(disp_name(d$component), round(100 * as.matrix(d[, cols, drop = FALSE]), 2), check.names = FALSE, stringsAsFactors = FALSE)
+    names(out) <- c(i18n_r()$t("Component"), paste0(ifelse(cols == "recycle", i18n_r()$t("CO₂ recycle"), cols), " (%)"))
+    out
+  }
+  .sep_dist_gg <- function() {
+    r <- sep_state$res; ctx <- sep_state$ctx; if (is.null(r)) return(NULL)
+    d <- r$distribution; d <- d[d$component != "CO2", , drop = FALSE]; cols <- setdiff(names(d), "component")
+    dest_lab <- ifelse(cols == "recycle", i18n_r()$t("CO₂ recycle"), cols)
+    long <- do.call(rbind, lapply(seq_along(cols), function(j) data.frame(component = d$component, destination = dest_lab[j],
+                                                                         share = 100 * d[[cols[j]]], stringsAsFactors = FALSE)))
+    long$destination <- factor(long$destination, levels = dest_lab)
+    pal <- c(grDevices::hcl.colors(max(2, length(cols) - 1), "Teal")[seq_len(length(cols) - 1)], "#bdbdbd")
+    ggplot2::ggplot(long, ggplot2::aes(x = component, y = share, fill = destination)) +
+      ggplot2::geom_col(colour = "white", width = 0.7) +
+      ggplot2::scale_fill_manual(values = stats::setNames(pal, dest_lab)) +
+      ggplot2::labs(x = NULL, y = i18n_r()$t("Share of feed (%)"), fill = NULL) +
+      ggplot2::theme_bw(base_size = 11) + ggplot2::theme(legend.position = "bottom")
+  }
+  .sep_scan_df <- function() {
+    sc <- sep_state$scan; if (is.null(sc)) return(NULL)
+    d <- sc$data; rc <- grep("^recovery_S1_", names(d), value = TRUE)
+    out <- data.frame(u_out(d$P1_bar, "P"), round(100 * as.matrix(d[, rc, drop = FALSE]), 2), round(d$target_purity_mol_pct, 2), check.names = FALSE)
+    names(out) <- c(paste0("P(S1) (", u_lab("P"), ")"), paste0(sub("^recovery_S1_", "", rc), " ", i18n_r()$t("recovered in S1"), " (%)"),
+                    paste0(sc$target, " ", i18n_r()$t("purity in S1"), " (mol%)"))
+    if (!is.null(d$target_purity_wt_pct)) out[[paste0(sc$target, " ", i18n_r()$t("purity in S1"), " (wt%)")]] <- round(d$target_purity_wt_pct, 2)
+    out
+  }
+  .sep_scan_gg <- function() {
+    sc <- sep_state$scan; if (is.null(sc)) return(NULL)
+    d <- sc$data; rc <- grep("^recovery_S1_", names(d), value = TRUE)
+    long <- do.call(rbind, lapply(rc, function(cn) data.frame(P = u_out(d$P1_bar, "P"),
+      series = paste0(sub("^recovery_S1_", "", cn), " ", i18n_r()$t("recovered in S1")), value = 100 * d[[cn]], stringsAsFactors = FALSE)))
+    pur <- if (!is.null(d$target_purity_wt_pct)) d$target_purity_wt_pct else d$target_purity_mol_pct
+    long <- rbind(long, data.frame(P = u_out(d$P1_bar, "P"), series = paste0(sc$target, " ", i18n_r()$t("purity in S1"),
+      if (!is.null(d$target_purity_wt_pct)) " (wt%)" else " (mol%)"), value = pur))
+    long <- long[is.finite(long$value), , drop = FALSE]
+    ggplot2::ggplot(long, ggplot2::aes(x = P, y = value, colour = series)) +
+      ggplot2::geom_line() + ggplot2::geom_point(size = 1.6) +
+      ggplot2::labs(x = .uP(i18n_r()$t("First separator pressure (bar)")), y = "%", colour = NULL) +
+      ggplot2::theme_bw(base_size = 11) + ggplot2::theme(legend.position = "bottom")
+  }
+
+  output$sep_result <- renderUI({
+    r <- sep_state$res; sc <- sep_state$scan
+    if (!length(sep_selected())) return(NULL)
+    if (is.null(r) && is.null(sc)) return(div(style = "text-align:center; padding:25px; color:#888;",
+      icon("filter", style = "font-size:36px; margin-bottom:10px;"), h4(i18n_r()$t("Set the stream and separators, then Run Separator Train."))))
+    ctx <- sep_state$ctx
+    tagList(
+      if (!is.null(r)) tagList(
+        h5(style = "margin:0 0 6px 0;", tags$strong(HTML(paste(disp_name(ctx$nms), collapse = " + "))),
+          tags$small(style = "color:#6c757d;", paste0("  (", model_pretty(ctx$model), ")"))),
+        h5(tags$strong(i18n_r()$t("Separators"))), DT::dataTableOutput(ns("sep_stage_table")),
+        h5(tags$strong(i18n_r()$t("Where each component ends up (% of feed)"))), DT::dataTableOutput(ns("sep_dist_table")),
+        plotly::plotlyOutput(ns("sep_dist_plot"), height = "340px"),
+        div(class = "alert alert-info", style = "margin-top:10px; font-size:12px;", icon("info-circle"), " ",
+          i18n_r()$t("Each separator is an ideal equilibrium stage (no entrainment); the solute composition of each fraction is given on a CO2-free basis."))),
+      if (!is.null(sc)) tagList(tags$hr(),
+        h5(tags$strong(i18n_r()$t("First-separator pressure scan"))),
+        plotly::plotlyOutput(ns("sep_scan_plot"), height = "340px"),
+        DT::dataTableOutput(ns("sep_scan_table"))))
+  })
+  .sep_dt <- function(df, fname) DT::datatable(df, rownames = FALSE, selection = "none", extensions = "Buttons",
+    options = list(dom = "Bt", paging = FALSE, ordering = FALSE, scrollX = TRUE, language = tablang(),
+                   buttons = create_dt_export_buttons(i18n_r, fname), columnDefs = list(list(className = "dt-center", targets = "_all"))))
+  output$sep_stage_table <- DT::renderDataTable({ df <- .sep_stages_df(); req(df); .sep_dt(df, "supercrit_separator_train") }, server = FALSE)
+  output$sep_dist_table  <- DT::renderDataTable({ df <- .sep_dist_df(); req(df); .sep_dt(df, "supercrit_separator_distribution") }, server = FALSE)
+  output$sep_scan_table  <- DT::renderDataTable({ df <- .sep_scan_df(); req(df); .sep_dt(df, "supercrit_separator_scan") }, server = FALSE)
+  output$sep_dist_plot <- plotly::renderPlotly({ g <- .sep_dist_gg(); req(g); quiet_ggplotly(g) })
+  output$sep_scan_plot <- plotly::renderPlotly({ g <- .sep_scan_gg(); req(g); quiet_ggplotly(g) })
+  .sep_setup_kv <- function() {
+    ctx <- sep_state$ctx; if (is.null(ctx)) return(list())
+    fmtv <- function(x, d) vapply(x, fmt_num, character(1), digits = d)
+    zz <- paste(sprintf("%s %s", disp_name(ctx$nms), fmtv(100 * ctx$z, 3)), collapse = ", ")
+    list(list(label = i18n_r()$t("Stream composition"), value = paste0(zz, " mol%")),
+         list(label = i18n_r()$t("Feed flow (mol/h)"), value = fmt_num(ctx$flow, 3)),
+         list(label = i18n_r()$t("Separators"), value = paste(sprintf("S%d: %s %s / %s %s", seq_len(nrow(ctx$stages)),
+           fmtv(u_out(ctx$stages$P_bar, "P"), p_dig()), u_lab("P"), fmtv(u_out(ctx$stages$T_C, "T"), 1), u_lab("T")), collapse = "; ")),
+         list(label = i18n_r()$t("EOS Model"), value = model_pretty(ctx$model)))
+  }
 
   # ---- Unified Export (CSV / PDF) — mirrors the on-screen flash table + P-x,y + critical-locus figures ----
-  output$has_phase_results <- reactive({ !is.null(eos_state$flash) && !is.null(eos_state$flash$fl) })
+  output$has_phase_results <- reactive({ (!is.null(eos_state$flash) && !is.null(eos_state$flash$fl)) ||
+                                         !is.null(sep_state$res) || !is.null(sep_state$scan) })
   outputOptions(output, "has_phase_results", suspendWhenHidden = FALSE)
 
   # Flash phase-composition data.frame with PLAIN (non-HTML) localised headers, for PDF + CSV.
@@ -567,8 +889,8 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
     ctx <- eos_state$ctx; if (is.null(ctx)) return(list())
     list(
       list(label = i18n_r()$t("Components"), value = paste(disp_name(ctx$nms), collapse = " + ")),
-      list(label = i18n_r()$t("Temperature"), value = sprintf("%s °C", fmt_num(ctx$temp_c, 2))),
-      list(label = i18n_r()$t("Pressure"), value = sprintf("%s bar", fmt_num(ctx$pres_bar, 1))),
+      list(label = i18n_r()$t("Temperature"), value = sprintf("%s %s", fmt_num(u_out(ctx$temp_c, "T"), 2), u_lab("T"))),
+      list(label = i18n_r()$t("Pressure"), value = sprintf("%s %s", fmt_num(u_out(ctx$pres_bar, "P"), p_dig()), u_lab("P"))),
       list(label = i18n_r()$t("EOS Model"), value = model_pretty(ctx$model)),
       list(label = i18n_r()$t("Basis"), value = if (isTRUE(ctx$mass)) i18n_r()$t("mass basis") else i18n_r()$t("mole basis")))
   }
@@ -577,10 +899,10 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
     pr <- eos_state$pxy; if (is.null(pr) || is.null(pr$px)) return(NULL)
     d <- pr$px[is.finite(pr$px$P), , drop = FALSE]; if (!nrow(d)) return(NULL)
     cx <- if (!is.null(pr$crit) && is.finite(pr$crit$x_c)) pr$crit$x_c else NA_real_
-    cP <- if (!is.null(pr$crit) && is.finite(pr$crit$P_c)) atm2bar(pr$crit$P_c) else NA_real_
+    cP <- if (!is.null(pr$crit) && is.finite(pr$crit$P_c)) u_out(atm2bar(pr$crit$P_c), "P") else NA_real_
     if (is.finite(cx)) d <- d[d$x1 <= cx + 1e-6, , drop = FALSE]
     d <- d[order(d$x1), , drop = FALSE]
-    bx <- d$x1; dx <- d$y1; py <- atm2bar(d$P)
+    bx <- d$x1; dx <- d$y1; py <- u_out(atm2bar(d$P), "P")                 # display pressure unit
     if (is.finite(cx) && is.finite(cP)) { bx <- c(bx, cx); dx <- c(dx, cx); py <- c(py, cP) }
     df <- rbind(data.frame(xy = bx, P = py, curve = i18n_r()$t("bubble (liquid)")),
                 data.frame(xy = dx, P = py, curve = i18n_r()$t("dew (vapour)")))
@@ -588,7 +910,7 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
       ggplot2::geom_line(linewidth = 0.7) + ggplot2::geom_point(size = 1.4) +
       ggplot2::scale_colour_manual(values = stats::setNames(c("#2980b9", "#e67e22"),
         c(i18n_r()$t("bubble (liquid)"), i18n_r()$t("dew (vapour)")))) +
-      ggplot2::labs(x = expression(italic(x) * "," ~ italic(y) ~ "  CO"[2] ~ "(mol)"), y = "P (bar)", colour = NULL) +
+      ggplot2::labs(x = expression(italic(x) * "," ~ italic(y) ~ "  CO"[2] ~ "(mol)"), y = paste0("P (", u_lab("P"), ")"), colour = NULL) +
       ggplot2::xlim(0, 1) + ggplot2::theme_minimal(base_size = 12) + ggplot2::theme(legend.position = "top")
     if (is.finite(cx) && is.finite(cP))
       g <- g + ggplot2::annotate("point", x = cx, y = cP, colour = "#c0392b", size = 3, shape = 4, stroke = 1.2)
@@ -597,37 +919,61 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
   .phase_locus_gg <- function() {
     lr <- eos_state$locus; if (is.null(lr) || is.null(lr$loc)) return(NULL)
     d <- lr$loc[is.finite(lr$loc$P_atm), , drop = FALSE]; if (!nrow(d)) return(NULL)
-    ggplot2::ggplot(data.frame(T = d$T - 273.15, P = atm2bar(d$P_atm)), ggplot2::aes(x = T, y = P)) +
+    ggplot2::ggplot(data.frame(T = u_out(d$T - 273.15, "T"), P = u_out(atm2bar(d$P_atm), "P")), ggplot2::aes(x = T, y = P)) +
       ggplot2::geom_line(colour = "#c0392b", linewidth = 0.8) + ggplot2::geom_point(colour = "#c0392b", size = 1.6) +
-      ggplot2::labs(x = "T (°C)", y = paste0(i18n_r()$t("critical"), " P (bar)")) +
+      ggplot2::labs(x = paste0("T (", u_lab("T"), ")"), y = paste0(i18n_r()$t("critical"), " P (", u_lab("P"), ")")) +
       ggplot2::theme_minimal(base_size = 12)
   }
 
+  # Writes the Phase Behaviour PDF report to `file` (errors propagate). Shared by Export > PDF and the combined
+  # project report (register_report below); reactive reads are isolated.
+  write_eos_phase_pdf <- function(file) isolate({
+    if (is.null(eos_state$flash) && is.null(sep_state$res) && is.null(sep_state$scan)) stop("No phase-behaviour results to report.")
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    # Make sure BOTH binary diagrams exist so neither is silently absent from the report (e.g. the critical
+    # locus tab was never opened). compute_* are no-ops for non-binary mixtures / when already computed.
+    if (!is.null(eos_state$ctx) && isTRUE(eos_state$ctx$is_binary)) {
+      if (is.null(eos_state$pxy)) compute_pxy()
+      if (is.null(eos_state$locus)) compute_locus()
+    }
+    plots <- list()
+    pg <- tryCatch(.phase_pxy_gg(), error = function(e) NULL)
+    if (!is.null(pg)) plots <- c(plots, list(list(plot = pg, title = i18n_r()$t("P-x,y phase envelope"), height = 3.6)))
+    lg <- tryCatch(.phase_locus_gg(), error = function(e) NULL)
+    if (!is.null(lg)) plots <- c(plots, list(list(plot = lg, title = i18n_r()$t("Critical locus"), height = 3.4)))
+    # Separator train (+ first-separator pressure scan), when run
+    sep_secs <- list()
+    if (!is.null(sep_state$res) || !is.null(sep_state$scan)) {
+      sep_tabs <- list()
+      if (!is.null(sep_state$res)) sep_tabs <- list(
+        list(df = .sep_stages_df(compact = TRUE), title = i18n_r()$t("Separators"), digits = 4),
+        list(df = .sep_dist_df(), title = i18n_r()$t("Where each component ends up (% of feed)"), digits = 3))
+      if (!is.null(sep_state$scan)) sep_tabs <- c(sep_tabs, list(list(df = .sep_scan_df(), title = i18n_r()$t("First-separator pressure scan"), digits = 4)))
+      sep_plots <- Filter(function(x) !is.null(x$plot), list(
+        list(plot = tryCatch(.sep_dist_gg(), error = function(e) NULL), title = i18n_r()$t("Where each component ends up (% of feed)"), height = 3.2),
+        list(plot = tryCatch(.sep_scan_gg(), error = function(e) NULL), title = i18n_r()$t("First-separator pressure scan"), height = 3.2)))
+      sep_secs <- list(list(title = i18n_r()$t("Separator Train"), setup = .sep_setup_kv(), tables = sep_tabs, plots = sep_plots))
+    }
+    export <- list(
+      intro = i18n_r()$t("Phase-equilibrium results from the GC-EOS / GCA-EOS engine."),
+      setup = .phase_setup(), flash_df = .phase_flash_df(), flash_title = .phase_flash_title(), plots = plots,
+      extra_sections = sep_secs)
+    build_eos_phase_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
+  })
   output$export_pdf <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_phase_report"), ".pdf"),
     content = function(file) {
-      req(eos_state$flash)
+      req(!is.null(eos_state$flash) || !is.null(sep_state$res) || !is.null(sep_state$scan))
       pid <- showNotification(i18n$t("Preparing export..."), type = "message", duration = NULL); on.exit(removeNotification(pid), add = TRUE)
-      tryCatch({
-        logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-        # Make sure BOTH binary diagrams exist so neither is silently absent from the report (e.g. the critical
-        # locus tab was never opened). compute_* are no-ops for non-binary mixtures / when already computed.
-        if (!is.null(eos_state$ctx) && isTRUE(eos_state$ctx$is_binary)) {
-          if (is.null(eos_state$pxy)) compute_pxy()
-          if (is.null(eos_state$locus)) compute_locus()
-        }
-        plots <- list()
-        pg <- tryCatch(.phase_pxy_gg(), error = function(e) NULL)
-        if (!is.null(pg)) plots <- c(plots, list(list(plot = pg, title = i18n_r()$t("P-x,y phase envelope"), height = 3.6)))
-        lg <- tryCatch(.phase_locus_gg(), error = function(e) NULL)
-        if (!is.null(lg)) plots <- c(plots, list(list(plot = lg, title = i18n_r()$t("Critical locus"), height = 3.4)))
-        export <- list(
-          intro = i18n_r()$t("Phase-equilibrium results from the GC-EOS / GCA-EOS engine."),
-          setup = .phase_setup(), flash_df = .phase_flash_df(), flash_title = .phase_flash_title(), plots = plots)
-        build_eos_phase_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
-      }, error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
+      tryCatch(write_eos_phase_pdf(file),
+        error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
     })
+  # Combined project report (Project menu): the same PDF as Export > PDF, once a calculation has produced results
+  if (exists("register_report")) register_report(session, id = "eos_phase", title = i18n$t("Phase Behaviour"),
+    fn = function(file) write_eos_phase_pdf(file),
+    available = function() isolate((!is.null(eos_state$flash) && !is.null(eos_state$flash$fl)) ||
+                                   !is.null(sep_state$res) || !is.null(sep_state$scan)))
 
   output$export_csv <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_phase_results"), ".csv"),
@@ -645,10 +991,13 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
         if (is.null(eos_state$locus)) compute_locus()
       }
       wblock(i18n_r()$t("Flash equilibrium"), .phase_flash_df())
-      pr <- eos_state$pxy; if (!is.null(pr) && !is.null(pr$px)) { d <- pr$px; d$P_bar <- atm2bar(d$P)
-        wblock(i18n_r()$t("P-x,y phase envelope"), d[, c("x1", "y1", "P_bar")]) }
-      lr <- eos_state$locus; if (!is.null(lr) && !is.null(lr$loc)) { d <- lr$loc; d$T_C <- d$T - 273.15; d$Pc_bar <- atm2bar(d$P_atm)
-        wblock(i18n_r()$t("Critical locus"), d[, c("T_C", "x_c", "Pc_bar")]) }
+      wblock(i18n_r()$t("P-x,y phase envelope"), .pxy_csv_df())
+      wblock(i18n_r()$t("Critical locus"), .locus_csv_df())
+      if (!is.null(sep_state$res)) {
+        wblock(i18n_r()$t("Separators"), .sep_stages_df())
+        wblock(i18n_r()$t("Where each component ends up (% of feed)"), .sep_dist_df())
+      }
+      if (!is.null(sep_state$scan)) wblock(i18n_r()$t("First-separator pressure scan"), .sep_scan_df())
     },
     contentType = "text/csv")
 
@@ -664,10 +1013,14 @@ eos_phase_server <- function(input, output, session, defaults, i18n, tablang, eo
   outputOptions(output, "accordion_toggle_btn", suspendWhenHidden = FALSE)
 
   observeEvent(input$reset, {
-    updateNumericInput(session, "temp_c", value = 50); updateNumericInput(session, "pres_bar", value = 100)
-    updateNumericInput(session, "tmin_c", value = 20); updateNumericInput(session, "tmax_c", value = 90)
+    # internal defaults (degC / bar) shown in the display units (unchanged in the default units)
+    rv_disp <- function(id, q, v) { .u_shown[[id]] <- units_pref()[[q]]
+      if (identical(units_pref()[[q]], UNIT_INTERNAL[[q]])) v else round(u_out(v, q), 4) }
+    updateNumericInput(session, "temp_c", value = rv_disp("temp_c", "T", 50)); updateNumericInput(session, "pres_bar", value = rv_disp("pres_bar", "P", 100))
+    updateNumericInput(session, "tmin_c", value = rv_disp("tmin_c", "T", 20)); updateNumericInput(session, "tmax_c", value = rv_disp("tmax_c", "T", 90))
     updateNumericInput(session, "npts", value = 6); updateCheckboxInput(session, "mass_basis", value = FALSE)
     updateRadioButtons(session, "locus_mode", selected = "range")
     eos_state$ctx <- NULL; eos_state$flash <- NULL; eos_state$pxy <- NULL; eos_state$locus <- NULL
+    sep_state$res <- NULL; sep_state$scan <- NULL; sep_state$ctx <- NULL
   })
 }

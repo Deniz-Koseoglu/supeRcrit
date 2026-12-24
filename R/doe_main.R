@@ -137,8 +137,12 @@ doe_frfd <- function(factors = 3, p = 1, cpts = 0, aliasing = "default", fnames,
   doe_df <- drel[["data"]]
   def_rel <- drel[["def_rel"]]
 
-  #Determine design resolution (length of shortest word)
-  doe_res <- as.roman(min(sapply(def_rel, nchar)))
+  #Determine design resolution (length of shortest word of the COMPLETE defining relation)
+  minword <- min(sapply(def_rel, nchar))
+  if(minword < 3) stop("The chosen generators ('aliasing') give a design of resolution ", minword,
+                       " (defining relation: I = ", paste(def_rel, collapse = " = "),
+                       "), which aliases main effects with each other. Choose different generators!")
+  doe_res <- as.roman(minword)
 
   #Add coded center points
   if(cpts>0) doe_df <- add_cpts(doe_df, cpts)
@@ -356,7 +360,7 @@ doe_tm <- function(levels = 2, factors = 3, fnames, flims, randomize = TRUE, exp
   if(factors<3 | factors>5) stop("For Taguchi designs, 3-5 'factors' are currently supported!")
 
   #Load data
-  doe_df <- doe_base[[grep(paste0("TM_", levels,"_.*", factors), names(doe_base))]][,c("Standard_Order", LETTERS[1:factors])]
+  doe_df <- .tm_array(levels, factors)
 
   #Add actual variable values (uncoded)
   doe_df <- uncode_levels(doe_df, "TM", levels, factors, flims, fnames)
@@ -376,4 +380,41 @@ doe_tm <- function(levels = 2, factors = 3, fnames, flims, randomize = TRUE, exp
   if(export!="none" && dir.exists(export)) doe_export(list(doe = doe, description = export_name), export_name, expath = export)
 
   return(list(doe = doe, description = export_name))
+}
+
+#Taguchi orthogonal array for 'levels' (2-4) and 'factors' (3-5), columns Standard_Order, A, B, ...
+#Bundled tables: L4 (2^3), L9 (3^3-4), L16 (4^5; the bundled 4^3-4 table is defective for its 4th column
+#and is only used for 3 factors). Missing combinations are generated here:
+#L8 (2-level, 4-5 factors) and L27 (3-level, 5 factors, built over GF(3) so every pair of columns is balanced).
+#' @noRd
+.tm_array <- function(levels, factors) {
+  tabs <- grep(paste0("^TM_", levels, "_"), names(doe_base), value = TRUE)
+  #Table names encode the supported factor range after the level, e.g. TM_3_34 = 3 levels, 3-4 factors;
+  #TM_4_35 = 4 levels, 3-5 factors
+  fit <- tabs[vapply(tabs, function(n) { d <- as.integer(strsplit(sub("^TM_[0-9]+_", "", n), "")[[1]])
+                                         factors >= min(d) && factors <= max(d) }, NA)]
+  #Every pair of the used columns must contain each level combination equally often (strength-2 orthogonal
+  #array). The bundled TM_4_34 table fails this for column D, so such tables are skipped automatically.
+  balanced <- function(df) all(utils::combn(factors, 2, function(p)
+    length(unique(as.vector(table(df[[LETTERS[p[1]]]], df[[LETTERS[p[2]]]])))) == 1))
+  fit <- fit[vapply(fit, function(n) balanced(doe_base[[n]][, LETTERS[1:factors], drop = FALSE]), NA)]
+  if(length(fit) > 0) {
+    #Prefer the smallest table (fewest runs) that holds the requested factors
+    fit <- fit[order(vapply(fit, function(n) nrow(doe_base[[n]]), 1))][1]
+    return(doe_base[[fit]][, c("Standard_Order", LETTERS[1:factors])])
+  }
+  arr <- if(levels == 2) {
+    #Standard L8(2^7); factors assigned to columns 1, 2, 4, 7, 6
+    l8 <- rbind(c(1,1,1,1,1,1,1), c(1,1,1,2,2,2,2), c(1,2,2,1,1,2,2), c(1,2,2,2,2,1,1),
+                c(2,1,2,1,2,1,2), c(2,1,2,2,1,2,1), c(2,2,1,1,2,2,1), c(2,2,1,2,1,1,2))
+    l8[, c(1, 2, 4, 7, 6)[1:factors], drop = FALSE]
+  } else if(levels == 3) {
+    #L27: base columns A, B, C (3^3 full factorial), D = A+B+C, E = A+2B (mod 3)
+    base <- as.matrix(expand.grid(C = 0:2, B = 0:2, A = 0:2)[, c("A", "B", "C")])
+    gen <- rbind(c(1,0,0), c(0,1,0), c(0,0,1), c(1,1,1), c(1,2,0))
+    ((base %*% t(gen)) %% 3 + 1)[, 1:factors, drop = FALSE]
+  } else stop("No Taguchi array is available for ", levels, " levels and ", factors, " factors!")
+  arr <- as.data.frame(arr)
+  colnames(arr) <- LETTERS[1:factors]
+  cbind.data.frame(Standard_Order = seq_len(nrow(arr)), arr)
 }

@@ -1059,6 +1059,841 @@
       "en": "Calculating CO₂-EtOH Critical Parameters...",
       "tr": "CO₂-EtOH Kritik Parametreleri Hesaplanıyor...",
       "ru": "Расчёт критических параметров CO₂-EtOH..."
+    },
+    {
+      "en": "Could not read the file: need at least three numeric columns (T, P, solubility).",
+      "ru": "Не удалось прочитать файл: нужны как минимум три числовых столбца (T, P, растворимость).",
+      "tr": "Dosya okunamadı: en az üç sayısal sütun gerekli (T, P, çözünürlük)."
+    },
+    {
+      "en": "Loaded %d data rows.",
+      "ru": "Загружено строк данных: %d.",
+      "tr": "%d veri satırı yüklendi."
+    },
+    {
+      "en": "No measured points for this selection.",
+      "ru": "Для этого выбора нет измеренных точек.",
+      "tr": "Bu seçim için ölçülmüş nokta yok."
+    },
+    {
+      "en": "All sources",
+      "ru": "Все источники",
+      "tr": "Tüm kaynaklar"
+    },
+    {
+      "en": "%d co-solvent point(s) without a mol %% fraction were skipped.",
+      "ru": "Пропущено точек с сорастворителем без доли в мол. %%: %d.",
+      "tr": "Mol %% kesri olmayan %d yardımcı çözücü noktası atlandı."
+    },
+    {
+      "en": "The selection mixes different co-solvents; consider fitting one source at a time.",
+      "ru": "Выборка содержит разные сорастворители; лучше аппроксимировать данные по одному источнику.",
+      "tr": "Seçim farklı yardımcı çözücüleri karıştırıyor; her seferinde tek bir kaynağı uydurmayı düşünün."
+    },
+    {
+      "en": "Loaded %d points from: %s",
+      "ru": "Загружено %d точек из: %s",
+      "tr": "%d nokta yüklendi, kaynak: %s"
+    },
+    {
+      "en": "Temperature unit",
+      "ru": "Единица температуры",
+      "tr": "Sıcaklık birimi"
+    },
+    {
+      "en": "Compound name (optional)",
+      "ru": "Название соединения (необязательно)",
+      "tr": "Bileşik adı (isteğe bağlı)"
+    },
+    {
+      "en": "Solute molar mass",
+      "ru": "Молярная масса растворённого вещества",
+      "tr": "Çözünenin molar kütlesi"
+    },
+    {
+      "en": "Columns: temperature, pressure (bar), solubility and optionally the co-solvent mole fraction x_cs (0-1). g/kg and g/L are converted to mole fraction with the Span-Wagner CO2 density.",
+      "ru": "Столбцы: температура, давление (бар), растворимость и, при необходимости, мольная доля сорастворителя x_cs (0–1). Значения в г/кг и г/л пересчитываются в мольную долю по плотности CO2 (Span-Wagner).",
+      "tr": "Sütunlar: sıcaklık, basınç (bar), çözünürlük ve isteğe bağlı olarak yardımcı çözücü mol kesri x_cs (0-1). g/kg ve g/L değerleri Span-Wagner CO2 yoğunluğu ile mol kesrine çevrilir."
+    },
+    {
+      "en": "Paste data, upload a file or load a compound from the source data.",
+      "ru": "Вставьте данные, загрузите файл или выберите соединение из исходных данных.",
+      "tr": "Veri yapıştırın, bir dosya yükleyin veya kaynak verilerden bir bileşik yükleyin."
+    },
+    {
+      "en": "Enter the solute molar mass to convert g/kg or g/L to mole fraction.",
+      "ru": "Введите молярную массу растворённого вещества для пересчёта г/кг или г/л в мольную долю.",
+      "tr": "g/kg veya g/L değerlerini mol kesrine çevirmek için çözünenin molar kütlesini girin."
+    },
+    {
+      "en": "Correlations to fit",
+      "ru": "Корреляции для аппроксимации",
+      "tr": "Uydurulacak korelasyonlar"
+    },
+    {
+      "en": "Co-solvent data: the Mendez-Santiago-Teja model adds a D x_cs term; Chrastil + co-solvent needs x_cs > 0 at every point.",
+      "ru": "Данные с сорастворителем: в модель Мендеса-Сантьяго–Тейи добавляется член D x_cs; модели Chrastil + сорастворитель нужно x_cs > 0 во всех точках.",
+      "tr": "Yardımcı çözücü verisi: Mendez-Santiago-Teja modeline D x_cs terimi eklenir; Chrastil + yardımcı çözücü modeli her noktada x_cs > 0 gerektirir."
+    },
+    {
+      "en": "At least 4 valid data points are needed.",
+      "ru": "Требуется не менее 4 допустимых точек данных.",
+      "tr": "En az 4 geçerli veri noktası gereklidir."
+    },
+    {
+      "en": "Select at least one correlation.",
+      "ru": "Выберите хотя бы одну корреляцию.",
+      "tr": "En az bir korelasyon seçin."
+    },
+    {
+      "en": "Fitting correlations...",
+      "ru": "Аппроксимация корреляций...",
+      "tr": "Korelasyonlar uyduruluyor..."
+    },
+    {
+      "en": "Fit failed:",
+      "ru": "Ошибка аппроксимации:",
+      "tr": "Uydurma başarısız:"
+    },
+    {
+      "en": "Fitted range",
+      "ru": "Диапазон аппроксимации",
+      "tr": "Uydurma aralığı"
+    },
+    {
+      "en": "Measured y (mol/mol)",
+      "ru": "Измеренная y (моль/моль)",
+      "tr": "Ölçülen y (mol/mol)"
+    },
+    {
+      "en": "Correlated y (mol/mol)",
+      "ru": "Рассчитанная y (моль/моль)",
+      "tr": "Korelasyon y (mol/mol)"
+    },
+    {
+      "en": "Isotherm",
+      "ru": "Изотерма",
+      "tr": "İzoterm"
+    },
+    {
+      "en": "Fit the models first; the prediction uses the model selected under Coefficients.",
+      "ru": "Сначала выполните аппроксимацию; для прогноза используется модель, выбранная в разделе «Коэффициенты».",
+      "tr": "Önce modelleri uydurun; tahmin, Katsayılar bölümünde seçilen modeli kullanır."
+    },
+    {
+      "en": "Enter a valid temperature and pressure.",
+      "ru": "Введите допустимые температуру и давление.",
+      "tr": "Geçerli bir sıcaklık ve basınç girin."
+    },
+    {
+      "en": "Prediction failed:",
+      "ru": "Ошибка прогноза:",
+      "tr": "Tahmin başarısız:"
+    },
+    {
+      "en": "within the fitted range",
+      "ru": "в пределах диапазона аппроксимации",
+      "tr": "uydurma aralığı içinde"
+    },
+    {
+      "en": "extrapolation",
+      "ru": "экстраполяция",
+      "tr": "ekstrapolasyon"
+    },
+    {
+      "en": "Makarov ML",
+      "ru": "Макаров ML",
+      "tr": "Makarov ML"
+    },
+    {
+      "en": "Compound in the engine database",
+      "ru": "Соединение в базе данных модели",
+      "tr": "Motor veritabanındaki bileşik"
+    },
+    {
+      "en": "Anchor points are picked from the pure-CO2 rows of the data table.",
+      "ru": "Опорные точки выбираются из строк таблицы с чистым CO2.",
+      "tr": "Referans noktaları veri tablosunun saf CO2 satırlarından seçilir."
+    },
+    {
+      "en": "Anchor row(s) from the data table",
+      "ru": "Опорные строки из таблицы данных",
+      "tr": "Veri tablosundan referans satır(lar)ı"
+    },
+    {
+      "en": "One anchor: constant log-shift. Three or more: ln-linear correction. The remaining rows test the calibration.",
+      "ru": "Одна опорная точка: постоянный логарифмический сдвиг. Три и более: ln-линейная коррекция. Остальные строки служат для проверки калибровки.",
+      "tr": "Tek referans: sabit logaritmik kaydırma. Üç veya daha fazla: ln-doğrusal düzeltme. Kalan satırlar kalibrasyonu test eder."
+    },
+    {
+      "en": "Pick at least one anchor row.",
+      "ru": "Выберите хотя бы одну опорную строку.",
+      "tr": "En az bir referans satırı seçin."
+    },
+    {
+      "en": "Choose the compound (or enter a SMILES for Makarov ML).",
+      "ru": "Выберите соединение (или введите SMILES для Макаров ML).",
+      "tr": "Bileşiği seçin (veya Makarov ML için bir SMILES girin)."
+    },
+    {
+      "en": "Calibrating the engine...",
+      "ru": "Калибровка модели...",
+      "tr": "Motor kalibre ediliyor..."
+    },
+    {
+      "en": "Calibration failed:",
+      "ru": "Ошибка калибровки:",
+      "tr": "Kalibrasyon başarısız:"
+    },
+    {
+      "en": "correction",
+      "ru": "коррекция",
+      "tr": "düzeltme"
+    },
+    {
+      "en": "Correction",
+      "ru": "Коррекция",
+      "tr": "Düzeltme"
+    },
+    {
+      "en": "constant log-shift",
+      "ru": "постоянный логарифмический сдвиг",
+      "tr": "sabit logaritmik kaydırma"
+    },
+    {
+      "en": "ln-linear",
+      "ru": "ln-линейная",
+      "tr": "ln-doğrusal"
+    },
+    {
+      "en": "Anchor points",
+      "ru": "Опорные точки",
+      "tr": "Referans noktaları"
+    },
+    {
+      "en": "AARD before",
+      "ru": "AARD до",
+      "tr": "Önceki AARD"
+    },
+    {
+      "en": "other points",
+      "ru": "других точек",
+      "tr": "diğer nokta"
+    },
+    {
+      "en": "AARD after",
+      "ru": "AARD после",
+      "tr": "Sonraki AARD"
+    },
+    {
+      "en": "engine (uncalibrated)",
+      "ru": "модель (без калибровки)",
+      "tr": "motor (kalibre edilmemiş)"
+    },
+    {
+      "en": "calibrated",
+      "ru": "после калибровки",
+      "tr": "kalibre edilmiş"
+    },
+    {
+      "en": "measured (points), anchors circled",
+      "ru": "измерения (точки), опорные точки обведены",
+      "tr": "ölçümler (noktalar), referanslar daire içinde"
+    },
+    {
+      "en": "anchor",
+      "ru": "опорная",
+      "tr": "referans"
+    },
+    {
+      "en": "Model Ranking",
+      "ru": "Рейтинг моделей",
+      "tr": "Model Sıralaması"
+    },
+    {
+      "en": "Coefficients",
+      "ru": "Коэффициенты",
+      "tr": "Katsayılar"
+    },
+    {
+      "en": "Measured and correlated data",
+      "ru": "Измеренные и рассчитанные данные",
+      "tr": "Ölçülen ve korelasyon verileri"
+    },
+    {
+      "en": "Prediction",
+      "ru": "Прогноз",
+      "tr": "Tahmin"
+    },
+    {
+      "en": "Calibration Results",
+      "ru": "Результаты калибровки",
+      "tr": "Kalibrasyon Sonuçları"
+    },
+    {
+      "en": "Calibration points",
+      "ru": "Точки калибровки",
+      "tr": "Kalibrasyon noktaları"
+    },
+    {
+      "en": "Pressure range",
+      "ru": "Диапазон давлений",
+      "tr": "Basınç aralığı"
+    },
+    {
+      "en": "Equation",
+      "ru": "Уравнение",
+      "tr": "Denklem"
+    },
+    {
+      "en": "Reference",
+      "ru": "Литература",
+      "tr": "Kaynakça"
+    },
+    {
+      "en": "Range check",
+      "ru": "Проверка диапазона",
+      "tr": "Aralık kontrolü"
+    },
+    {
+      "en": "Solubility Correlation Fit — Report",
+      "ru": "Аппроксимация растворимости корреляциями — Отчёт",
+      "tr": "Çözünürlük Korelasyonu Uydurma — Rapor"
+    },
+    {
+      "en": "Semi-empirical solubility correlations fitted to measured data",
+      "ru": "Полуэмпирические корреляции растворимости, аппроксимированные по измеренным данным",
+      "tr": "Ölçülen verilere uydurulmuş yarı ampirik çözünürlük korelasyonları"
+    },
+    {
+      "en": "Fit correlations",
+      "ru": "Аппроксимировать",
+      "tr": "Korelasyonları uydur"
+    },
+    {
+      "en": "Fit Solubility Data",
+      "ru": "Аппроксимация растворимости",
+      "tr": "Çözünürlük Verisi Uydurma"
+    },
+    {
+      "en": "Fit Models",
+      "ru": "Аппроксимировать",
+      "tr": "Modelleri Uydur"
+    },
+    {
+      "en": "Measured Data",
+      "ru": "Измеренные данные",
+      "tr": "Ölçülen Veriler"
+    },
+    {
+      "en": "Paste / Upload",
+      "ru": "Вставка / загрузка",
+      "tr": "Yapıştır / Yükle"
+    },
+    {
+      "en": "Upload a CSV / TXT file",
+      "ru": "Загрузить файл CSV / TXT",
+      "tr": "CSV / TXT dosyası yükle"
+    },
+    {
+      "en": "Or paste data: T, P, solubility [, co-solvent fraction]",
+      "ru": "Или вставьте данные: T, P, растворимость [, доля сорастворителя]",
+      "tr": "Veya veri yapıştırın: T, P, çözünürlük [, yardımcı çözücü kesri]"
+    },
+    {
+      "en": "From Source Data",
+      "ru": "Из исходных данных",
+      "tr": "Kaynak Verilerden"
+    },
+    {
+      "en": "Load into table",
+      "ru": "Загрузить в таблицу",
+      "tr": "Tabloya yükle"
+    },
+    {
+      "en": "Predict Solubility",
+      "ru": "Прогноз растворимости",
+      "tr": "Çözünürlük Tahmini"
+    },
+    {
+      "en": "Calibrate a Predictive Engine",
+      "ru": "Калибровка прогностической модели",
+      "tr": "Tahmin Motorunu Kalibre Et"
+    },
+    {
+      "en": "Calibrate",
+      "ru": "Калибровать",
+      "tr": "Kalibre et"
+    },
+    {
+      "en": "Enter or load measured data, choose the models and click Fit Models.",
+      "ru": "Введите или загрузите измеренные данные, выберите модели и нажмите «Аппроксимировать».",
+      "tr": "Ölçülen verileri girin veya yükleyin, modelleri seçin ve Modelleri Uydur'a tıklayın."
+    },
+    {
+      "en": "Isotherms",
+      "ru": "Изотермы",
+      "tr": "İzotermler"
+    },
+    {
+      "en": "Parity Plot",
+      "ru": "График соответствия",
+      "tr": "Parite Grafiği"
+    },
+    {
+      "en": "sfe_aux_tool_solub_fit_help_en",
+      "ru": "sfe_aux_tool_solub_fit_help_ru",
+      "tr": "sfe_aux_tool_solub_fit_help_tr"
+    },
+    {
+      "en": "Solid Solubility in Solvents",
+      "ru": "Растворимость твёрдого вещества в растворителях",
+      "tr": "Katının Çözücülerdeki Çözünürlüğü"
+    },
+    {
+      "en": "Solute and Solvents",
+      "ru": "Растворённое вещество и растворители",
+      "tr": "Çözünen ve Çözücüler"
+    },
+    {
+      "en": "Solubility in Liquid Solvents",
+      "ru": "Растворимость в жидких растворителях",
+      "tr": "Sıvı Çözücülerde Çözünürlük"
+    },
+    {
+      "en": "Pick a solute, the candidate solvents and the temperatures, then click Calculate.",
+      "ru": "Выберите растворённое вещество, растворители-кандидаты и температуры, затем нажмите «Рассчитать».",
+      "tr": "Bir çözünen, aday çözücüler ve sıcaklıkları seçin, ardından Hesapla'ya tıklayın."
+    },
+    {
+      "en": "Solubility Table",
+      "ru": "Таблица растворимости",
+      "tr": "Çözünürlük Tablosu"
+    },
+    {
+      "en": "Infinite-Dilution Activity Coefficients",
+      "ru": "Коэффициенты активности при бесконечном разбавлении",
+      "tr": "Sonsuz Seyreltmede Aktivite Katsayıları"
+    },
+    {
+      "en": "Model Validation",
+      "ru": "Валидация моделей",
+      "tr": "Model Doğrulama"
+    },
+    {
+      "en": "Validation Set",
+      "ru": "Валидационный набор",
+      "tr": "Doğrulama Seti"
+    },
+    {
+      "en": "No validation points match the current filters.",
+      "ru": "Нет валидационных точек, соответствующих текущим фильтрам.",
+      "tr": "Geçerli filtrelere uyan doğrulama noktası yok."
+    },
+    {
+      "en": "Accuracy by Compound Class",
+      "ru": "Точность по классам соединений",
+      "tr": "Bileşik Sınıfına Göre Doğruluk"
+    },
+    {
+      "en": "Prediction Uncertainty of All Methods",
+      "ru": "Неопределённость прогнозов всех методов",
+      "tr": "Tüm Yöntemlerin Tahmin Belirsizliği"
+    },
+    {
+      "en": "Solute (CSP database)",
+      "ru": "Растворённое вещество (база CSP)",
+      "tr": "Çözünen (CSP veritabanı)"
+    },
+    {
+      "en": "Solvents",
+      "ru": "Растворители",
+      "tr": "Çözücüler"
+    },
+    {
+      "en": "Temperatures (°C, comma-separated)",
+      "ru": "Температуры (°C, через запятую)",
+      "tr": "Sıcaklıklar (°C, virgülle ayrılmış)"
+    },
+    {
+      "en": "ΔHfus (kJ/mol)",
+      "ru": "ΔHпл (кДж/моль)",
+      "tr": "ΔHerime (kJ/mol)"
+    },
+    {
+      "en": "Fusion data: experimental values from the CSP database (edit to override).",
+      "ru": "Данные плавления: экспериментальные значения из базы CSP (можно изменить вручную).",
+      "tr": "Erime verileri: CSP veritabanındaki deneysel değerler (geçersiz kılmak için düzenleyin)."
+    },
+    {
+      "en": "Fusion data: estimated from structure (ML melting point + Chickos-Acree ΔHfus); treat the solubilities as rough.",
+      "ru": "Данные плавления: оценены по структуре (ML-температура плавления + ΔHпл по Chickos-Acree); растворимости следует считать приблизительными.",
+      "tr": "Erime verileri: yapıdan tahmin edildi (ML erime noktası + Chickos-Acree ΔHerime); çözünürlükleri kaba tahmin olarak değerlendirin."
+    },
+    {
+      "en": "This solute has no fusion data in the CSP database. Enter the melting point and ΔHfus, or tick the structure-based estimate.",
+      "ru": "Для этого вещества в базе CSP нет данных плавления. Введите температуру плавления и ΔHпл или включите оценку по структуре.",
+      "tr": "Bu çözünen için CSP veritabanında erime verisi yok. Erime noktasını ve ΔHerime değerini girin veya yapıya dayalı tahmini işaretleyin."
+    },
+    {
+      "en": "Select a solute.",
+      "ru": "Выберите растворённое вещество.",
+      "tr": "Bir çözünen seçin."
+    },
+    {
+      "en": "Select at least one solvent.",
+      "ru": "Выберите хотя бы один растворитель.",
+      "tr": "En az bir çözücü seçin."
+    },
+    {
+      "en": "Enter at least one valid temperature.",
+      "ru": "Введите хотя бы одну допустимую температуру.",
+      "tr": "En az bir geçerli sıcaklık girin."
+    },
+    {
+      "en": "The melting point and ΔHfus are required (enter them, or tick the structure-based estimate).",
+      "ru": "Требуются температура плавления и ΔHпл (введите их или включите оценку по структуре).",
+      "tr": "Erime noktası ve ΔHerime gereklidir (girin veya yapıya dayalı tahmini işaretleyin)."
+    },
+    {
+      "en": "Computing solid-liquid equilibria...",
+      "ru": "Расчёт равновесий твёрдое–жидкость...",
+      "tr": "Katı-sıvı dengeleri hesaplanıyor..."
+    },
+    {
+      "en": "No solubility could be computed for these solvents.",
+      "ru": "Для этих растворителей не удалось рассчитать растворимость.",
+      "tr": "Bu çözücüler için çözünürlük hesaplanamadı."
+    },
+    {
+      "en": "No result for: %s",
+      "ru": "Нет результата для: %s",
+      "tr": "Sonuç yok: %s"
+    },
+    {
+      "en": "At or above the melting point the solute is molten (x2 = 1); those rows are flagged.",
+      "ru": "При температуре плавления и выше вещество расплавлено (x2 = 1); такие строки отмечены.",
+      "tr": "Erime noktasında veya üzerinde çözünen erimiş haldedir (x2 = 1); bu satırlar işaretlenmiştir."
+    },
+    {
+      "en": "Highest solubility",
+      "ru": "Наибольшая растворимость",
+      "tr": "En yüksek çözünürlük"
+    },
+    {
+      "en": "Lowest solubility (antisolvent candidate)",
+      "ru": "Наименьшая растворимость (кандидат в антирастворители)",
+      "tr": "En düşük çözünürlük (anti-çözücü adayı)"
+    },
+    {
+      "en": "Strongest temperature dependence (cooling crystallisation)",
+      "ru": "Сильнейшая зависимость от температуры (охлаждающая кристаллизация)",
+      "tr": "En güçlü sıcaklık bağımlılığı (soğutmalı kristalizasyon)"
+    },
+    {
+      "en": "No results yet.",
+      "ru": "Результатов пока нет.",
+      "tr": "Henüz sonuç yok."
+    },
+    {
+      "en": "molten (T ≥ Tm)",
+      "ru": "расплав (T ≥ Tпл)",
+      "tr": "erimiş (T ≥ Te)"
+    },
+    {
+      "en": "g solute / 100 g solvent",
+      "ru": "г вещества / 100 г растворителя",
+      "tr": "g çözünen / 100 g çözücü"
+    },
+    {
+      "en": "Ideal x2",
+      "ru": "Идеальная x2",
+      "tr": "İdeal x2"
+    },
+    {
+      "en": "Activity coefficient at saturation",
+      "ru": "Коэффициент активности при насыщении",
+      "tr": "Doygunlukta aktivite katsayısı"
+    },
+    {
+      "en": "x2 from the COSMO-SAC-Phi (CSP) solid-liquid equilibrium x2·γ2 = exp(fusion term). Ideal x2 ignores solute-solvent interactions; an activity coefficient above 1 means the solvent dissolves the solute worse than ideal. Mass solubility needs both molar masses and is blank when a structure is unavailable.",
+      "ru": "x2 из равновесия твёрдое–жидкость COSMO-SAC-Phi (CSP): x2·γ2 = exp(член плавления). Идеальная x2 не учитывает взаимодействия вещества с растворителем; коэффициент активности больше 1 означает, что растворитель растворяет вещество хуже идеального. Массовая растворимость требует обеих молярных масс и пуста, если структура недоступна.",
+      "tr": "x2, COSMO-SAC-Phi (CSP) katı-sıvı dengesinden: x2·γ2 = exp(erime terimi). İdeal x2 çözünen-çözücü etkileşimlerini yok sayar; 1'den büyük bir aktivite katsayısı, çözücünün çözüneni idealden daha kötü çözdüğü anlamına gelir. Kütlesel çözünürlük her iki molar kütleyi gerektirir ve yapı yoksa boş kalır."
+    },
+    {
+      "en": "Infinite-dilution activity coefficient of the solute in each solvent (csp_gamma). Lower γ∞ = stronger solute-solvent affinity; the ratio of two γ∞ values is the liquid-liquid distribution coefficient between those solvents.",
+      "ru": "Коэффициент активности вещества при бесконечном разбавлении в каждом растворителе (csp_gamma). Меньший γ∞ = большее сродство вещества к растворителю; отношение двух значений γ∞ — коэффициент распределения жидкость–жидкость между этими растворителями.",
+      "tr": "Çözünenin her çözücüdeki sonsuz seyreltme aktivite katsayısı (csp_gamma). Daha düşük γ∞ = daha güçlü çözünen-çözücü afinitesi; iki γ∞ değerinin oranı bu çözücüler arasındaki sıvı-sıvı dağılım katsayısıdır."
+    },
+    {
+      "en": "CSP database (experimental)",
+      "ru": "база CSP (эксперимент)",
+      "tr": "CSP veritabanı (deneysel)"
+    },
+    {
+      "en": "estimated from structure",
+      "ru": "оценено по структуре",
+      "tr": "yapıdan tahmin edildi"
+    },
+    {
+      "en": "Solid Solubility in Solvents — Report",
+      "ru": "Растворимость твёрдого вещества в растворителях — отчёт",
+      "tr": "Katının Çözücülerdeki Çözünürlüğü — Rapor"
+    },
+    {
+      "en": "Solid-liquid equilibrium solubility of the solute in liquid solvents (COSMO-SAC-Phi)",
+      "ru": "Растворимость вещества в жидких растворителях по равновесию твёрдое–жидкость (COSMO-SAC-Phi)",
+      "tr": "Çözünenin sıvı çözücülerdeki katı-sıvı denge çözünürlüğü (COSMO-SAC-Phi)"
+    },
+    {
+      "en": "Vapour-pressure route, external (4-parameter)",
+      "ru": "Через давление пара, внешняя проверка (4 параметра)",
+      "tr": "Buhar basıncı yolu, harici (4 parametreli)"
+    },
+    {
+      "en": "Vapour-pressure route, external (Zini)",
+      "ru": "Через давление пара, внешняя проверка (Zini)",
+      "tr": "Buhar basıncı yolu, harici (Zini)"
+    },
+    {
+      "en": "Raw-solubility route, held-out points",
+      "ru": "По данным растворимости, отложенные точки",
+      "tr": "Ham çözünürlük yolu, ayrılmış noktalar"
+    },
+    {
+      "en": "Raw-solubility route, training points",
+      "ru": "По данным растворимости, обучающие точки",
+      "tr": "Ham çözünürlük yolu, eğitim noktaları"
+    },
+    {
+      "en": "Valid",
+      "ru": "Валидные",
+      "tr": "Geçerli"
+    },
+    {
+      "en": "High error",
+      "ru": "Большая ошибка",
+      "tr": "Yüksek hata"
+    },
+    {
+      "en": "Fusion unknown",
+      "ru": "Данные плавления неизвестны",
+      "tr": "Erime verisi bilinmiyor"
+    },
+    {
+      "en": "Evaluation set",
+      "ru": "Набор для оценки",
+      "tr": "Değerlendirme seti"
+    },
+    {
+      "en": "Point categories",
+      "ru": "Категории точек",
+      "tr": "Nokta kategorileri"
+    },
+    {
+      "en": "Filter by compound (empty = all)",
+      "ru": "Фильтр по соединению (пусто = все)",
+      "tr": "Bileşiğe göre filtrele (boş = tümü)"
+    },
+    {
+      "en": "Colour by compound class",
+      "ru": "Цвет по классу соединений",
+      "tr": "Bileşik sınıfına göre renklendir"
+    },
+    {
+      "en": "Compound class",
+      "ru": "Класс соединений",
+      "tr": "Bileşik sınıfı"
+    },
+    {
+      "en": "Compounds",
+      "ru": "Соединения",
+      "tr": "Bileşikler"
+    },
+    {
+      "en": "Bias (log10)",
+      "ru": "Смещение (log10)",
+      "tr": "Sapma (log10)"
+    },
+    {
+      "en": "Median |error| (log10)",
+      "ru": "Медиана |ошибки| (log10)",
+      "tr": "Medyan |hata| (log10)"
+    },
+    {
+      "en": "Within 2× (%)",
+      "ru": "В пределах 2× (%)",
+      "tr": "2× içinde (%)"
+    },
+    {
+      "en": "Within 10× (%)",
+      "ru": "В пределах 10× (%)",
+      "tr": "10× içinde (%)"
+    },
+    {
+      "en": "CSP-2021: every pure-CO2 solid-solubility measurement in the bundled source data for CSP compounds with experimental fusion data. CSP parameters were fitted to vapour pressure, so these points are an independent test.",
+      "ru": "CSP-2021: все измерения растворимости твёрдых веществ в чистом CO2 из встроенных исходных данных для соединений CSP с экспериментальными данными плавления. Параметры CSP подбирались по давлению пара, поэтому эти точки — независимая проверка.",
+      "tr": "CSP-2021: deneysel erime verisi olan CSP bileşikleri için paketteki kaynak verilerdeki tüm saf CO2 katı çözünürlük ölçümleri. CSP parametreleri buhar basıncına uyduruldu, bu nedenle bu noktalar bağımsız bir testtir."
+    },
+    {
+      "en": "openCOSMO-RS-Phi global validation: external = compounds fitted to vapour pressure only (independent test); held-out = solubility points withheld from the fit; training = points used in the fit.",
+      "ru": "Глобальная валидация openCOSMO-RS-Phi: внешняя = соединения, подобранные только по давлению пара (независимая проверка); отложенные = точки растворимости, исключённые из подбора; обучающие = точки, использованные при подборе.",
+      "tr": "openCOSMO-RS-Phi genel doğrulaması: harici = yalnızca buhar basıncına uydurulan bileşikler (bağımsız test); ayrılmış = uydurmadan çıkarılan çözünürlük noktaları; eğitim = uydurmada kullanılan noktalar."
+    },
+    {
+      "en": "Computing uncertainty statistics...",
+      "ru": "Расчёт статистики неопределённости...",
+      "tr": "Belirsizlik istatistikleri hesaplanıyor..."
+    },
+    {
+      "en": "Reliability tier",
+      "ru": "Уровень надёжности",
+      "tr": "Güvenilirlik düzeyi"
+    },
+    {
+      "en": "Error scale",
+      "ru": "Шкала ошибки",
+      "tr": "Hata ölçeği"
+    },
+    {
+      "en": "Lower offset (5%)",
+      "ru": "Нижнее смещение (5%)",
+      "tr": "Alt sapma (%5)"
+    },
+    {
+      "en": "Upper offset (95%)",
+      "ru": "Верхнее смещение (95%)",
+      "tr": "Üst sapma (%95)"
+    },
+    {
+      "en": "Cross-validated coverage (%)",
+      "ru": "Покрытие при кросс-валидации (%)",
+      "tr": "Çapraz doğrulamalı kapsama (%)"
+    },
+    {
+      "en": "90% ranges used across the app: the 5% and 95% quantiles of the signed residuals (measured minus predicted) of each method on its validation set, compound-weighted. Cross-validated coverage = share of held-out compounds whose value fell inside the range when it was rebuilt without them (5-fold); values well below 90% mean the range is optimistic for new compounds.",
+      "ru": "90% диапазоны, используемые в приложении: 5% и 95% квантили знаковых отклонений (измерено минус предсказано) каждого метода на его валидационном наборе, с весами по соединениям. Покрытие при кросс-валидации = доля отложенных соединений, значения которых попали в диапазон, построенный без них (5 блоков); значения заметно ниже 90% означают, что для новых соединений диапазон оптимистичен.",
+      "tr": "Uygulamada kullanılan %90 aralıkları: her yöntemin doğrulama setindeki işaretli artıklarının (ölçülen eksi tahmin edilen) bileşik ağırlıklı %5 ve %95 yüzdelikleri. Çapraz doğrulamalı kapsama = aralık onlar olmadan yeniden kurulduğunda değeri aralığın içine düşen ayrılmış bileşiklerin payı (5 katlı); %90'ın belirgin altındaki değerler aralığın yeni bileşikler için iyimser olduğunu gösterir."
+    },
+    {
+      "en": "Validation points",
+      "ru": "Валидационные точки",
+      "tr": "Doğrulama noktaları"
+    },
+    {
+      "en": "Model Validation — Report",
+      "ru": "Валидация моделей — отчёт",
+      "tr": "Model Doğrulama — Rapor"
+    },
+    {
+      "en": "Predicted vs measured scCO2 solubility (log10 mole fraction) for the selected engine and validation set.",
+      "ru": "Предсказанная и измеренная растворимость в scCO2 (log10 мольной доли) для выбранной модели и валидационного набора.",
+      "tr": "Seçilen model ve doğrulama seti için tahmin edilen ve ölçülen scCO2 çözünürlüğü (log10 mol kesri)."
+    },
+    {
+      "en": "sfe_aux_tool_sle_help_en",
+      "ru": "sfe_aux_tool_sle_help_ru",
+      "tr": "sfe_aux_tool_sle_help_tr"
+    },
+    {
+      "en": "sfe_aux_tool_mval_help_en",
+      "ru": "sfe_aux_tool_mval_help_ru",
+      "tr": "sfe_aux_tool_mval_help_tr"
+    },
+    {
+      "en": "Alcohol / polyol",
+      "ru": "Спирт / полиол",
+      "tr": "Alkol / poliol"
+    },
+    {
+      "en": "Aldehyde / ketone",
+      "ru": "Альдегид / кетон",
+      "tr": "Aldehit / keton"
+    },
+    {
+      "en": "Amide",
+      "ru": "Амид",
+      "tr": "Amit"
+    },
+    {
+      "en": "Amine",
+      "ru": "Амин",
+      "tr": "Amin"
+    },
+    {
+      "en": "Amino acid / peptide",
+      "ru": "Аминокислота / пептид",
+      "tr": "Amino asit / peptit"
+    },
+    {
+      "en": "Aromatic hydrocarbon",
+      "ru": "Ароматический углеводород",
+      "tr": "Aromatik hidrokarbon"
+    },
+    {
+      "en": "Carboxylic acid",
+      "ru": "Карбоновая кислота",
+      "tr": "Karboksilik asit"
+    },
+    {
+      "en": "Ester",
+      "ru": "Сложный эфир",
+      "tr": "Ester"
+    },
+    {
+      "en": "Ether",
+      "ru": "Простой эфир",
+      "tr": "Eter"
+    },
+    {
+      "en": "Extraction solvent",
+      "ru": "Экстракционный растворитель",
+      "tr": "Ekstraksiyon çözücüsü"
+    },
+    {
+      "en": "Fatty acid / lipid",
+      "ru": "Жирная кислота / липид",
+      "tr": "Yağ asidi / lipit"
+    },
+    {
+      "en": "Flavonoid / polyphenol",
+      "ru": "Флавоноид / полифенол",
+      "tr": "Flavonoid / polifenol"
+    },
+    {
+      "en": "Halogenated",
+      "ru": "Галогенированные",
+      "tr": "Halojenli"
+    },
+    {
+      "en": "Hydrocarbon",
+      "ru": "Углеводород",
+      "tr": "Hidrokarbon"
+    },
+    {
+      "en": "Inorganic / gas",
+      "ru": "Неорганика / газ",
+      "tr": "İnorganik / gaz"
+    },
+    {
+      "en": "Nitrogen heterocycle",
+      "ru": "Азотистый гетероцикл",
+      "tr": "Azotlu heterosiklik"
+    },
+    {
+      "en": "Other",
+      "ru": "Другое",
+      "tr": "Diğer"
+    },
+    {
+      "en": "Phenolic",
+      "ru": "Фенольные",
+      "tr": "Fenolik"
+    },
+    {
+      "en": "Sugar / carbohydrate",
+      "ru": "Сахар / углевод",
+      "tr": "Şeker / karbonhidrat"
     }
   ]
 }

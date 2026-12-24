@@ -29,3 +29,4 @@ Bileşen otomatik olarak oturuma eklenir. **Diske Kaydet**, bir dosya adı ve kl
 
 - Aralık rozetleri, bir değer geçerli aralığının dışında olduğunda **kırmızıya** döner ve çalıştırmayı engeller.
 - GKM tahmini ve CAS araması bir internet bağlantısı gerektirir (PubChem); elle girilen *T*c / *T*b ile birlikte bir SMILES çevrimdışı çalışır.
+- **Birimler** — varsayılan görüntüleme birimlerinde *T*c, *T*b ve buhar basıncı sıcaklıkları K, *P*sat ise atm cinsindendir. **Ayarlar**'da başka bir sıcaklık birimi (K veya °F) ya da basınç birimi (MPa, psi, atm) seçilirse girdiler, sonuçlar, grafik ve dışa aktarımlar bu birimi kullanır; hesaplamanın kendisi değişmez.

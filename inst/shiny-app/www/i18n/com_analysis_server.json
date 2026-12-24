@@ -334,6 +334,11 @@
       "en": "Preparing export... Please wait.",
       "ru": "Подготовка экспорта... Пожалуйста, подождите.",
       "tr": "Dışa aktarma hazırlanıyor... Lütfen bekleyin."
+    },
+    {
+      "en": "Valid range: %s to %s %s",
+      "ru": "Допустимый диапазон: от %s до %s %s",
+      "tr": "Geçerli aralık: %s – %s %s"
     }
   ]
 }

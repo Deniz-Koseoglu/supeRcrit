@@ -12,9 +12,69 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # helper for creating namespaced ids inside this module
   ns <- session$ns
+
+  # ---- Currency (labels only) -------------------------------------------------------------------------
+  # The selected currency changes LABELS everywhere in the module; values are taken to be in that currency.
+  # Every label in this module goes through i18n$t()/i18n_r()$t(), so the translator is wrapped ONCE here:
+  # a translated string whose English key carries a currency unit ("USD", "($") is passed through
+  # com_cur_lab() (utils/com_analysis_helpers.R). Reading com_currency() inside t() makes every render that
+  # shows such a label depend on the currency, so it re-renders on a switch. Outside a reactive context
+  # (download handlers, observers' isolate) the current value is read with isolate(). Amounts formatted
+  # with a symbol use cs() / com_money(). Static UI labels are rewritten client-side (see com_analysis_ui.R).
+  i18n_base <- i18n
+  com_currency <- reactive(com_resolve_currency(input$currency %||% defaults$currency, input$currency_other))
+  cur_now <- function() tryCatch(com_currency(), error = function(e) isolate(com_currency()))
+  cs <- function() com_cur_symbol(cur_now())   # currency symbol for formatted amounts ("$", "€", "CHF ")
+  i18n <- list(t = function(x, ...) {
+    s <- i18n_base$t(x, ...)
+    if (is.character(x) && length(x) == 1 && !is.na(x) && grepl("USD|\\(\\$", x, perl = TRUE))
+      com_cur_lab(s, cur_now()) else s
+  })
   i18n_r <- reactive({
     i18n
   })
+  observe({
+    session$sendCustomMessage("com_currency", list(cur = com_currency(), root = ns("com_root")))
+  })
+
+  # ---- Display units (pressure / temperature) ---------------------------------------------------------------
+  # calcom(), sfe_energy(), capex_estimate() and biorefinery_com() always get bar / degC. The P/T inputs show the
+  # preferred unit (Settings; utils/units.R): the renderUI ones convert in their render (kin_u_show), the static
+  # ones (biorefinery, energy) via kin_u_sync_inputs(); every read goes through com_pt() (also inside
+  # get_input_or_default() and num_in()), which converts back. Helpers: kin_u_* in utils/kinetic_helpers.R.
+  # Settings / project / remembered-input files hold these values as shown (in the display unit).
+  com_ust <- kin_u_tracker()
+  com_pt_ids <- c(pres = "P", temp = "T", recp = "P", rect = "T", sept = "T", flowpar_pres = "P", flowpar_temp = "T",
+                  bio_pres = "P", bio_temp = "T", en_ext_pres = "P", en_ext_temp = "T", en_sep_pres = "P",
+                  en_sep_temp = "T", cx_pressure = "P")
+  # Internal (bar / degC) value of a P/T input (v = its value as shown); any other input passes through
+  com_pt <- function(id, v = input[[id]]) {
+    if (!id %in% names(com_pt_ids) || is.null(v) || identical(v, "")) return(v)
+    kin_u_read(com_ust, id, com_pt_ids[[id]], v)
+  }
+  # Limits of a P/T numericInput / range badge in the display unit (identity with the default units)
+  com_lim <- function(x, q) if (kin_u_is_default()) x else signif(u_out(x, q), 6)
+  com_badge_style <- "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+  # Valid-range badge of a P/T input: the static English badge/tooltip with the default units, else converted
+  com_range_badge <- function(q, lo, hi, txt, key) {
+    if (kin_u_is_default()) return(with_tooltip(tags$span(txt, style = com_badge_style), key))
+    f <- function(x) format(signif(u_out(x, q), 5), trim = TRUE, scientific = FALSE, drop0trailing = TRUE)
+    with_tooltip(tags$span(paste0(f(lo), "–", f(hi)), style = com_badge_style),
+                 sprintf(i18n$t("Valid range: %s to %s %s"), f(lo), f(hi), u_lab(q)))
+  }
+  # The flow-measurement P/T inputs re-render on a unit change: keep them disabled while "Auto" is ticked (the
+  # flowpar_auto observer only acts when the checkbox changes). Identity on the first render (the observer disables).
+  com_flowpar_state <- function(tag) {
+    if (is.null(isolate(input$flowpar_auto)) || !isTRUE(as.logical(isolate(input$flowpar_auto)))) return(tag)
+    shinyjs::disabled(tag)
+  }
+  kin_u_sync_inputs(input, session, com_ust, list(
+    list(id = "bio_pres", q = "P", key = "Pressure (bar)", min = 1),
+    list(id = "bio_temp", q = "T", key = "Temperature (°C)"),
+    list(id = "en_ext_pres", q = "P", key = "Extraction pressure (bar)", min = 1),
+    list(id = "en_ext_temp", q = "T", key = "Extraction temperature (°C)"),
+    list(id = "en_sep_pres", q = "P", key = "Separator pressure (bar)", min = 1),
+    list(id = "en_sep_temp", q = "T", key = "Separator temperature (°C)")), i18n)
 
   # Load Example button: rendered server-side so i18n_r()$t() returns a plain
   # string (rather than a shiny.i18n <span> wrapper) for the title attribute.
@@ -176,6 +236,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     
     # Translate input parameters table
     if (!is.null(translated$input)) {
+      # Pressure / temperature rows in the display units (before the unit cells are translated)
+      translated$input <- com_u_rows(translated$input, "value", "units")
       # Translate column headers (capitalize first letter)
       input_col_translations <- c(
         "parameter" = translator$t("Parameter"),
@@ -197,6 +259,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         # Input parameter description translations
         input_desc_translations <- c(
           # General Parameters
+          "Extraction curve source" = translator$t("Extraction curve source"),
           "Extraction vessel volume" = translator$t("Extraction vessel volume"),
           "Material loading per batch" = translator$t("Material loading per batch"),
           "Feed flow rate" = translator$t("Feed flow rate"),
@@ -292,6 +355,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           if (u %in% names(input_unit_translations)) {
             return(input_unit_translations[[u]])
           }
+          if (com_is_unit_label(u)) return(u)   # display unit (psi, MPa, °F, ...)
           # Fallback to translator$t
           trans <- translator$t(u)
           if (trans != u) return(trans)
@@ -374,6 +438,20 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   manual_input_data <- reactiveValues(data = NULL)  # Persists across input type changes
   csv_data <- reactiveValues(data = NULL)  # Store CSV data separately
 
+  # Extraction curve handed over by a Kinetic Modeling module (logic in the "Extraction curve from a Kinetic
+  # Modeling module" block near the end). kin_curve = the active curve shown in the Manual Input table;
+  # kin_pending = curve awaiting the confirmation modal; kin_prev = data source to restore on Clear;
+  # kin_force_* = one-shot overrides consumed by the renderUIs that rebuild after the hand-off.
+  kin_curve <- reactiveVal(NULL)
+  kin_pending <- reactiveVal(NULL)
+  kin_prev <- NULL
+  kin_last_stamp <- NULL
+  kin_force_time <- FALSE
+  kin_force_yield <- FALSE
+  kin_force_resp <- FALSE
+  kin_force_flow <- NULL
+  kin_force_comode <- NULL
+
   # Clear edited_preview_data when switching input types to avoid stale data
   # This prevents mismatches between the UI condition check and table render data
   observeEvent(input$input_type, {
@@ -396,30 +474,43 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Helper function to create range-limited numeric input observer
   # Clamps value to [min_val, max_val] and shows notification if clamped
+  # P/T inputs: the limits are internal (bar / degC); the value is converted before the check, the clamped value
+  # back to the display unit, and the message shows the limits in the display unit.
   create_range_observer <- function(input_id, min_val, max_val, label) {
+    q <- if (input_id %in% names(com_pt_ids)) com_pt_ids[[input_id]] else NA_character_
     observeEvent(input[[input_id]], {
       # Skip range checking for fields disabled in CC-SFE mode
       cc <- (input$comode %||% "sfe") == "cc_sfe"
       if (cc && input_id %in% c("sept", "extime", "id", "bh")) return()
-      
+
       val <- input[[input_id]]
       if (is.null(val) || is.na(val)) return()
-      
+      conv <- !is.na(q) && !kin_u_is_default()
+      if (!is.na(q)) val <- com_pt(input_id, val)
+      if (is.null(val) || is.na(val)) return()
+      # converted values may sit a rounding error outside a limit shown in the display unit
+      tol <- function(b) if (conv) 1e-6 * max(1, abs(b)) else 0
+
       clamped <- FALSE
       new_val <- val
-      
-      if (val < min_val) {
+
+      if (val < min_val - tol(min_val)) {
         new_val <- min_val
         clamped <- TRUE
-      } else if (val > max_val) {
+      } else if (val > max_val + tol(max_val)) {
         new_val <- max_val
         clamped <- TRUE
       }
-      
+
       if (clamped) {
-        updateNumericInput(session, input_id, value = new_val)
+        if (!is.na(q)) kin_u_update(session, com_ust, input_id, q, new_val)
+        else updateNumericInput(session, input_id, value = new_val)
+        lo <- min_val; hi <- max_val
+        if (conv) {
+          lo <- paste(signif(u_out(min_val, q), 5), u_lab(q)); hi <- paste(signif(u_out(max_val, q), 5), u_lab(q))
+        }
         showNotification(
-          sprintf(i18n$t("%s must be between %s and %s"), label, min_val, max_val),
+          sprintf(i18n$t("%s must be between %s and %s"), label, lo, hi),
           type = "warning",
           duration = 3
         )
@@ -557,6 +648,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   # Dynamic UI for Main Solvent Flow
   output$flow_input_ui <- renderUI({
     cur <- isolate(input$flow) %||% defaults$flow
+    if (!is.null(kin_force_flow)) { cur <- kin_force_flow; kin_force_flow <<- NULL }   # scaled kinetic-run flow
     if(is.na(cur)) cur <- defaults$flow %||% 0
     flow_unit <- if(main_flow_mass()) "g/min" else "mL/min"
     flow_unit_disp <- i18n_r()$t(flow_unit)   # translated unit for display (e.g. мл/мин)
@@ -635,84 +727,78 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   outputOptions(output, "id_input_ui", suspendWhenHidden = FALSE)
 
   output$pres_input_ui <- renderUI({
-    current_value <- isolate(input$pres) %||% defaults$pres
+    current_value <- kin_u_show(com_ust, "pres", "P", isolate(input$pres), defaults$pres)
     
     tags$div(
       tags$label(
-        i18n$t("Pressure (bar)"),
+        kin_u_relabel(i18n$t("Pressure (bar)")),
         input_help(i18n_r()$t("Operating pressure of the supercritical extraction vessel. Used to calculate CO2 density and equipment cost scaling."),
                    title = i18n_r()$t("Pressure"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
         # Range-badge tooltips use with_tooltip() (plain English key, re-translated live by help_i18n.js)
         # rather than title = i18n$t(...), which only follows a language switch if this renderUI re-renders.
-        with_tooltip(tags$span(
-          "1–1000",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
-        ), "Valid range: 1 to 1000 bar")
+        com_range_badge("P", 1, 1000, "1–1000", "Valid range: 1 to 1000 bar")
       ),
-      numericInput(ns("pres"), NULL, value = current_value, min = 1, max = 1000)
+      numericInput(ns("pres"), NULL, value = current_value,
+                   min = com_lim(1, "P"), max = com_lim(1000, "P"))
     )
   })
   outputOptions(output, "pres_input_ui", suspendWhenHidden = FALSE)
   
   # Dynamic UI for Temperature input with range info button
   output$temp_input_ui <- renderUI({
-    current_value <- isolate(input$temp) %||% defaults$temp
+    current_value <- kin_u_show(com_ust, "temp", "T", isolate(input$temp), defaults$temp)
     
     tags$div(
       tags$label(
-        i18n$t("Temperature (°C)"),
+        kin_u_relabel(i18n$t("Temperature (°C)")),
         input_help(i18n_r()$t("Operating temperature of the extraction vessel. Used alongside pressure to calculate solvent density."),
                    title = i18n_r()$t("Temperature"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        with_tooltip(tags$span(
-          "-50–300",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
-        ), "Valid range: -50 to 300 °C")
+        com_range_badge("T", -50, 300, "-50–300", "Valid range: -50 to 300 °C")
       ),
-      numericInput(ns("temp"), NULL, value = current_value, min = -50, max = 300)
+      numericInput(ns("temp"), NULL, value = current_value,
+                   min = com_lim(-50, "T"), max = com_lim(300, "T"))
     )
   })
   outputOptions(output, "temp_input_ui", suspendWhenHidden = FALSE)
   
   # Dynamic UI for Recovery Pressure input with range info
     output$recp_input_ui <- renderUI({
-    current_value <- isolate(input$recp) %||% defaults$recp
+    current_value <- kin_u_show(com_ust, "recp", "P", isolate(input$recp), defaults$recp)
     
     tags$div(
       tags$label(
-        i18n$t("Recovery Pressure (bar)"),
+        kin_u_relabel(i18n$t("Recovery Pressure (bar)")),
         input_help(i18n_r()$t("Pressure in the separator vessel. Used for flow measurement calibration in auto mode."),
                    title = i18n_r()$t("Recovery Pressure"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        with_tooltip(tags$span("1–1000",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
-          "Valid range: 1 to 1000 bar")
+        com_range_badge("P", 1, 1000, "1–1000", "Valid range: 1 to 1000 bar")
       ),
-      numericInput(ns("recp"), NULL, value = current_value, min = 1, max = 1000)
+      numericInput(ns("recp"), NULL, value = current_value,
+                   min = com_lim(1, "P"), max = com_lim(1000, "P"))
     )
   })
   outputOptions(output, "recp_input_ui", suspendWhenHidden = FALSE)
   
   # Dynamic UI for Recovery Temperature input with range info
     output$rect_input_ui <- renderUI({
-    current_value <- isolate(input$rect) %||% defaults$rect
+    current_value <- kin_u_show(com_ust, "rect", "T", isolate(input$rect), defaults$rect)
     
     tags$div(
       tags$label(
-        i18n$t("Recovery Temperature (°C)"),
+        kin_u_relabel(i18n$t("Recovery Temperature (°C)")),
         input_help(i18n_r()$t("Temperature in the separator vessel. Used for flow measurement calibration in auto mode."),
                    title = i18n_r()$t("Recovery Temperature"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        with_tooltip(tags$span("-50–300",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
-          "Valid range: -50 to 300 °C")
+        com_range_badge("T", -50, 300, "-50–300", "Valid range: -50 to 300 °C")
       ),
-      numericInput(ns("rect"), NULL, value = current_value, min = -50, max = 300)
+      numericInput(ns("rect"), NULL, value = current_value,
+                   min = com_lim(-50, "T"), max = com_lim(300, "T"))
     )
   })
   outputOptions(output, "rect_input_ui", suspendWhenHidden = FALSE)
@@ -720,14 +806,14 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   # Dynamic UI for Separator Temperature input with range info
   output$sept_input_ui <- renderUI({
     cc <- (input$comode %||% "sfe") == "cc_sfe"
-    current_value <- stored_sept() %||% defaults$sept
-    
+    current_value <- kin_u_show(com_ust, "sept", "T", stored_sept(), defaults$sept)
+
     tagList(
       numericInput(ns("sept"),
-        tags$span(i18n$t("Separator Temperature (°C)"),
+        tags$span(kin_u_relabel(i18n$t("Separator Temperature (°C)")),
           input_help(i18n_r()$t("Temperature of the CO2 after separation, before recompression. Not applicable for CC-SFE."),
                      title = i18n_r()$t("Separation Temperature"), buttonLabel = i18n_r()$t("OK"))),
-        value = current_value, min = -50, max = 300),
+        value = current_value, min = com_lim(-50, "T"), max = com_lim(300, "T")),
       if(cc) tags$script(HTML(sprintf("
         (function(){ var el=document.getElementById('%s'); if(el){ el.disabled=true; el.style.backgroundColor='#e9ecef'; el.dataset.savedValue=el.value; el.value=''; el.placeholder='%s'; el.type='text'; } })();
       ", ns("sept"), i18n_r()$t("Not needed for CC-SFE"))))
@@ -756,6 +842,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
     # If CC-SFE was selected but we're no longer in single mode, fall back to SFE
     current <- isolate(input$comode) %||% defaults$comode
+    if (!is.null(kin_force_comode)) { current <- kin_force_comode; kin_force_comode <<- NULL }   # from a kinetic curve
     if(!current %in% choice_values) current <- "sfe"
 
     tagList(
@@ -795,7 +882,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     tags$span(
       checkboxInput(ns("use_coefs"), i18n_r()$t("Use Turton et al. (1998) coefficients"),
                     value = isolate(input$use_coefs) %||% defaults$use_coefs),
-      title = i18n_r()$t("When enabled, the Cost of Manufacturing uses the Turton et al. (1998) coefficient formula — COM = 1.23·(CRM + CUT) + 2.73·COL + 0.304·FCI — applied to your entered fixed-capital (FCI), labour, raw-material and utility costs. When disabled, your own custom COM coefficients are used instead.")
+      title = i18n_r()$t("When enabled, the Cost of Manufacturing uses the Turton et al. (1998) coefficient formula — monthly COM = 1.23·(CRM + CUT) + 2.73·COL + 0.304·CAPEX/12. The 0.304 coefficient already includes depreciation and maintenance, so those inputs are not added separately. When disabled, your own custom COM coefficients are used instead.")
     )
   })
   outputOptions(output, "use_coefs_ui", suspendWhenHidden = FALSE)
@@ -811,40 +898,38 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Dynamic UI for Flow Measurement Pressure input with range info
     output$flowpar_pres_input_ui <- renderUI({
-    current_value <- isolate(input$flowpar_pres) %||% defaults$flowpar_pres
+    current_value <- kin_u_show(com_ust, "flowpar_pres", "P", isolate(input$flowpar_pres), defaults$flowpar_pres)
     
     tags$div(
       tags$label(
-        i18n$t("Pressure (bar)"),
+        kin_u_relabel(i18n$t("Pressure (bar)")),
         input_help(i18n_r()$t("Pressure at which the CO2 flow meter was calibrated. Used to convert volumetric flow to mass flow."),
                    title = i18n_r()$t("Flow Meas. Pressure"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        with_tooltip(tags$span("1–1000",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
-          "Valid range: 1 to 1000 bar")
+        com_range_badge("P", 1, 1000, "1–1000", "Valid range: 1 to 1000 bar")
       ),
-      numericInput(ns("flowpar_pres"), NULL, value = current_value, min = 1, max = 1000)
+      com_flowpar_state(numericInput(ns("flowpar_pres"), NULL, value = current_value,
+                   min = com_lim(1, "P"), max = com_lim(1000, "P")))
     )
   })
   outputOptions(output, "flowpar_pres_input_ui", suspendWhenHidden = FALSE)
   
   # Dynamic UI for Flow Measurement Temperature input with range info
     output$flowpar_temp_input_ui <- renderUI({
-    current_value <- isolate(input$flowpar_temp) %||% defaults$flowpar_temp
+    current_value <- kin_u_show(com_ust, "flowpar_temp", "T", isolate(input$flowpar_temp), defaults$flowpar_temp)
     
     tags$div(
       tags$label(
-        i18n$t("Temperature (°C)"),
+        kin_u_relabel(i18n$t("Temperature (°C)")),
         input_help(i18n_r()$t("Temperature at which the CO2 flow meter was calibrated. Used to convert volumetric flow to mass flow."),
                    title = i18n_r()$t("Flow Meas. Temperature"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label",
         style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
-        with_tooltip(tags$span("-50–300",
-          style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"),
-          "Valid range: -50 to 300 °C")
+        com_range_badge("T", -50, 300, "-50–300", "Valid range: -50 to 300 °C")
       ),
-      numericInput(ns("flowpar_temp"), NULL, value = current_value, min = -50, max = 300)
+      com_flowpar_state(numericInput(ns("flowpar_temp"), NULL, value = current_value,
+                   min = com_lim(-50, "T"), max = com_lim(300, "T")))
     )
   })
   outputOptions(output, "flowpar_temp_input_ui", suspendWhenHidden = FALSE)
@@ -1427,7 +1512,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         tags$div(
           style = "text-align: center;",
           withMathJax(),
-          helpText("$$COM = 0.304 \\times FMC + 2.73 \\times COL + 1.23 \\times (CRM + CUT)$$")
+          helpText("$$COM = 0.304 \\times FCI/12 + 2.73 \\times COL + 1.23 \\times (CRM + CUT)$$")
         ),
         tags$small(
           class = "text-muted",
@@ -1971,6 +2056,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     
     all_cols <- colnames(data)
     current_selection <- isolate(input$time_column)
+    # A freshly loaded kinetic-model curve always uses its own "time" column
+    if (kin_force_time && "time" %in% all_cols && !is.null(isolate(kin_curve()))) {
+      current_selection <- "time"; kin_force_time <<- FALSE
+    }
     
     # Keep current selection if valid (including ""), otherwise default
     selected <- if (!is.null(current_selection) && (current_selection == "" || current_selection %in% all_cols)) {
@@ -2027,6 +2116,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     }
     
     current_selection <- isolate(input$yield_column)
+    # A freshly loaded kinetic-model curve always uses its own "yield" column
+    if (kin_force_yield && "yield" %in% available_cols && !is.null(isolate(kin_curve()))) {
+      current_selection <- "yield"; kin_force_yield <<- FALSE
+    }
     
     # Keep current selection if valid (including ""), otherwise default
     selected <- if (!is.null(current_selection) && (current_selection == "" || current_selection %in% available_cols)) {
@@ -2079,6 +2172,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     cur_response_unit <- if (use_defaults) NULL else isolate(input$response_unit)
     cur_dilfac <- if (use_defaults) NULL else isolate(input$dilfac)
     cur_pr_sale <- if (use_defaults) NULL else isolate(input$pr_sale)
+    # A freshly loaded kinetic-model curve is in percent of the raw material and needs no dilution factor
+    if (kin_force_resp && identical(isolate(input$input_type), "text") && !is.null(isolate(kin_curve()))) {
+      cur_response_unit <- "percent"; cur_dilfac <- 1; kin_force_resp <<- FALSE
+    }
 
     # Data is loaded - show column selectors and response parameters
     tagList(
@@ -2282,7 +2379,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         # or was cleared by JS (disabled fields return "" as character)
         defaults[[input_name]]
       } else {
-        val
+        com_pt(input_name, val)   # pressure / temperature: display unit -> bar / degC (others unchanged)
       }
     }
     
@@ -2721,11 +2818,38 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             }
           }
 
+          # Kinetic-model curve: record its source as an input parameter (right after the product name) so it
+          # shows in the Input Parameters tab and in the PDF/CSV exports, all of which read com_result$input.
+          kin_src <- kin_source_label(input_data)
+          if (!is.null(kin_src) && !is.null(com_result$input)) {
+            .inp <- com_result$input; .inp$value <- as.character(.inp$value)
+            .crow <- data.frame(parameter = "curve_source", value = kin_src, units = "none", type = "gen",
+                                description = "Extraction curve source",
+                                stringsAsFactors = FALSE)[, colnames(.inp), drop = FALSE]
+            .pos <- if (nrow(.inp) && identical(as.character(.inp$parameter[1]), "response_names")) 1L else 0L
+            com_result$input <- rbind(.inp[seq_len(.pos), , drop = FALSE], .crow,
+                                      .inp[setdiff(seq_len(nrow(.inp)), seq_len(.pos)), , drop = FALSE])
+            rownames(com_result$input) <- NULL
+          }
+
           # Store results
           results$com_result <- com_result
           results$simple_data <- com_result$simple_output
           results$detailed_data <- com_result$output
           results$params <- params # Store params in reactive values
+          # Literal calcom() arguments of this run: re-run by the sensitivity, Monte Carlo and biorefinery
+          # analyses (com_point_args() picks one operating point), and a run counter that resets them.
+          results$calc_args <- list(
+            input = if (results$is_multi_value) input_data else c(time = input_data$time[1], yield = input_data$yield[1]),
+            invars = c("time", "yield"), gen = params$gen, crm = params$crm, cut = params$cut, col = params$col,
+            fci = params$fci, auxpr = params$auxpr, auxfr = params$auxfr, taxrate = params$taxrate,
+            cosol_loss = params$cosol_loss, msol_loss_frac = params$msol_loss_frac, flowpar = params$flowpar,
+            comode = params$comode, mass_flow = params$mass_flow, feed_density = params$feed_density,
+            use_coefs = params$use_coefs, coefs = params$coefs, response_unit = params$response_unit,
+            moisture_content = params$moisture_content, response_name = params$response_name,
+            additional_responses = params$additional_responses,
+            eos = if (is.null(input$eos)) "bender" else input$eos)
+          results$calc_id <- (isolate(results$calc_id) %||% 0) + 1
           results$payback_filter_notified <- FALSE  # Reset notification flag for new calculation
 
           # Set is_multi_value flag based on input data
@@ -2756,8 +2880,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     # Reset all inputs to default values
     updateNumericInput(session, "volex", value = defaults$volex)
     updateNumericInput(session, "load", value = defaults$load)
-    updateNumericInput(session, "pres", value = defaults$pres)
-    updateNumericInput(session, "temp", value = defaults$temp)
+    kin_u_update(session, com_ust, "pres", "P", defaults$pres)
+    kin_u_update(session, com_ust, "temp", "T", defaults$temp)
     updateNumericInput(session, "flow", value = defaults$flow)
     updateNumericInput(session, "extime", value = defaults$extime)
     updateNumericInput(session, "dilfac", value = defaults$dilfac)
@@ -2773,9 +2897,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     updateNumericInput(session, "pr_mat", value = defaults$pr_mat)
     updateNumericInput(session, "pr_msol", value = defaults$pr_msol)
     updateNumericInput(session, "pr_csol", value = defaults$pr_csol)
-    updateNumericInput(session, "recp", value = defaults$recp)
-    updateNumericInput(session, "rect", value = defaults$rect)
-    updateNumericInput(session, "sept", value = defaults$sept)
+    kin_u_update(session, com_ust, "recp", "P", defaults$recp)
+    kin_u_update(session, com_ust, "rect", "T", defaults$rect)
+    kin_u_update(session, com_ust, "sept", "T", defaults$sept)
 
     updateNumericInput(session, "pw_main", value = defaults$pw_main)
     updateNumericInput(session, "pr_kwh", value = defaults$pr_kwh)
@@ -3141,12 +3265,12 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       sc_value <- selected_simple_data()$monthly_profit
       infoBox(
         i18n$t("Profit (After-tax) *"),
-        paste0(format(sc_value, digits = 2), " $"),
+        com_money(sc_value, cur_now(), 0),
         icon = icon("dollar-sign"),
         color = "green"
       )
     } else {
-      infoBox(i18n$t("Gross profit (After-tax) *"), "$0", icon = icon("dollar-sign"), color = "green")
+      infoBox(i18n$t("Gross profit (After-tax) *"), com_money(0, cur_now()), icon = icon("dollar-sign"), color = "green")
     }
   })
 
@@ -3359,6 +3483,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       # Append flow parameters to display data
       display_data <- rbind(display_data, flow_params_rows)
     }
+    # Pressure / temperature rows in the display units (screen tables and PDF read this)
+    display_data <- com_u_rows(display_data, "Value", "Unit")
 
     # Format all numeric values uniformly (shared width/decimal padding); keep non-numeric values
     # (e.g. the product name row) as text.
@@ -3389,6 +3515,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
       # Translation mappings for Description column
       description_translations <- c(
+        "Extraction curve source" = i18n_r()$t("Extraction curve source"),
         "Extraction vessel volume" = i18n_r()$t("Extraction vessel volume"),
         "Material loading per batch" = i18n_r()$t("Material loading per batch"),
         "Feed flow rate" = i18n_r()$t("Feed flow rate"),
@@ -3568,11 +3695,11 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     # Create custom text labels with both absolute values and percentages
     custom_labels <- sapply(seq_along(values), function(i) {
       val_formatted <- if (values[i] >= 1000000) {
-        paste0("$", round(values[i]/1000000, 1), "M")
+        paste0(cs(), round(values[i]/1000000, 1), "M")
       } else if (values[i] >= 1000) {
-        paste0("$", round(values[i]/1000, 1), "K")
+        paste0(cs(), round(values[i]/1000, 1), "K")
       } else {
-        paste0("$", round(values[i]))
+        paste0(cs(), round(values[i]))
       }
       paste0(val_formatted, "\n(", percentages[i], "%)")
     })
@@ -3590,7 +3717,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       insidetextorientation = "horizontal",
       marker = list(colors = colors, line = list(color = "#FFFFFF", width = 2)),
       hovertemplate = paste0("<b>%{label}</b> - %{customdata}<br>",
-                             i18n$t("Amount"), ": $%{value:,.0f}<br>",
+                             i18n$t("Amount"), ": ", cs(), "%{value:,.0f}<br>",
                              i18n$t("Share"), ": %{percent}<extra></extra>")
     ) %>%
       layout(
@@ -3604,7 +3731,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         ),
         annotations = list(
           list(
-            text = paste0("<b>", i18n$t("COM"), "</b><br>$", format(round(costs$COM), big.mark = ",")),
+            text = paste0("<b>", i18n$t("COM"), "</b><br>", cs(), format(round(costs$COM), big.mark = ",")),
             x = 0.5, y = 0.5,
             font = list(size = 13, color = "#333"),
             showarrow = FALSE
@@ -3736,14 +3863,14 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           name = i18n$t("Costs"),
           marker = list(color = base_colors, line = list(color = "#FFFFFF", width = 1)),
           text = sapply(abs(base_values), function(x) {
-            if (x >= 1000000) paste0("$", round(x/1000000, 1), "M")
-            else if (x >= 1000) paste0("$", round(x/1000, 1), "K")
-            else paste0("$", round(x))
+            if (x >= 1000000) paste0(cs(), round(x/1000000, 1), "M")
+            else if (x >= 1000) paste0(cs(), round(x/1000, 1), "K")
+            else paste0(cs(), round(x))
           }),
           textposition = cost_text_positions,
           insidetextanchor = "middle",
           textfont = list(color = cost_text_colors, size = 10),
-          hovertemplate = paste0("<b>%{x}</b><br>$%{y:,.0f}<extra></extra>"),
+          hovertemplate = paste0("<b>%{x}</b><br>", cs(), "%{y:,.0f}<extra></extra>"),
           showlegend = FALSE
         )
       
@@ -3756,11 +3883,11 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             type = "bar",
             name = revenue_names[i],
             marker = list(color = revenue_colors[min(i, length(revenue_colors))], line = list(color = "#FFFFFF", width = 1)),
-            text = paste0(revenue_names[i], "\n$", format(round(revenue_values[i]), big.mark = ",")),
+            text = paste0(revenue_names[i], "\n", cs(), format(round(revenue_values[i]), big.mark = ",")),
             textposition = if (revenue_values[i] / max_abs_value > 0.15) "inside" else "outside",
             insidetextanchor = "middle",
             textfont = list(color = if (revenue_values[i] / max_abs_value > 0.15) "white" else "#333", size = 9),
-            hovertemplate = paste0("<b>", revenue_names[i], "</b><br>$%{y:,.0f}<extra></extra>")
+            hovertemplate = paste0("<b>", revenue_names[i], "</b><br>", cs(), "%{y:,.0f}<extra></extra>")
           )
       }
       
@@ -3774,11 +3901,11 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
             type = "bar",
             name = paste0(profit_names[i], " (", i18n$t("Gross"), ")"),
             marker = list(color = bar_color, line = list(color = "#FFFFFF", width = 1)),
-            text = paste0(profit_names[i], "\n$", format(round(profit_values_gross[i]), big.mark = ",")),
+            text = paste0(profit_names[i], "\n", cs(), format(round(profit_values_gross[i]), big.mark = ",")),
             textposition = if (abs(profit_values_gross[i]) / max_abs_value > 0.15) "inside" else "outside",
             insidetextanchor = "middle",
             textfont = list(color = if (abs(profit_values_gross[i]) / max_abs_value > 0.15) "white" else "#333", size = 9),
-            hovertemplate = paste0("<b>", profit_names[i], " (", i18n$t("Gross"), ")</b><br>$%{y:,.0f}<extra></extra>")
+            hovertemplate = paste0("<b>", profit_names[i], " (", i18n$t("Gross"), ")</b><br>", cs(), "%{y:,.0f}<extra></extra>")
           )
       }
       
@@ -3794,11 +3921,11 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
               type = "bar",
               name = paste0(profit_names[i], " (", i18n$t("Net"), ")"),
               marker = list(color = bar_color, line = list(color = "#FFFFFF", width = 1)),
-              text = paste0(profit_names[i], "\n$", format(round(profit_values_net[i]), big.mark = ",")),
+              text = paste0(profit_names[i], "\n", cs(), format(round(profit_values_net[i]), big.mark = ",")),
               textposition = if (abs(profit_values_net[i]) / max_abs_value > 0.15) "inside" else "outside",
               insidetextanchor = "middle",
               textfont = list(color = if (abs(profit_values_net[i]) / max_abs_value > 0.15) "white" else "#333", size = 9),
-              hovertemplate = paste0("<b>", profit_names[i], " (", i18n$t("Net"), ")</b><br>$%{y:,.0f}<extra></extra>")
+              hovertemplate = paste0("<b>", profit_names[i], " (", i18n$t("Net"), ")</b><br>", cs(), "%{y:,.0f}<extra></extra>")
             )
         }
       }
@@ -3861,11 +3988,11 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       # Format labels for display (shorter format)
       text_labels <- sapply(abs(values), function(x) {
         if (x >= 1000000) {
-          paste0("$", round(x/1000000, 1), "M")
+          paste0(cs(), round(x/1000000, 1), "M")
         } else if (x >= 1000) {
-          paste0("$", round(x/1000, 1), "K")
+          paste0(cs(), round(x/1000, 1), "K")
         } else {
-          paste0("$", round(x))
+          paste0(cs(), round(x))
         }
       })
       
@@ -3883,7 +4010,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         textposition = text_positions,
         insidetextanchor = "middle",
         textfont = list(color = text_colors, size = 11),
-        hovertemplate = paste0("<b>%{x}</b><br>$%{y:,.0f}<extra></extra>")
+        hovertemplate = paste0("<b>%{x}</b><br>", cs(), "%{y:,.0f}<extra></extra>")
       ) %>%
         layout(
           xaxis = list(
@@ -3913,7 +4040,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     pct <- if(costs$COM > 0) round(costs$CRM / costs$COM * 100, 1) else 0
     
     valueBox(
-      value = paste0("$", format(round(costs$CRM), big.mark = ",")),
+      value = paste0(cs(), format(round(costs$CRM), big.mark = ",")),
       subtitle = HTML(paste0(i18n$t("Raw Materials (CRM)"), "<br><small>", pct, "% ", i18n$t("of COM"), "</small>")),
       icon = icon("leaf"),
       color = "blue"
@@ -3926,7 +4053,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     pct <- if(costs$COM > 0) round(costs$CUT / costs$COM * 100, 1) else 0
     
     valueBox(
-      value = paste0("$", format(round(costs$CUT), big.mark = ",")),
+      value = paste0(cs(), format(round(costs$CUT), big.mark = ",")),
       subtitle = HTML(paste0(i18n$t("Utilities (CUT)"), "<br><small>", pct, "% ", i18n$t("of COM"), "</small>")),
       icon = icon("bolt"),
       color = "red"
@@ -3939,7 +4066,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     pct <- if(costs$COM > 0) round(costs$COL / costs$COM * 100, 1) else 0
     
     valueBox(
-      value = paste0("$", format(round(costs$COL), big.mark = ",")),
+      value = paste0(cs(), format(round(costs$COL), big.mark = ",")),
       subtitle = HTML(paste0(i18n$t("Labour (COL)"), "<br><small>", pct, "% ", i18n$t("of COM"), "</small>")),
       icon = icon("users"),
       color = "green"
@@ -3952,7 +4079,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     pct <- if(costs$COM > 0) round(costs$FCI / costs$COM * 100, 1) else 0
     
     valueBox(
-      value = paste0("$", format(round(costs$FCI), big.mark = ",")),
+      value = paste0(cs(), format(round(costs$FCI), big.mark = ",")),
       subtitle = HTML(paste0(i18n$t("Fixed Costs (FMC)"), "<br><small>", pct, "% ", i18n$t("of COM"), "</small>")),
       icon = icon("building"),
       color = "purple"
@@ -4394,6 +4521,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     # Translate descriptions
     desc_trans <- c(
       "Product name(s)" = i18n$t("Product name(s)"),
+      "Extraction curve source" = i18n$t("Extraction curve source"),
       "Extraction vessel volume" = i18n$t("Extraction vessel volume"),
       "Material loading per batch" = i18n$t("Material loading per batch"),
       "Feed flow rate" = i18n$t("Feed flow rate"),
@@ -4975,6 +5103,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         stringsAsFactors = FALSE
       )
       df$Percentage <- round(df$Value_USD_month / costs$COM * 100, 2)
+      names(df) <- gsub("USD", cur_now(), names(df), fixed = TRUE)   # currency label
       write.csv(df, file, row.names = FALSE)
     }
   )
@@ -4998,6 +5127,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                             revenue, gross_profit, net_profit),
         stringsAsFactors = FALSE
       )
+      names(df) <- gsub("USD", cur_now(), names(df), fixed = TRUE)   # currency label
       write.csv(df, file, row.names = FALSE)
     }
   )
@@ -5028,6 +5158,7 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
         Specific_Cost_USD_kg = sd$SC_per_kg,
         stringsAsFactors = FALSE
       )
+      names(df) <- gsub("USD", cur_now(), names(df), fixed = TRUE)   # currency label
       write.csv(df, file, row.names = FALSE)
     }
   )
@@ -5079,95 +5210,115 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
   # Download All Results
   # ---- Export Results as PDF (branded report via the pure-R report_pdf.R toolkit) ----
+  # Writes the module's PDF report to `file` (errors propagate). Shared by Export > PDF and the combined project
+  # report (register_report below). The selected extraction time is the time slider's (the first time point when
+  # the results tab has not been shown yet).
+  com_write_pdf_report <- function(file) {
+    comres <- translate_com_results(com_result_selected(), i18n)   # selected-time tables, localised (as the CSV export)
+    costs  <- cost_components_data()
+    sel    <- tryCatch(selected_simple_data(), error = function(e) NULL)
+    # Headline profit & margin are shown GROSS (pre-tax) so the tax rate does not alter them (issue 2):
+    # gross = revenue - COM, independent of sel$monthly_profit (which is net when a tax rate is set).
+    gross_profit_hl <- gross_margin_hl <- NA_real_
+    if (!is.null(sel)) {
+      rev_hl <- suppressWarnings(as.numeric(sel$sales_volume))
+      com_hl <- suppressWarnings(as.numeric(sel$COM))
+      if (!isTRUE(is.finite(com_hl))) com_hl <- suppressWarnings(as.numeric(costs$COM))
+      gross_profit_hl <- rev_hl - com_hl
+      gross_margin_hl <- if (isTRUE(is.finite(rev_hl) && rev_hl > 0)) gross_profit_hl / rev_hl * 100 else NA_real_
+    }
+    # Total one-time capital investment (CAPEX) — surfaced as a footnote under the payback KPI.
+    capex_hl <- suppressWarnings(as.numeric(tryCatch(results$params$fci[["capex"]], error = function(e) NA)))
+    if (!isTRUE(is.finite(capex_hl))) capex_hl <- suppressWarnings(as.numeric(input$capex))
+    headline <- if (!is.null(sel)) list(
+      extract = suppressWarnings(as.numeric(sel$extract_made)),
+      profit  = gross_profit_hl,
+      margin  = gross_margin_hl,
+      payback = suppressWarnings(as.numeric(sel$payback_yr)),
+      sc      = suppressWarnings(as.numeric(sel$SC_per_kg)),
+      revenue = suppressWarnings(as.numeric(sel$sales_volume)),
+      capex   = capex_hl) else NULL
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))),
+                       error = function(e) "supeRcrit")
+
+    # Input parameters (grouped, translated) — the exact scenario inputs.
+    input_sections <- tryCatch(
+      com_input_param_sections(input_params_data(), i18n), error = function(e) NULL)
+
+    # Per-product financial results AT THE SELECTED extraction time (same maths as the on-screen tables).
+    sel_time <- if (!is.null(sel)) suppressWarnings(as.numeric(sel$time)) else NULL
+    row_idx <- 1L
+    if (!is.null(sel_time) && !is.null(results$simple_data) && nrow(results$simple_data) > 0)
+      row_idx <- which.min(abs(results$simple_data$time - sel_time))
+    per_response <- tryCatch(
+      com_response_comparison(results$com_result$response_details, sel, row_idx, i18n, com_total = costs$COM),
+      error = function(e) NULL)
+
+    # Financial bar data: stack Revenue/Gross/Net Profit per product when there are multiple responses.
+    rd <- results$com_result$response_details
+    waterfall <- NULL
+    if (!is.null(rd) && length(rd) > 1)
+      waterfall <- tryCatch(
+        com_waterfall_data(costs, sel, rd, row_idx,
+                           tryCatch(results$params$taxrate, error = function(e) NULL), i18n),
+        error = function(e) NULL)
+
+    # Extraction-curve graphs (only when a multi-time curve exists): specific-cost curve from the
+    # engine plot + a filtered payback curve rebuilt like the app, each marked at the selected time.
+    curves <- NULL
+    if (isTRUE(results$result_is_multi) && !is.null(results$simple_data) && nrow(results$simple_data) > 1) {
+      curves <- tryCatch(
+        com_build_curve_plots(results$simple_data, results$com_result, i18n, sel_time),
+        error = function(e) NULL)
+    }
+
+    # Process summary (top of report): product name(s), vessel volume, T/P, selected extraction time.
+    process_summary <- tryCatch({
+      gen <- results$params$gen
+      prod <- if (!is.null(rd)) paste(vapply(rd, function(r) as.character(r$name %||% ""), character(1)),
+                                      collapse = ", ") else NULL
+      list(product  = prod,
+           volume   = if (!is.null(gen)) suppressWarnings(as.numeric(gen[["volex"]])) else NULL,
+           # in the display units (calcom's gen holds bar / degC)
+           temp     = if (!is.null(gen)) u_out(suppressWarnings(as.numeric(gen[["temp"]])), "T") else NULL,
+           pressure = if (!is.null(gen)) u_out(suppressWarnings(as.numeric(gen[["pres"]])), "P") else NULL,
+           time     = sel_time,
+           # source of the extraction curve when it came from a kinetic model (set at Calculate time)
+           curve    = {
+             .ci <- results$com_result$input
+             .cv <- if (!is.null(.ci) && "parameter" %in% names(.ci))
+               as.character(.ci$value[.ci$parameter == "curve_source"]) else character(0)
+             if (length(.cv)) .cv[1] else NULL
+           })
+    }, error = function(e) NULL)
+
+    # Investment / sensitivity / Monte Carlo / energy / biorefinery sections (whatever has been computed)
+    extras <- tryCatch(com_extra_results(), error = function(e) NULL)
+
+    build_com_pdf_report(comres, costs, i18n, file, company = appver, logo = logo,
+                         headline = headline, input_sections = input_sections,
+                         per_response = per_response, curves = curves, sel_time = sel_time,
+                         waterfall = waterfall, process_summary = process_summary,
+                         extras = extras, currency = cur_now())
+  }
   output$download_pdf_report <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_com_analysis_report"), ".pdf"),
     content = function(file) {
       req(results$com_result)
       pid <- showNotification(i18n$t("Building PDF report..."), type = "message", duration = NULL, closeButton = FALSE)
       on.exit(removeNotification(pid), add = TRUE)
-      tryCatch({
-        comres <- translate_com_results(com_result_selected(), i18n)   # selected-time tables, localised (as the CSV export)
-        costs  <- cost_components_data()
-        sel    <- tryCatch(selected_simple_data(), error = function(e) NULL)
-        # Headline profit & margin are shown GROSS (pre-tax) so the tax rate does not alter them (issue 2):
-        # gross = revenue - COM, independent of sel$monthly_profit (which is net when a tax rate is set).
-        gross_profit_hl <- gross_margin_hl <- NA_real_
-        if (!is.null(sel)) {
-          rev_hl <- suppressWarnings(as.numeric(sel$sales_volume))
-          com_hl <- suppressWarnings(as.numeric(sel$COM))
-          if (!isTRUE(is.finite(com_hl))) com_hl <- suppressWarnings(as.numeric(costs$COM))
-          gross_profit_hl <- rev_hl - com_hl
-          gross_margin_hl <- if (isTRUE(is.finite(rev_hl) && rev_hl > 0)) gross_profit_hl / rev_hl * 100 else NA_real_
-        }
-        # Total one-time capital investment (CAPEX) — surfaced as a footnote under the payback KPI.
-        capex_hl <- suppressWarnings(as.numeric(tryCatch(results$params$fci[["capex"]], error = function(e) NA)))
-        if (!isTRUE(is.finite(capex_hl))) capex_hl <- suppressWarnings(as.numeric(input$capex))
-        headline <- if (!is.null(sel)) list(
-          extract = suppressWarnings(as.numeric(sel$extract_made)),
-          profit  = gross_profit_hl,
-          margin  = gross_margin_hl,
-          payback = suppressWarnings(as.numeric(sel$payback_yr)),
-          sc      = suppressWarnings(as.numeric(sel$SC_per_kg)),
-          revenue = suppressWarnings(as.numeric(sel$sales_volume)),
-          capex   = capex_hl) else NULL
-        logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))),
-                           error = function(e) "supeRcrit")
-
-        # Input parameters (grouped, translated) — the exact scenario inputs.
-        input_sections <- tryCatch(
-          com_input_param_sections(input_params_data(), i18n), error = function(e) NULL)
-
-        # Per-product financial results AT THE SELECTED extraction time (same maths as the on-screen tables).
-        sel_time <- if (!is.null(sel)) suppressWarnings(as.numeric(sel$time)) else NULL
-        row_idx <- 1L
-        if (!is.null(sel_time) && !is.null(results$simple_data) && nrow(results$simple_data) > 0)
-          row_idx <- which.min(abs(results$simple_data$time - sel_time))
-        per_response <- tryCatch(
-          com_response_comparison(results$com_result$response_details, sel, row_idx, i18n, com_total = costs$COM),
-          error = function(e) NULL)
-
-        # Financial bar data: stack Revenue/Gross/Net Profit per product when there are multiple responses.
-        rd <- results$com_result$response_details
-        waterfall <- NULL
-        if (!is.null(rd) && length(rd) > 1)
-          waterfall <- tryCatch(
-            com_waterfall_data(costs, sel, rd, row_idx,
-                               tryCatch(results$params$taxrate, error = function(e) NULL), i18n),
-            error = function(e) NULL)
-
-        # Extraction-curve graphs (only when a multi-time curve exists): specific-cost curve from the
-        # engine plot + a filtered payback curve rebuilt like the app, each marked at the selected time.
-        curves <- NULL
-        if (isTRUE(results$result_is_multi) && !is.null(results$simple_data) && nrow(results$simple_data) > 1) {
-          curves <- tryCatch(
-            com_build_curve_plots(results$simple_data, results$com_result, i18n, sel_time),
-            error = function(e) NULL)
-        }
-
-        # Process summary (top of report): product name(s), vessel volume, T/P, selected extraction time.
-        process_summary <- tryCatch({
-          gen <- results$params$gen
-          prod <- if (!is.null(rd)) paste(vapply(rd, function(r) as.character(r$name %||% ""), character(1)),
-                                          collapse = ", ") else NULL
-          list(product  = prod,
-               volume   = if (!is.null(gen)) suppressWarnings(as.numeric(gen[["volex"]])) else NULL,
-               temp     = if (!is.null(gen)) suppressWarnings(as.numeric(gen[["temp"]]))  else NULL,
-               pressure = if (!is.null(gen)) suppressWarnings(as.numeric(gen[["pres"]]))  else NULL,
-               time     = sel_time)
-        }, error = function(e) NULL)
-
-        build_com_pdf_report(comres, costs, i18n, file, company = appver, logo = logo,
-                             headline = headline, input_sections = input_sections,
-                             per_response = per_response, curves = curves, sel_time = sel_time,
-                             waterfall = waterfall, process_summary = process_summary)
-      }, error = function(e) {
+      tryCatch(com_write_pdf_report(file), error = function(e) {
         showNotification(sprintf(i18n$t("PDF export failed: %s"), conditionMessage(e)), type = "error", duration = 10)
         # write a minimal valid PDF so the download does not error out
         grDevices::cairo_pdf(file); grid::grid.text(i18n$t("Report generation failed.")); grDevices::dev.off()
       })
     }
   )
+  # Combined project report (Project menu; utils/project_report.R): the same PDF as Export > PDF
+  if (exists("register_report")) register_report(session, id = "com_analysis", title = i18n$t("Cost Analysis"),
+    fn = function(file) isolate(com_write_pdf_report(file)),
+    available = function() isolate(!is.null(results$com_result)))
 
   output$download_all_results <- downloadHandler(
     filename = function() {
@@ -5216,6 +5367,10 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
 
         # Export
         com_export(comres = translated_results, expath = temp_dir, silent = TRUE)
+        # Investment / sensitivity / Monte Carlo / energy / biorefinery / CAPEX / schedule CSVs (when computed)
+        tryCatch(write_extra_csvs(temp_dir, com_extra_results()),
+                 error = function(e) showNotification(paste(i18n$t("Error exporting results:"), conditionMessage(e)), type = "warning"))
+        cur_csv <- cur_now()
         
         # Post-process .csv files: add UTF-8 BOM and translate section headers
         csv_files <- list.files(temp_dir, pattern = "\\.csv$", recursive = TRUE, full.names = TRUE)
@@ -5253,6 +5408,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
           for (en_text in names(translations)) {
             content <- gsub(en_text, translations[[en_text]], content, fixed = TRUE)
           }
+          # Currency labels (USD -> selected code; values are not converted)
+          Encoding(content) <- "UTF-8"
+          content <- com_cur_lab(content, cur_csv)
           
           # Remove FUNCTION CALL section from Shiny export (everything from FUNCTION CALL to end of file)
           # Handle both Unix and Windows line endings
@@ -5596,5 +5754,973 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   outputOptions(output, "single_time_ui", suspendWhenHidden = FALSE)
   outputOptions(output, "time_column_ui", suspendWhenHidden = FALSE)
   outputOptions(output, "yield_column_ui", suspendWhenHidden = FALSE)
+
+  # =====================================================================================================
+  # INVESTMENT APPRAISAL, SENSITIVITY & RISK, ENERGY & CO2, CAPEX ESTIMATE, PLANT SCHEDULE, BIOREFINERY
+  # =====================================================================================================
+  # Built on com_cashflow / com_sensitivity / com_montecarlo / capex_estimate / vessel_schedule (R/com_finance.R),
+  # sfe_energy / sfe_energy_to_cut (R/sfe_energy.R) and biorefinery_com (R/swe_kinetics.R). Tables and plots
+  # come from the helpers in utils/com_analysis_helpers.R, so the screen, the PDF report and the CSV/ZIP export
+  # show the same numbers. Sensitivity, Monte Carlo and the biorefinery re-run calcom() on ONE operating point
+  # (the extraction time evaluated in the Investment tab), via the literal arguments stored at Calculate.
+  tr <- function(x) i18n$t(x)
+  num_in <- function(id, default = NA_real_) {
+    v <- suppressWarnings(as.numeric(input[[id]]))
+    if (length(v) != 1 || !is.finite(v)) default else com_pt(id, v)   # P/T ids: display unit -> bar / degC
+  }
+  fin_state <- reactiveValues(sens = NULL, mc = NULL, energy = NULL, energy_cut = NULL, bio = NULL,
+                              capex = NULL, schedule = NULL)
+  # A new calculation makes the stored analyses stale
+  observeEvent(results$calc_id, {
+    fin_state$sens <- NULL; fin_state$mc <- NULL; fin_state$bio <- NULL
+  }, ignoreInit = TRUE)
+  fmt_num <- function(v, d = 2) if (isTRUE(is.finite(v))) formatC(v, format = "f", digits = d, big.mark = ",") else "—"
+  export_dt <- function(df, file_base, caption = NULL, round_cols = NULL, digits = 0) {
+    d <- DT::datatable(df, rownames = FALSE, extensions = "Buttons", caption = caption,
+                       options = list(dom = "Bt", paging = FALSE, ordering = FALSE, scrollX = TRUE,
+                                      language = tablang(), buttons = create_dt_export_buttons(i18n_r, file_base)))
+    if (length(round_cols)) d <- DT::formatRound(d, columns = round_cols, digits = digits)
+    d
+  }
+  # ggplotly names traces "(series,1,NA)" and repeats a legend entry per layer: keep one clean entry per series
+  # (none for the internal "pos"/"neg" bar fills) and put the legend above the plot, clear of the x-axis title.
+  plotly_tidy <- function(p, legend_top = TRUE) {
+    p <- plotly::plotly_build(p)
+    seen <- character(0)
+    for (i in seq_along(p$x$data)) {
+      nm <- p$x$data[[i]]$name
+      if (is.null(nm) || !nzchar(nm)) next
+      cl <- sub("^\\(([^,]*),.*\\)$", "\\1", nm)
+      p$x$data[[i]]$name <- cl
+      p$x$data[[i]]$legendgroup <- cl
+      p$x$data[[i]]$showlegend <- !(cl %in% c(seen, "pos", "neg"))
+      seen <- c(seen, cl)
+    }
+    lg <- if (legend_top) list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", title = list(text = ""))
+          else list(orientation = "h", x = 0, y = -0.08, yanchor = "top", title = list(text = ""))
+    plotly::layout(p, legend = lg) %>%
+      plotly::config(displaylogo = FALSE)
+  }
+  kpi_clear <- function() tags$div(style = "clear: both;")
+  # UTF-8 CSV with BOM (opens correctly in Excel for Turkish / Russian text)
+  write_utf8_csv <- function(df, file) {
+    tc <- textConnection("csv_lines", "w", local = TRUE)
+    utils::write.csv(df, tc, row.names = FALSE, na = "")
+    close(tc)
+    con <- file(file, "wb"); on.exit(close(con))
+    writeBin(as.raw(c(0xEF, 0xBB, 0xBF)), con)
+    writeBin(charToRaw(enc2utf8(paste0(paste(csv_lines, collapse = "\n"), "\n"))), con)
+  }
+
+  # ---- Investment appraisal (com_cashflow) -------------------------------------------------------------
+  inv_cf_args <- reactive({
+    life <- max(1, round(num_in("inv_life", defaults$inv_life %||% 10)))
+    list(life = life,
+         rate = num_in("inv_rate", defaults$inv_rate %||% 10) / 100,
+         tax = min(max(num_in("inv_tax", defaults$inv_tax %||% 20), 0), 99) / 100,
+         dep_years = max(1, num_in("inv_dep_years", life)),
+         wc_frac = min(max(num_in("inv_wc", defaults$inv_wc %||% 10), 0), 99) / 100,
+         salvage = max(0, num_in("inv_salvage", 0)),
+         ramp = com_parse_ramp(input$inv_ramp %||% defaults$inv_ramp),
+         escalation = c(revenue = num_in("inv_esc_rev", 0) / 100, cost = num_in("inv_esc_cost", 0) / 100),
+         loss_carry = !isFALSE(input$inv_loss_carry))
+  })
+  fin_result <- reactive({
+    req(results$com_result)
+    com_result_for_finance(results$com_result, results$params$coefs)
+  })
+  run_cashflow <- function(time = NULL) {
+    tryCatch(suppressMessages(suppressWarnings(
+      do.call(com_cashflow, c(list(x = fin_result(), time = time), inv_cf_args())))),
+      error = function(e) structure(list(msg = conditionMessage(e)), class = "com_fin_error"))
+  }
+  # Every extraction time; the time with the highest NPV is the default evaluation point
+  inv_all <- reactive(run_cashflow(NULL))
+  inv_last_calc <- -1
+  observe({
+    r <- inv_all()
+    bt <- if (!inherits(r, "com_fin_error")) r$by_time else NULL
+    if (is.null(bt)) return()
+    best <- r$time
+    cur_sel <- isolate(input$inv_time)
+    new_calc <- !identical(isolate(results$calc_id), inv_last_calc)
+    inv_last_calc <<- isolate(results$calc_id)
+    sel <- if (!new_calc && !is.null(cur_sel) && cur_sel %in% as.character(bt$time)) cur_sel else as.character(best)
+    labs <- paste0(format(bt$time, trim = TRUE), " ", tr("min"),
+                   ifelse(bt$time == best, paste0("  ★ ", tr("max. NPV")), ""))
+    updateSelectInput(session, "inv_time", choices = stats::setNames(as.character(bt$time), labs), selected = sel)
+  })
+  inv_time_sel <- reactive({
+    r <- inv_all()
+    if (inherits(r, "com_fin_error")) return(NULL)
+    if (is.null(r$by_time)) return(r$time)
+    tt <- suppressWarnings(as.numeric(input$inv_time))
+    if (length(tt) != 1 || !is.finite(tt) || !tt %in% r$by_time$time) r$time else tt
+  })
+  inv_cf <- reactive({
+    r <- inv_all()
+    if (inherits(r, "com_fin_error") || is.null(r$by_time)) return(r)
+    tt <- inv_time_sel()
+    if (isTRUE(all.equal(tt, r$time))) r else run_cashflow(tt)
+  })
+  inv_by_time_table <- function(bt) {
+    out <- data.frame(bt$time, round(bt$npv), round(100 * bt$irr, 2), round(bt$payback, 2), round(bt$disc_payback, 2),
+                      round(bt$pi, 3), check.names = FALSE)
+    names(out) <- c(tr("Time (min)"), paste0(tr("NPV"), " (", cur_now(), ")"), tr("IRR (%)"), tr("Simple payback (years)"),
+                    tr("Discounted payback (years)"), tr("Profitability index"))
+    out
+  }
+
+  output$inv_kpis <- renderUI({
+    cf <- inv_cf()
+    if (inherits(cf, "com_fin_error"))
+      return(div(class = "alert alert-warning", icon("exclamation-triangle"), " ",
+                 tr("Investment appraisal not possible:"), " ", cf$msg))
+    k <- com_cashflow_kpis(cf); cur <- cur_now()
+    fluidRow(
+      valueBox(com_money(k$npv, cur), tagList(tr("Net present value (NPV)"), tags$br(),
+               tags$small(sprintf(tr("at a discount rate of %s%%"), fmt_num(inv_cf_args()$rate * 100, 1)))),
+               icon = icon("coins"), color = if (isTRUE(k$npv >= 0)) "green" else "red", width = 3),
+      valueBox(if (isTRUE(is.finite(k$irr))) sprintf("%.1f%%", 100 * k$irr) else "—",
+               tagList(tr("Internal rate of return (IRR)"), tags$br(), tags$small(tr("per year"))),
+               icon = icon("percentage"), color = "blue", width = 3),
+      valueBox(if (isTRUE(is.finite(k$disc_payback))) fmt_num(k$disc_payback, 2) else tr("Not reached"),
+               tagList(tr("Discounted payback (years)"), tags$br(),
+                       tags$small(paste0(tr("Simple payback"), ": ", fmt_num(k$payback, 2)))),
+               icon = icon("hourglass-half"), color = "yellow", width = 3),
+      valueBox(if (isTRUE(is.finite(k$pi))) fmt_num(k$pi, 2) else "—",
+               tagList(tr("Profitability index"), tags$br(), tags$small(tr("PV of cash flows / investment"))),
+               icon = icon("balance-scale"), color = "purple", width = 3), kpi_clear())
+  })
+
+  output$inv_note <- renderUI({
+    cf <- inv_cf(); req(!inherits(cf, "com_fin_error"))
+    cur <- cur_now(); ip <- cf$inputs
+    best <- inv_all()$time
+    parts <- c(
+      if (!is.null(cf$by_time)) sprintf(tr("Appraised at an extraction time of %s min (highest NPV at %s min)."),
+                                        format(cf$time), format(best)),
+      sprintf(tr("Monthly revenue %s, variable cash cost %s and fixed cash cost %s at full output (depreciation excluded); capital investment %s."),
+              com_money(ip$monthly_revenue, cur), com_money(ip$monthly_var_cost, cur),
+              com_money(ip$monthly_fixed_cost, cur), com_money(ip$capex, cur)),
+      if (identical(ip$cost_basis, "turton")) tr("Cash costs follow the Turton COM equation without its 0.1 FCI/year depreciation term."),
+      if (nzchar(cf$metrics$irr_note %||% "")) paste0(tr("IRR note:"), " ", cf$metrics$irr_note))
+    tags$p(style = "clear: both; color: #555; font-size: 12.5px; margin: 0 0 12px 0;", paste(parts, collapse = " "))
+  })
+
+  output$inv_dcf_plot <- renderPlotly({
+    cf <- inv_cf(); req(!inherits(cf, "com_fin_error"))
+    plotly_tidy(quiet_ggplotly(com_plot_cum_dcf(cf, tr, cur_now())))
+  })
+  output$inv_npv_plot <- renderPlotly({
+    r <- inv_all(); req(!inherits(r, "com_fin_error"), !is.null(r$by_time))
+    plotly_tidy(quiet_ggplotly(com_plot_npv_time(r$by_time, inv_time_sel(), tr, cur_now())))
+  })
+  output$inv_cf_table <- DT::renderDataTable({
+    cf <- inv_cf(); req(!inherits(cf, "com_fin_error"))
+    df <- com_cashflow_display(cf, tr, full = TRUE)
+    export_dt(df, "supercrit_com_cashflow", caption = sprintf(tr("Amounts in %s per year; year 0 is the investment."), cur_now()),
+              round_cols = 2:ncol(df), digits = 0)
+  }, server = FALSE)
+  observeEvent(input$inv_dcf_plot_img, export_plot_png("inv_dcf_plot", "supercrit_cash_flow"))
+  observeEvent(input$inv_npv_plot_img, export_plot_png("inv_npv_plot", "supercrit_npv_vs_time"))
+  output$export_inv_cashflow_csv <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("cash_flow_data"), ".csv"),
+    content = function(file) {
+      cf <- inv_cf(); req(!inherits(cf, "com_fin_error"))
+      write_utf8_csv(com_cashflow_display(cf, tr, full = TRUE), file)
+    })
+  output$export_inv_npv_csv <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("npv_by_time_data"), ".csv"),
+    content = function(file) {
+      r <- inv_all(); req(!inherits(r, "com_fin_error"), !is.null(r$by_time))
+      write_utf8_csv(inv_by_time_table(r$by_time), file)
+    })
+
+  # ---- Sensitivity (tornado) and Monte Carlo ----------------------------------------------------------
+  risk_args <- reactive({
+    req(results$calc_args)
+    com_point_args(results$calc_args, inv_time_sel())
+  })
+  output$risk_point_note <- renderUI({
+    req(results$calc_args)
+    tt <- inv_time_sel()
+    tags$p(style = "color: #555; font-size: 12.5px;",
+      icon("info-circle"), " ",
+      if (isTRUE(results$result_is_multi) && !is.null(tt))
+        sprintf(tr("Evaluated at an extraction time of %s min (selected in the Investment tab). NPV uses the investment assumptions of the Investment tab."), format(tt))
+      else tr("NPV uses the investment assumptions of the Investment tab."))
+  })
+  # Variable choices (inputs present with a non-zero value), keeping the current selection
+  observe({
+    args <- risk_args(); fa <- inv_cf_args()
+    ch <- com_fin_var_choices(args, fa, tr)
+    keep <- function(cur, def) { s <- intersect(cur %||% character(0), ch); if (length(s)) s else intersect(def, ch) }
+    updateSelectizeInput(session, "sens_vars", choices = ch,
+      selected = keep(isolate(input$sens_vars), c("gen.pr_sale", "yield", "crm.pr_mat", "crm.pr_msol", "cut.pr_kwh",
+                                                  "col.wage", "fci.capex", "fin.rate")))
+    updateSelectizeInput(session, "mc_vars", choices = ch,
+      selected = keep(isolate(input$mc_vars), c("gen.pr_sale", "yield", "crm.pr_mat")))
+  })
+
+  observeEvent(input$sens_run, {
+    req(results$calc_args)
+    vars <- input$sens_vars
+    if (!length(vars)) { showNotification(tr("Select at least one input to vary."), type = "warning"); return() }
+    delta <- num_in("sens_delta", 20) / 100
+    args <- risk_args(); fa <- inv_cf_args()
+    t0 <- Sys.time()
+    res <- NULL
+    withProgress(message = tr("Running sensitivity analysis..."), value = 0.2, {
+      res <- tryCatch(suppressWarnings(com_sensitivity(args, vars = vars, delta = delta, cf_args = fa)),
+                      error = function(e) e)
+      setProgress(1)
+    })
+    if (inherits(res, "error")) {
+      showNotification(paste(tr("Sensitivity analysis failed:"), conditionMessage(res)), type = "error", duration = 8)
+      return()
+    }
+    fin_state$sens <- list(res = res, delta = delta, time = inv_time_sel(),
+                           elapsed = as.numeric(difftime(Sys.time(), t0, units = "secs")))
+  })
+  sens_metric <- reactive(input$sens_metric %||% "NPV")
+  output$sens_plot <- renderPlotly({
+    s <- fin_state$sens; req(s)
+    p <- com_plot_tornado(s$res, sens_metric(), tr, cur_now()); req(p)
+    plotly_tidy(quiet_ggplotly(p))
+  })
+  output$sens_table <- DT::renderDataTable({
+    s <- fin_state$sens; req(s)
+    df <- com_sens_table(s$res, sens_metric(), tr); req(df)
+    export_dt(df, "supercrit_com_sensitivity",
+              caption = sprintf(tr("Each input varied by ±%s%%; result: %s."), format(100 * s$delta),
+                                com_metric_label(sens_metric(), tr, cur_now())),
+              round_cols = 5:7, digits = if (identical(sens_metric(), "SC_per_kg")) 2 else 0)
+  }, server = FALSE)
+
+  # Monte Carlo distribution rows: one per selected input (dynamic ids from the variable name)
+  mc_id <- function(v) paste0("mcd_", gsub("[^A-Za-z0-9]", "_", v), "_", nchar(v))
+  mc_base_txt <- function(v, b) {
+    if (!isTRUE(is.finite(b))) return("—")
+    if (v == "yield") return(tr("×1 (multiplier)"))
+    if (startsWith(v, "fin.")) return(paste0(fmt_num(100 * b, 1), "%"))
+    format(signif(b, 4), big.mark = ",")
+  }
+  output$mc_dist_ui <- renderUI({
+    vars <- input$mc_vars
+    if (!length(vars)) return(tags$p(class = "text-muted", tr("Select up to 6 uncertain inputs above.")))
+    args <- isolate(risk_args()); fa <- isolate(inv_cf_args())
+    hdr <- fluidRow(style = "font-weight: 600; font-size: 12px; color: #555;",
+      column(3, tr("Input")), column(3, tr("Distribution")), column(2, tr("Limits")),
+      column(2, tr("Low / SD")), column(2, tr("High")))
+    rows <- lapply(vars, function(v) {
+      id <- mc_id(v); base <- com_fin_var_base(args, v, fa)
+      rel_only <- v == "yield" || startsWith(v, "fin.")
+      dist <- isolate(input[[paste0(id, "_dist")]]) %||% "triangular"
+      mode <- if (rel_only) "pct" else isolate(input[[paste0(id, "_mode")]]) %||% "pct"
+      fluidRow(style = "border-top: 1px solid #eee; padding-top: 6px;",
+        column(3, tags$strong(com_fin_var_label(v, tr)), tags$br(),
+               tags$small(class = "text-muted", paste0(tr("Base value"), ": ", mc_base_txt(v, base)))),
+        column(3, selectInput(ns(paste0(id, "_dist")), NULL, selected = dist,
+          choices = stats::setNames(c("uniform", "triangular", "normal"), c(tr("Uniform"), tr("Triangular"), tr("Normal"))))),
+        column(2, if (rel_only) tags$div(style = "margin-top: 8px;", "±%")
+                  else radioButtons(ns(paste0(id, "_mode")), NULL, selected = mode,
+                                    choices = stats::setNames(c("pct", "abs"), c("±%", tr("Absolute"))))),
+        column(2, numericInput(ns(paste0(id, "_p1")), NULL, value = isolate(input[[paste0(id, "_p1")]]) %||% 20)),
+        column(2, numericInput(ns(paste0(id, "_p2")), NULL, value = isolate(input[[paste0(id, "_p2")]]) %||% 20)))
+    })
+    tagList(hdr, rows,
+      tags$p(class = "text-muted", style = "font-size: 12px;",
+        tr("±%: Low and High are percentage deviations from the base value (normal: Low = standard deviation in %). Absolute: Low and High are input values (normal: Low = standard deviation); the base value is the mode or mean.")))
+  })
+
+  observeEvent(input$mc_run, {
+    req(results$calc_args)
+    vars <- input$mc_vars
+    if (!length(vars)) { showNotification(tr("Select up to 6 uncertain inputs above."), type = "warning"); return() }
+    args <- risk_args(); fa <- inv_cf_args()
+    dists <- stats::setNames(lapply(vars, function(v) {
+      id <- mc_id(v)
+      com_mc_spec(v, input[[paste0(id, "_dist")]] %||% "triangular", (input[[paste0(id, "_mode")]] %||% "pct") == "pct",
+                  input[[paste0(id, "_p1")]] %||% 20, input[[paste0(id, "_p2")]] %||% 20, com_fin_var_base(args, v, fa))
+    }), vars)
+    n <- as.integer(max(100, min(20000, round(num_in("mc_n", 1000)))))
+    sd_ <- num_in("mc_seed", NA); seed <- if (is.finite(sd_)) as.integer(sd_) else NULL
+    if (!is.null(args$additional_responses) || identical(args$comode, "cc_sfe"))
+      showNotification(sprintf(tr("Several products or CC-SFE: each draw re-runs the full cost model (about %s s for %s draws)."),
+                               format(round(0.04 * n)), n), type = "warning", duration = 8)
+    t0 <- Sys.time()
+    res <- NULL
+    withProgress(message = tr("Running Monte Carlo..."), value = 0, {
+      res <- tryCatch(com_run_montecarlo(args, dists, n = n, seed = seed, cf_args = fa,
+                        progress = function(f) setProgress(value = f, detail = sprintf("%d%%", round(100 * f)))),
+                      error = function(e) e)
+    })
+    if (inherits(res, "error")) {
+      showNotification(paste(tr("Monte Carlo analysis failed:"), conditionMessage(res)), type = "error", duration = 8)
+      return()
+    }
+    res$elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    res$dists <- dists; res$time <- inv_time_sel()
+    fin_state$mc <- res
+  })
+  output$mc_kpis <- renderUI({
+    m <- fin_state$mc; req(m)
+    cur <- cur_now(); s <- m$summary
+    npv <- s[s$output == "NPV", ]; sc <- s[s$output == "SC_per_kg", ]
+    tagList(
+      fluidRow(
+        valueBox(sprintf("%.1f%%", 100 * m$p_npv_positive), tr("Probability that NPV > 0"), icon = icon("check-circle"),
+                 color = if (m$p_npv_positive >= 0.8) "green" else if (m$p_npv_positive >= 0.5) "yellow" else "red", width = 4),
+        valueBox(com_money(npv$p50, cur), tagList(tr("Median NPV"), tags$br(),
+                 tags$small(sprintf("P5–P95: %s … %s", com_money(npv$p5, cur), com_money(npv$p95, cur)))),
+                 icon = icon("coins"), color = "blue", width = 4),
+        valueBox(paste0(com_money(sc$p50, cur, 2), "/kg"), tagList(tr("Median specific cost"), tags$br(),
+                 tags$small(sprintf("P5–P95: %s … %s", com_money(sc$p5, cur, 2), com_money(sc$p95, cur, 2)))),
+                 icon = icon("tag"), color = "purple", width = 4)), kpi_clear(),
+      tags$p(style = "color: #777; font-size: 12px;",
+        sprintf(tr("%s draws (%s method) in %s s."), m$n, if (identical(m$method, "fast")) tr("fast") else tr("full"),
+                fmt_num(m$elapsed, 2))))
+  })
+  output$mc_hist <- renderPlotly({ m <- fin_state$mc; req(m); plotly_tidy(quiet_ggplotly(com_plot_mc_hist(m$draws, tr, cur_now()))) })
+  output$mc_cdf <- renderPlotly({ m <- fin_state$mc; req(m); plotly_tidy(quiet_ggplotly(com_plot_mc_cdf(m$draws, tr, cur_now()))) })
+  output$mc_table <- DT::renderDataTable({
+    m <- fin_state$mc; req(m)
+    export_dt(com_mc_table(m$summary, tr, cur_now()), "supercrit_com_montecarlo", round_cols = 2:8, digits = 2)
+  }, server = FALSE)
+
+  # ---- Energy & CO2 footprint (sfe_energy) -------------------------------------------------------------
+  # Fills the energy inputs from the process inputs and the latest result (selected extraction time)
+  en_fill_inputs <- function() {
+    P <- num_in("pres", defaults$pres); Tt <- num_in("temp", defaults$temp)
+    flow <- num_in("flow", defaults$flow)
+    kgh <- if (isTRUE(main_flow_mass())) flow * 60 / 1000 else {
+      fp <- if (isFALSE(as.logical(input$flowpar_auto %||% TRUE)))
+        c(num_in("flowpar_pres", defaults$flowpar_pres %||% 60), num_in("flowpar_temp", defaults$flowpar_temp %||% 10)) else c(P, Tt)
+      rho <- tryCatch(co2_props(fp[1], fp[2])$rho, error = function(e) NA_real_)
+      flow * 1e-6 * rho * 60
+    }
+    # operating point: the extraction time evaluated in the Investment tab (highest NPV by default)
+    sd_all <- isolate(results$simple_data)
+    t_eval <- tryCatch(isolate(inv_time_sel()), error = function(e) NULL)
+    sel <- if (!is.null(sd_all) && nrow(sd_all))
+      sd_all[if (is.null(t_eval)) 1L else which.min(abs(sd_all$time - t_eval)), , drop = FALSE] else NULL
+    tm <- if (!is.null(sel)) as.numeric(sel$time) else num_in("single_time", NA)
+    ext <- if (!is.null(sel) && isTRUE(as.numeric(sel$monthly_cycles) > 0))
+      as.numeric(sel$extract_made) / as.numeric(sel$monthly_cycles) else NA_real_
+    load <- num_in("load", defaults$load)
+    csol <- num_in("csol_flow", 0)
+    upd <- function(id, v, d = 3) if (isTRUE(is.finite(v))) {
+      if (id %in% names(com_pt_ids)) kin_u_update(session, com_ust, id, com_pt_ids[[id]], round(v, d))   # bar/degC -> shown
+      else updateNumericInput(session, id, value = round(v, d))
+    }
+    upd("en_ext_pres", P, 1); upd("en_ext_temp", Tt, 1)
+    upd("en_sep_pres", num_in("recp", defaults$recp), 1); upd("en_sep_temp", num_in("sept", defaults$sept), 1)
+    upd("en_flow", kgh, 2); upd("en_time", tm, 1); upd("en_load", load, 3); upd("en_extract", ext, 4)
+    upd("en_volex", num_in("volex", defaults$volex), 2)
+    upd("en_cosolvent", if (identical(input$comode %||% "sfe", "sfe") && is.finite(tm)) csol * tm * 0.789 / 1000 else 0, 3)
+    mi <- num_in("en_dry_min", 60); mo <- num_in("en_dry_mout", 10)
+    if (mi < 100 && mo < 100) upd("en_dry_feed", load * (1 - mo / 100) / (1 - mi / 100), 2)
+  }
+  observeEvent(input$en_fill, en_fill_inputs())
+  observeEvent(results$calc_id, en_fill_inputs(), ignoreInit = TRUE)
+  observeEvent(input$results_tabs, {
+    if (identical(input$results_tabs, "energy") && !is.finite(num_in("en_time", NA))) en_fill_inputs()
+  }, ignoreInit = TRUE)
+  observeEvent(input$energy_goto, {
+    if (is.null(results$com_result)) {
+      showNotification(tr("Run a calculation first; the energy model is then prefilled from it."), type = "warning")
+      return()
+    }
+    updateTabsetPanel(session, "results_tabs", selected = "energy")
+  })
+
+  observeEvent(input$en_run, {
+    flow <- num_in("en_flow", NA); tm <- num_in("en_time", NA)
+    if (!is.finite(flow) || !is.finite(tm) || flow <= 0 || tm <= 0) {
+      showNotification(tr("Enter the CO2 flow and the extraction time (or use Fill from process inputs)."), type = "warning")
+      return()
+    }
+    heat <- input$en_heat %||% "electric"
+    eff <- list(pump = num_in("en_eff_pump", 65) / 100, compressor = num_in("en_eff_comp", 75) / 100,
+                motor = num_in("en_eff_motor", 92) / 100, chiller_cop = num_in("en_chiller_cop", 3))
+    if (heat == "heat_pump") eff$heat_pump_cop <- num_in("en_hp_cop", 3)
+    if (heat %in% c("natural_gas", "lpg", "fuel_oil")) eff$boiler <- num_in("en_boiler_eff", 90) / 100
+    grid <- if (identical(input$en_grid, "custom")) num_in("en_grid_custom", 0.4) else (input$en_grid %||% "EU")
+    dry <- if (isTRUE(input$en_dry))
+      c(feed_kg = num_in("en_dry_feed", NA), moist_in = num_in("en_dry_min", 60), moist_out = num_in("en_dry_mout", 10)) else NULL
+    ext <- num_in("en_extract", NA); vol <- num_in("en_volex", NA); ld <- num_in("en_load", NA)
+    args <- list(ext_pres = num_in("en_ext_pres", 300), ext_temp = num_in("en_ext_temp", 40),
+                 sep_pres = num_in("en_sep_pres", 60), sep_temp = num_in("en_sep_temp", 40), flow = flow, time = tm,
+                 extract_kg = if (is.finite(ext) && ext > 0) ext else NULL,
+                 load_kg = if (is.finite(ld) && ld > 0) ld else NULL,
+                 recycle = input$en_recycle %||% "pump", comp_stages = max(1, round(num_in("en_comp_stages", 1))),
+                 eff = eff, heat_source = heat, grid_ef = grid, loss_frac = num_in("en_loss", 1) / 100,
+                 volex = if (is.finite(vol) && vol > 0) vol else NULL, makeup_ef = num_in("en_makeup_ef", 1.15),
+                 cosolvent_kg = max(0, num_in("en_cosolvent", 0)), dry = dry, base_kw = max(0, num_in("en_base_kw", 0)))
+    warns <- character(0)
+    en <- withCallingHandlers(tryCatch(do.call(sfe_energy, args), error = function(e) e),
+                              warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
+    if (inherits(en, "error")) {
+      showNotification(paste(tr("Energy balance failed:"), conditionMessage(en)), type = "error", duration = 8)
+      return()
+    }
+    en$warnings <- unique(warns)
+    fin_state$energy <- en
+    fin_state$energy_cut <- NULL
+  })
+  output$en_kpis <- renderUI({
+    en <- fin_state$energy; req(en)
+    k <- com_energy_kpis(en)
+    tagList(
+      fluidRow(
+        valueBox(if (is.finite(k$kwh_per_kg)) fmt_num(k$kwh_per_kg, 1) else "—", tr("kWh per kg extract"),
+                 icon = icon("bolt"), color = "blue", width = 3),
+        valueBox(if (is.finite(k$co2e_per_kg)) fmt_num(k$co2e_per_kg, 2) else "—", tr("kg CO2e per kg extract"),
+                 icon = icon("smog"), color = "olive", width = 3),
+        valueBox(fmt_num(k$final_kwh, 1), tr("kWh per batch"), icon = icon("plug"), color = "aqua", width = 3),
+        valueBox(fmt_num(k$co2e, 1), tr("kg CO2e per batch"), icon = icon("cloud"), color = "teal", width = 3)), kpi_clear(),
+      if (length(en$warnings)) div(class = "alert alert-warning", style = "font-size: 12px;",
+                                   icon("exclamation-triangle"), " ", paste(en$warnings, collapse = " ")),
+      if (!is.finite(k$kwh_per_kg)) tags$p(class = "text-muted", tr("Enter the extract per batch to obtain per-kg results.")))
+  })
+  output$en_plot <- renderPlotly({ en <- fin_state$energy; req(en); plotly_tidy(quiet_ggplotly(com_plot_energy(en, tr)), legend_top = FALSE) })
+  output$en_table <- DT::renderDataTable({
+    en <- fin_state$energy; req(en)
+    export_dt(com_energy_table(en, tr), "supercrit_com_energy",
+              caption = tr("Thermal duty: + heating, - cooling. Final energy = electricity + fuel."), round_cols = 2:6, digits = 2)
+  }, server = FALSE)
+  observeEvent(input$en_plot_img, export_plot_png("en_plot", "supercrit_energy_breakdown"))
+  output$export_energy_csv <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("energy_balance_data"), ".csv"),
+    content = function(file) { en <- fin_state$energy; req(en); write_utf8_csv(com_energy_table(en, tr), file) })
+
+  observeEvent(input$en_apply, {
+    en <- fin_state$energy
+    if (is.null(en)) { showNotification(tr("Calculate the energy balance first."), type = "warning"); return() }
+    fuel <- en$inputs$heat_source %in% c("natural_gas", "lpg", "fuel_oil")
+    cut <- tryCatch(sfe_energy_to_cut(en, pr_kwh = num_in("pr_kwh", defaults$pr_kwh),
+                                      pr_fuel = if (fuel) num_in("en_pr_fuel", 0.05) else NULL), error = function(e) e)
+    if (inherits(cut, "error")) {
+      showNotification(paste(tr("Could not convert the energy balance:"), conditionMessage(cut)), type = "error", duration = 8)
+      return()
+    }
+    for (nm in intersect(c("pw_main", "pw_dry", "cap_dry", "pw_evap", "cap_evap"), names(cut)))
+      updateNumericInput(session, nm, value = round(cut[[nm]], 4))
+    fin_state$energy_cut <- cut
+    showNotification(tr("Utility power inputs updated from the energy model. Press Calculate to update the costs."),
+                     type = "message", duration = 6)
+  })
+  output$en_apply_note <- renderUI({
+    cut <- fin_state$energy_cut; req(cut)
+    parts <- c(sprintf("%s = %s kW", tr("Main Power (kW)"), fmt_num(cut[["pw_main"]], 3)),
+               if ("pw_dry" %in% names(cut)) sprintf("%s = %s kWh/kg (%s = 1)", tr("Drying Power (kW)"), fmt_num(cut[["pw_dry"]], 4), tr("Drying Capacity (kg/h)")),
+               if ("pw_evap" %in% names(cut)) sprintf("%s = %s kWh/kg (%s = 1)", tr("Evaporation Power (kW)"), fmt_num(cut[["pw_evap"]], 4), tr("Evaporation Capacity (kg/h)")))
+    tags$p(style = "color: #555; font-size: 12px; margin-top: 8px;", paste0(paste(parts, collapse = "; "), ". "),
+           tr("Main power covers the CO2 cycle (pump or compressor, heaters, separators, condenser, base load) per on-stream hour; fuel is converted to electricity-equivalent kWh at the fuel and electricity prices. Drying and evaporation are expressed per kg processed with a capacity of 1 kg/h."))
+  })
+
+  # ---- CAPEX estimate (capex_estimate) -----------------------------------------------------------------
+  observeEvent(input$capex_estimate_open, {
+    yrs <- rev(cepci_values()$year)
+    showModal(modalDialog(
+      title = tr("Estimate capital investment (CAPEX)"), size = "l", easyClose = TRUE,
+      tags$p(style = "color: #555; font-size: 12.5px;",
+        tr("Order-of-magnitude (class 5, about -30% to +50%) estimate scaled from a reference industrial SFE plant (2 x 400 L, 300 bar, US$ 1.65 million in 2006; Meireles 2006) with the six-tenths rule, a pressure factor and the CEPCI cost index. Supplier quotations can differ considerably.")),
+      if (!identical(cur_now(), "USD")) div(class = "alert alert-warning", style = "font-size: 12px; padding: 6px 10px;",
+        sprintf(tr("The estimate is in US dollars (US$); convert it to %s before using it."), cur_now())),
+      fluidRow(
+        column(4, numericInput(ns("cx_volume"), tr("Extractor Volume (L)"), value = num_in("volex", defaults$volex), min = 0.1)),
+        column(4, numericInput(ns("cx_n"), tr("Number of extractors"), value = num_in("cx_n", defaults$cx_n %||% 2), min = 1, step = 1)),
+        column(4, numericInput(ns("cx_pressure"), kin_u_relabel(tr("Design pressure (bar)")),
+                               value = kin_u_record(com_ust, "cx_pressure", "P", ceiling(max(num_in("pres", defaults$pres), 50) / 50) * 50),
+                               min = com_lim(10, "P"))),
+        column(4, selectInput(ns("cx_year"), tr("Cost year (CEPCI)"), choices = yrs,
+                              selected = input$cx_year %||% defaults$cx_year %||% 2023)),
+        column(4, numericInput(ns("cx_lang"), tr("Installation (Lang) factor"), value = num_in("cx_lang", defaults$cx_lang %||% 1),
+                               min = 1, step = 0.1)),
+        column(4, numericInput(ns("cx_exponent"), tr("Capacity exponent"), value = num_in("cx_exponent", 0.6),
+                               min = 0.3, max = 1, step = 0.05))),
+      uiOutput(ns("cx_result")),
+      DT::dataTableOutput(ns("cx_table")),
+      footer = tagList(modalButton(tr("Cancel")),
+                       actionButton(ns("cx_use"), tr("Use this value"), icon = icon("check"), class = "btn-success", style = "color: white;"))))
+  })
+  capex_est <- reactive({
+    v <- num_in("cx_volume", NA); req(is.finite(v), v > 0)
+    tryCatch(capex_estimate(volume_L = v, n_extractors = max(1, round(num_in("cx_n", 2))), pressure = max(1, num_in("cx_pressure", 300)),
+                            year = as.integer(input$cx_year %||% 2023), lang = max(1, num_in("cx_lang", 1)),
+                            exponent = num_in("cx_exponent", 0.6)),
+             error = function(e) structure(list(msg = conditionMessage(e)), class = "com_fin_error"))
+  })
+  output$cx_result <- renderUI({
+    ce <- capex_est()
+    if (inherits(ce, "com_fin_error")) return(div(class = "alert alert-danger", ce$msg))
+    f <- ce$factors
+    tagList(
+      tags$h4(style = "margin-top: 5px;", paste0(tr("Estimated CAPEX"), ": "), tags$strong(com_money(ce$total, "USD"))),
+      tags$p(style = "color: #666; font-size: 12px;",
+        sprintf("%s ×%.3f · %s ×%.3f · %s ×%.3f · %s ×%.2f",
+                tr("Capacity"), f[["capacity"]], tr("Pressure"), f[["pressure"]], "CEPCI", f[["cepci"]], tr("Lang factor"), f[["lang"]])))
+  })
+  output$cx_table <- DT::renderDataTable({
+    ce <- capex_est(); req(!inherits(ce, "com_fin_error"))
+    df <- com_capex_table(ce, tr, "US$")
+    DT::datatable(df, rownames = FALSE, options = list(dom = "t", paging = FALSE, ordering = FALSE, language = tablang()),
+                  class = "compact stripe") %>% DT::formatRound(3, digits = 0)
+  })
+  observeEvent(input$cx_use, {
+    ce <- capex_est(); req(!inherits(ce, "com_fin_error"))
+    updateNumericInput(session, "capex", value = round(ce$total))
+    fin_state$capex <- ce
+    removeModal()
+    showNotification(sprintf(tr("Capital investment set to %s. Press Calculate to update the results."), format(round(ce$total), big.mark = ",")),
+                     type = "message", duration = 6)
+  })
+
+  # ---- Plant schedule (vessel_schedule) ------------------------------------------------------------------
+  sched_changeover <- reactiveVal(NULL)   # real changeover time kept when the effective overhead is applied
+  observeEvent(input$schedule_open, {
+    sel <- tryCatch(selected_simple_data(), error = function(e) NULL)
+    t_def <- if (!is.null(sel)) as.numeric(sel$time) else num_in("single_time", 120)
+    showModal(modalDialog(
+      title = tr("Plant schedule (several extractors)"), size = "l", easyClose = TRUE,
+      tags$p(style = "color: #555; font-size: 12.5px;",
+        tr("Batches and capacity of a plant with several extractors sharing one CO2 recycle loop. Staggered: one extractor is on-stream while the others are emptied, refilled and pressurised. Parallel: all extractors run and change over together.")),
+      fluidRow(
+        column(4, numericInput(ns("sch_n"), tr("Number of extractors"), value = num_in("sch_n", num_in("cx_n", defaults$cx_n %||% 2)), min = 1, step = 1)),
+        column(4, radioButtons(ns("sch_arr"), tr("Arrangement"), choiceNames = list(tr("Staggered"), tr("Parallel")),
+                               choiceValues = c("staggered", "parallel"), selected = input$sch_arr %||% "staggered", inline = TRUE)),
+        column(4, numericInput(ns("sch_time"), tr("Extraction time (min)"), value = t_def, min = 1)),
+        column(4, numericInput(ns("sch_changeover"), tr("Changeover time per batch (min)"),
+                               value = sched_changeover() %||% num_in("extime", defaults$extime), min = 0)),
+        column(4, numericInput(ns("sch_hours"), tr("Operating hours per day"),
+                               value = num_in("whr", defaults$whr) * num_in("shifts", defaults$shifts), min = 1, max = 24)),
+        column(4, numericInput(ns("sch_days"), tr("Operating days per month"), value = num_in("wdays", defaults$wdays), min = 1, max = 31)),
+        column(4, numericInput(ns("sch_months"), tr("Operating months per year"), value = num_in("sch_months", 12), min = 1, max = 12)),
+        column(4, numericInput(ns("sch_load"), tr("Raw material load (kg)"), value = num_in("load", defaults$load), min = 0))),
+      DT::dataTableOutput(ns("sch_table")),
+      uiOutput(ns("sch_note")),
+      footer = tagList(modalButton(tr("Close")),
+                       actionButton(ns("sch_apply"), tr("Apply effective cycle overhead"), icon = icon("check"),
+                                    class = "btn-primary", style = "color: white;"))))
+  })
+  sched_res <- reactive({
+    n <- max(1, round(num_in("sch_n", 2))); tt <- num_in("sch_time", NA); co <- num_in("sch_changeover", NA)
+    req(is.finite(tt), tt > 0, is.finite(co), co >= 0)
+    arr <- input$sch_arr %||% "staggered"
+    ld <- num_in("sch_load", NA)
+    common <- list(extime = tt, changeover = co, hours_per_day = num_in("sch_hours", 24), days_per_month = num_in("sch_days", 24),
+                   months = num_in("sch_months", 12), load_kg = if (is.finite(ld)) ld else NULL)
+    tryCatch(list(
+      s1 = do.call(vessel_schedule, c(list(n_extractors = 1, arrangement = "staggered"), common))$schedule,
+      sn = do.call(vessel_schedule, c(list(n_extractors = n, arrangement = arr), common))$schedule,
+      n = n, arr = arr, time = tt, changeover = co), error = function(e) structure(list(msg = conditionMessage(e)), class = "com_fin_error"))
+  })
+  observe({ s <- sched_res(); if (!inherits(s, "com_fin_error")) fin_state$schedule <- s })
+  output$sch_table <- DT::renderDataTable({
+    s <- sched_res(); req(!inherits(s, "com_fin_error"))
+    DT::datatable(com_schedule_table(s$s1, s$sn, s$n, tr), rownames = FALSE, class = "compact stripe",
+                  options = list(dom = "t", paging = FALSE, ordering = FALSE, language = tablang()))
+  })
+  output$sch_note <- renderUI({
+    s <- sched_res()
+    if (inherits(s, "com_fin_error")) return(div(class = "alert alert-danger", s$msg))
+    txt <- if (s$arr == "staggered")
+      sprintf(tr("The cost model treats the plant as one extractor: it counts whole cycles of (extraction time + cycle overhead time) in the working hours. With %s staggered extractors a batch can start every %s min, so a cycle overhead time of %s min makes the cost model count the same batches (exact at this extraction time). Scale the capital investment to all extractors as well (Estimate CAPEX)."),
+              s$n, fmt_num(s$sn$batch_interval_min, 1), fmt_num(s$sn$batch_interval_min - s$time, 1))
+    else tr("In parallel operation the cost model can represent the plant as one extractor with the combined load and volume (the pump flow is shared); enter those values under General Parameters. The cycle overhead time is not changed.")
+    tags$p(style = "color: #555; font-size: 12.5px; margin-top: 8px;", icon("info-circle"), " ", txt)
+  })
+  observeEvent(input$sch_apply, {
+    s <- sched_res(); req(!inherits(s, "com_fin_error"))
+    if (s$arr != "staggered") {
+      showNotification(tr("Only the staggered arrangement can be applied as an effective cycle overhead time."), type = "warning")
+      return()
+    }
+    eff <- max(0, s$sn$batch_interval_min - s$time)
+    updateNumericInput(session, "extime", value = round(eff, 2))
+    sched_changeover(s$changeover)
+    removeModal()
+    showNotification(sprintf(tr("Cycle overhead time set to %s min. Press Calculate to update the results."), fmt_num(eff, 2)),
+                     type = "message", duration = 6)
+  })
+
+  # ---- Second stage on the residue (biorefinery_com) ------------------------------------------------------
+  observeEvent(input$bio_run, {
+    req(results$calc_args)
+    s1 <- com_point_args(results$calc_args, inv_time_sel())
+    if (identical(s1$comode, "cc_sfe")) {
+      showNotification(tr("The residue cascade needs a batch process (SFE or SWE) as stage 1."), type = "warning")
+      return()
+    }
+    mode <- input$bio_mode %||% "swe"
+    csol2 <- max(0, num_in("bio_csol_flow", 0))
+    crm2 <- c(bh = s1$crm[["bh"]], id = s1$crm[["id"]], pr_mat = 0, pr_msol = num_in("bio_pr_msol", 0.01))
+    if (csol2 > 0) crm2[["pr_csol"]] <- num_in("bio_pr_csol", 2)
+    if (mode == "sfe") crm2 <- c(crm2, s1$crm[intersect(c("recp", "rect", "sept"), names(s1$crm))])
+    gen2 <- c(volex = s1$gen[["volex"]], load = s1$gen[["load"]], pres = num_in("bio_pres", 50), temp = num_in("bio_temp", 160),
+              flow = num_in("bio_flow", 3000), extime = num_in("bio_extime", 30), csol_flow = csol2, dilfac = 1,
+              pr_sale = num_in("bio_pr_sale", 25))
+    cut2 <- s1$cut; cut2[["pw_main"]] <- num_in("bio_pw_main", s1$cut[["pw_main"]])
+    col2 <- s1$col; col2[["oper"]] <- num_in("bio_oper", s1$col[["oper"]])
+    fci2 <- s1$fci; fci2[["capex"]] <- num_in("bio_capex", s1$fci[["capex"]])
+    s2 <- list(input = c(time = num_in("bio_time", 60), yield = num_in("bio_yield", 15)), invars = c("time", "yield"),
+               comode = mode, gen = gen2, crm = crm2, cut = cut2, col = col2, fci = fci2, taxrate = s1$taxrate,
+               use_coefs = s1$use_coefs, coefs = s1$coefs, eos = s1$eos)
+    lab1 <- toupper(s1$comode %||% "sfe")
+    lab2 <- trimws(input$bio_label %||% ""); if (!nzchar(lab2)) lab2 <- toupper(mode)
+    if (identical(lab1, lab2)) lab2 <- paste(lab2, "2")
+    warns <- character(0)
+    bio <- NULL
+    withProgress(message = tr("Running two-stage analysis..."), value = 0.3, {
+      bio <- withCallingHandlers(tryCatch(biorefinery_com(s1, s2, labels = c(lab1, lab2)), error = function(e) e),
+                                 warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
+      setProgress(1)
+    })
+    if (inherits(bio, "error")) {
+      showNotification(paste(tr("Two-stage analysis failed:"), conditionMessage(bio)), type = "error", duration = 8)
+      return()
+    }
+    fin_state$bio <- list(res = bio, warnings = unique(warns), time = inv_time_sel())
+  })
+  output$bio_note <- renderUI({
+    b <- fin_state$bio; req(b)
+    rs <- b$res$residue
+    txt <- sprintf(tr("Residue: %s kg per stage-1 batch; %s kg/month produced, %s kg/month needed by stage 2 (coverage %s%%)."),
+                   fmt_num(rs$residue_per_batch_kg, 2), fmt_num(rs$residue_produced_kg_month, 0),
+                   fmt_num(rs$residue_required_kg_month, 0), fmt_num(100 * rs$coverage, 0))
+    tagList(tags$p(style = "color: #555; font-size: 12.5px;", txt),
+            if (length(b$warnings)) div(class = "alert alert-warning", style = "font-size: 12px;",
+                                        icon("exclamation-triangle"), " ", com_cur_lab(paste(b$warnings, collapse = " "), cur_now())))
+  })
+  output$bio_plot <- renderPlotly({ b <- fin_state$bio; req(b); plotly_tidy(quiet_ggplotly(com_plot_bio(b$res, tr, cur_now())), legend_top = FALSE) })
+  output$bio_table <- DT::renderDataTable({
+    b <- fin_state$bio; req(b)
+    export_dt(com_bio_table(b$res, tr), "supercrit_com_biorefinery",
+              caption = sprintf(tr("Monthly figures in %s; the combined specific cost is the total COM divided by the total extract."), cur_now()))
+  }, server = FALSE)
+
+  # ---- Extra report sections (PDF) and CSV files (ZIP) for the analyses above ---------------------------
+  com_extra_results <- function() {
+    cur <- cur_now()
+    out <- list(currency = cur)
+    cf <- tryCatch(inv_cf(), error = function(e) NULL)
+    if (!is.null(cf) && !inherits(cf, "com_fin_error")) {
+      allr <- tryCatch(inv_all(), error = function(e) NULL)
+      has_bt <- !is.null(allr) && !inherits(allr, "com_fin_error") && !is.null(allr$by_time)
+      out$investment <- list(cf = cf, kpis = com_cashflow_kpis(cf), args = inv_cf_args(),
+                             time = cf$time, best_time = if (has_bt) allr$time else NULL,
+                             table = com_cashflow_display(cf, tr, full = FALSE),
+                             table_full = com_cashflow_display(cf, tr, full = TRUE),
+                             plot = com_plot_cum_dcf(cf, tr, cur),
+                             npv_plot = if (has_bt) com_plot_npv_time(allr$by_time, cf$time, tr, cur) else NULL,
+                             by_time_table = if (has_bt) inv_by_time_table(allr$by_time) else NULL)
+    }
+    s <- fin_state$sens
+    if (!is.null(s)) out$sensitivity <- list(metric = sens_metric(), delta = s$delta, time = s$time,
+                                             plot = com_plot_tornado(s$res, sens_metric(), tr, cur),
+                                             table = com_sens_table(s$res, sens_metric(), tr), data = s$res$data)
+    m <- fin_state$mc
+    if (!is.null(m)) out$montecarlo <- list(p_pos = m$p_npv_positive, n = m$n, seed = m$seed, method = m$method, time = m$time,
+                                            hist = com_plot_mc_hist(m$draws, tr, cur), cdf = com_plot_mc_cdf(m$draws, tr, cur),
+                                            table = com_mc_table(m$summary, tr, cur), inputs = com_mc_inputs_table(m$dists, tr),
+                                            draws = m$draws)
+    en <- fin_state$energy
+    if (!is.null(en)) out$energy <- list(kpis = com_energy_kpis(en), plot = com_plot_energy(en, tr),
+                                         table = com_energy_table(en, tr), inputs = en$inputs, cut = fin_state$energy_cut)
+    b <- fin_state$bio
+    if (!is.null(b)) out$biorefinery <- list(table = com_bio_table(b$res, tr), plot = com_plot_bio(b$res, tr, cur),
+                                             residue = b$res$residue, time = b$time)
+    if (!is.null(fin_state$capex)) out$capex <- list(table = com_capex_table(fin_state$capex, tr, "US$"), total = fin_state$capex$total)
+    sch <- fin_state$schedule
+    if (!is.null(sch)) out$schedule <- list(table = com_schedule_table(sch$s1, sch$sn, sch$n, tr), n = sch$n, arr = sch$arr)
+    out
+  }
+  # Writes the extra CSV files into the export folder (before the ZIP's BOM / header post-processing)
+  write_extra_csvs <- function(dir, ex) {
+    w <- function(df, name) if (is.data.frame(df) && nrow(df))
+      utils::write.csv(df, file.path(dir, name), row.names = FALSE, na = "", fileEncoding = "UTF-8")
+    if (!is.null(ex$investment)) {
+      inv <- ex$investment; a <- inv$args; k <- inv$kpis
+      kp <- data.frame(
+        c(tr("Net present value (NPV)"), tr("Internal rate of return (IRR)"), tr("Simple payback (years)"),
+          tr("Discounted payback (years)"), tr("Profitability index"), tr("Extraction time (min)"),
+          tr("Project life (years)"), tr("Discount rate (%)"), tr("Corporate tax rate (%)"),
+          tr("Depreciation period (years)"), tr("Working capital (% of revenue)"), tr("Salvage value (USD)"),
+          tr("Ramp-up utilisation (%)"), tr("Price escalation (%/year)"), tr("Cost escalation (%/year)")),
+        c(round(k$npv, 2), round(100 * k$irr, 3), round(k$payback, 3), round(k$disc_payback, 3), round(k$pi, 4),
+          format(inv$time %||% NA), a$life, 100 * a$rate, 100 * a$tax, a$dep_years, 100 * a$wc_frac, a$salvage,
+          paste(round(100 * a$ramp, 1), collapse = ", "), 100 * a$escalation[["revenue"]], 100 * a$escalation[["cost"]]),
+        check.names = FALSE, stringsAsFactors = FALSE)
+      names(kp) <- c(tr("Parameter"), tr("Value"))
+      w(kp, "investment_summary.csv"); w(inv$table_full, "investment_cash_flow.csv"); w(inv$by_time_table, "investment_npv_by_time.csv")
+    }
+    if (!is.null(ex$sensitivity)) { w(ex$sensitivity$table, "sensitivity_tornado.csv"); w(ex$sensitivity$data, "sensitivity_all_metrics.csv") }
+    if (!is.null(ex$montecarlo)) {
+      w(ex$montecarlo$table, "monte_carlo_summary.csv"); w(ex$montecarlo$inputs, "monte_carlo_inputs.csv")
+      w(ex$montecarlo$draws, "monte_carlo_draws.csv")
+    }
+    if (!is.null(ex$energy)) w(ex$energy$table, "energy_balance.csv")
+    if (!is.null(ex$biorefinery)) w(ex$biorefinery$table, "biorefinery_two_stage.csv")
+    if (!is.null(ex$capex)) w(ex$capex$table, "capex_estimate.csv")
+    if (!is.null(ex$schedule)) w(ex$schedule$table, "plant_schedule.csv")
+  }
+
+  # ---- Extraction curve from a Kinetic Modeling module ("Send to Cost Analysis") -------------------------
+  # The Two-Site / BIC modules put a model-predicted curve in session$userData$xfer$kinetic_curve
+  # (list(time_min, yield_pct [% of raw material as loaded], source, model, label, meta, stamp); see
+  # utils/kinetic_helpers.R). On arrival the user confirms in a modal (Yes = curve + process conditions,
+  # Only curve, Cancel). The curve is loaded into the Manual Input table (input_type "text") with time/yield
+  # columns pre-selected, response unit % and dilution 1, so a normal Calculate run uses it. A note with a
+  # Clear link sits in the Input Data panel; Clear restores the previous data source and manual table.
+  # State (kin_curve, kin_pending, kin_prev, kin_last_stamp, kin_force_*) is declared next to csv_data above.
+  kin_valid_curve <- function(cv) {
+    is.list(cv) && length(cv$time_min) >= 2 && length(cv$time_min) == length(cv$yield_pct) &&
+      all(is.finite(suppressWarnings(as.numeric(cv$time_min)))) &&
+      any(is.finite(suppressWarnings(as.numeric(cv$yield_pct))))
+  }
+  # Yields rounded to 1e-4 % so the table round-trip (rhandsontable) is loss-free and edits can be detected.
+  kin_curve_df <- function(cv) data.frame(time = as.numeric(cv$time_min), yield = round(as.numeric(cv$yield_pct), 4))
+  kin_num <- function(x) {
+    x <- suppressWarnings(as.numeric(x)[1])
+    if (!isTRUE(is.finite(x))) return(NA_character_)
+    format(signif(x, 4), trim = TRUE, scientific = FALSE, drop0trailing = TRUE, big.mark = ",")
+  }
+  # Main solvent flow for the plant load that keeps the kinetic run's solvent-to-material ratio per minute
+  # (flow / loaded mass), so the curve's time axis stays valid at the Cost Analysis load. NA if unknown.
+  kin_current_load <- function() {
+    ld <- suppressWarnings(as.numeric(isolate(input$load) %||% isolate(stored_load()) %||% defaults$load)[1])
+    if (isTRUE(is.finite(ld) && ld > 0)) ld else NA_real_
+  }
+  # Constant solvent-to-feed (S/F) scale-up: the lab curve is valid on an S/F axis, so at this plant's
+  # specific solvent rate (g solvent per min per g material) its times scale by lab_rate / plant_rate.
+  # The plant rate uses the main-solvent flow and load entered here (volumetric flow converted at P, T).
+  kin_plant_rate <- function(pres = NULL, temp = NULL, comode = NULL) {
+    fl <- suppressWarnings(as.numeric(isolate(input$flow) %||% NA)[1]); ld <- kin_current_load()
+    if (!isTRUE(all(is.finite(c(fl, ld))) && fl > 0)) return(NA_real_)
+    if (!isTRUE(isolate(main_flow_mass()))) {                        # mL/min -> g/min at process conditions
+      pres <- suppressWarnings(as.numeric(pres %||% isolate(com_pt("pres")))[1])   # bar (meta and com_pt are internal)
+      temp <- suppressWarnings(as.numeric(temp %||% isolate(com_pt("temp")))[1])   # degC
+      md <- comode %||% isolate(input$comode) %||% "sfe"
+      rho <- tryCatch(if (identical(md, "swe")) supeRcrit::h2o_dens(temp, pres) else supeRcrit::co2dens(pres, temp)[["rho"]],
+                      error = function(e) NA_real_)                    # g/L
+      if (!isTRUE(is.finite(rho) && rho > 0)) return(NA_real_)
+      fl <- fl * rho / 1000
+    }
+    fl / (ld * 1000)
+  }
+  kin_lab_rate <- function(cv) {
+    m <- cv$meta %||% list()
+    fl <- suppressWarnings(as.numeric(m$flow %||% NA)[1]); mi <- suppressWarnings(as.numeric(m$mass_in %||% NA)[1])
+    if (!isTRUE(all(is.finite(c(fl, mi))) && fl > 0 && mi > 0)) NA_real_ else fl / mi
+  }
+  kin_time_factor <- function(cv, copy_conditions = FALSE) {
+    m <- cv$meta %||% list()
+    pr <- if (isTRUE(copy_conditions)) kin_plant_rate(m$pres, m$temp, m$comode) else kin_plant_rate()
+    f <- kin_lab_rate(cv) / pr
+    if (isTRUE(is.finite(f) && f > 0)) f else NA_real_
+  }
+
+  kin_apply_curve <- function(cv, copy_conditions = FALSE) {
+    cur_type <- isolate(input$input_type) %||% "single"
+    # Remember the data source to return to on Clear (only for the first curve of a chain of hand-offs)
+    if (is.null(isolate(kin_curve())))
+      kin_prev <<- list(input_type = cur_type, manual = isolate(manual_input_data$data))
+    kin_force_time <<- TRUE; kin_force_yield <<- TRUE; kin_force_resp <<- TRUE
+    kin_curve(cv)
+    manual_input_data$data <- kin_curve_df(cv)
+    edited_preview_data$data <- NULL
+    if (isTRUE(copy_conditions)) {
+      m <- cv$meta %||% list()
+      pres <- suppressWarnings(as.numeric(m$pres %||% NA)[1]); temp <- suppressWarnings(as.numeric(m$temp %||% NA)[1])
+      if (isTRUE(is.finite(pres))) kin_u_update(session, com_ust, "pres", "P", pres)
+      if (isTRUE(is.finite(temp))) kin_u_update(session, com_ust, "temp", "T", temp)
+      if (isTRUE(m$comode %in% c("sfe", "swe"))) {
+        # comode_ui re-renders when the input type switches; make that re-render keep the new process type
+        if (!identical(cur_type, "text")) kin_force_comode <<- m$comode
+        updateRadioButtons(session, "comode", selected = m$comode)
+      }
+    }
+    if (!identical(cur_type, "text")) updateRadioButtons(session, "input_type", selected = "text")
+    updateSelectInput(session, "response_unit", selected = "percent")
+    invisible(TRUE)
+  }
+
+  kin_clear <- function(restore = TRUE) {
+    prev <- kin_prev
+    kin_curve(NULL); kin_pending(NULL); kin_prev <<- NULL
+    kin_force_time <<- FALSE; kin_force_yield <<- FALSE; kin_force_resp <<- FALSE
+    kin_force_flow <<- NULL; kin_force_comode <<- NULL
+    if (isTRUE(restore) && !is.null(prev)) {
+      manual_input_data$data <- prev$manual
+      edited_preview_data$data <- NULL
+      if (!identical(prev$input_type, "text")) updateRadioButtons(session, "input_type", selected = prev$input_type)
+    }
+    invisible(TRUE)
+  }
+
+  # Source label for the stored result: the curve label, marked "(edited)" when the table no longer holds
+  # exactly the model curve. NULL when the calculation did not use a kinetic curve.
+  kin_source_label <- function(input_data) {
+    cv <- isolate(kin_curve())
+    if (is.null(cv) || !identical(isolate(input$input_type), "text") || is.null(input_data)) return(NULL)
+    ref <- kin_curve_df(cv)
+    same <- nrow(input_data) == nrow(ref) &&
+      isTRUE(all.equal(as.numeric(input_data$time), ref$time, tolerance = 1e-6)) &&
+      isTRUE(all.equal(as.numeric(input_data$yield), ref$yield, tolerance = 1e-4))
+    if (same) cv$label else paste(cv$label, i18n_r()$t("(edited)"))
+  }
+
+  # Incoming curve -> confirmation modal. ignoreInit = FALSE: this module may start only after the kinetic
+  # module has already sent the curve and switched tabs. The stamp guards against re-applying a stale curve.
+  kin_xfer <- session$userData$xfer
+  if (!is.null(kin_xfer)) {
+    observeEvent(kin_xfer$kinetic_curve, {
+      cv <- kin_xfer$kinetic_curve
+      if (!kin_valid_curve(cv)) return()
+      if (!is.null(cv$stamp) && identical(cv$stamp, kin_last_stamp)) return()
+      kin_last_stamp <<- cv$stamp
+      kin_pending(cv)
+      m <- cv$meta %||% list()
+      cond <- list()
+      if (isTRUE(m$comode %in% c("sfe", "swe")))
+        cond <- c(cond, list(tags$li(paste0(i18n_r()$t("Process Type"), ": ", toupper(m$comode)))))
+      # meta P/T are internal (bar / degC): shown in the display units
+      if (!is.na(kin_num(m$pres))) cond <- c(cond, list(tags$li(paste0(kin_u_relabel(i18n_r()$t("Pressure (bar)")), ": ",
+                                                                        kin_num(u_out(m$pres, "P"))))))
+      if (!is.na(kin_num(m$temp))) cond <- c(cond, list(tags$li(paste0(kin_u_relabel(i18n_r()$t("Temperature (\u00B0C)")), ": ",
+                                                                        kin_num(u_out(m$temp, "T"))))))
+      tf <- kin_time_factor(cv)
+      showModal(modalDialog(
+        title = i18n_r()$t("Use kinetic model curve"),
+        tags$p(tags$strong(sprintf(i18n_r()$t("Use kinetic curve from %s?"), cv$label))),
+        tags$p(class = "text-muted",
+          sprintf(i18n_r()$t("%d points up to %s min (yield as percent of raw material loaded)"),
+                  length(cv$time_min), kin_num(max(as.numeric(cv$time_min))))),
+        tags$p(i18n_r()$t("The curve replaces the Manual Input table.")),
+        if (isTRUE(is.finite(tf)))
+          tagList(checkboxInput(ns("kin_rescale_time"), value = TRUE,
+              sprintf(i18n_r()$t("Rescale the time axis to this plant's solvent flow and load (constant solvent-to-feed ratio): times x %s"),
+                      kin_num(tf))),
+            tags$small(class = "text-muted", style = "display:block; margin-top:-8px;",
+              i18n_r()$t("Uncheck to keep the laboratory times (only valid if the plant runs at the same solvent-to-feed rate).")))
+        else tags$p(class = "text-muted", i18n_r()$t("The laboratory times are kept (the run's flow or loaded mass is unknown, so the curve cannot be rescaled to this plant).")),
+        if (length(cond)) tagList(
+          tags$hr(style = "margin: 10px 0;"),
+          tags$p(tags$strong(i18n_r()$t("Also copy process conditions?"))),
+          tags$ul(style = "margin-bottom: 0;", cond)),
+        footer = tagList(
+          modalButton(i18n_r()$t("Cancel")),
+          actionButton(ns("kin_use_curve_only"), i18n_r()$t("Only curve"), class = "btn btn-default"),
+          actionButton(ns("kin_use_all"), i18n_r()$t("Yes"), class = "btn btn-primary", style = "color: white;")),
+        easyClose = FALSE
+      ))
+    }, ignoreInit = FALSE, ignoreNULL = TRUE)
+  }
+
+  kin_accept <- function(copy_conditions) {
+    cv <- kin_pending()
+    rescale <- isTRUE(isolate(input$kin_rescale_time))
+    removeModal()
+    if (is.null(cv)) return()
+    kin_pending(NULL)
+    if (rescale) {
+      tf <- kin_time_factor(cv, copy_conditions)
+      if (isTRUE(is.finite(tf))) {
+        t2 <- round(as.numeric(cv$time_min) * tf)
+        keep <- t2 >= 1 & !duplicated(t2)                 # whole minutes (the COM time slider steps by 1 min)
+        cv$time_min <- t2[keep]; cv$yield_pct <- cv$yield_pct[keep]
+        cv$label <- paste0(cv$label, sprintf(i18n_r()$t(" (time scaled x%s at constant S/F)"), kin_num(tf)))
+      }
+    }
+    kin_apply_curve(cv, copy_conditions = copy_conditions)
+    showNotification(sprintf(i18n_r()$t("Extraction curve loaded from %s. Press Calculate to run the cost analysis."), cv$label),
+                     type = "message", duration = 6)
+  }
+  observeEvent(input$kin_use_all, kin_accept(TRUE))
+  observeEvent(input$kin_use_curve_only, kin_accept(FALSE))
+
+  observeEvent(input$kin_curve_clear, {
+    kin_clear(restore = TRUE)
+    showNotification(i18n_r()$t("Kinetic curve cleared."), type = "message")
+  })
+  # Leaving Manual Input, clearing/replacing the table or resetting the module ends the hand-off
+  # (the table keeps whatever it holds; only the note and the source label go).
+  observeEvent(input$input_type, {
+    if (!is.null(kin_curve()) && !identical(input$input_type, "text")) kin_clear(restore = FALSE)
+  }, ignoreInit = TRUE)
+  observeEvent(input$clear_data, { if (!is.null(kin_curve())) kin_clear(restore = FALSE) }, ignoreInit = TRUE)
+  observeEvent(input$load_example_data, { if (!is.null(kin_curve())) kin_clear(restore = FALSE) }, ignoreInit = TRUE)
+  observeEvent(input$reset, { if (!is.null(kin_curve())) kin_clear(restore = FALSE) }, ignoreInit = TRUE)
+
+  output$kinetic_curve_note_ui <- renderUI({
+    cv <- kin_curve()
+    if (is.null(cv)) return(NULL)
+    div(
+      style = "background-color: #e8f4fd; border: 1px solid #b6dcf5; border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 8px;",
+      icon("chart-line", style = "color: #1f6fa8; margin-top: 3px;"),
+      div(style = "flex: 1;",
+        tags$span(style = "color: #1f4e79;", sprintf(i18n_r()$t("Extraction curve: from %s"), cv$label)),
+        tags$br(),
+        tags$small(class = "text-muted",
+          sprintf(i18n_r()$t("%d points up to %s min (yield as percent of raw material loaded)"),
+                  length(cv$time_min), kin_num(max(as.numeric(cv$time_min)))))),
+      with_tooltip(actionLink(ns("kin_curve_clear"), i18n$t("Clear"),
+        style = "font-size: 11px; padding: 1px 6px; border-radius: 3px; text-decoration: none; background-color: #dc3545; color: white; white-space: nowrap;"),
+        "Remove the kinetic curve and return to the previous input")
+    )
+  })
+  outputOptions(output, "kinetic_curve_note_ui", suspendWhenHidden = FALSE)
+
+  # Project files: keep the active hand-off curve (restored straight into the table, without the modal).
+  if (exists("register_project_hook")) {
+    register_project_hook(session, "com_analysis_curve",
+      # `units`: the display units the module's P/T input values were saved in (the curve itself is unit-free)
+      get = function() { cv <- isolate(kin_curve()); if (is.null(cv)) NULL else list(curve = cv, units = isolate(units_pref(session))) },
+      set = function(x) {
+        cv <- x$curve
+        if (kin_valid_curve(cv)) {
+          kin_last_stamp <<- cv$stamp
+          kin_apply_curve(cv, copy_conditions = FALSE)
+        }
+      })
+  }
+
+  # ---- Send settings to DoE Desirability ----------------------------------------------------------------------
+  # Stores the calcom() argument list exactly as Calculate would pass it (plain data, no reactives) in
+  # session$userData$xfer$com_settings, with a label and a stamp, and switches to the Desirability tab, where the
+  # "Cost objective" panel uses it to add the specific cost of manufacturing as a desirability term.
+  observeEvent(input$send_to_desir, {
+    xf <- session$userData$xfer
+    if (is.null(xf)) {
+      showNotification(i18n_r()$t("Sending settings is not available in this session."), type = "warning")
+      return()
+    }
+    tryCatch({
+      input_data <- prepare_input_data()
+      if (is.null(input_data) || !nrow(input_data)) stop(i18n_r()$t("No input data available. Please provide valid input data before calculating."))
+      params <- prepare_parameters()
+      multi <- nrow(input_data) > 1
+      args <- list(
+        input = if (multi) as.data.frame(input_data) else c(time = input_data$time[1], yield = input_data$yield[1]),
+        invars = c("time", "yield"), gen = params$gen, crm = params$crm, cut = params$cut, col = params$col,
+        fci = params$fci, auxpr = params$auxpr, auxfr = params$auxfr, taxrate = params$taxrate,
+        cosol_loss = params$cosol_loss, msol_loss_frac = params$msol_loss_frac, flowpar = params$flowpar,
+        comode = params$comode, mass_flow = params$mass_flow, feed_density = params$feed_density,
+        use_coefs = params$use_coefs, coefs = params$coefs, response_unit = params$response_unit,
+        moisture_content = params$moisture_content, response_name = params$response_name,
+        additional_responses = params$additional_responses,
+        eos = if (is.null(input$eos)) "bender" else input$eos)
+      nm <- as.character(params$response_name %||% "")
+      label <- paste0(if (nzchar(nm)) nm else i18n_r()$t("Cost Analysis"), " (", toupper(as.character(params$comode %||% "sfe")), ", ",
+                      format(Sys.time(), "%H:%M:%S"), ")")
+      xf$com_settings <- list(args = args, label = label, stamp = as.numeric(Sys.time()))
+      if (is.function(session$userData$goto_tab)) session$userData$goto_tab("doe_desir")
+      showNotification(i18n_r()$t("Cost settings sent to DoE Desirability (Cost objective panel)."), type = "message", duration = 6)
+    }, error = function(e) {
+      showNotification(paste(i18n_r()$t("Could not send the settings:"), conditionMessage(e)), type = "error")
+    })
+  })
 
 }

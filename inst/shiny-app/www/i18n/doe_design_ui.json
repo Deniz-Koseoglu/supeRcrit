@@ -264,6 +264,746 @@
       "en": "Randomize the order of experimental runs. Highly recommended to reduce the effect of systematic errors and time-dependent variability.",
       "ru": "Рандомизировать порядок опытов. Настоятельно рекомендуется для снижения влияния систематических ошибок и временной изменчивости.",
       "tr": "Deneysel çalışmaların sırasını rastgeleleştirin. Sistematik hataların ve zamana bağlı değişkenliğin etkisini azaltmak için şiddetle tavsiye edilir."
+    },
+    {
+      "en": "Mixture design: simplex-lattice {lat} for {q} components with {runs} runs",
+      "ru": "Дизайн смеси: симплекс-решётка {lat} для {q} компонентов с {runs} опытами",
+      "tr": "Karışım tasarımı: {q} bileşen için simpleks-kafes {lat}, {runs} deney"
+    },
+    {
+      "en": "Mixture design: simplex-centroid for {q} components with {runs} runs",
+      "ru": "Дизайн смеси: симплекс-центроид для {q} компонентов с {runs} опытами",
+      "tr": "Karışım tasarımı: {q} bileşen için simpleks-merkezkaç (centroid), {runs} deney"
+    },
+    {
+      "en": "Mixture design: extreme vertices for {q} components with {runs} runs",
+      "ru": "Дизайн смеси: крайние вершины для {q} компонентов с {runs} опытами",
+      "tr": "Karışım tasarımı: {q} bileşen için uç köşeler (extreme vertices), {runs} deney"
+    },
+    {
+      "en": "L-pseudocomponents",
+      "ru": "L-псевдокомпоненты",
+      "tr": "L-sözde bileşenler"
+    },
+    {
+      "en": "with axial and centroid check points",
+      "ru": "с осевыми и центроидной контрольными точками",
+      "tr": "eksenel ve merkez kontrol noktalarıyla"
+    },
+    {
+      "en": "with axial check points",
+      "ru": "с осевыми контрольными точками",
+      "tr": "eksenel kontrol noktalarıyla"
+    },
+    {
+      "en": "with a centroid check point",
+      "ru": "с контрольной точкой в центроиде",
+      "tr": "merkez (centroid) kontrol noktasıyla"
+    },
+    {
+      "en": "linear",
+      "ru": "линейная",
+      "tr": "doğrusal"
+    },
+    {
+      "en": "interaction",
+      "ru": "с взаимодействиями",
+      "tr": "etkileşimli"
+    },
+    {
+      "en": "quadratic",
+      "ru": "квадратичная",
+      "tr": "kuadratik"
+    },
+    {
+      "en": "D-optimal design for {k} factors with {runs} runs selected from {cand} candidate points; model: {model} ({p} parameters)",
+      "ru": "D-оптимальный дизайн для {k} факторов: {runs} опытов выбрано из {cand} точек-кандидатов; модель: {model} ({p} параметров)",
+      "tr": "{k} faktör için D-optimal tasarım: {cand} aday noktadan seçilen {runs} deney; model: {model} ({p} parametre)"
+    },
+    {
+      "en": "constrained region",
+      "ru": "ограниченная область",
+      "tr": "kısıtlı bölge"
+    },
+    {
+      "en": "Design with {runs} runs",
+      "ru": "Дизайн с {runs} опытами",
+      "tr": "{runs} deneyli tasarım"
+    },
+    {
+      "en": "D-efficiency {x}%",
+      "ru": "D-эффективность {x}%",
+      "tr": "D-verimliliği %{x}"
+    },
+    {
+      "en": "total of {n} runs in {b} blocks",
+      "ru": "всего {n} опытов в {b} блоках",
+      "tr": "{b} blokta toplam {n} deney"
+    },
+    {
+      "en": "runs ordered into {w} whole plots for hard-to-change factor(s) {f}",
+      "ru": "опыты сгруппированы в {w} целых делянок (whole plots) по трудноизменяемому фактору(ам) {f}",
+      "tr": "deneyler, değiştirilmesi zor faktör(ler) {f} için {w} ana parselde (whole plot) sıralandı"
+    },
+    {
+      "en": "augmented by a fold-over on factor {f} ({n} runs added in block {b})",
+      "ru": "дополнен зеркальным отражением (fold-over) по фактору {f} ({n} опытов добавлено в блок {b})",
+      "tr": "{f} faktörü üzerinde katlama (fold-over) ile genişletildi ({b}. bloğa {n} deney eklendi)"
+    },
+    {
+      "en": "augmented by a full fold-over ({n} runs added in block {b})",
+      "ru": "дополнен полным зеркальным отражением (fold-over) ({n} опытов добавлено в блок {b})",
+      "tr": "tam katlama (fold-over) ile genişletildi ({b}. bloğa {n} deney eklendi)"
+    },
+    {
+      "en": "{c} center points included",
+      "ru": "включено центральных точек: {c}",
+      "tr": "{c} merkez noktası dahil"
+    },
+    {
+      "en": "augmented with {k} axial points (alpha = {a}) and {c} center points into a central composite design (block {b})",
+      "ru": "дополнен {k} осевыми точками (альфа = {a}) и {c} центральными точками до центрального композиционного дизайна (блок {b})",
+      "tr": "{k} eksenel nokta (alfa = {a}) ve {c} merkez noktasıyla merkezi kompozit tasarıma genişletildi (blok {b})"
+    },
+    {
+      "en": "augmented with {c} center points (block {b})",
+      "ru": "дополнен {c} центральными точками (блок {b})",
+      "tr": "{c} merkez noktasıyla genişletildi (blok {b})"
+    },
+    {
+      "en": "HTC order",
+      "ru": "порядок для трудноизменяемых факторов",
+      "tr": "değiştirilmesi zor faktör sırası"
+    },
+    {
+      "en": "fold-over",
+      "ru": "зеркальное отражение (fold-over)",
+      "tr": "katlama (fold-over)"
+    },
+    {
+      "en": "center points",
+      "ru": "центральные точки",
+      "tr": "merkez noktaları"
+    },
+    {
+      "en": "augmented from",
+      "ru": "дополнен из",
+      "tr": "genişletilen tasarım:"
+    },
+    {
+      "en": "Mixture",
+      "ru": "Смесь",
+      "tr": "Karışım"
+    },
+    {
+      "en": "simplex-lattice",
+      "ru": "симплекс-решётка",
+      "tr": "simpleks-kafes"
+    },
+    {
+      "en": "simplex-centroid",
+      "ru": "симплекс-центроид",
+      "tr": "simpleks-merkez (centroid)"
+    },
+    {
+      "en": "extreme vertices",
+      "ru": "крайние вершины",
+      "tr": "uç köşeler"
+    },
+    {
+      "en": "D-optimal",
+      "ru": "D-оптимальный",
+      "tr": "D-optimal"
+    },
+    {
+      "en": "runs",
+      "ru": "опытов",
+      "tr": "deney"
+    },
+    {
+      "en": "{n}-component blend",
+      "ru": "{n}-компонентная смесь",
+      "tr": "{n} bileşenli karışım"
+    },
+    {
+      "en": "Point Type",
+      "ru": "Тип точки",
+      "tr": "Nokta Türü"
+    },
+    {
+      "en": "Whole Plot",
+      "ru": "Целая делянка",
+      "tr": "Ana Parsel"
+    },
+    {
+      "en": "Run Order",
+      "ru": "Порядок опытов",
+      "tr": "Deney Sırası"
+    },
+    {
+      "en": "Block",
+      "ru": "Блок",
+      "tr": "Blok"
+    },
+    {
+      "en": "Vertex",
+      "ru": "Вершина",
+      "tr": "Köşe"
+    },
+    {
+      "en": "Edge midpoint",
+      "ru": "Середина ребра",
+      "tr": "Kenar orta noktası"
+    },
+    {
+      "en": "Axial check",
+      "ru": "Осевая контрольная",
+      "tr": "Eksenel kontrol"
+    },
+    {
+      "en": "Mixture designs require 2-6 components!",
+      "ru": "Дизайны смесей требуют 2-6 компонентов!",
+      "tr": "Karışım tasarımları 2-6 bileşen gerektirir!"
+    },
+    {
+      "en": "The lower bounds sum to 1 or more: no feasible mixture region!",
+      "ru": "Сумма нижних границ равна 1 или больше: допустимой области смеси нет!",
+      "tr": "Alt sınırların toplamı 1 veya daha fazla: uygun karışım bölgesi yok!"
+    },
+    {
+      "en": "Component proportions sum to 1. Lower bounds are handled with L-pseudocomponents; upper bounds that cut the simplex switch to an extreme-vertices design.",
+      "ru": "Сумма долей компонентов равна 1. Нижние границы учитываются через L-псевдокомпоненты; верхние границы, отсекающие часть симплекса, переключают на дизайн крайних вершин.",
+      "tr": "Bileşen oranlarının toplamı 1'dir. Alt sınırlar L-sözde bileşenlerle ele alınır; simpleksi kesen üst sınırlar uç köşeler tasarımına geçirir."
+    },
+    {
+      "en": "D-optimal designs are available for 2-6 factors here!",
+      "ru": "Здесь D-оптимальные дизайны доступны для 2-6 факторов!",
+      "tr": "D-optimal tasarımlar burada 2-6 faktör için kullanılabilir!"
+    },
+    {
+      "en": "The selected model has {p} parameters: at least {p} runs are needed, about {p5} are recommended.",
+      "ru": "Выбранная модель имеет {p} параметров: нужно не менее {p} опытов, рекомендуется около {p5}.",
+      "tr": "Seçilen modelin {p} parametresi var: en az {p} deney gerekir, yaklaşık {p5} önerilir."
+    },
+    {
+      "en": "Order runs for hard-to-change factors",
+      "ru": "Упорядочить опыты для трудноизменяемых факторов",
+      "tr": "Deneyleri değiştirilmesi zor faktörlere göre sırala"
+    },
+    {
+      "en": "Group runs that share the level of a hard-to-change factor (e.g. temperature) into consecutive whole plots. Whole plots and the runs inside them are randomised.",
+      "ru": "Сгруппировать опыты с одинаковым уровнем трудноизменяемого фактора (например, температуры) в последовательные целые делянки. Порядок делянок и опытов внутри них рандомизируется.",
+      "tr": "Değiştirilmesi zor bir faktörün (ör. sıcaklık) aynı seviyesini paylaşan deneyleri ardışık ana parsellerde grupla. Ana parsellerin ve içlerindeki deneylerin sırası rastgeleleştirilir."
+    },
+    {
+      "en": "Hard-to-change factor(s)",
+      "ru": "Трудноизменяемый фактор(ы)",
+      "tr": "Değiştirilmesi zor faktör(ler)"
+    },
+    {
+      "en": "Max. runs per whole plot",
+      "ru": "Макс. опытов на делянку",
+      "tr": "Ana parsel başına en fazla deney"
+    },
+    {
+      "en": "Optional: split large groups so that the hard-to-change factor is reset after at most this many runs. 0 = one whole plot per level.",
+      "ru": "Необязательно: разбить большие группы, чтобы трудноизменяемый фактор переустанавливался не реже, чем через указанное число опытов. 0 = одна делянка на уровень.",
+      "tr": "İsteğe bağlı: büyük grupları bölerek değiştirilmesi zor faktörün en fazla bu kadar deneyden sonra yeniden ayarlanmasını sağlar. 0 = her seviye için bir ana parsel."
+    },
+    {
+      "en": "Restricted randomisation makes this a split-plot experiment: effects of hard-to-change factors have larger (whole-plot) error. The app does not provide a REML split-plot analysis, so treat their p-values with caution.",
+      "ru": "Ограниченная рандомизация делает эксперимент планом с расщеплёнными делянками (split-plot): эффекты трудноизменяемых факторов имеют большую ошибку (на уровне делянок). Приложение не выполняет REML-анализ split-plot, поэтому относитесь к их p-значениям с осторожностью.",
+      "tr": "Kısıtlı rastgeleleştirme bu deneyi bölünmüş parsel (split-plot) deneyi yapar: değiştirilmesi zor faktörlerin etkileri daha büyük (ana parsel) hataya sahiptir. Uygulama REML bölünmüş parsel analizi sunmaz; bu nedenle bu faktörlerin p-değerlerini dikkatle yorumlayın."
+    },
+    {
+      "en": "Choose the type of experimental design to generate. Box-Behnken and Central Composite are response surface designs. Full and Fractional Factorial are screening designs. Taguchi uses orthogonal arrays for robust design. Mixture designs are for blends whose proportions sum to 1 (e.g. co-solvent mixtures). D-optimal designs pick the most informative runs for a chosen model, also inside constrained regions.",
+      "ru": "Выберите тип генерируемого плана эксперимента. Бокса-Бенкена и центральный композиционный — планы поверхности отклика. Полный и дробный факторные — отсеивающие планы. Тагучи использует ортогональные массивы для робастного проектирования. Дизайны смесей предназначены для смесей, доли которых в сумме дают 1 (например, смеси сорастворителей). D-оптимальные дизайны отбирают наиболее информативные опыты для выбранной модели, в том числе в ограниченных областях.",
+      "tr": "Oluşturulacak deney tasarımı türünü seçin. Box-Behnken ve Merkezi Kompozit, yanıt yüzeyi tasarımlarıdır. Tam ve Kesirli Faktöriyel, tarama tasarımlarıdır. Taguchi, sağlam tasarım için ortogonal diziler kullanır. Karışım tasarımları, oranlarının toplamı 1 olan karışımlar içindir (ör. eş-çözücü karışımları). D-optimal tasarımlar, seçilen model için en bilgilendirici deneyleri kısıtlı bölgelerde de seçer."
+    },
+    {
+      "en": "Mixture Design (simplex)",
+      "ru": "Дизайн смеси (симплекс)",
+      "tr": "Karışım Tasarımı (simpleks)"
+    },
+    {
+      "en": "D-optimal Design",
+      "ru": "D-оптимальный дизайн",
+      "tr": "D-optimal Tasarım"
+    },
+    {
+      "en": "Number of Components",
+      "ru": "Количество компонентов",
+      "tr": "Bileşen Sayısı"
+    },
+    {
+      "en": "Number of mixture components (e.g. solvents in a co-solvent blend). Their proportions always sum to 1.",
+      "ru": "Количество компонентов смеси (например, растворителей в смеси сорастворителей). Сумма их долей всегда равна 1.",
+      "tr": "Karışım bileşenlerinin sayısı (ör. eş-çözücü karışımındaki çözücüler). Oranlarının toplamı her zaman 1'dir."
+    },
+    {
+      "en": "Lattice Degree",
+      "ru": "Степень решётки",
+      "tr": "Kafes Derecesi"
+    },
+    {
+      "en": "Simplex-lattice degree m: proportions take the values 0, 1/m, ..., 1. Degree 2 supports a quadratic Scheffe model, degree 3 a cubic one. For simplex-centroid designs it limits the blends to at most m components (plus the overall centroid).",
+      "ru": "Степень симплекс-решётки m: доли принимают значения 0, 1/m, ..., 1. Степень 2 позволяет оценить квадратичную модель Шеффе, степень 3 — кубическую. Для симплекс-центроидных дизайнов ограничивает смеси не более чем m компонентами (плюс общий центроид).",
+      "tr": "Simpleks-kafes derecesi m: oranlar 0, 1/m, ..., 1 değerlerini alır. Derece 2 kuadratik Scheffe modelini, derece 3 kübik modeli destekler. Simpleks-merkez tasarımlarında karışımları en fazla m bileşenle sınırlar (artı genel merkez)."
+    },
+    {
+      "en": "Number of Runs",
+      "ru": "Количество опытов",
+      "tr": "Deney Sayısı"
+    },
+    {
+      "en": "Number of experimental runs to select. It must be at least the number of model parameters; about 5 more runs give degrees of freedom for lack-of-fit and error.",
+      "ru": "Число отбираемых опытов. Оно должно быть не меньше числа параметров модели; около 5 дополнительных опытов дают степени свободы для неадекватности и ошибки.",
+      "tr": "Seçilecek deney sayısı. En az model parametresi sayısı kadar olmalıdır; yaklaşık 5 ek deney, uyum eksikliği ve hata için serbestlik derecesi sağlar."
+    },
+    {
+      "en": "Component {n} Name",
+      "ru": "Название компонента {n}",
+      "tr": "Bileşen {n} Adı"
+    },
+    {
+      "en": "A descriptive name for this mixture component (e.g. Ethanol, Water).",
+      "ru": "Описательное название компонента смеси (например, Этанол, Вода).",
+      "tr": "Bu karışım bileşeni için açıklayıcı bir ad (ör. Etanol, Su)."
+    },
+    {
+      "en": "Component Name",
+      "ru": "Название компонента",
+      "tr": "Bileşen Adı"
+    },
+    {
+      "en": "Lower Bound",
+      "ru": "Нижняя граница",
+      "tr": "Alt Sınır"
+    },
+    {
+      "en": "Minimum proportion (0-1) of this component in every blend. The lower bounds must sum to less than 1.",
+      "ru": "Минимальная доля (0-1) этого компонента в каждой смеси. Сумма нижних границ должна быть меньше 1.",
+      "tr": "Bu bileşenin her karışımdaki en düşük oranı (0-1). Alt sınırların toplamı 1'den küçük olmalıdır."
+    },
+    {
+      "en": "Upper Bound",
+      "ru": "Верхняя граница",
+      "tr": "Üst Sınır"
+    },
+    {
+      "en": "Maximum proportion (0-1) of this component. Leave at 1 for no upper limit.",
+      "ru": "Максимальная доля (0-1) этого компонента. Оставьте 1, если верхнего предела нет.",
+      "tr": "Bu bileşenin en yüksek oranı (0-1). Üst sınır yoksa 1 olarak bırakın."
+    },
+    {
+      "en": "Mixture Design Type",
+      "ru": "Тип дизайна смеси",
+      "tr": "Karışım Tasarımı Türü"
+    },
+    {
+      "en": "Simplex-lattice: all blends whose proportions are multiples of 1/m. Simplex-centroid: every subset of components blended in equal proportions (pure components, 50:50 blends, ..., overall centroid).",
+      "ru": "Симплекс-решётка: все смеси, доли которых кратны 1/m. Симплекс-центроид: каждое подмножество компонентов в равных долях (чистые компоненты, смеси 50:50, ..., общий центроид).",
+      "tr": "Simpleks-kafes: oranları 1/m'nin katları olan tüm karışımlar. Simpleks-merkez: her bileşen alt kümesinin eşit oranlı karışımı (saf bileşenler, 50:50 karışımlar, ..., genel merkez)."
+    },
+    {
+      "en": "Simplex-lattice",
+      "ru": "Симплекс-решётка",
+      "tr": "Simpleks-kafes"
+    },
+    {
+      "en": "Simplex-centroid",
+      "ru": "Симплекс-центроид",
+      "tr": "Simpleks-merkez (centroid)"
+    },
+    {
+      "en": "Check Points",
+      "ru": "Контрольные точки",
+      "tr": "Kontrol Noktaları"
+    },
+    {
+      "en": "Extra blends to test the model: axial check points lie halfway between the overall centroid and each pure component; the overall centroid is the equal blend of all components.",
+      "ru": "Дополнительные смеси для проверки модели: осевые контрольные точки лежат посередине между общим центроидом и каждым чистым компонентом; общий центроид — смесь всех компонентов в равных долях.",
+      "tr": "Modeli sınamak için ek karışımlar: eksenel kontrol noktaları genel merkez ile her saf bileşenin ortasında yer alır; genel merkez tüm bileşenlerin eşit karışımıdır."
+    },
+    {
+      "en": "Axial check points",
+      "ru": "Осевые контрольные точки",
+      "tr": "Eksenel kontrol noktaları"
+    },
+    {
+      "en": "Overall centroid",
+      "ru": "Общий центроид",
+      "tr": "Genel merkez (centroid)"
+    },
+    {
+      "en": "Model to Support",
+      "ru": "Поддерживаемая модель",
+      "tr": "Desteklenecek Model"
+    },
+    {
+      "en": "The model the design must estimate. Linear: main effects. Interaction: plus two-factor interactions. Quadratic: plus squared terms (response surface).",
+      "ru": "Модель, которую должен оценивать дизайн. Линейная: главные эффекты. С взаимодействиями: плюс парные взаимодействия. Квадратичная: плюс квадратичные члены (поверхность отклика).",
+      "tr": "Tasarımın tahmin etmesi gereken model. Doğrusal: ana etkiler. Etkileşimli: artı iki faktörlü etkileşimler. Kuadratik: artı kare terimler (yanıt yüzeyi)."
+    },
+    {
+      "en": "Add a linear constraint",
+      "ru": "Добавить линейное ограничение",
+      "tr": "Doğrusal kısıt ekle"
+    },
+    {
+      "en": "Constraint in real units: a · X + b · Y (≤ or ≥) c. Runs outside the feasible region are never selected, e.g. to avoid unsafe pressure-temperature combinations.",
+      "ru": "Ограничение в реальных единицах: a · X + b · Y (≤ или ≥) c. Опыты вне допустимой области никогда не выбираются, например, чтобы избежать небезопасных сочетаний давления и температуры.",
+      "tr": "Gerçek birimlerde kısıt: a · X + b · Y (≤ veya ≥) c. Uygun bölge dışındaki deneyler asla seçilmez; ör. güvenli olmayan basınç-sıcaklık kombinasyonlarından kaçınmak için."
+    },
+    {
+      "en": "Relation",
+      "ru": "Отношение",
+      "tr": "İlişki"
+    },
+    {
+      "en": "Every component needs a lower and an upper bound between 0 and 1.",
+      "ru": "Для каждого компонента нужны нижняя и верхняя границы от 0 до 1.",
+      "tr": "Her bileşen için 0 ile 1 arasında bir alt ve bir üst sınır gerekir."
+    },
+    {
+      "en": "Min must be less than Max for factor:",
+      "ru": "Мин должно быть меньше Макс для фактора:",
+      "tr": "Faktör için Min, Maks'tan küçük olmalıdır:"
+    },
+    {
+      "en": "Complete the constraint coefficients a, b and c.",
+      "ru": "Заполните коэффициенты ограничения a, b и c.",
+      "tr": "Kısıt katsayıları a, b ve c'yi doldurun."
+    },
+    {
+      "en": "Model to Evaluate",
+      "ru": "Оцениваемая модель",
+      "tr": "Değerlendirilecek Model"
+    },
+    {
+      "en": "The model whose estimation quality is evaluated: variance inflation, leverage, efficiencies and prediction variance all depend on the model.",
+      "ru": "Модель, для которой оценивается качество оценивания: инфляция дисперсии, рычаги, эффективности и дисперсия предсказания зависят от модели.",
+      "tr": "Tahmin kalitesi değerlendirilecek model: varyans şişmesi, kaldıraç, verimlilikler ve tahmin varyansı modele bağlıdır."
+    },
+    {
+      "en": "Design Region",
+      "ru": "Область плана",
+      "tr": "Tasarım Bölgesi"
+    },
+    {
+      "en": "Region over which the scaled prediction variance is sampled for the FDS plot: cuboidal (each factor over its range) or spherical (suitable for rotatable central composite designs).",
+      "ru": "Область, в которой выбирается масштабированная дисперсия предсказания для графика FDS: кубическая (каждый фактор в своём диапазоне) или сферическая (подходит для ротатабельных центральных композиционных планов).",
+      "tr": "FDS grafiği için ölçeklenmiş tahmin varyansının örneklendiği bölge: küboid (her faktör kendi aralığında) veya küresel (dönebilir merkezi kompozit tasarımlar için uygun)."
+    },
+    {
+      "en": "Cuboidal",
+      "ru": "Кубическая",
+      "tr": "Küboid"
+    },
+    {
+      "en": "Spherical",
+      "ru": "Сферическая",
+      "tr": "Küresel"
+    },
+    {
+      "en": "D-efficiency (%)",
+      "ru": "D-эффективность (%)",
+      "tr": "D-verimliliği (%)"
+    },
+    {
+      "en": "A-efficiency (%)",
+      "ru": "A-эффективность (%)",
+      "tr": "A-verimliliği (%)"
+    },
+    {
+      "en": "G-efficiency (%, approx.)",
+      "ru": "G-эффективность (%, прибл.)",
+      "tr": "G-verimliliği (%, yaklaşık)"
+    },
+    {
+      "en": "Condition number",
+      "ru": "Число обусловленности",
+      "tr": "Koşul sayısı"
+    },
+    {
+      "en": "Max VIF",
+      "ru": "Макс. VIF",
+      "tr": "En büyük VIF"
+    },
+    {
+      "en": "Max leverage",
+      "ru": "Макс. рычаг",
+      "tr": "En büyük kaldıraç"
+    },
+    {
+      "en": "Mean SPV",
+      "ru": "Средняя SPV",
+      "tr": "Ortalama SPV"
+    },
+    {
+      "en": "Max SPV",
+      "ru": "Макс. SPV",
+      "tr": "En büyük SPV"
+    },
+    {
+      "en": "Design evaluation is not available for mixture designs (Scheffe models have no intercept). Use doe_mixture_fit() in R to analyse mixture experiments.",
+      "ru": "Оценка плана недоступна для дизайнов смесей (модели Шеффе не имеют свободного члена). Для анализа экспериментов со смесями используйте doe_mixture_fit() в R.",
+      "tr": "Tasarım değerlendirmesi karışım tasarımları için kullanılamaz (Scheffe modellerinde sabit terim yoktur). Karışım deneylerini analiz etmek için R'da doe_mixture_fit() kullanın."
+    },
+    {
+      "en": "Aliased (inestimable) terms:",
+      "ru": "Смешанные (неоцениваемые) члены:",
+      "tr": "Karışmış (tahmin edilemeyen) terimler:"
+    },
+    {
+      "en": "Some VIFs exceed 10: model terms are strongly correlated (multicollinearity).",
+      "ru": "Некоторые VIF превышают 10: члены модели сильно коррелированы (мультиколлинеарность).",
+      "tr": "Bazı VIF değerleri 10'u aşıyor: model terimleri güçlü biçimde ilişkili (çoklu doğrusallık)."
+    },
+    {
+      "en": "Leverage",
+      "ru": "Рычаг (leverage)",
+      "tr": "Kaldıraç"
+    },
+    {
+      "en": "Fraction of design space",
+      "ru": "Доля пространства плана",
+      "tr": "Tasarım uzayı oranı"
+    },
+    {
+      "en": "Scaled prediction variance (SPV)",
+      "ru": "Масштабированная дисперсия предсказания (SPV)",
+      "tr": "Ölçeklenmiş tahmin varyansı (SPV)"
+    },
+    {
+      "en": "Fraction of Design Space (FDS) Plot",
+      "ru": "График доли пространства плана (FDS)",
+      "tr": "Tasarım Uzayı Oranı (FDS) Grafiği"
+    },
+    {
+      "en": "Current design",
+      "ru": "Текущий дизайн",
+      "tr": "Mevcut tasarım"
+    },
+    {
+      "en": "Add runs to a two-level factorial for sequential experimentation: a fold-over de-aliases effects, axial points turn it into a central composite design, extra centre points add pure error. The added runs form a new block.",
+      "ru": "Добавьте опыты к двухуровневому факторному плану для последовательного экспериментирования: зеркальное отражение (fold-over) разделяет смешанные эффекты, осевые точки превращают его в центральный композиционный план, дополнительные центральные точки дают чистую ошибку. Добавленные опыты образуют новый блок.",
+      "tr": "Ardışık deneyler için iki seviyeli faktöriyele deney ekleyin: katlama (fold-over) karışmış etkileri ayırır, eksenel noktalar onu merkezi kompozit tasarıma dönüştürür, ek merkez noktaları saf hata sağlar. Eklenen deneyler yeni bir blok oluşturur."
+    },
+    {
+      "en": "Design to Augment",
+      "ru": "Дизайн для дополнения",
+      "tr": "Genişletilecek Tasarım"
+    },
+    {
+      "en": "Augmentation",
+      "ru": "Дополнение",
+      "tr": "Genişletme"
+    },
+    {
+      "en": "Fold-over",
+      "ru": "Зеркальное отражение (fold-over)",
+      "tr": "Katlama (fold-over)"
+    },
+    {
+      "en": "Add axial (star) points",
+      "ru": "Добавить осевые (звёздные) точки",
+      "tr": "Eksenel (yıldız) noktalar ekle"
+    },
+    {
+      "en": "Add centre points",
+      "ru": "Добавить центральные точки",
+      "tr": "Merkez noktaları ekle"
+    },
+    {
+      "en": "Fold on",
+      "ru": "Отражение по",
+      "tr": "Katlama ekseni"
+    },
+    {
+      "en": "Full fold-over reverses the signs of all factors (separates main effects from two-factor interactions). Folding on one factor de-aliases that factor and all its two-factor interactions.",
+      "ru": "Полное отражение меняет знаки всех факторов (отделяет главные эффекты от парных взаимодействий). Отражение по одному фактору разделяет этот фактор и все его парные взаимодействия.",
+      "tr": "Tam katlama tüm faktörlerin işaretlerini tersine çevirir (ana etkileri iki faktörlü etkileşimlerden ayırır). Tek bir faktör üzerinde katlama, o faktörü ve tüm iki faktörlü etkileşimlerini ayırır."
+    },
+    {
+      "en": "All factors (full fold-over)",
+      "ru": "Все факторы (полное отражение)",
+      "tr": "Tüm faktörler (tam katlama)"
+    },
+    {
+      "en": "Axial distance (alpha)",
+      "ru": "Осевое расстояние (альфа)",
+      "tr": "Eksenel uzaklık (alfa)"
+    },
+    {
+      "en": "Rotatable: alpha = F^(1/4) with F factorial runs (star points outside the factor range). Face-centred: alpha = 1 (stays within the range). Spherical: alpha = square root of the number of factors.",
+      "ru": "Ротатабельный: альфа = F^(1/4), где F — число факторных опытов (звёздные точки вне диапазона факторов). Гранецентрированный: альфа = 1 (в пределах диапазона). Сферический: альфа = квадратный корень из числа факторов.",
+      "tr": "Dönebilir: alfa = F^(1/4), F faktöriyel deney sayısı (yıldız noktaları faktör aralığının dışında). Yüz merkezli: alfa = 1 (aralık içinde kalır). Küresel: alfa = faktör sayısının karekökü."
+    },
+    {
+      "en": "Rotatable",
+      "ru": "Ротатабельный",
+      "tr": "Dönebilir"
+    },
+    {
+      "en": "Face-centred",
+      "ru": "Гранецентрированный",
+      "tr": "Yüz merkezli"
+    },
+    {
+      "en": "Centre points to add",
+      "ru": "Добавляемые центральные точки",
+      "tr": "Eklenecek merkez noktaları"
+    },
+    {
+      "en": "Number of centre points added with the new runs. Leave empty for the default: 0 for a fold-over, enough to reach 4 (2 factors) or 6 (3+ factors) in total for axial points, 3 for centre-point augmentation.",
+      "ru": "Число центральных точек, добавляемых с новыми опытами. Оставьте пустым для значения по умолчанию: 0 для отражения, до 4 (2 фактора) или 6 (3+ фактора) всего для осевых точек, 3 при добавлении центральных точек.",
+      "tr": "Yeni deneylerle eklenecek merkez noktası sayısı. Varsayılan için boş bırakın: katlama için 0, eksenel noktalar için toplamda 4'e (2 faktör) veya 6'ya (3+ faktör) ulaşacak kadar, merkez noktası genişletmesi için 3."
+    },
+    {
+      "en": "Augment design",
+      "ru": "Дополнить дизайн",
+      "tr": "Tasarımı genişlet"
+    },
+    {
+      "en": "Generate or select a design first.",
+      "ru": "Сначала сгенерируйте или выберите дизайн.",
+      "tr": "Önce bir tasarım oluşturun veya seçin."
+    },
+    {
+      "en": "Mixture designs cannot be augmented.",
+      "ru": "Дизайны смесей нельзя дополнить.",
+      "tr": "Karışım tasarımları genişletilemez."
+    },
+    {
+      "en": "Design augmented successfully!",
+      "ru": "Дизайн успешно дополнен!",
+      "tr": "Tasarım başarıyla genişletildi!"
+    },
+    {
+      "en": "Whole plots",
+      "ru": "Целые делянки",
+      "tr": "Ana parseller"
+    },
+    {
+      "en": "Blocks",
+      "ru": "Блоки",
+      "tr": "Bloklar"
+    },
+    {
+      "en": "Constraint:",
+      "ru": "Ограничение:",
+      "tr": "Kısıt:"
+    },
+    {
+      "en": "Design evaluation",
+      "ru": "Оценка плана",
+      "tr": "Tasarım değerlendirmesi"
+    },
+    {
+      "en": "Design Efficiency",
+      "ru": "Эффективность плана",
+      "tr": "Tasarım Verimliliği"
+    },
+    {
+      "en": "Variance Inflation Factors (VIF)",
+      "ru": "Факторы инфляции дисперсии (VIF)",
+      "tr": "Varyans Şişme Faktörleri (VIF)"
+    },
+    {
+      "en": "Augment Design",
+      "ru": "Дополнение дизайна",
+      "tr": "Tasarım Genişletme"
+    },
+    {
+      "en": "Evaluate Design",
+      "ru": "Оценка дизайна",
+      "tr": "Tasarımı Değerlendir"
+    },
+    {
+      "en": "Leverage of Each Run",
+      "ru": "Рычаг каждого опыта",
+      "tr": "Her Deneyin Kaldıracı"
+    },
+    {
+      "en": "Design of experiments — generated design matrix.",
+      "ru": "Планирование экспериментов — сгенерированная матрица плана.",
+      "tr": "Deney tasarımı — oluşturulan tasarım matrisi."
+    },
+    {
+      "en": "Design summary",
+      "ru": "Сводка плана",
+      "tr": "Tasarım özeti"
+    },
+    {
+      "en": "Design matrix",
+      "ru": "Матрица плана",
+      "tr": "Tasarım matrisi"
+    },
+    {
+      "en": "Confounding pattern",
+      "ru": "Структура смешивания",
+      "tr": "Karışma yapısı"
+    },
+    {
+      "en": "Effect / alias structure",
+      "ru": "Эффекты / структура смешивания",
+      "tr": "Etki / karışma yapısı"
+    },
+    {
+      "en": "No design available — generate a design first.",
+      "ru": "Дизайн отсутствует — сначала сгенерируйте дизайн.",
+      "tr": "Tasarım yok — önce bir tasarım oluşturun."
+    },
+    {
+      "en": "Design of Experiments — Design Report",
+      "ru": "Планирование экспериментов — отчёт о плане",
+      "tr": "Deney Tasarımı — Tasarım Raporu"
+    },
+    {
+      "en": "categorical factor {f} ({name}) with levels: {levels}",
+      "ru": "категориальный фактор {f} ({name}) с уровнями: {levels}",
+      "tr": "kategorik faktör {f} ({name}), seviyeler: {levels}"
+    },
+    {
+      "en": "Categorical",
+      "ru": "Категориальный",
+      "tr": "Kategorik"
+    },
+    {
+      "en": "Tick for a qualitative factor such as co-solvent type or raw-material origin, and enter its level names separated by commas. Full factorial designs need as many names as design levels (2 or 3); D-optimal designs support two-level categorical factors. Centre points of 2-level designs are split between the two levels.",
+      "ru": "Отметьте для качественного фактора, например типа сорастворителя или происхождения сырья, и введите названия его уровней через запятую. Полному факторному плану нужно столько названий, сколько уровней в плане (2 или 3); D-оптимальные планы поддерживают двухуровневые категориальные факторы. Центральные точки двухуровневых планов распределяются между двумя уровнями.",
+      "tr": "Yardımcı çözücü türü veya hammadde kökeni gibi nitel bir faktör için işaretleyin ve seviye adlarını virgülle ayırarak girin. Tam faktöriyel tasarımlar, tasarım seviyesi sayısı kadar ad gerektirir (2 veya 3); D-optimal tasarımlar iki seviyeli kategorik faktörleri destekler. 2 seviyeli tasarımların merkez noktaları iki seviye arasında bölünür."
+    },
+    {
+      "en": "Level names (comma-separated)",
+      "ru": "Названия уровней (через запятую)",
+      "tr": "Seviye adları (virgülle ayrılmış)"
+    },
+    {
+      "en": "e.g. Ethanol, Water",
+      "ru": "напр. Этанол, Вода",
+      "tr": "ör. Etanol, Su"
+    },
+    {
+      "en": "Enter at least two different level names for the categorical factor:",
+      "ru": "Введите не менее двух разных названий уровней для категориального фактора:",
+      "tr": "Kategorik faktör için en az iki farklı seviye adı girin:"
+    },
+    {
+      "en": "A categorical factor of a full factorial design needs as many level names as design levels:",
+      "ru": "Категориальному фактору полного факторного плана нужно столько названий уровней, сколько уровней в плане:",
+      "tr": "Tam faktöriyel tasarımdaki kategorik bir faktör, tasarım seviyesi sayısı kadar seviye adı gerektirir:"
+    },
+    {
+      "en": "D-optimal designs support two-level categorical factors only:",
+      "ru": "D-оптимальные планы поддерживают только двухуровневые категориальные факторы:",
+      "tr": "D-optimal tasarımlar yalnızca iki seviyeli kategorik faktörleri destekler:"
+    },
+    {
+      "en": "The linear constraint can only use numeric factors.",
+      "ru": "Линейное ограничение может использовать только числовые факторы.",
+      "tr": "Doğrusal kısıt yalnızca sayısal faktörleri kullanabilir."
     }
-  ]
+]
 }

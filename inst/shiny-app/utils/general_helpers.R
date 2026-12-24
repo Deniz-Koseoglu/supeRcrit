@@ -1,3 +1,7 @@
+# Developer diagnostics: printed only when options(supercrit.debug = TRUE) is set (silent for users)
+sc_debug <- function(x, ...) if (isTRUE(getOption("supercrit.debug", FALSE))) print(x, ...)
+sc_debug_cat <- function(...) if (isTRUE(getOption("supercrit.debug", FALSE))) cat(...)
+
 # Helper function to add legend and caption to a plotly object
 add_legend_and_caption <- function(plotly_p, ggplot_obj) {
   if (!is.null(ggplot_obj) && inherits(ggplot_obj, "ggplot")) {
@@ -156,7 +160,7 @@ merge_translation_jsons <- function(
   output_filepath <- paste0(dir_path, output_filename)
   
   if (verbose) {
-    print(paste0(i18n$t("merge_translation_jsons is running. Output file: "), output_filepath))
+    sc_debug(paste0(i18n$t("merge_translation_jsons is running. Output file: "), output_filepath))
   }
   
   # 1. Read existing translation.json ONLY for special keys
@@ -171,7 +175,7 @@ merge_translation_jsons <- function(
         }
       }
       if (verbose) {
-        print(paste0("Preserved ", length(special_key_values), " special keys from existing ", output_filename, " file."))
+        sc_debug(paste0("Preserved ", length(special_key_values), " special keys from existing ", output_filename, " file."))
       }
     }, error = function(e) {
       message("Warning: Could not read existing ", output_filename, " file. Error: ", e$message)
@@ -191,7 +195,7 @@ merge_translation_jsons <- function(
   files_to_merge <- setdiff(all_files, output_filepath)
   
   if (verbose) {
-    print(paste0("Number of files to merge: ", length(files_to_merge)))
+    sc_debug(paste0("Number of files to merge: ", length(files_to_merge)))
   }
   
   for (file_path in files_to_merge) {
@@ -200,7 +204,7 @@ merge_translation_jsons <- function(
     }
     
     if (verbose) {
-      print(paste0("Processing file: ", basename(file_path)))
+      sc_debug(paste0("Processing file: ", basename(file_path)))
     }
     
     tryCatch({
@@ -212,11 +216,11 @@ merge_translation_jsons <- function(
             merged_translation_list <- c(merged_translation_list, list(item))
             existing_lookup[[item$en]] <- item # Prevent duplicates within current merge
             if (verbose) {
-              print(paste0("Translation added (EN): ", item$en))
+              sc_debug(paste0("Translation added (EN): ", item$en))
             }
           } else if (!is.null(item$en)) {
             if (verbose) {
-              print(paste0("Duplicate translation skipped (EN): ", item$en))
+              sc_debug(paste0("Duplicate translation skipped (EN): ", item$en))
             }
           }
         }
@@ -263,7 +267,7 @@ merge_translation_jsons <- function(
         !file.copy(tmp_filepath, output_filepath, overwrite = TRUE)) stop("could not replace the existing file")
     message("Translation files successfully merged into ", output_filename, " (fresh rebuild).")
     if (verbose) {
-      print(paste0("Total number of translation entries: ", length(ordered_final_json_content$translation)))
+      sc_debug(paste0("Total number of translation entries: ", length(ordered_final_json_content$translation)))
     }
   }, error = function(e) {
     message("Error: Could not write to ", output_filename, " file. Error: ", e$message)

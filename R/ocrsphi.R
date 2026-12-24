@@ -11,8 +11,8 @@
 ocrsphi_data <- function(refresh = FALSE, variant = c("4par", "zini")) {
   # Cache the parsed bundle per variant: ocrsphi_solubility() / the co-solvent scan call this once per
   # co-solvent, and a cold readRDS per call is pure waste (mirrors CSP's .csp_cache). Two parallel bundles:
-  #   "4par" = ocrsphi_data.rds       (Markgraf old-form 4-param; the default/shipped model, 831 compounds)
-  #   "zini" = ocrsphi_data_zini.rds  (consistent 5-param ZINI dispersion; 857 compounds)
+  #   "4par" = ocrsphi_data.rds       (Markgraf old-form 4-param; the default/shipped model, 2184 compounds)
+  #   "zini" = ocrsphi_data_zini.rds  (consistent 5-param ZINI dispersion; 2184 compounds)
   # Both hold the SAME sigma profiles; only the pure-component EoS params + CO2 reference differ.
   variant <- match.arg(variant)
   if (!refresh && !is.null(.ocrsphi_cache[[variant]])) return(.ocrsphi_cache[[variant]])

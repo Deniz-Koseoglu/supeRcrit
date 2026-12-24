@@ -17,6 +17,15 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     i18n
   })
 
+  # Display units (utils/units.R; kin_u_* helpers in utils/kinetic_helpers.R): the pressure / temperature inputs
+  # show the user's preferred unit, bicmod() always receives bar / degC. .bic_pt(id) = internal value of a P/T
+  # input (the internal default while the input is not rendered yet).
+  .bic_ust <- kin_u_tracker()
+  .bic_uq <- c(pres = "P", temp = "T", flowpar_pres = "P", flowpar_temp = "T")
+  .bic_pt <- function(id, v = input[[id]]) if (is.null(v)) defaults[[id]] else kin_u_read(.bic_ust, id, .bic_uq[[id]], v)
+  # Unit text after a value in a sentence: the translated "bar" for the default unit (unchanged), else the unit
+  .bic_plab <- function() if (identical(units_pref()$P, "bar")) i18n_r()$t("bar") else u_lab("P")
+
   # Load Example button: rendered server-side so i18n_r()$t() returns a plain
   # string (rather than a shiny.i18n <span> wrapper) for the title attribute.
   output$load_example_data_btn <- renderUI({
@@ -139,18 +148,19 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
 
   output$pres_ui <- renderUI({
     numericInput(ns("pres"),
-      tags$span(i18n_r()$t("Pressure (bar)"),
+      tags$span(kin_u_relabel(i18n_r()$t("Pressure (bar)")),
         input_help(i18n_r()$t("Extraction pressure in bar. Used to calculate supercritical CO2 density via the Bender equation of state."),
                    title = i18n_r()$t("Pressure"), buttonLabel = i18n_r()$t("OK"))),
-      value = isolate(input$pres) %||% defaults$pres, min = 0)
+      value = kin_u_show(.bic_ust, "pres", "P", isolate(input$pres), defaults$pres), min = 0)
   })
 
   output$temp_ui <- renderUI({
     numericInput(ns("temp"),
-      tags$span(i18n_r()$t("Temperature (\u00B0C)"),
+      tags$span(kin_u_relabel(i18n_r()$t("Temperature (\u00B0C)")),
         input_help(i18n_r()$t("Extraction temperature in degrees Celsius. Used alongside pressure to calculate CO2 density."),
                    title = i18n_r()$t("Temperature"), buttonLabel = i18n_r()$t("OK"))),
-      value = isolate(input$temp) %||% defaults$temp, min = 0)
+      value = kin_u_show(.bic_ust, "temp", "T", isolate(input$temp), defaults$temp),
+      min = u_out(0, "T"))
   })
 
   output$mass_in_ui <- renderUI({
@@ -1592,8 +1602,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
           L_m <- switch(dim_unit_L(), "m" = L_val, "cm" = L_val / 100, "mm" = L_val / 1000)
           
           pars_list <- c(
-            pres = input$pres %||% defaults$pres,
-            temp = input$temp %||% defaults$temp,
+            pres = .bic_pt("pres"),
+            temp = .bic_pt("temp"),
             mass_in = input$mass_in %||% defaults$mass_in,
             moisture = input$moisture %||% defaults$moisture,
             D = D_m,
@@ -1607,8 +1617,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
           )
 
           # Prepare flowpar
-          fp_pres <- input$flowpar_pres %||% defaults$flowpar_pres
-          fp_temp <- input$flowpar_temp %||% defaults$flowpar_temp
+          fp_pres <- .bic_pt("flowpar_pres")
+          fp_temp <- .bic_pt("flowpar_temp")
           flowpar_vec <- if (!is.null(fp_pres) && !is.null(fp_temp) &&
             !is.na(fp_pres) && !is.na(fp_temp)) {
             c(fp_pres, fp_temp)
@@ -1682,6 +1692,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       val <- input[[input_name]]
       if (is.null(val)) {
         defaults[[input_name]]
+      } else if (input_name %in% names(.bic_uq)) {
+        kin_u_read(.bic_ust, input_name, .bic_uq[[input_name]], val)   # display unit -> bar / degC
       } else {
         val
       }
@@ -1865,7 +1877,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
           kinetic_results$etoh_frac_snapshot <- input$etoh_frac %||% 0
           kinetic_results$flow_units_snapshot <- input$flow_units %||% "g/min"
           kinetic_results$flow_value_snapshot <- input$flow %||% NA
-          kinetic_results$flowpar_snapshot <- c(input$flowpar_pres %||% NA, input$flowpar_temp %||% NA)
+          kinetic_results$flowpar_snapshot <- c(if (is.null(input$flowpar_pres)) NA else .bic_pt("flowpar_pres"),
+                                                if (is.null(input$flowpar_temp)) NA else .bic_pt("flowpar_temp"))   # bar / degC
           kinetic_results$solvent_mode_snapshot <- solvent_selected()
 
 
@@ -1905,9 +1918,13 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         } else if (grepl("flow.*units.*must not be volumetric", error_msg, ignore.case = TRUE)) {
           user_msg <- i18n$t("When Mass Flow Rate is enabled, flow units must be mass-based (g/min or kg/h), not volumetric.")
         } else if (grepl("Pressure must be between", error_msg, ignore.case = TRUE)) {
-          user_msg <- i18n$t("Pressure value is out of valid range (1-1000 bar).")
+          user_msg <- if (identical(units_pref()$P, "bar")) i18n$t("Pressure value is out of valid range (1-1000 bar).") else
+            sprintf(i18n$t("Pressure value is out of valid range (%s to %s %s)."),
+                    kin_fmt_num(u_out(1, "P")), kin_fmt_num(u_out(1000, "P")), u_lab("P"))
         } else if (grepl("Temperature must be between", error_msg, ignore.case = TRUE)) {
-          user_msg <- i18n$t("Temperature value is out of valid range (-50 to 300 °C).")
+          user_msg <- if (identical(units_pref()$T, "C")) i18n$t("Temperature value is out of valid range (-50 to 300 °C).") else
+            sprintf(i18n$t("Temperature value is out of valid range (%s to %s %s)."),
+                    kin_fmt_num(u_out(-50, "T")), kin_fmt_num(u_out(300, "T")), u_lab("T"))
         } else if (grepl("All optimization methods failed", error_msg, ignore.case = TRUE)) {
           user_msg <- i18n$t("All optimization methods failed. Please check your input data and ensure parameters are reasonable for the BIC model.")
         } else {
@@ -2068,8 +2085,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     desc_map <- c(c1 = "Constant", c2 = "Constant", qm = "Solvent at end of CER", r = "Grinding efficiency",
       ksas = "Solid-phase MT coefficient × area", G = "Initial fraction of solute in broken cells",
       G0 = "Initial fraction at CER start", kf = "Fluid-phase MT coefficient", kfa0 = "Fluid-phase MT coefficient × area",
-      thetaf = "External MT resistance", thetae = "External MT coefficient", ti = "FER duration",
-      qn = "Solvent at end of FER", qs = "Specific solubility", beta = "Solvent velocity ratio",
+      thetaf = "External MT resistance", thetae = "External MT resistance", ti = "FER duration",
+      qn = "Solvent at end of FER", qs = "Solvent at end of CER (2-period model)", beta = "Grouped kinetic coefficient (β)",
       beta1 = "Extraction rate parameter", tprime = "Time at end of CER", eprime = "Yield at end of CER")
     sym <- if (pm) .bic_sym_pm else .bic_sym
     param <- ifelse(pn %in% names(sym), sym[pn], if (pm) vapply(pn, rp_pm_quote, character(1)) else pn)
@@ -2119,38 +2136,45 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       if (!is.null(g$labels[[lb]]) && is.character(g$labels[[lb]]) && nzchar(g$labels[[lb]])) g$labels[[lb]] <- i18n_r()$t(g$labels[[lb]])
     g
   }
+  # The PDF report (Export > PDF and the Project menu's combined report): every available model's plot,
+  # parameters, observed-vs-predicted and detailed predictions.
+  .bic_write_pdf <- function(file) {
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    cmp_df <- .bic_compare_df()
+    secs <- list(list(title = i18n_r()$t("Model Comparison"), table = cmp_df, digits = 5, body_size = 10,
+      cell_fill = if (!is.null(cmp_df)) .bic_compare_hl(cmp_df) else NULL))
+    # ALL available models (not just the selected one): one plot per model + parameters + obs-vs-pred +
+    # detailed predictions, with proper math parameter notation and user-facing table columns/values.
+    for (k in .bic_avail()) {
+      r <- .bic_results_map()[[k]]$r; nm <- .bic_results_map()[[k]]$nm; if (is.null(r)) next
+      g <- tryCatch(.bic_plot_for(k), error = function(e) NULL)
+      if (!is.null(g)) secs <- c(secs, list(list(title = paste0(i18n_r()$t("Model"), ": ", nm),
+        plots = list(list(plot = g, title = NULL, height = 3.4)))))
+      pdf_m <- .bic_params_df(r, pm = TRUE); if (!is.null(pdf_m))
+        secs <- c(secs, list(list(title = if (is.null(g)) paste0(i18n_r()$t("Model"), ": ", nm) else NULL,
+          table = pdf_m, table_title = i18n_r()$t("Parameters"), math_col = 1L, body_size = 10)))
+      op <- .bic_ordt_df(r, k); if (!is.null(op))
+        secs <- c(secs, list(list(title = i18n_r()$t("Observed vs predicted"), table = op, digits = 5, body_size = 9.5)))
+      dp <- .bic_mdt_df(r, k); if (!is.null(dp))
+        secs <- c(secs, list(list(title = i18n_r()$t("Detailed predictions"), table = dp, digits = 5)))
+    }
+    export <- list(title = i18n_r()$t("Broken-and-Intact Cells — Report"),
+      intro = i18n_r()$t("Broken-and-intact-cells (BIC) kinetic model comparison and parameters."),
+      sections = secs)
+    build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
+  }
   output$export_pdf <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_kinetic_bic_report"), ".pdf"),
     content = function(file) {
       req(kinetic_results$available_models)
       pid <- showNotification(i18n$t("Preparing export..."), type = "message", duration = NULL); on.exit(removeNotification(pid), add = TRUE)
-      tryCatch({
-        logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-        cmp_df <- .bic_compare_df()
-        secs <- list(list(title = i18n_r()$t("Model Comparison"), table = cmp_df, digits = 5, body_size = 10,
-          cell_fill = if (!is.null(cmp_df)) .bic_compare_hl(cmp_df) else NULL))
-        # ALL available models (not just the selected one): one plot per model + parameters + obs-vs-pred +
-        # detailed predictions, with proper math parameter notation and user-facing table columns/values.
-        for (k in .bic_avail()) {
-          r <- .bic_results_map()[[k]]$r; nm <- .bic_results_map()[[k]]$nm; if (is.null(r)) next
-          g <- tryCatch(.bic_plot_for(k), error = function(e) NULL)
-          if (!is.null(g)) secs <- c(secs, list(list(title = paste0(i18n_r()$t("Model"), ": ", nm),
-            plots = list(list(plot = g, title = NULL, height = 3.4)))))
-          pdf_m <- .bic_params_df(r, pm = TRUE); if (!is.null(pdf_m))
-            secs <- c(secs, list(list(title = if (is.null(g)) paste0(i18n_r()$t("Model"), ": ", nm) else NULL,
-              table = pdf_m, table_title = i18n_r()$t("Parameters"), math_col = 1L, body_size = 10)))
-          op <- .bic_ordt_df(r, k); if (!is.null(op))
-            secs <- c(secs, list(list(title = i18n_r()$t("Observed vs predicted"), table = op, digits = 5, body_size = 9.5)))
-          dp <- .bic_mdt_df(r, k); if (!is.null(dp))
-            secs <- c(secs, list(list(title = i18n_r()$t("Detailed predictions"), table = dp, digits = 5)))
-        }
-        export <- list(title = i18n_r()$t("Broken-and-Intact Cells — Report"),
-          intro = i18n_r()$t("Broken-and-intact-cells (BIC) kinetic model comparison and parameters."),
-          sections = secs)
-        build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
-      }, error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
+      tryCatch(.bic_write_pdf(file),
+        error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
     })
+  if (exists("register_report")) register_report(session, id = "kinetic_bic", title = i18n$t("Broken-And-Intact Cells"),
+    fn = function(file) isolate(.bic_write_pdf(file)),
+    available = function() isolate(length(.bic_avail()) > 0))
   output$export_csv <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_kinetic_bic_results"), ".csv"),
     content = function(file) {
@@ -2326,8 +2350,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         }
       },
       error = function(e) {
-        print(paste("Error converting plot:", e$message))
-        print(paste("Plot object class:", class(plot_obj)))
+        sc_debug(paste("Error converting plot:", e$message))
+        sc_debug(paste("Plot object class:", class(plot_obj)))
 
         plotly_empty(type = "scatter", mode = "markers") %>%
           add_annotations(
@@ -2494,11 +2518,11 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       "kf" = i18n_r()$t("Fluid-phase MT coefficient"),
       "kfa0" = i18n_r()$t("Fluid-phase MT coefficient \u00D7 area"),
       "thetaf" = i18n_r()$t("External MT resistance"),
-      "thetae" = i18n_r()$t("External MT coefficient"),
+      "thetae" = i18n_r()$t("External MT resistance"),
       "ti" = i18n_r()$t("FER duration"),
       "qn" = i18n_r()$t("Solvent at end of FER"),
-      "qs" = i18n_r()$t("Specific solubility"),
-      "beta" = i18n_r()$t("Solvent velocity ratio"),
+      "qs" = i18n_r()$t("Solvent at end of CER (2-period model)"),
+      "beta" = i18n_r()$t("Grouped kinetic coefficient (β)"),
       "beta1" = i18n_r()$t("Extraction rate parameter"),
       "tprime" = i18n_r()$t("Time at end of CER"),
       "eprime" = i18n_r()$t("Yield at end of CER")
@@ -3435,8 +3459,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     updateRadioButtons(session, "input_type", selected = "csv")
     # The dynamic selectInputs will reset automatically when oec_data() becomes NULL
     # or when new data is loaded.
-    updateNumericInput(session, "pres", value = defaults$pres)
-    updateNumericInput(session, "temp", value = defaults$temp)
+    kin_u_update(session, .bic_ust, "pres", "P", defaults$pres)
+    kin_u_update(session, .bic_ust, "temp", "T", defaults$temp)
     updateNumericInput(session, "mass_in", value = defaults$mass_in)
     updateNumericInput(session, "moisture", value = defaults$moisture)
     # Defaults are in metres, so the unit badges go back to "m" as well
@@ -3456,8 +3480,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
 
     # Advanced parameters
     updateNumericInput(session, "etoh_frac", value = defaults$etoh_frac)
-    updateNumericInput(session, "flowpar_temp", value = defaults$flowpar_temp)
-    updateNumericInput(session, "flowpar_pres", value = defaults$flowpar_pres)
+    kin_u_update(session, .bic_ust, "flowpar_temp", "T", defaults$flowpar_temp)
+    kin_u_update(session, .bic_ust, "flowpar_pres", "P", defaults$flowpar_pres)
     updateNumericInput(session, "ro_co2", value = defaults$ro_co2)
     updateNumericInput(session, "tmax", value = defaults$tmax)
     updateNumericInput(session, "qmax", value = defaults$qmax)
@@ -3588,6 +3612,10 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       # Apply translations
       dt_data$type <- my_mapvalues(dt_data$type, names(type_translations), type_translations, warn_missing = FALSE)
       dt_data$description <- my_mapvalues(dt_data$description, names(description_translations), description_translations, warn_missing = FALSE)
+      # Pressure / temperature are entered in the display units (converted to bar / degC for bicmod)
+      dt_data$description <- kin_u_relabel(dt_data$description)
+      if (!identical(units_pref()$P, "bar")) dt_data$units[dt_data$units == "bar"] <- u_lab("P")
+      if (!identical(units_pref()$T, "C")) dt_data$units[dt_data$units == "degC"] <- u_lab("T")
 
       DT::datatable(
         dt_data,
@@ -3962,24 +3990,24 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
 
   # Calculate predictions
   observeEvent(input$predict_calculate, {
-    print("=== PREDICTION CALCULATE BUTTON CLICKED (BIC) ===")
-    print(paste("Full model result exists:", !is.null(kinetic_results$full_result)))
+    sc_debug("=== PREDICTION CALCULATE BUTTON CLICKED (BIC) ===")
+    sc_debug(paste("Full model result exists:", !is.null(kinetic_results$full_result)))
 
     # Check if model exists
     req(kinetic_results$full_result)
 
-    print(paste("Predict input data:", predict_input_data()))
-    print(paste("Is NULL:", is.null(predict_input_data())))
-    print(paste("Length:", length(predict_input_data())))
+    sc_debug(paste("Predict input data:", predict_input_data()))
+    sc_debug(paste("Is NULL:", is.null(predict_input_data())))
+    sc_debug(paste("Length:", length(predict_input_data())))
 
     # Validate prediction data is not empty
     if (is.null(predict_input_data()) || length(predict_input_data()) == 0) {
-      print("=== SHOWING WARNING: No prediction data (BIC) ===")
+      sc_debug("=== SHOWING WARNING: No prediction data (BIC) ===")
       showNotification(i18n$t("Please enter prediction data."), type = "warning", session = session)
       return()
     }
 
-    print("=== VALIDATION PASSED, PROCEEDING (BIC) ===")
+    sc_debug("=== VALIDATION PASSED, PROCEEDING (BIC) ===")
 
     req(input$predict_model)
     req(input$predict_units)
@@ -4293,10 +4321,10 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     lines <- c(i18n_r()$t("Predictions are valid for the following process parameters:"))
     
     if (!is.null(inpr[["pres"]])) {
-      lines <- c(lines, paste0(i18n_r()$t("Pressure"), " ", i18n_r()$t("of"), " <strong>", round(inpr[["pres"]], 1), " ", i18n_r()$t("bar"), "</strong>."))
+      lines <- c(lines, paste0(i18n_r()$t("Pressure"), " ", i18n_r()$t("of"), " <strong>", round(u_out(inpr[["pres"]], "P"), 1), " ", .bic_plab(), "</strong>."))
     }
     if (!is.null(inpr[["temp"]])) {
-      lines <- c(lines, paste0(i18n_r()$t("Temperature"), " ", i18n_r()$t("of"), " <strong>", round(inpr[["temp"]], 1), " \u00B0C</strong>."))
+      lines <- c(lines, paste0(i18n_r()$t("Temperature"), " ", i18n_r()$t("of"), " <strong>", round(u_out(inpr[["temp"]], "T"), 1), " ", u_lab("T"), "</strong>."))
     }
     if (!is.null(inpr[["flow"]]) && !is.na(inpr[["flow"]])) {
       # inpr[["flow"]] is qaver in kg/s; convert to g/min (always)
@@ -4313,8 +4341,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         # flowpar is only relevant for volumetric units (mL/min, L/h)
         is_volumetric <- grepl("^mL|^L", flow_unit)
         if (is_volumetric && !is.null(flowpar) && !all(is.na(flowpar))) {
-          fp_pres <- if (!is.na(flowpar[1])) paste0("<strong>", round(flowpar[1], 1), " ", i18n_r()$t("bar"), "</strong>") else NULL
-          fp_temp <- if (!is.na(flowpar[2])) paste0("<strong>", round(flowpar[2], 1), " \u00B0C</strong>") else NULL
+          fp_pres <- if (!is.na(flowpar[1])) paste0("<strong>", round(u_out(flowpar[1], "P"), 1), " ", .bic_plab(), "</strong>") else NULL
+          fp_temp <- if (!is.na(flowpar[2])) paste0("<strong>", round(u_out(flowpar[2], "T"), 1), " ", u_lab("T"), "</strong>") else NULL
           fp_conds <- paste(c(fp_pres, fp_temp), collapse = paste0(" ", i18n_r()$t("and"), " "))
           if (nchar(fp_conds) > 0) {
             context_parts <- paste0(context_parts, " ", i18n_r()$t("at"), " ", fp_conds)
@@ -4454,10 +4482,11 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     flow_unit <- input$flow_units %||% defaults$flow_units %||% "g/min"
     is_mass <- grepl("^g/|^kg/", flow_unit)
     
-    cur <- isolate(input$flowpar_pres) %||% defaults$flowpar_pres
-    
+    # Converted only when the input is shown: hidden, it keeps the value (and unit) it was last shown in
+    cur <- if (is_mass) NULL else kin_u_show(.bic_ust, "flowpar_pres", "P", isolate(input$flowpar_pres), defaults$flowpar_pres)
+
     fp_div <- tags$div(
-      tags$label(i18n_r()$t("Flow Measurement Pressure (bar)"),
+      tags$label(kin_u_relabel(i18n_r()$t("Flow Measurement Pressure (bar)")),
         input_help(i18n_r()$t("Pressure at which your flow meter measured the CO2 flow rate. Only relevant when measured at conditions different from extraction."),
                    title = i18n_r()$t("Flow Meas. P"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label"),
@@ -4466,7 +4495,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     
     if (is_mass) {
       shinyjs::disabled(tags$div(
-        tags$label(i18n_r()$t("Flow Measurement Pressure (bar)"), class = "control-label"),
+        tags$label(kin_u_relabel(i18n_r()$t("Flow Measurement Pressure (bar)")), class = "control-label"),
         tags$div(
           style = "background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 6px 12px; color: #888; height: 34px; line-height: 22px;",
           i18n_r()$t("Not needed with mass flow")
@@ -4480,19 +4509,19 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     flow_unit <- input$flow_units %||% defaults$flow_units %||% "g/min"
     is_mass <- grepl("^g/|^kg/", flow_unit)
     
-    cur <- isolate(input$flowpar_temp) %||% defaults$flowpar_temp
-    
+    cur <- if (is_mass) NULL else kin_u_show(.bic_ust, "flowpar_temp", "T", isolate(input$flowpar_temp), defaults$flowpar_temp)
+
     ft_div <- tags$div(
-      tags$label(i18n_r()$t("Flow Measurement Temperature (\u00B0C)"),
+      tags$label(kin_u_relabel(i18n_r()$t("Flow Measurement Temperature (\u00B0C)")),
         input_help(i18n_r()$t("Temperature at which your flow meter measured the CO2 flow rate. Only relevant when measured at conditions different from extraction."),
                    title = i18n_r()$t("Flow Meas. T"), buttonLabel = i18n_r()$t("OK")),
         class = "control-label"),
-      numericInput(ns("flowpar_temp"), label = NULL, value = cur, min = 0)
+      numericInput(ns("flowpar_temp"), label = NULL, value = cur, min = u_out(0, "T"))
     )
-    
+
     if (is_mass) {
       shinyjs::disabled(tags$div(
-        tags$label(i18n_r()$t("Flow Measurement Temperature (\u00B0C)"), class = "control-label"),
+        tags$label(kin_u_relabel(i18n_r()$t("Flow Measurement Temperature (\u00B0C)")), class = "control-label"),
         tags$div(
           style = "background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 6px 12px; color: #888; height: 34px; line-height: 22px;",
           i18n_r()$t("Not needed with mass flow")
@@ -4854,5 +4883,120 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
   outputOptions(output, "ti_est_ui", suspendWhenHidden = FALSE)
   outputOptions(output, "tmax_ui", suspendWhenHidden = FALSE)
   outputOptions(output, "use_solvent_checkbox_ui", suspendWhenHidden = FALSE)
+
+  # ---- Send to Cost Analysis ---------------------------------------------------------------------------
+  # Hands a dense model-predicted extraction curve (time in min vs yield in % of the raw material as loaded)
+  # for the model shown in the Model Summary selector (Simplified / Characteristic Times / Complete; the
+  # Complete model uses the same 2- or 3-period form as the plot) to the Cost Analysis module via
+  # session$userData$xfer$kinetic_curve (contract: utils/kinetic_helpers.R), then switches to that tab.
+  # Note: the module's % yields are on a DRY basis; Cost Analysis multiplies the LOADED raw-material mass by the
+  # percentage, so the hand-off curve is extract mass / loaded mass x 100.
+  observe({
+    has <- !is.null(kinetic_results$full_result) &&
+      (!is.null(kinetic_results$sim_result) || !is.null(kinetic_results$ct_result) || !is.null(kinetic_results$cmp_result))
+    if (has) shinyjs::enable("send_to_com") else shinyjs::disable("send_to_com")
+  })
+
+  observeEvent(input$send_to_com, {
+    fit <- kinetic_results$full_result
+    avail <- c(if (!is.null(kinetic_results$sim_result)) "sim", if (!is.null(kinetic_results$ct_result)) "ct",
+               if (!is.null(kinetic_results$cmp_result)) "cmp")
+    if (is.null(fit) || !length(avail)) {
+      showNotification(i18n_r()$t("Please calculate a model first."), type = "warning")
+      return()
+    }
+    xfer <- session$userData$xfer
+    if (is.null(xfer)) return()   # running outside the full app (no hand-off store)
+    sel <- input$selected_model_detail
+    if (is.null(sel) || !sel %in% avail) sel <- avail[1]
+    variant <- if (sel == "cmp") {
+      if ("cmp2" %in% names(kinetic_results$plots_list)) "cmp2" else "cmp3"
+    } else NULL
+    curve <- tryCatch(kin_curve_from_bic(fit, model = sel, cmp_variant = variant), error = function(e) e)
+    if (inherits(curve, "error")) {
+      msg <- conditionMessage(curve)
+      if (identical(msg, "no time data")) {
+        showNotification(i18n_r()$t("The selected model has no extraction-time data, so no time-based curve can be sent."),
+                         type = "warning", duration = 8)
+      } else {
+        showNotification(paste(i18n_r()$t("Could not build the model curve:"), msg), type = "error")
+      }
+      return()
+    }
+    tryCatch({
+      inp <- fit$input
+      getp <- function(v, k) if (k %in% names(v)) unname(as.numeric(v[[k]])) else NA_real_
+      model_nm <- switch(sel, sim = "Simplified", ct = "Characteristic Times", cmp = "Complete")
+      # Label in the display units; meta (the hand-off data contract) stays in bar / degC
+      label <- sprintf("%s: %s, %s %s / %s %s", i18n_r()$t("Broken-And-Intact Cells"), i18n_r()$t(model_nm),
+                       kin_fmt_num(u_out(getp(inp, "pres"), "P")), u_lab("P"), kin_fmt_num(u_out(getp(inp, "temp"), "T")), u_lab("T"))
+      meta <- list(pres = getp(inp, "pres"), temp = getp(inp, "temp"), mass_in = getp(inp, "mass_in"),
+                   flow = kin_flow_g_min(getp(inp, "flow")), moisture = getp(inp, "moisture"), comode = "sfe",
+                   etoh = getp(inp, "etoh"), cu = getp(inp, "cu"))
+      xfer$kinetic_curve <- kin_curve_payload(curve, source = "bic", model = attr(curve, "model_key") %||% sel,
+                                              label = label, meta = meta)
+      goto <- session$userData$goto_tab
+      if (is.function(goto)) goto("com_analysis")
+      showNotification(i18n_r()$t("Model curve sent to Cost Analysis."), type = "message")
+    }, error = function(e) {
+      showNotification(paste(i18n_r()$t("Could not build the model curve:"), conditionMessage(e)), type = "error")
+    })
+  })
+
+  # ---- Extraction curve from the Run Database ("Send to Broken-and-Intact Cells") ----------------------------------
+  # The Run Database puts a recorded run's curve in session$userData$xfer$oec_curve = list(time_min,
+  # yield_pct [% of raw material as loaded], solvent_kg [cumulative kg] or NULL, meta = list(pres, temp, mass_in,
+  # moisture, flow, flow_unit, ...), target, stamp). It is loaded into the Manual Input table (Time, Yield and,
+  # when present, Solvent_g in grams with Use Solvent Data + mass units on), with response units % and the
+  # run's conditions copied into Pressure, Temperature, Mass, Moisture, Particle Diameter and Flow. ignoreInit = FALSE: this module may start only after the hand-off
+  # was made; the stamp keeps a curve from being applied twice.
+  rdb_last_stamp <- NULL
+  rdb_pending_mass_flow <- reactiveVal(FALSE)
+  if (!is.null(session$userData$xfer)) {
+    observeEvent(session$userData$xfer$oec_curve, {
+      cv <- session$userData$xfer$oec_curve
+      if (!is.list(cv) || !identical(cv$target, "kinetic_bic")) return()
+      if (!is.null(cv$stamp) && identical(cv$stamp, rdb_last_stamp)) return()
+      tt <- suppressWarnings(as.numeric(cv$time_min)); yy <- suppressWarnings(as.numeric(cv$yield_pct))
+      if (length(tt) < 2 || length(tt) != length(yy) || !all(is.finite(tt))) return()
+      rdb_last_stamp <<- cv$stamp
+      df <- data.frame(Time = tt, Yield = yy)
+      sk <- suppressWarnings(as.numeric(cv$solvent_kg))
+      has_slv <- length(sk) == length(tt) && all(is.finite(sk))
+      if (has_slv) df$Solvent_g <- sk * 1000
+      manual_input_data$data <- df
+      edited_preview_data$data <- NULL
+      m <- cv$meta %||% list()
+      setnum <- function(id, v) {
+        v <- suppressWarnings(as.numeric(v)[1])
+        if (!isTRUE(is.finite(v))) return()
+        if (id %in% names(.bic_uq)) kin_u_update(session, .bic_ust, id, .bic_uq[[id]], v)   # bar / degC -> display
+        else updateNumericInput(session, id, value = v)
+      }
+      apply_inputs <- function() {
+        updateRadioButtons(session, "input_type", selected = "manual")
+        updateSelectInput(session, "resp_units", selected = "percent")
+        updateCheckboxInput(session, "cumulative", value = TRUE)
+        setnum("pres", m$pres); setnum("temp", m$temp); setnum("mass_in", m$mass_in); setnum("flow", m$flow)
+        if (isTRUE(m$flow_unit %in% c("mL/min", "g/min", "kg/h", "L/h")))
+          updateSelectInput(session, "flow_units", selected = m$flow_unit)
+        setnum("moisture", m$moisture); setnum("dp", m$particle_mm)
+        updateCheckboxInput(session, "use_solvent", value = has_slv)
+      }
+      apply_inputs()
+      # Re-apply after this flush: a module that has just started restores remembered inputs at that point.
+      session$onFlushed(function() isolate(apply_inputs()), once = TRUE)
+      rdb_pending_mass_flow(has_slv)
+      showNotification(sprintf(i18n_r()$t("Extraction curve loaded from the Run Database: %s"), m$label %||% ""),
+                       type = "message", duration = 6)
+    }, ignoreInit = FALSE, ignoreNULL = TRUE)
+    # The mass-units checkbox only exists once Use Solvent Data is on, so set it after that re-render.
+    observeEvent(input$use_solvent, {
+      if (isTRUE(rdb_pending_mass_flow()) && isTRUE(input$use_solvent)) {
+        rdb_pending_mass_flow(FALSE)
+        shinyjs::delay(400, updateCheckboxInput(session, "mass_flow", value = TRUE))
+      }
+    }, ignoreInit = TRUE)
+  }
 
 }

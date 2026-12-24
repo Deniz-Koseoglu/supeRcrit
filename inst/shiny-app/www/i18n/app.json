@@ -814,6 +814,141 @@
       "en": "continued",
       "ru": "продолжение",
       "tr": "devamı"
+    },
+    {
+      "en": "Process Simulation: build components for the GC-EOS / GCA-EOS group-contribution equation of state and compute phase equilibria, phase envelopes and mixture critical points for CO2 systems.",
+      "ru": "Моделирование процессов: создавайте компоненты для группового уравнения состояния GC-EOS / GCA-EOS и рассчитывайте фазовые равновесия, фазовые диаграммы и критические точки смесей для систем с CO2.",
+      "tr": "Proses Simülasyonu: GC-EOS / GCA-EOS grup katkı hal denklemi için bileşenler oluşturun ve CO2 sistemleri için faz dengelerini, faz zarflarını ve karışım kritik noktalarını hesaplayın."
+    },
+    {
+      "en": "Project",
+      "ru": "Проект",
+      "tr": "Proje"
+    },
+    {
+      "en": "Save Project",
+      "ru": "Сохранить проект",
+      "tr": "Projeyi Kaydet"
+    },
+    {
+      "en": "Open Project",
+      "ru": "Открыть проект",
+      "tr": "Proje Aç"
+    },
+    {
+      "en": "Opening a project replaces the current inputs and saved items in every module.",
+      "ru": "Открытие проекта заменяет текущие входные данные и сохранённые элементы во всех модулях.",
+      "tr": "Bir proje açmak, tüm modüllerdeki mevcut girdileri ve kaydedilmiş öğeleri değiştirir."
+    },
+    {
+      "en": "Some module data could not be saved:",
+      "ru": "Не удалось сохранить данные некоторых модулей:",
+      "tr": "Bazı modül verileri kaydedilemedi:"
+    },
+    {
+      "en": "Some module data could not be restored:",
+      "ru": "Не удалось восстановить данные некоторых модулей:",
+      "tr": "Bazı modül verileri geri yüklenemedi:"
+    },
+    {
+      "en": "Project opened (saved %s with supeRcrit %s).",
+      "ru": "Проект открыт (сохранён %s в supeRcrit %s).",
+      "tr": "Proje açıldı (%s tarihinde supeRcrit %s ile kaydedildi)."
+    },
+    {
+      "en": "This file is not a supeRcrit project.",
+      "ru": "Этот файл не является проектом supeRcrit.",
+      "tr": "Bu dosya bir supeRcrit projesi değil."
+    },
+    {
+      "en": "This project was saved by a newer version of supeRcrit. Please update the app.",
+      "ru": "Этот проект сохранён в более новой версии supeRcrit. Обновите приложение.",
+      "tr": "Bu proje supeRcrit'in daha yeni bir sürümüyle kaydedilmiş. Lütfen uygulamayı güncelleyin."
+    },
+    {
+      "en": "Remember my inputs between sessions on this computer",
+      "ru": "Запоминать мои входные данные между сеансами на этом компьютере",
+      "tr": "Girdilerimi bu bilgisayarda oturumlar arasında hatırla"
+    },
+    {
+      "en": "Run Database",
+      "ru": "База данных экстракций",
+      "tr": "Ekstraksiyon Veritabanı"
+    },
+    {
+      "en": "Model Library",
+      "ru": "Библиотека моделей",
+      "tr": "Model Kütüphanesi"
+    },
+    {
+      "en": "Scale-up",
+      "ru": "Масштабирование",
+      "tr": "Ölçek Büyütme"
+    },
+    {
+      "en": "SWE Temperature Window",
+      "ru": "Температурное окно SWE",
+      "tr": "SWE Sıcaklık Penceresi"
+    },
+    {
+      "en": "Units",
+      "ru": "Единицы",
+      "tr": "Birimler"
+    },
+    {
+      "en": "Project report (PDF)",
+      "ru": "Отчёт по проекту (PDF)",
+      "tr": "Proje raporu (PDF)"
+    },
+    {
+      "en": "Building the project report...",
+      "ru": "Формирование отчёта по проекту...",
+      "tr": "Proje raporu hazırlanıyor..."
+    },
+    {
+      "en": "No module has results to report yet. Run a calculation in at least one module first.",
+      "ru": "Ни в одном модуле пока нет результатов для отчёта. Сначала выполните расчёт хотя бы в одном модуле.",
+      "tr": "Henüz hiçbir modülde raporlanacak sonuç yok. Önce en az bir modülde hesaplama yapın."
+    },
+    {
+      "en": "The report of these modules could not be generated:",
+      "ru": "Не удалось сформировать отчёт этих модулей:",
+      "tr": "Şu modüllerin raporu oluşturulamadı:"
+    },
+    {
+      "en": "Project report",
+      "ru": "Отчёт по проекту",
+      "tr": "Proje raporu"
+    },
+    {
+      "en": "supeRcrit project report",
+      "ru": "Отчёт по проекту supeRcrit",
+      "tr": "supeRcrit proje raporu"
+    },
+    {
+      "en": "Contents",
+      "ru": "Содержание",
+      "tr": "İçindekiler"
+    },
+    {
+      "en": "Not included",
+      "ru": "Не включено",
+      "tr": "Dahil edilmedi"
+    },
+    {
+      "en": "Module",
+      "ru": "Модуль",
+      "tr": "Modül"
+    },
+    {
+      "en": "supeRcrit version",
+      "ru": "Версия supeRcrit",
+      "tr": "supeRcrit sürümü"
+    },
+    {
+      "en": "Date",
+      "ru": "Дата",
+      "tr": "Tarih"
     }
   ]
 }

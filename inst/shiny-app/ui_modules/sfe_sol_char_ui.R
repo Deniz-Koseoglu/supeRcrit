@@ -67,6 +67,11 @@ solute_characterization_ui <- function(id, defaults, i18n) {
                       style = "padding: 5px 15px; display: block;")),
                     tags$li(class = "divider"),
                     tags$li(actionLink(ns("save_to_disk"), tagList(icon("floppy-disk"), " ", i18n$t("Save to Disk")),
+                      style = "padding: 5px 15px; display: block;")),
+                    tags$li(class = "divider"),
+                    tags$li(actionLink(ns("send_to_eos"), tagList(icon("share-from-square"), " ", i18n$t("Send to Process Simulation")),
+                      style = "padding: 5px 15px; display: block;")),
+                    tags$li(actionLink(ns("send_to_lle"), tagList(icon("share-from-square"), " ", i18n$t("Send to Liquid-Liquid Extraction")),
                       style = "padding: 5px 15px; display: block;"))
                   )
                 )

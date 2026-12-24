@@ -1039,6 +1039,31 @@
       "en": "Advanced Options",
       "ru": "Дополнительные параметры",
       "tr": "Gelişmiş Seçenekler"
+    },
+    {
+      "en": "Some pressure/temperature points could not be computed reliably by the solubility engine; treat them with caution.",
+      "ru": "Некоторые точки давления/температуры не удалось надёжно рассчитать с помощью модели растворимости; относитесь к ним с осторожностью.",
+      "tr": "Bazı basınç/sıcaklık noktaları çözünürlük modeliyle güvenilir şekilde hesaplanamadı; bu noktaları dikkatle değerlendirin."
+    },
+    {
+      "en": "Lower / upper 90%: empirical range of the absolute solubility from the selected engine's validation residuals (measured vs predicted pure-CO2 solubilities, compound-weighted quantiles). With a co-solvent the true uncertainty is larger; the enhancement ratio is usually more reliable than the absolute value.",
+      "ru": "Нижняя / верхняя граница 90%: эмпирический диапазон абсолютной растворимости по валидационным отклонениям выбранной модели (измеренная и предсказанная растворимость в чистом CO2, квантили с весами по соединениям). С со-растворителем истинная неопределённость больше; коэффициент усиления обычно надёжнее абсолютного значения.",
+      "tr": "Alt / üst %90: seçilen modelin doğrulama artıklarından (saf CO2'de ölçülen ve tahmin edilen çözünürlükler, bileşik ağırlıklı yüzdelikler) elde edilen mutlak çözünürlüğün ampirik aralığı. Ko-çözücü ile gerçek belirsizlik daha büyüktür; artış oranı genellikle mutlak değerden daha güvenilirdir."
+    },
+    {
+      "en": "Lower 90%",
+      "ru": "Нижняя 90%",
+      "tr": "Alt %90"
+    },
+    {
+      "en": "Upper 90%",
+      "ru": "Верхняя 90%",
+      "tr": "Üst %90"
+    },
+    {
+      "en": "Show 90% range",
+      "ru": "Показать 90% диапазон",
+      "tr": "%90 aralığını göster"
     }
   ]
 }

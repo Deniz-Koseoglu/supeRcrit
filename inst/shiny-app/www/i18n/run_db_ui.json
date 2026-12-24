@@ -1,0 +1,624 @@
+{
+      "translation": [
+            {
+                  "en": "Add Run",
+                  "ru": "Добавить опыт",
+                  "tr": "Deneme Ekle"
+            },
+            {
+                  "en": "Edit",
+                  "ru": "Изменить",
+                  "tr": "Düzenle"
+            },
+            {
+                  "en": "Duplicate",
+                  "ru": "Дублировать",
+                  "tr": "Çoğalt"
+            },
+            {
+                  "en": "Export JSON",
+                  "ru": "Экспорт JSON",
+                  "tr": "JSON Dışa Aktar"
+            },
+            {
+                  "en": "Send to Two-Site Desorption",
+                  "ru": "Отправить в Двухцентровую десорбцию",
+                  "tr": "İki Bölgeli Desorpsiyona Gönder"
+            },
+            {
+                  "en": "Send to Broken-and-Intact Cells",
+                  "ru": "Отправить в Разрушенные и целые клетки",
+                  "tr": "Kırık ve Sağlam Hücrelere Gönder"
+            },
+            {
+                  "en": "Run Table",
+                  "ru": "Таблица опытов",
+                  "tr": "Deneme Tablosu"
+            },
+            {
+                  "en": "Run overview",
+                  "ru": "Обзор опытов",
+                  "tr": "Deneme özeti"
+            },
+            {
+                  "en": "The plots use the runs that pass the table filters; the curve overlay uses the selected runs.",
+                  "ru": "Графики строятся по опытам, прошедшим фильтры таблицы; наложение кривых — по выбранным опытам.",
+                  "tr": "Grafikler tablo filtrelerinden geçen denemeleri kullanır; eğri karşılaştırması seçili denemeleri kullanır."
+            },
+            {
+                  "en": "The extraction curve needs at least 2 points.",
+                  "ru": "Кривая экстракции должна содержать не менее 2 точек.",
+                  "tr": "Ekstraksiyon eğrisi en az 2 nokta içermelidir."
+            },
+            {
+                  "en": "Curve times must not be negative.",
+                  "ru": "Время на кривой не может быть отрицательным.",
+                  "tr": "Eğri süreleri negatif olamaz."
+            },
+            {
+                  "en": "Curve times must be unique.",
+                  "ru": "Значения времени на кривой не должны повторяться.",
+                  "tr": "Eğri süreleri benzersiz olmalıdır."
+            },
+            {
+                  "en": "Curve yields must be between 0 and 100 %.",
+                  "ru": "Выходы на кривой должны быть от 0 до 100 %.",
+                  "tr": "Eğri verimleri 0 ile 100 % arasında olmalıdır."
+            },
+            {
+                  "en": "Curve solvent amounts must not be negative.",
+                  "ru": "Количество растворителя на кривой не может быть отрицательным.",
+                  "tr": "Eğrideki çözücü miktarları negatif olamaz."
+            },
+            {
+                  "en": "%s is required.",
+                  "ru": "Поле «%s» обязательно.",
+                  "tr": "%s zorunludur."
+            },
+            {
+                  "en": "%s must be a valid date (YYYY-MM-DD).",
+                  "ru": "%s: укажите корректную дату (ГГГГ-ММ-ДД).",
+                  "tr": "%s geçerli bir tarih olmalıdır (YYYY-AA-GG)."
+            },
+            {
+                  "en": "%s must be one of: %s.",
+                  "ru": "%s: допустимые значения — %s.",
+                  "tr": "%s şunlardan biri olmalıdır: %s."
+            },
+            {
+                  "en": "%s must be a number between %s and %s.",
+                  "ru": "%s: введите число от %s до %s.",
+                  "tr": "%s, %s ile %s arasında bir sayı olmalıdır."
+            },
+            {
+                  "en": "%s must be greater than 0.",
+                  "ru": "%s: значение должно быть больше 0.",
+                  "tr": "%s 0'dan büyük olmalıdır."
+            },
+            {
+                  "en": "%s is required when a flow is given.",
+                  "ru": "Поле «%s» обязательно, если указан поток.",
+                  "tr": "Akış girildiğinde %s zorunludur."
+            },
+            {
+                  "en": "Row %d: %s",
+                  "ru": "Строка %d: %s",
+                  "tr": "Satır %d: %s"
+            },
+            {
+                  "en": "'%s' in column %s is not a number.",
+                  "ru": "Значение '%s' в столбце %s не является числом.",
+                  "tr": "%2$s sütunundaki '%1$s' bir sayı değil."
+            },
+            {
+                  "en": "%d pts",
+                  "ru": "%d тчк",
+                  "tr": "%d nokta"
+            },
+            {
+                  "en": "Extraction curves",
+                  "ru": "Кривые экстракции",
+                  "tr": "Ekstraksiyon eğrileri"
+            },
+            {
+                  "en": "Total Yield (%)",
+                  "ru": "Общий выход (%)",
+                  "tr": "Toplam Verim (%)"
+            },
+            {
+                  "en": "Raw Material",
+                  "ru": "Сырьё",
+                  "tr": "Hammadde"
+            },
+            {
+                  "en": "Yield vs %s",
+                  "ru": "Выход в зависимости от: %s",
+                  "tr": "Verim - %s ilişkisi"
+            },
+            {
+                  "en": "Your run database could not be read, so changes will not be saved:",
+                  "ru": "Не удалось прочитать базу данных опытов, поэтому изменения не будут сохранены:",
+                  "tr": "Deneme veritabanı okunamadı, bu nedenle değişiklikler kaydedilmeyecek:"
+            },
+            {
+                  "en": "The run database file was damaged; the runs were recovered from its backup.",
+                  "ru": "Файл базы данных опытов был повреждён; опыты восстановлены из резервной копии.",
+                  "tr": "Deneme veritabanı dosyası bozulmuştu; denemeler yedekten kurtarıldı."
+            },
+            {
+                  "en": "The change is shown but was not saved, because the run database file could not be read.",
+                  "ru": "Изменение отображается, но не сохранено, так как файл базы данных опытов не удалось прочитать.",
+                  "tr": "Değişiklik gösteriliyor ancak kaydedilmedi, çünkü deneme veritabanı dosyası okunamadı."
+            },
+            {
+                  "en": "Could not save the run database:",
+                  "ru": "Не удалось сохранить базу данных опытов:",
+                  "tr": "Deneme veritabanı kaydedilemedi:"
+            },
+            {
+                  "en": "%d runs, %d shown, %d selected",
+                  "ru": "опытов: %d, показано: %d, выбрано: %d",
+                  "tr": "%d deneme, %d gösteriliyor, %d seçili"
+            },
+            {
+                  "en": "Export / report scope",
+                  "ru": "Объём экспорта / отчёта",
+                  "tr": "Dışa aktarma / rapor kapsamı"
+            },
+            {
+                  "en": "Which runs the CSV, JSON and PDF exports contain: the selected rows, the rows that pass the table filters, or the whole database.",
+                  "ru": "Какие опыты включаются в экспорт CSV, JSON и PDF: выбранные строки, строки, прошедшие фильтры таблицы, или вся база данных.",
+                  "tr": "CSV, JSON ve PDF dışa aktarımlarının hangi denemeleri içereceği: seçili satırlar, tablo filtrelerinden geçen satırlar veya tüm veritabanı."
+            },
+            {
+                  "en": "Selected runs",
+                  "ru": "Выбранные опыты",
+                  "tr": "Seçili denemeler"
+            },
+            {
+                  "en": "Filtered runs",
+                  "ru": "Отфильтрованные опыты",
+                  "tr": "Filtrelenmiş denemeler"
+            },
+            {
+                  "en": "All runs",
+                  "ru": "Все опыты",
+                  "tr": "Tüm denemeler"
+            },
+            {
+                  "en": "Yield plotted against",
+                  "ru": "Выход в зависимости от",
+                  "tr": "Verimin çizildiği değişken"
+            },
+            {
+                  "en": "S/F (kg/kg)",
+                  "ru": "S/F (кг/кг)",
+                  "tr": "S/F (kg/kg)"
+            },
+            {
+                  "en": "Colour by",
+                  "ru": "Цвет по",
+                  "tr": "Renklendirme"
+            },
+            {
+                  "en": "Process",
+                  "ru": "Процесс",
+                  "tr": "Proses"
+            },
+            {
+                  "en": "Operator",
+                  "ru": "Оператор",
+                  "tr": "Operatör"
+            },
+            {
+                  "en": "Lot / Batch",
+                  "ru": "Партия",
+                  "tr": "Lot / Parti"
+            },
+            {
+                  "en": "Curve x-axis",
+                  "ru": "Ось X кривой",
+                  "tr": "Eğri x ekseni"
+            },
+            {
+                  "en": "S/F (kg solvent per kg raw material) needs either a cumulative solvent column in the curve or a mass flow (kg/h, g/min); volumetric flows are converted only for SWE (water, 1 kg/L).",
+                  "ru": "Для S/F (кг растворителя на кг сырья) нужен либо столбец накопленного растворителя в кривой, либо массовый поток (кг/ч, г/мин); объёмные потоки пересчитываются только для SWE (вода, 1 кг/л).",
+                  "tr": "S/F (kg hammadde başına kg çözücü) için eğride kümülatif çözücü sütunu ya da kütlesel akış (kg/sa, g/dk) gerekir; hacimsel akışlar yalnızca SWE için dönüştürülür (su, 1 kg/L)."
+            },
+            {
+                  "en": "Select a run in the table to see its details and curve.",
+                  "ru": "Выберите опыт в таблице, чтобы увидеть его данные и кривую.",
+                  "tr": "Ayrıntılarını ve eğrisini görmek için tablodan bir deneme seçin."
+            },
+            {
+                  "en": "%d runs selected. Select a single run to edit it or send its curve.",
+                  "ru": "Выбрано опытов: %d. Выберите один опыт, чтобы изменить его или отправить кривую.",
+                  "tr": "%d deneme seçildi. Düzenlemek veya eğrisini göndermek için tek bir deneme seçin."
+            },
+            {
+                  "en": "No extraction curve for the selection.",
+                  "ru": "Для выбранного опыта нет кривой экстракции.",
+                  "tr": "Seçim için ekstraksiyon eğrisi yok."
+            },
+            {
+                  "en": "Date",
+                  "ru": "Дата",
+                  "tr": "Tarih"
+            },
+            {
+                  "en": "No runs with a total yield and this variable.",
+                  "ru": "Нет опытов с общим выходом и этой переменной.",
+                  "tr": "Toplam verimi ve bu değişkeni olan deneme yok."
+            },
+            {
+                  "en": "Select runs with curves in the Run Table to overlay them.",
+                  "ru": "Выберите опыты с кривыми в таблице опытов, чтобы наложить их.",
+                  "tr": "Eğrileri üst üste göstermek için Deneme Tablosu'ndan eğrili denemeler seçin."
+            },
+            {
+                  "en": "S/F is not available for the selected runs.",
+                  "ru": "S/F недоступно для выбранных опытов.",
+                  "tr": "Seçili denemeler için S/F hesaplanamıyor."
+            },
+            {
+                  "en": "Fields marked * are required. Yields are percent of the raw material as loaded.",
+                  "ru": "Поля, отмеченные *, обязательны. Выходы указываются в процентах от загруженного сырья.",
+                  "tr": "* ile işaretli alanlar zorunludur. Verimler yüklenen hammaddenin yüzdesidir."
+            },
+            {
+                  "en": "SFE (supercritical CO2)",
+                  "ru": "SFE (сверхкритический CO2)",
+                  "tr": "SFE (süperkritik CO2)"
+            },
+            {
+                  "en": "SWE (subcritical water)",
+                  "ru": "SWE (субкритическая вода)",
+                  "tr": "SWE (subkritik su)"
+            },
+            {
+                  "en": "Other",
+                  "ru": "Другое",
+                  "tr": "Diğer"
+            },
+            {
+                  "en": "Free text, one result per line or separated by ';', e.g. carnosic acid=12.3 %",
+                  "ru": "Свободный текст: по одному результату в строке или через ';', например: carnosic acid=12.3 %",
+                  "tr": "Serbest metin; her satıra bir sonuç veya ';' ile ayrılmış, ör. carnosic acid=12.3 %"
+            },
+            {
+                  "en": "Analytical Results",
+                  "ru": "Результаты анализа",
+                  "tr": "Analiz Sonuçları"
+            },
+            {
+                  "en": "Extraction curve (optional)",
+                  "ru": "Кривая экстракции (необязательно)",
+                  "tr": "Ekstraksiyon eğrisi (isteğe bağlı)"
+            },
+            {
+                  "en": "Paste two or three columns from Excel: time (min), cumulative yield (% of raw material as loaded) and optionally cumulative solvent (kg). A header line is ignored. Or upload a CSV file with the same columns.",
+                  "ru": "Вставьте два или три столбца из Excel: время (мин), накопленный выход (% от загруженного сырья) и, при необходимости, накопленный растворитель (кг). Строка заголовка игнорируется. Или загрузите CSV-файл с теми же столбцами.",
+                  "tr": "Excel'den iki veya üç sütun yapıştırın: süre (dk), kümülatif verim (yüklenen hammaddenin %'si) ve isteğe bağlı kümülatif çözücü (kg). Başlık satırı yok sayılır. Ya da aynı sütunları içeren bir CSV dosyası yükleyin."
+            },
+            {
+                  "en": "Extraction curve",
+                  "ru": "Кривая экстракции",
+                  "tr": "Ekstraksiyon eğrisi"
+            },
+            {
+                  "en": "Curve CSV file",
+                  "ru": "CSV-файл кривой",
+                  "tr": "Eğri CSV dosyası"
+            },
+            {
+                  "en": "Save Run",
+                  "ru": "Сохранить опыт",
+                  "tr": "Denemeyi Kaydet"
+            },
+            {
+                  "en": "Select a single run first.",
+                  "ru": "Сначала выберите один опыт.",
+                  "tr": "Önce tek bir deneme seçin."
+            },
+            {
+                  "en": "Edit Run #%s",
+                  "ru": "Изменить опыт №%s",
+                  "tr": "Deneme #%s Düzenle"
+            },
+            {
+                  "en": "Duplicate of Run #%s",
+                  "ru": "Копия опыта №%s",
+                  "tr": "Deneme #%s Kopyası"
+            },
+            {
+                  "en": "The curve file could not be read:",
+                  "ru": "Не удалось прочитать файл кривой:",
+                  "tr": "Eğri dosyası okunamadı:"
+            },
+            {
+                  "en": "No curve entered.",
+                  "ru": "Кривая не введена.",
+                  "tr": "Eğri girilmedi."
+            },
+            {
+                  "en": "%d points up to %s min, final yield %s %%",
+                  "ru": "%d точек до %s мин, конечный выход %s %%",
+                  "tr": "%2$s dk'ya kadar %1$d nokta, son verim %3$s %%"
+            },
+            {
+                  "en": "with cumulative solvent (kg)",
+                  "ru": "с накопленным растворителем (кг)",
+                  "tr": "kümülatif çözücü (kg) ile"
+            },
+            {
+                  "en": "Curve preview",
+                  "ru": "Предпросмотр кривой",
+                  "tr": "Eğri önizlemesi"
+            },
+            {
+                  "en": "Please correct:",
+                  "ru": "Исправьте:",
+                  "tr": "Lütfen düzeltin:"
+            },
+            {
+                  "en": "Run %s added.",
+                  "ru": "Опыт %s добавлен.",
+                  "tr": "Deneme %s eklendi."
+            },
+            {
+                  "en": "Run %s updated.",
+                  "ru": "Опыт %s обновлён.",
+                  "tr": "Deneme %s güncellendi."
+            },
+            {
+                  "en": "Select the runs to delete first.",
+                  "ru": "Сначала выберите опыты для удаления.",
+                  "tr": "Önce silinecek denemeleri seçin."
+            },
+            {
+                  "en": "Delete runs",
+                  "ru": "Удаление опытов",
+                  "tr": "Denemeleri sil"
+            },
+            {
+                  "en": "Delete %d run(s)? This cannot be undone (the previous file is kept as run_db.rds.bak).",
+                  "ru": "Удалить опыты (%d)? Отменить это нельзя (предыдущий файл сохраняется как run_db.rds.bak).",
+                  "tr": "%d deneme silinsin mi? Bu işlem geri alınamaz (önceki dosya run_db.rds.bak olarak saklanır)."
+            },
+            {
+                  "en": "%d run(s) deleted.",
+                  "ru": "Удалено опытов: %d.",
+                  "tr": "%d deneme silindi."
+            },
+            {
+                  "en": "Import runs",
+                  "ru": "Импорт опытов",
+                  "tr": "Denemeleri içe aktar"
+            },
+            {
+                  "en": "Import a CSV file with the template columns, or a JSON file exported from this module. Runs whose unique ID (uid) is already in the database are updated; all others are added. Rows that fail validation are skipped and listed.",
+                  "ru": "Импортируйте CSV-файл со столбцами шаблона или JSON-файл, экспортированный из этого модуля. Опыты, уникальный ID (uid) которых уже есть в базе, обновляются; остальные добавляются. Строки, не прошедшие проверку, пропускаются и перечисляются.",
+                  "tr": "Şablon sütunlarını içeren bir CSV dosyasını veya bu modülden dışa aktarılmış bir JSON dosyasını içe aktarın. Benzersiz kimliği (uid) veritabanında bulunan denemeler güncellenir, diğerleri eklenir. Doğrulamayı geçemeyen satırlar atlanır ve listelenir."
+            },
+            {
+                  "en": "The curve column holds time:yield pairs separated by ';' (optionally time:yield:solvent_kg). Comma or semicolon separated files and decimal commas are accepted. Replace the example row of the template with your own runs.",
+                  "ru": "Столбец curve содержит пары время:выход, разделённые ';' (или время:выход:solvent_kg). Допускаются файлы с разделителем запятая или точка с запятой и десятичная запятая. Замените строку-пример шаблона своими опытами.",
+                  "tr": "curve sütunu ';' ile ayrılmış süre:verim çiftlerini içerir (isteğe bağlı süre:verim:solvent_kg). Virgül veya noktalı virgülle ayrılmış dosyalar ve ondalık virgül kabul edilir. Şablondaki örnek satırı kendi denemelerinizle değiştirin."
+            },
+            {
+                  "en": "Download CSV Template",
+                  "ru": "Скачать шаблон CSV",
+                  "tr": "CSV Şablonunu İndir"
+            },
+            {
+                  "en": "CSV or JSON file",
+                  "ru": "Файл CSV или JSON",
+                  "tr": "CSV veya JSON dosyası"
+            },
+            {
+                  "en": "The file could not be imported:",
+                  "ru": "Не удалось импортировать файл:",
+                  "tr": "Dosya içe aktarılamadı:"
+            },
+            {
+                  "en": "Import finished: %d added, %d updated, %d skipped.",
+                  "ru": "Импорт завершён: добавлено %d, обновлено %d, пропущено %d.",
+                  "tr": "İçe aktarma tamamlandı: %d eklendi, %d güncellendi, %d atlandı."
+            },
+            {
+                  "en": "Import report",
+                  "ru": "Отчёт об импорте",
+                  "tr": "İçe aktarma raporu"
+            },
+            {
+                  "en": "Ignored columns:",
+                  "ru": "Пропущенные столбцы:",
+                  "tr": "Yok sayılan sütunlar:"
+            },
+            {
+                  "en": "Run Database — Report",
+                  "ru": "База данных экстракций — Отчёт",
+                  "tr": "Ekstraksiyon Veritabanı — Rapor"
+            },
+            {
+                  "en": "%d extraction runs (%s).",
+                  "ru": "Экстракционных опытов: %d (%s).",
+                  "tr": "%d ekstraksiyon denemesi (%s)."
+            },
+            {
+                  "en": "Runs with a curve",
+                  "ru": "Опыты с кривой",
+                  "tr": "Eğrisi olan denemeler"
+            },
+            {
+                  "en": "Raw materials",
+                  "ru": "Сырьё",
+                  "tr": "Hammaddeler"
+            },
+            {
+                  "en": "Raw material and conditions",
+                  "ru": "Сырьё и условия",
+                  "tr": "Hammadde ve koşullar"
+            },
+            {
+                  "en": "Products and notes",
+                  "ru": "Продукты и примечания",
+                  "tr": "Ürünler ve notlar"
+            },
+            {
+                  "en": "Only the first 12 curves are drawn.",
+                  "ru": "Показаны только первые 12 кривых.",
+                  "tr": "Yalnızca ilk 12 eğri çizilir."
+            },
+            {
+                  "en": "Error exporting the report:",
+                  "ru": "Ошибка при экспорте отчёта:",
+                  "tr": "Rapor dışa aktarılırken hata:"
+            },
+            {
+                  "en": "Select a single run that has an extraction curve.",
+                  "ru": "Выберите один опыт, у которого есть кривая экстракции.",
+                  "tr": "Ekstraksiyon eğrisi olan tek bir deneme seçin."
+            },
+            {
+                  "en": "Curve of run %s sent to %s.",
+                  "ru": "Кривая опыта %s отправлена в модуль «%s».",
+                  "tr": "%s denemesinin eğrisi %s modülüne gönderildi."
+            },
+            {
+                  "en": "Showing the runs of the opened project file. Changes are kept with the project and are not saved to your run database.",
+                  "ru": "Показаны опыты из открытого файла проекта. Изменения сохраняются в проекте и не записываются в вашу базу данных опытов.",
+                  "tr": "Açılan proje dosyasının denemeleri gösteriliyor. Değişiklikler projede tutulur ve deneme veritabanınıza kaydedilmez."
+            },
+            {
+                  "en": "Save into my database",
+                  "ru": "Сохранить в мою базу данных",
+                  "tr": "Veritabanıma kaydet"
+            },
+            {
+                  "en": "Back to my database",
+                  "ru": "Вернуться к моей базе данных",
+                  "tr": "Veritabanıma dön"
+            },
+            {
+                  "en": "Your run database could not be read, so nothing was changed:",
+                  "ru": "Не удалось прочитать вашу базу данных опытов, поэтому ничего не изменено:",
+                  "tr": "Deneme veritabanınız okunamadı, bu nedenle hiçbir şey değiştirilmedi:"
+            },
+            {
+                  "en": "Run ID",
+                  "ru": "ID опыта",
+                  "tr": "Deneme No"
+            },
+            {
+                  "en": "Unique ID",
+                  "ru": "Уникальный ID",
+                  "tr": "Benzersiz Kimlik"
+            },
+            {
+                  "en": "Part Used",
+                  "ru": "Используемая часть",
+                  "tr": "Kullanılan Kısım"
+            },
+            {
+                  "en": "Particle Size (mm)",
+                  "ru": "Размер частиц (мм)",
+                  "tr": "Partikül Boyutu (mm)"
+            },
+            {
+                  "en": "Moisture (%)",
+                  "ru": "Влажность (%)",
+                  "tr": "Nem (%)"
+            },
+            {
+                  "en": "Pretreatment",
+                  "ru": "Предобработка",
+                  "tr": "Ön İşlem"
+            },
+            {
+                  "en": "Mass Loaded (g)",
+                  "ru": "Загружено сырья (г)",
+                  "tr": "Yüklenen Kütle (g)"
+            },
+            {
+                  "en": "Flow Unit",
+                  "ru": "Единица потока",
+                  "tr": "Akış Birimi"
+            },
+            {
+                  "en": "Co-solvent (%)",
+                  "ru": "Сорастворитель (%)",
+                  "tr": "Eş çözücü (%)"
+            },
+            {
+                  "en": "Separator Conditions",
+                  "ru": "Условия в сепараторах",
+                  "tr": "Separatör Koşulları"
+            },
+            {
+                  "en": "Extract Appearance",
+                  "ru": "Внешний вид экстракта",
+                  "tr": "Ekstrakt Görünümü"
+            },
+            {
+                  "en": "Created",
+                  "ru": "Создан",
+                  "tr": "Oluşturuldu"
+            },
+            {
+                  "en": "Modified",
+                  "ru": "Изменён",
+                  "tr": "Değiştirildi"
+            },
+            {
+                  "en": "Curve",
+                  "ru": "Кривая",
+                  "tr": "Eğri"
+            },
+            {
+                  "en": "No numeric curve data found.",
+                  "ru": "Числовые данные кривой не найдены.",
+                  "tr": "Sayısal eğri verisi bulunamadı."
+            },
+            {
+                  "en": "The curve text could not be read (expected time:yield;time:yield...).",
+                  "ru": "Не удалось прочитать текст кривой (ожидается время:выход;время:выход...).",
+                  "tr": "Eğri metni okunamadı (beklenen biçim süre:verim;süre:verim...)."
+            },
+            {
+                  "en": "The curve text contains values that are not numbers.",
+                  "ru": "Текст кривой содержит нечисловые значения.",
+                  "tr": "Eğri metni sayı olmayan değerler içeriyor."
+            },
+            {
+                  "en": "This CSV does not have the Run Database columns. Download the template to see them.",
+                  "ru": "В этом CSV нет столбцов базы данных опытов. Скачайте шаблон, чтобы их увидеть.",
+                  "tr": "Bu CSV dosyasında Deneme Veritabanı sütunları yok. Görmek için şablonu indirin."
+            },
+            {
+                  "en": "This JSON file does not contain runs.",
+                  "ru": "Этот JSON-файл не содержит опытов.",
+                  "tr": "Bu JSON dosyası deneme içermiyor."
+            },
+            {
+                  "en": "This run has no extraction curve.",
+                  "ru": "У этого опыта нет кривой экстракции.",
+                  "tr": "Bu denemenin ekstraksiyon eğrisi yok."
+            },
+            {
+                  "en": "The data is not a run table.",
+                  "ru": "Данные не являются таблицей опытов.",
+                  "tr": "Veriler bir deneme tablosu değil."
+            },
+            {
+                  "en": "Extraction curve loaded from the Run Database: %s",
+                  "ru": "Кривая экстракции загружена из базы данных экстракций: %s",
+                  "tr": "Ekstraksiyon eğrisi Ekstraksiyon Veritabanı'ndan yüklendi: %s"
+            },
+            {
+                  "en": "run_db_help_en",
+                  "ru": "run_db_help_ru",
+                  "tr": "run_db_help_tr"
+            }
+      ]
+}

@@ -1,0 +1,824 @@
+{
+  "translation": [
+    {
+      "en": "swe_window_help_en",
+      "ru": "swe_window_help_ru",
+      "tr": "swe_window_help_tr"
+    },
+    {
+      "en": "OK",
+      "ru": "ОК",
+      "tr": "Tamam"
+    },
+    {
+      "en": "Output data will appear here",
+      "ru": "Здесь появятся выходные данные",
+      "tr": "Çıktı verileri burada görünecek"
+    },
+    {
+      "en": "Select the parameters and run the calculation to see results.",
+      "ru": "Выберите параметры и запустите расчёт, чтобы увидеть результаты.",
+      "tr": "Sonuçları görmek için parametreleri seçin ve hesaplamayı çalıştırın."
+    },
+    {
+      "en": "Reset",
+      "ru": "Сброс",
+      "tr": "Sıfırla"
+    },
+    {
+      "en": "Calculate",
+      "ru": "Рассчитать",
+      "tr": "Hesapla"
+    },
+    {
+      "en": "SWE Temperature Window",
+      "ru": "Температурное окно СВЭ",
+      "tr": "SWE Sıcaklık Penceresi"
+    },
+    {
+      "en": "Extraction Curves",
+      "ru": "Кривые экстракции",
+      "tr": "Ekstraksiyon Eğrileri"
+    },
+    {
+      "en": "1. Data Source",
+      "ru": "1. Источник данных",
+      "tr": "1. Veri Kaynağı"
+    },
+    {
+      "en": "Manual Input",
+      "ru": "Ручной ввод",
+      "tr": "Manuel Giriş"
+    },
+    {
+      "en": "Upload File",
+      "ru": "Загрузить файл",
+      "tr": "Dosya Yükle"
+    },
+    {
+      "en": "Browse",
+      "ru": "Обзор",
+      "tr": "Gözat"
+    },
+    {
+      "en": "No file selected",
+      "ru": "Файл не выбран",
+      "tr": "Dosya seçilmedi"
+    },
+    {
+      "en": "Wide format: first column time (min), one yield column per temperature; temperatures are read from the column names (e.g. Yield_120C).",
+      "ru": "Широкий формат: первый столбец — время (мин), по одному столбцу выхода на каждую температуру; температуры считываются из названий столбцов (например, Yield_120C).",
+      "tr": "Geniş format: ilk sütun süre (dk), her sıcaklık için bir verim sütunu; sıcaklıklar sütun adlarından okunur (ör. Yield_120C)."
+    },
+    {
+      "en": "Example dataset",
+      "ru": "Пример набора данных",
+      "tr": "Örnek veri seti"
+    },
+    {
+      "en": "Load Example",
+      "ru": "Загрузить пример",
+      "tr": "Örnek Yükle"
+    },
+    {
+      "en": "Temperatures (°C), comma-separated",
+      "ru": "Температуры (°C) через запятую",
+      "tr": "Sıcaklıklar (°C), virgülle ayrılmış"
+    },
+    {
+      "en": "2. Data Preview",
+      "ru": "2. Предпросмотр данных",
+      "tr": "2. Veri Önizleme"
+    },
+    {
+      "en": "Time in minutes; cumulative yield in any consistent unit (the same as the total content c0). Paste from a spreadsheet; right-click to add rows.",
+      "ru": "Время в минутах; кумулятивный выход в любых согласованных единицах (тех же, что и общее содержание c0). Вставьте из электронной таблицы; щёлкните правой кнопкой мыши, чтобы добавить строки.",
+      "tr": "Süre dakika cinsinden; kümülatif verim tutarlı herhangi bir birimde (toplam içerik c0 ile aynı). Bir elektronik tablodan yapıştırın; satır eklemek için sağ tıklayın."
+    },
+    {
+      "en": "Clear Data",
+      "ru": "Очистить данные",
+      "tr": "Verileri Temizle"
+    },
+    {
+      "en": "Kinetic Fit",
+      "ru": "Кинетическая аппроксимация",
+      "tr": "Kinetik Uyum"
+    },
+    {
+      "en": "Total content c0",
+      "ru": "Общее содержание c0",
+      "tr": "Toplam içerik c0"
+    },
+    {
+      "en": "Random starts",
+      "ru": "Случайные начальные точки",
+      "tr": "Rastgele başlangıçlar"
+    },
+    {
+      "en": "Degradation scheme",
+      "ru": "Схема деградации",
+      "tr": "Bozunma şeması"
+    },
+    {
+      "en": "Parallel",
+      "ru": "Параллельная",
+      "tr": "Paralel"
+    },
+    {
+      "en": "Consecutive",
+      "ru": "Последовательная",
+      "tr": "Ardışık"
+    },
+    {
+      "en": "parallel",
+      "ru": "параллельная",
+      "tr": "paralel"
+    },
+    {
+      "en": "consecutive",
+      "ru": "последовательная",
+      "tr": "ardışık"
+    },
+    {
+      "en": "Degradation constant kd",
+      "ru": "Константа деградации kd",
+      "tr": "Bozunma sabiti kd"
+    },
+    {
+      "en": "Fitted",
+      "ru": "Подбирается",
+      "tr": "Uydurulan"
+    },
+    {
+      "en": "Fixed",
+      "ru": "Фиксированная",
+      "tr": "Sabit"
+    },
+    {
+      "en": "kd (1/min)",
+      "ru": "kd (1/мин)",
+      "tr": "kd (1/dk)"
+    },
+    {
+      "en": "Fast-site fraction f",
+      "ru": "Доля быстрого центра f",
+      "tr": "Hızlı bölge oranı f"
+    },
+    {
+      "en": "f (fixed)",
+      "ru": "f (фиксированная)",
+      "tr": "f (sabit)"
+    },
+    {
+      "en": "Fit Kinetics",
+      "ru": "Аппроксимировать кинетику",
+      "tr": "Kinetiği Uydur"
+    },
+    {
+      "en": "Operating Window",
+      "ru": "Рабочее окно",
+      "tr": "Çalışma Penceresi"
+    },
+    {
+      "en": "Rate constants",
+      "ru": "Константы скорости",
+      "tr": "Hız sabitleri"
+    },
+    {
+      "en": "From the Arrhenius fit",
+      "ru": "Из аппроксимации Аррениуса",
+      "tr": "Arrhenius uyumundan"
+    },
+    {
+      "en": "Manual A / Ea",
+      "ru": "Ручной ввод A / Ea",
+      "tr": "Manuel A / Ea"
+    },
+    {
+      "en": "k1: A (1/min)",
+      "ru": "k1: A (1/мин)",
+      "tr": "k1: A (1/dk)"
+    },
+    {
+      "en": "k1: Ea (kJ/mol)",
+      "ru": "k1: Ea (кДж/моль)",
+      "tr": "k1: Ea (kJ/mol)"
+    },
+    {
+      "en": "k2: A (1/min)",
+      "ru": "k2: A (1/мин)",
+      "tr": "k2: A (1/dk)"
+    },
+    {
+      "en": "k2: Ea (kJ/mol)",
+      "ru": "k2: Ea (кДж/моль)",
+      "tr": "k2: Ea (kJ/mol)"
+    },
+    {
+      "en": "kd: A (1/min)",
+      "ru": "kd: A (1/мин)",
+      "tr": "kd: A (1/dk)"
+    },
+    {
+      "en": "kd: Ea (kJ/mol)",
+      "ru": "kd: Ea (кДж/моль)",
+      "tr": "kd: Ea (kJ/mol)"
+    },
+    {
+      "en": "Use fitted values",
+      "ru": "Использовать подобранные значения",
+      "tr": "Uydurulan değerleri kullan"
+    },
+    {
+      "en": "Min. temperature (°C)",
+      "ru": "Мин. температура (°C)",
+      "tr": "Min. sıcaklık (°C)"
+    },
+    {
+      "en": "Max. temperature (°C)",
+      "ru": "Макс. температура (°C)",
+      "tr": "Maks. sıcaklık (°C)"
+    },
+    {
+      "en": "Min. time (min)",
+      "ru": "Мин. время (мин)",
+      "tr": "Min. süre (dk)"
+    },
+    {
+      "en": "Max. time (min)",
+      "ru": "Макс. время (мин)",
+      "tr": "Maks. süre (dk)"
+    },
+    {
+      "en": "Temperature grid points",
+      "ru": "Точки сетки по температуре",
+      "tr": "Sıcaklık ızgara noktaları"
+    },
+    {
+      "en": "Time grid points",
+      "ru": "Точки сетки по времени",
+      "tr": "Süre ızgara noktaları"
+    },
+    {
+      "en": "Max. degraded (% of c0)",
+      "ru": "Макс. деградация (% от c0)",
+      "tr": "Maks. bozunan (c0'ın %'si)"
+    },
+    {
+      "en": "By-product model",
+      "ru": "Модель побочного продукта",
+      "tr": "Yan ürün modeli"
+    },
+    {
+      "en": "None",
+      "ru": "Нет",
+      "tr": "Yok"
+    },
+    {
+      "en": "Zero order",
+      "ru": "Нулевой порядок",
+      "tr": "Sıfırıncı derece"
+    },
+    {
+      "en": "First order from precursor",
+      "ru": "Первый порядок из предшественника",
+      "tr": "Öncülden birinci derece"
+    },
+    {
+      "en": "By-product name",
+      "ru": "Название побочного продукта",
+      "tr": "Yan ürün adı"
+    },
+    {
+      "en": "By-product limit",
+      "ru": "Предел побочного продукта",
+      "tr": "Yan ürün sınırı"
+    },
+    {
+      "en": "Formation: A (1/min)",
+      "ru": "Образование: A (1/мин)",
+      "tr": "Oluşum: A (1/dk)"
+    },
+    {
+      "en": "Formation: Ea (kJ/mol)",
+      "ru": "Образование: Ea (кДж/моль)",
+      "tr": "Oluşum: Ea (kJ/mol)"
+    },
+    {
+      "en": "Precursor amount S0",
+      "ru": "Количество предшественника S0",
+      "tr": "Öncül miktarı S0"
+    },
+    {
+      "en": "By-product is itself degraded (first-order loss)",
+      "ru": "Побочный продукт сам разлагается (потеря первого порядка)",
+      "tr": "Yan ürünün kendisi de bozunur (birinci derece kayıp)"
+    },
+    {
+      "en": "Loss: A (1/min)",
+      "ru": "Потеря: A (1/мин)",
+      "tr": "Kayıp: A (1/dk)"
+    },
+    {
+      "en": "Loss: Ea (kJ/mol)",
+      "ru": "Потеря: Ea (кДж/моль)",
+      "tr": "Kayıp: Ea (kJ/mol)"
+    },
+    {
+      "en": "Find Window",
+      "ru": "Найти окно",
+      "tr": "Pencereyi Bul"
+    },
+    {
+      "en": "Water Properties",
+      "ru": "Свойства воды",
+      "tr": "Su Özellikleri"
+    },
+    {
+      "en": "Temperature (°C)",
+      "ru": "Температура (°C)",
+      "tr": "Sıcaklık (°C)"
+    },
+    {
+      "en": "Pressure",
+      "ru": "Давление",
+      "tr": "Basınç"
+    },
+    {
+      "en": "Saturation",
+      "ru": "Насыщение",
+      "tr": "Doyma"
+    },
+    {
+      "en": "Custom (bar)",
+      "ru": "Задать (бар)",
+      "tr": "Özel (bar)"
+    },
+    {
+      "en": "Pressure (bar)",
+      "ru": "Давление (бар)",
+      "tr": "Basınç (bar)"
+    },
+    {
+      "en": "Fitted Parameters per Temperature",
+      "ru": "Подобранные параметры для каждой температуры",
+      "tr": "Sıcaklık Başına Uydurulan Parametreler"
+    },
+    {
+      "en": "Arrhenius",
+      "ru": "Аррениус",
+      "tr": "Arrhenius"
+    },
+    {
+      "en": "Arrhenius Parameters",
+      "ru": "Параметры Аррениуса",
+      "tr": "Arrhenius Parametreleri"
+    },
+    {
+      "en": "Colour: target yield. Grey: infeasible (limits exceeded). Red line: by-product limit; orange dashed line: degradation limit; white marker: optimum.",
+      "ru": "Цвет: выход целевого вещества. Серое: недопустимо (пределы превышены). Красная линия: предел побочного продукта; оранжевая пунктирная линия: предел деградации; белый маркер: оптимум.",
+      "tr": "Renk: hedef verim. Gri: uygun değil (sınırlar aşıldı). Kırmızı çizgi: yan ürün sınırı; turuncu kesikli çizgi: bozunma sınırı; beyaz işaret: optimum."
+    },
+    {
+      "en": "Relative permittivity: Uematsu-Franck; pKw: IAPWS (Bandura-Lvov); Hansen parameters corrected for density and temperature; equivalent solvent = organic solvent with the closest room-temperature permittivity.",
+      "ru": "Относительная диэлектрическая проницаемость: Уэмацу–Франк; pKw: IAPWS (Бандура–Львов); параметры Хансена скорректированы на плотность и температуру; эквивалентный растворитель — органический растворитель с ближайшей диэлектрической проницаемостью при комнатной температуре.",
+      "tr": "Bağıl geçirgenlik: Uematsu-Franck; pKw: IAPWS (Bandura-Lvov); Hansen parametreleri yoğunluk ve sıcaklık için düzeltilmiştir; eşdeğer çözücü = oda sıcaklığındaki geçirgenliği en yakın organik çözücü."
+    },
+    {
+      "en": "Time (min)",
+      "ru": "Время (мин)",
+      "tr": "Süre (dk)"
+    },
+    {
+      "en": "Temperatures must be distinct.",
+      "ru": "Температуры должны быть разными.",
+      "tr": "Sıcaklıklar birbirinden farklı olmalıdır."
+    },
+    {
+      "en": "Error loading file:",
+      "ru": "Ошибка загрузки файла:",
+      "tr": "Dosya yüklenirken hata:"
+    },
+    {
+      "en": "Loaded %d curve(s).",
+      "ru": "Загружено кривых: %d.",
+      "tr": "%d eğri yüklendi."
+    },
+    {
+      "en": "Example data file not found.",
+      "ru": "Файл с примером данных не найден.",
+      "tr": "Örnek veri dosyası bulunamadı."
+    },
+    {
+      "en": "Example data loaded successfully!",
+      "ru": "Пример данных успешно загружен!",
+      "tr": "Örnek veriler başarıyla yüklendi!"
+    },
+    {
+      "en": "Data cleared.",
+      "ru": "Данные очищены.",
+      "tr": "Veriler temizlendi."
+    },
+    {
+      "en": "Please load data before calculating.",
+      "ru": "Пожалуйста, загрузите данные перед расчётом.",
+      "tr": "Lütfen hesaplamadan önce veri yükleyin."
+    },
+    {
+      "en": "A fixed kd must be a non-negative number.",
+      "ru": "Фиксированное kd должно быть неотрицательным числом.",
+      "tr": "Sabit kd negatif olmayan bir sayı olmalıdır."
+    },
+    {
+      "en": "A fixed f must be between 0 and 1.",
+      "ru": "Фиксированное f должно быть от 0 до 1.",
+      "tr": "Sabit f 0 ile 1 arasında olmalıdır."
+    },
+    {
+      "en": "In the parallel scheme c0 is needed to fit kd: enter the total content c0 or fix kd.",
+      "ru": "В параллельной схеме для подбора kd необходимо c0: введите общее содержание c0 или зафиксируйте kd.",
+      "tr": "Paralel şemada kd'yi uydurmak için c0 gereklidir: toplam içerik c0'ı girin veya kd'yi sabitleyin."
+    },
+    {
+      "en": "Fitting kinetic curves...",
+      "ru": "Аппроксимация кинетических кривых...",
+      "tr": "Kinetik eğriler uyduruluyor..."
+    },
+    {
+      "en": "Calculation failed:",
+      "ru": "Ошибка расчёта:",
+      "tr": "Hesaplama başarısız:"
+    },
+    {
+      "en": "At least two temperatures are needed for the Arrhenius fit.",
+      "ru": "Для аппроксимации Аррениуса нужны как минимум две температуры.",
+      "tr": "Arrhenius uyumu için en az iki sıcaklık gereklidir."
+    },
+    {
+      "en": "Fit the kinetic curves first.",
+      "ru": "Сначала аппроксимируйте кинетические кривые.",
+      "tr": "Önce kinetik eğrileri uydurun."
+    },
+    {
+      "en": "Fitted Arrhenius parameters copied.",
+      "ru": "Подобранные параметры Аррениуса скопированы.",
+      "tr": "Uydurulan Arrhenius parametreleri kopyalandı."
+    },
+    {
+      "en": "Enter A and Ea for %s.",
+      "ru": "Введите A и Ea для %s.",
+      "tr": "%s için A ve Ea girin."
+    },
+    {
+      "en": "No Arrhenius fit of k1 and k2: fit curves at two or more temperatures, or enter A and Ea manually.",
+      "ru": "Нет аппроксимации Аррениуса для k1 и k2: аппроксимируйте кривые при двух или более температурах или введите A и Ea вручную.",
+      "tr": "k1 ve k2 için Arrhenius uyumu yok: iki veya daha fazla sıcaklıktaki eğrileri uydurun ya da A ve Ea'yı manuel girin."
+    },
+    {
+      "en": "kd has no temperature dependence (fixed or zero): kd = %s used at all temperatures.",
+      "ru": "kd не зависит от температуры (фиксировано или равно нулю): kd = %s используется при всех температурах.",
+      "tr": "kd'nin sıcaklık bağımlılığı yok (sabit veya sıfır): tüm sıcaklıklarda kd = %s kullanıldı."
+    },
+    {
+      "en": "The fast-site fraction f must be between 0 and 1.",
+      "ru": "Доля быстрого центра f должна быть от 0 до 1.",
+      "tr": "Hızlı bölge oranı f 0 ile 1 arasında olmalıdır."
+    },
+    {
+      "en": "The total content c0 must be positive.",
+      "ru": "Общее содержание c0 должно быть положительным.",
+      "tr": "Toplam içerik c0 pozitif olmalıdır."
+    },
+    {
+      "en": "Check the temperature and time ranges (min < max).",
+      "ru": "Проверьте диапазоны температуры и времени (мин < макс).",
+      "tr": "Sıcaklık ve süre aralıklarını kontrol edin (min < maks)."
+    },
+    {
+      "en": "Temperatures must stay below the critical temperature of water (374 °C).",
+      "ru": "Температуры должны оставаться ниже критической температуры воды (374 °C).",
+      "tr": "Sıcaklıklar suyun kritik sıcaklığının (374 °C) altında kalmalıdır."
+    },
+    {
+      "en": "Enter A and Ea of the by-product formation.",
+      "ru": "Введите A и Ea образования побочного продукта.",
+      "tr": "Yan ürün oluşumu için A ve Ea girin."
+    },
+    {
+      "en": "Enter the precursor amount S0.",
+      "ru": "Введите количество предшественника S0.",
+      "tr": "Öncül miktarı S0'ı girin."
+    },
+    {
+      "en": "Searching the operating window...",
+      "ru": "Поиск рабочего окна...",
+      "tr": "Çalışma penceresi aranıyor..."
+    },
+    {
+      "en": "No temperature-time combination satisfies the limits: relax the by-product or degradation limit, or widen the ranges.",
+      "ru": "Ни одно сочетание температуры и времени не удовлетворяет ограничениям: ослабьте предел побочного продукта или деградации либо расширьте диапазоны.",
+      "tr": "Hiçbir sıcaklık-süre kombinasyonu sınırları sağlamıyor: yan ürün veya bozunma sınırını gevşetin ya da aralıkları genişletin."
+    },
+    {
+      "en": "Module reset.",
+      "ru": "Модуль сброшен.",
+      "tr": "Modül sıfırlandı."
+    },
+    {
+      "en": "Plateau",
+      "ru": "Плато",
+      "tr": "Plato"
+    },
+    {
+      "en": "Starts at best",
+      "ru": "Старты в оптимуме",
+      "tr": "En iyiye ulaşan başlangıçlar"
+    },
+    {
+      "en": "Parameter",
+      "ru": "Параметр",
+      "tr": "Parametre"
+    },
+    {
+      "en": "Warnings",
+      "ru": "Предупреждения",
+      "tr": "Uyarılar"
+    },
+    {
+      "en": "degraded",
+      "ru": "разложено",
+      "tr": "bozunan"
+    },
+    {
+      "en": "Two-site desorption with degradation",
+      "ru": "Двухцентровая десорбция с деградацией",
+      "tr": "Bozunmalı iki bölgeli desorpsiyon"
+    },
+    {
+      "en": "Cumulative yield (solid) / degraded (dashed)",
+      "ru": "Кумулятивный выход (сплошная) / разложено (пунктир)",
+      "tr": "Kümülatif verim (düz) / bozunan (kesikli)"
+    },
+    {
+      "en": "Arrhenius plot",
+      "ru": "График Аррениуса",
+      "tr": "Arrhenius grafiği"
+    },
+    {
+      "en": "Yield",
+      "ru": "Выход",
+      "tr": "Verim"
+    },
+    {
+      "en": "Infeasible",
+      "ru": "Недопустимо",
+      "tr": "Uygun değil"
+    },
+    {
+      "en": "limit",
+      "ru": "предел",
+      "tr": "sınırı"
+    },
+    {
+      "en": "Degradation limit",
+      "ru": "Предел деградации",
+      "tr": "Bozunma sınırı"
+    },
+    {
+      "en": "Optimum",
+      "ru": "Оптимум",
+      "tr": "Optimum"
+    },
+    {
+      "en": "SWE operating window (%s degradation)",
+      "ru": "Рабочее окно СВЭ (%s деградация)",
+      "tr": "SWE çalışma penceresi (%s bozunma)"
+    },
+    {
+      "en": "Degraded",
+      "ru": "Разложено",
+      "tr": "Bozunan"
+    },
+    {
+      "en": "By-product",
+      "ru": "Побочный продукт",
+      "tr": "Yan ürün"
+    },
+    {
+      "en": "Density (kg/m³)",
+      "ru": "Плотность (кг/м³)",
+      "tr": "Yoğunluk (kg/m³)"
+    },
+    {
+      "en": "Dielectric constant (εr)",
+      "ru": "Диэлектрическая проницаемость (εr)",
+      "tr": "Dielektrik sabiti (εr)"
+    },
+    {
+      "en": "Equivalent organic solvent",
+      "ru": "Эквивалентный органический растворитель",
+      "tr": "Eşdeğer organik çözücü"
+    },
+    {
+      "en": "Status",
+      "ru": "Статус",
+      "tr": "Durum"
+    },
+    {
+      "en": "Property",
+      "ru": "Свойство",
+      "tr": "Özellik"
+    },
+    {
+      "en": "Value",
+      "ru": "Значение",
+      "tr": "Değer"
+    },
+    {
+      "en": "entered temperature",
+      "ru": "введённая температура",
+      "tr": "girilen sıcaklık"
+    },
+    {
+      "en": "optimum temperature of the window",
+      "ru": "оптимальная температура окна",
+      "tr": "pencerenin optimum sıcaklığı"
+    },
+    {
+      "en": "middle of the temperature range",
+      "ru": "середина диапазона температур",
+      "tr": "sıcaklık aralığının ortası"
+    },
+    {
+      "en": "Liquid water at %s °C (%s).",
+      "ru": "Жидкая вода при %s °C (%s).",
+      "tr": "%s °C'de sıvı su (%s)."
+    },
+    {
+      "en": "Yield (% of c0)",
+      "ru": "Выход (% от c0)",
+      "tr": "Verim (c0'ın %'si)"
+    },
+    {
+      "en": "Degraded (% of c0)",
+      "ru": "Разложено (% от c0)",
+      "tr": "Bozunan (c0'ın %'si)"
+    },
+    {
+      "en": "Constant (1/min)",
+      "ru": "Константа (1/мин)",
+      "tr": "Sabit (1/dk)"
+    },
+    {
+      "en": "Yes",
+      "ru": "Да",
+      "tr": "Evet"
+    },
+    {
+      "en": "No",
+      "ru": "Нет",
+      "tr": "Hayır"
+    },
+    {
+      "en": "Feasible",
+      "ru": "Допустимо",
+      "tr": "Uygun"
+    },
+    {
+      "en": "Optimum: %s °C, %s min, yield %s",
+      "ru": "Оптимум: %s °C, %s мин, выход %s",
+      "tr": "Optimum: %s °C, %s dk, verim %s"
+    },
+    {
+      "en": "No feasible point",
+      "ru": "Нет допустимой точки",
+      "tr": "Uygun nokta yok"
+    },
+    {
+      "en": "Shaded: infeasible.",
+      "ru": "Затенено: недопустимо.",
+      "tr": "Gölgeli: uygun değil."
+    },
+    {
+      "en": "Temperature range (°C)",
+      "ru": "Диапазон температур (°C)",
+      "tr": "Sıcaklık aralığı (°C)"
+    },
+    {
+      "en": "Time range (min)",
+      "ru": "Диапазон времени (мин)",
+      "tr": "Süre aralığı (dk)"
+    },
+    {
+      "en": "Preparing export...",
+      "ru": "Подготовка экспорта...",
+      "tr": "Dışa aktarma hazırlanıyor..."
+    },
+    {
+      "en": "Kinetic fit",
+      "ru": "Кинетическая аппроксимация",
+      "tr": "Kinetik uyum"
+    },
+    {
+      "en": "Rate constants used",
+      "ru": "Использованные константы скорости",
+      "tr": "Kullanılan hız sabitleri"
+    },
+    {
+      "en": "SWE Temperature Window — Report",
+      "ru": "Температурное окно СВЭ — отчёт",
+      "tr": "SWE Sıcaklık Penceresi — Rapor"
+    },
+    {
+      "en": "Subcritical water extraction kinetics with degradation, Arrhenius temperature dependence and the optimal temperature-time window.",
+      "ru": "Кинетика субкритической водной экстракции с деградацией, температурная зависимость Аррениуса и оптимальное окно температура–время.",
+      "tr": "Bozunmalı alt-kritik su ekstraksiyonu kinetiği, Arrhenius sıcaklık bağımlılığı ve optimum sıcaklık-süre penceresi."
+    },
+    {
+      "en": "Error exporting plots:",
+      "ru": "Ошибка экспорта графиков:",
+      "tr": "Grafikler dışa aktarılırken hata:"
+    },
+    {
+      "en": "Operating window grid",
+      "ru": "Сетка рабочего окна",
+      "tr": "Çalışma penceresi ızgarası"
+    },
+    {
+      "en": "Published subcritical water extraction curves at several temperatures (package data swex).",
+      "ru": "Опубликованные кривые субкритической водной экстракции при нескольких температурах (данные пакета swex).",
+      "tr": "Birkaç sıcaklıkta yayımlanmış alt-kritik su ekstraksiyon eğrileri (paket verisi swex)."
+    },
+    {
+      "en": "One yield column per temperature. Editing this list renames, adds or removes the temperature columns of the table.",
+      "ru": "По одному столбцу выхода на температуру. Изменение этого списка переименовывает, добавляет или удаляет температурные столбцы таблицы.",
+      "tr": "Her sıcaklık için bir verim sütunu. Bu listeyi düzenlemek tablonun sıcaklık sütunlarını yeniden adlandırır, ekler veya kaldırır."
+    },
+    {
+      "en": "Total initial content of the target compound in the raw material, in the units of the yield (e.g. from an exhaustive extraction). Leave empty to fit c0 (only possible with kd fixed or in consecutive mode).",
+      "ru": "Общее исходное содержание целевого соединения в сырье в единицах выхода (например, по исчерпывающей экстракции). Оставьте пустым, чтобы подобрать c0 (возможно только при фиксированном kd или в последовательной схеме).",
+      "tr": "Hedef bileşiğin hammaddedeki toplam başlangıç içeriği, verim birimlerinde (ör. tüketici bir ekstraksiyondan). c0'ı uydurmak için boş bırakın (yalnızca kd sabitken veya ardışık şemada mümkündür)."
+    },
+    {
+      "en": "Number of random starting points of the multi-start optimisation per curve.",
+      "ru": "Число случайных начальных точек многостартовой оптимизации для каждой кривой.",
+      "tr": "Her eğri için çoklu başlangıçlı optimizasyonun rastgele başlangıç noktası sayısı."
+    },
+    {
+      "en": "Parallel: bound compound is extracted and degraded in place at the same time (dynamic, flow-through SWE). Consecutive: compound degrades after it is released into the hot liquor (static/batch SWE).",
+      "ru": "Параллельная: связанное соединение одновременно извлекается и разлагается на месте (динамическая проточная СВЭ). Последовательная: соединение разлагается после перехода в горячий экстракт (статическая/периодическая СВЭ).",
+      "tr": "Paralel: bağlı bileşik aynı anda yerinde ekstrakte edilir ve bozunur (dinamik, akışlı SWE). Ardışık: bileşik sıcak çözeltiye geçtikten sonra bozunur (statik/kesikli SWE)."
+    },
+    {
+      "en": "Fit kd from the curves (needs c0 in parallel mode) or fix it, e.g. at 0 or at a value from a separate stability test.",
+      "ru": "Подберите kd по кривым (в параллельной схеме нужно c0) или зафиксируйте его, например, равным 0 или значению из отдельного теста стабильности.",
+      "tr": "kd'yi eğrilerden uydurun (paralel şemada c0 gerekir) ya da sabitleyin, ör. 0'a veya ayrı bir kararlılık testinden elde edilen bir değere."
+    },
+    {
+      "en": "Fraction of the extractable compound held in the fast site (0-1): fitted, or fixed at a known value.",
+      "ru": "Доля извлекаемого соединения в быстром центре (0–1): подбирается или фиксируется на известном значении.",
+      "tr": "Ekstrakte edilebilir bileşiğin hızlı bölgede tutulan oranı (0-1): uydurulur veya bilinen bir değerde sabitlenir."
+    },
+    {
+      "en": "Use the Arrhenius fits of the kinetic curves, or enter the pre-exponential factor A (1/min) and activation energy Ea (kJ/mol) of each rate constant.",
+      "ru": "Используйте аппроксимации Аррениуса кинетических кривых или введите предэкспоненциальный множитель A (1/мин) и энергию активации Ea (кДж/моль) каждой константы скорости.",
+      "tr": "Kinetik eğrilerin Arrhenius uyumlarını kullanın veya her hız sabiti için ön-üstel faktör A (1/dk) ve aktivasyon enerjisi Ea (kJ/mol) girin."
+    },
+    {
+      "en": "Fast-site fraction used for the window (filled with the mean fitted f after a kinetic fit).",
+      "ru": "Доля быстрого центра для окна (заполняется средним подобранным f после кинетической аппроксимации).",
+      "tr": "Pencere için kullanılan hızlı bölge oranı (kinetik uyumdan sonra ortalama uydurulan f ile doldurulur)."
+    },
+    {
+      "en": "Total content used to express the window yields (filled from the kinetic fit).",
+      "ru": "Общее содержание для выражения выходов в окне (заполняется по кинетической аппроксимации).",
+      "tr": "Pencere verimlerini ifade etmek için kullanılan toplam içerik (kinetik uyumdan doldurulur)."
+    },
+    {
+      "en": "Largest acceptable amount of target compound destroyed, as a percentage of c0 (100 = no limit).",
+      "ru": "Наибольшее допустимое количество разложившегося целевого соединения в процентах от c0 (100 = без ограничения).",
+      "tr": "Bozunan hedef bileşiğin kabul edilebilir en büyük miktarı, c0'ın yüzdesi olarak (100 = sınır yok)."
+    },
+    {
+      "en": "Optional limit on a by-product such as 5-hydroxymethylfurfural (HMF). Zero order: P = kb t. First order from a precursor S0: P = S0 (1 - exp(-kb t)). An optional first-order loss of the by-product can be added.",
+      "ru": "Необязательный предел для побочного продукта, например 5-гидроксиметилфурфурола (ГМФ). Нулевой порядок: P = kb t. Первый порядок из предшественника S0: P = S0 (1 - exp(-kb t)). Можно добавить потерю побочного продукта первого порядка.",
+      "tr": "5-hidroksimetilfurfural (HMF) gibi bir yan ürün için isteğe bağlı sınır. Sıfırıncı derece: P = kb t. Bir öncül S0'dan birinci derece: P = S0 (1 - exp(-kb t)). Yan ürünün isteğe bağlı birinci derece kaybı eklenebilir."
+    },
+    {
+      "en": "Maximum acceptable by-product level, in the by-product's units.",
+      "ru": "Максимально допустимый уровень побочного продукта в его единицах.",
+      "tr": "Kabul edilebilir en yüksek yan ürün düzeyi, yan ürünün birimlerinde."
+    },
+    {
+      "en": "Temperature for the water-properties table. Leave empty to use the optimum temperature of the window.",
+      "ru": "Температура для таблицы свойств воды. Оставьте пустым, чтобы использовать оптимальную температуру окна.",
+      "tr": "Su özellikleri tablosu için sıcaklık. Pencerenin optimum sıcaklığını kullanmak için boş bırakın."
+    },
+    {
+      "en": "Fit the kinetic curves (if any) and find the operating window",
+      "ru": "Аппроксимировать кинетические кривые (если есть) и найти рабочее окно",
+      "tr": "Kinetik eğrileri (varsa) uydur ve çalışma penceresini bul"
+    }
+  ]
+}

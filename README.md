@@ -50,9 +50,10 @@ includes functions for:
     (`?sfe_mod`) or with a native-R machine-learning model that predicts
     the **absolute** supercritical-CO<sub>2</sub> solubility and
     co-solvent enhancement directly from a SMILES string
-    (`?predict_solubility`, `?solub_optim`). Predicted solubilities
-    additionally drive an ideal **separator-cascade fractionation**
-    simulator (`?chrastil_cascade`, `?solub_cascade`).
+    (`?predict_solubility`, `?solub_optim`). Rigorous COSMO-based
+    engines (`?csp_solubility`, `?ocrsphi_solubility`) predict absolute
+    solubilities in CO<sub>2</sub> and CO<sub>2</sub>/co-solvent blends
+    for the compounds in their databases.
 
 4.  Estimating the boiling point, critical temperature, critical
     pressure, and Hansen Solubility Parameters using various methods
@@ -88,12 +89,13 @@ includes functions for:
     association-enabled superset
     [GCA-EOS](https://www.doi.org/10.1016/S0378-3812(96)03093-8). This
     covers multicomponent vapour-liquid (and liquid-liquid) flash, phase
-    envelopes and mixture critical points, and full equilibrium-stage
-    **fractionation-column** simulation with external reflux — for
-    processes such as essential-oil deterpenation, squalene
-    purification, and free-fatty-acid deacidification. See
-    `?gceos_flash`, `?gceos_pxy`, `?gceos_critical`, and
-    `?gceos_column_ns_solve`.
+    envelopes and mixture critical points, for processes such as
+    essential-oil deterpenation, squalene purification, and
+    free-fatty-acid deacidification. See `?gceos_flash`, `?gceos_pxy`,
+    and `?gceos_critical`. An equilibrium-stage
+    **fractionation-column** simulator with external reflux is included
+    as an internal function while its app module is being revised (see
+    the *Phase Equilibria* vignette).
 
 9.  Screening solvents for **liquid–liquid extraction** of a target
     solute from a feed phase, ranked by distribution coefficient,
@@ -106,6 +108,19 @@ includes functions for:
     **FastSigma** predictor, which estimates a COSMO-SAC σ-profile
     directly from a SMILES string. See `?csac_lle`, `?csac_gamma`,
     `?fastsigma_profile`, and `?plot_sigma_profile`.
+
+## Recently added
+
+- **Scale-up and mass transfer** — `sfe_scaleup()` maps a laboratory extraction to an industrial vessel at constant solvent-to-feed ratio, residence time or superficial velocity (with pump-capacity checks); `co2_viscosity()`, `diffusivity_sc()` and `mt_correlation()` give CO<sub>2</sub> transport properties and external mass-transfer coefficients.
+- **Investment appraisal and risk** — `com_cashflow()` (NPV, IRR, discounted payback), `com_sensitivity()` (tornado), `com_montecarlo()`, `capex_estimate()` (six-tenths rule with CEPCI) and `vessel_schedule()` (multi-extractor capacity).
+- **Energy and carbon footprint** — `sfe_energy()` computes pump/compressor work, heating and cooling duties from Span-Wagner CO<sub>2</sub> properties and reports kWh and kg CO<sub>2</sub>e per kg of extract; `sfe_energy_to_cut()` feeds the result into `calcom()`.
+- **Kinetic model library** — `kin_fit()` / `kin_compare()` (logistic, Esquível, Zeković, parallel kinetics, three-line spline, hot-ball diffusion, shrinking core), `kin_global_fit()` (shared parameters across curves), `kin_uncertainty()` (confidence intervals, identifiability warnings) and `kin_pt_model()` (kinetic parameters as response surfaces in P and T).
+- **Subcritical water** — `water_props()` (dielectric constant, ionic product, Hansen parameters vs temperature), `swe_fit_deg()` / `swe_arrhenius()` / `swe_window()` (extraction with degradation and the best temperature-time window) and `biorefinery_com()` (SFE then SWE on the residue).
+- **Your own solubility data** — `solub_corr_fit()` / `solub_corr_compare()` fit Chrastil, modified Chrastil, del Valle-Aguilera, Adachi-Lu, Méndez-Santiago-Teja, Bartle and Kumar-Johnston correlations; `solub_calibrate()` anchors the predictive engines to measured points.
+- **Separator train** — `gceos_separator_train()` / `gceos_separator_scan()` predict how an extract splits between depressurisation separators with the GC-EOS.
+- **Design of Experiments** — response-surface and overlay plots (`doe_surface()`, `doe_overlay()`), prediction intervals, predicted R² and adequate precision, mixture designs (`doe_mixture()`), constrained D-optimal designs (`doe_doptimal()`), design augmentation and evaluation (`doe_augment()`, `doe_evaluate()`), Type II sums of squares, Box-Cox and Taguchi signal-to-noise analysis.
+- **App** — modules start on demand (about half the start-up work), project files (`.scproj`) save the whole workspace, inputs are remembered between sessions on the desktop, results can be sent between modules (e.g. a kinetic fit to Cost Analysis), and a Run Database records extraction runs. Pressure and temperature can be shown in bar/MPa/psi/atm and °C/K/°F, and a project report combines every module's results into one PDF.
+- **Uncertainty** — `pred_interval()` gives empirical 90 % ranges for predicted properties and solubilities, shown next to the predictions in the app.
 
 ## Installation
 
@@ -217,9 +232,8 @@ are those which are mandatory for completion of the main workflow):
     - `chrastil_solubility`/`chrastil_db` provide the
       [Chrastil](https://www.doi.org/10.1021/j150612a012) density-based
       solubility correlation and a bundled database of fitted
-      coefficients; `chrastil_cascade` and the model-agnostic
-      `solub_cascade` simulate an **ideal depressurisation separator
-      cascade** for fractionating a mixture of solutes. <br/><br/>
+      coefficients, and `chrastil_fit` fits the correlation to your own
+      solubility data. <br/><br/>
 3.  `doe_analyze` systematically creates, analyzes, and (where
     appropriate) simplifies Design of Experiments models, including
     linear models using for screening experiments, as well as the more
@@ -246,29 +260,22 @@ are those which are mandatory for completion of the main workflow):
       terms** of the workflow
     - `com_export` compiles and exports all workflow output as a
       **.CSV** file. <br/><br/>
-5.  `gceos_column_ns_solve` simulates a counter-current
-    supercritical-CO<sub>2</sub> **fractionation column** with the
-    GC-EOS / GCA-EOS group-contribution equation of state, reproducing
-    literature deterpenation columns to within a fraction of a percent.
-    Supporting functions:
+5.  `gceos_flash` and its companions model supercritical-CO<sub>2</sub>
+    **phase equilibria** with the GC-EOS / GCA-EOS group-contribution
+    equation of state. Supporting functions:
     - `gceos_decompose` fragments a molecule (from SMILES) into GC-EOS /
       GCA-EOS groups, and `gceos_params` returns the bundled parameter
-      sets (Fornari, association, and the validated Diaz deterpenation
-      set).
+      sets (Fornari, high-MW, fatty-acid esters, association, and the
+      validated Diaz deterpenation set).
     - `gceos_fit_dc` regresses the pure-component energy parameter from
       a known saturation point, and `gceos_psat` returns the
       pure-component saturation pressure.
     - `gceos_flash` performs a multicomponent **vapour-liquid (and
       liquid-liquid) flash**; `gceos_saturation`, `gceos_pxy`,
       `gceos_critical`, and `gceos_critical_locus` trace bubble/dew
-      points, P-x envelopes, and mixture **critical points/loci**.
-    - `gceos_column` (sum-rates) and `gceos_column_ns_solve` (robust
-      Naphtali-Sandholm) run the **equilibrium-stage column** with
-      external reflux and optional thermal gradients;
-      `gceos_column_sizing` and `gceos_column_optimize` add hydraulic
-      sizing and operating-window optimisation. With the `"gcaeos"`
-      model the optional association term enables **free-fatty-acid,
-      water, and alcohol** systems. <br/><br/>
+      points, P-x envelopes, and mixture **critical points/loci**. With
+      the `"gcaeos"` model the optional association term enables
+      **free-fatty-acid, water, and alcohol** systems. <br/><br/>
 6.  `csac_lle` ranks candidate solvents for **liquid–liquid extraction**
     of a target solute from a feed phase by distribution coefficient
     (`D`), capacity, and selectivity, using a native, bit-exact

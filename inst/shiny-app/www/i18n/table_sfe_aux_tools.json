@@ -309,6 +309,71 @@
       "en": "CO₂ mole fraction",
       "ru": "CO₂ мольная доля",
       "tr": "CO₂ mol fraksiyonu"
+    },
+    {
+      "en": "Rows",
+      "ru": "Строк",
+      "tr": "Satır"
+    },
+    {
+      "en": "Valid points",
+      "ru": "Допустимых точек",
+      "tr": "Geçerli nokta"
+    },
+    {
+      "en": "Input",
+      "ru": "Ввод",
+      "tr": "Girdi"
+    },
+    {
+      "en": "Rank",
+      "ru": "Место",
+      "tr": "Sıra"
+    },
+    {
+      "en": "Fitted value",
+      "ru": "Подобранное значение",
+      "tr": "Uyarlanan değer"
+    },
+    {
+      "en": "Std. error",
+      "ru": "Станд. ошибка",
+      "tr": "Std. hata"
+    },
+    {
+      "en": "Rel. error (%)",
+      "ru": "Отн. ошибка (%)",
+      "tr": "Bağıl hata (%)"
+    },
+    {
+      "en": "Measured y",
+      "ru": "Измеренная y",
+      "tr": "Ölçülen y"
+    },
+    {
+      "en": "Engine y",
+      "ru": "y модели",
+      "tr": "Motor y"
+    },
+    {
+      "en": "Calibrated y",
+      "ru": "y после калибровки",
+      "tr": "Kalibre edilmiş y"
+    },
+    {
+      "en": "Engine dev. (%)",
+      "ru": "Откл. модели (%)",
+      "tr": "Motor sapması (%)"
+    },
+    {
+      "en": "Calibrated dev. (%)",
+      "ru": "Откл. после калибровки (%)",
+      "tr": "Kalibre sapma (%)"
+    },
+    {
+      "en": "Role",
+      "ru": "Роль",
+      "tr": "Rol"
     }
   ]
 }

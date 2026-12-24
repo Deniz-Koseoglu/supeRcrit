@@ -452,7 +452,7 @@ sep_cascade_server <- function(input, output, session, defaults, i18n, tablang, 
         list(name = cc$parameters$name_input %||% cc$display_name %||% "calculation",
              data = list(display_name = cc$display_name, timestamp = cc$timestamp,
                          source_module = cc$source_module, parameters = cc$parameters,
-                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0")))
+                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = as.character(utils::packageVersion("supeRcrit")))))
       })
     }))
 
@@ -1507,9 +1507,9 @@ sep_cascade_server <- function(input, output, session, defaults, i18n, tablang, 
     co2_flow_kgh <- { v <- co2_flow_kgh_rv(); if (isTRUE(is.finite(v)) && v > 0) v else (defaults$co2_flow %||% 3) }
 
     mdl <- cur_model()
-    # A co-solvent only modifies the Makarov (ML) and CSP models; warn if one is set under Chrastil/experimental.
-    if (!is.null(cosolv_sel()) && mdl %in% c("chrastil", "experimental"))
-      showNotification(i18n$t("The selected co-solvent is ignored by the Chrastil/experimental model (only Makarov and CSP-2021 account for it)."), type = "warning", duration = 5)
+    # A co-solvent only modifies the CSP-2021 and openCOSMO-RS-Phi models; warn if one is set under the others.
+    if (!is.null(cosolv_sel()) && mdl %in% c("chrastil", "experimental", "makarov"))
+      showNotification(i18n$t("The selected co-solvent is ignored by this model (only CSP-2021 and openCOSMO-RS-Phi account for it)."), type = "warning", duration = 5)
     # Restrict to solutes the chosen model can place (belt-and-suspenders to the live checkers). For ocrsphi,
     # "placeable" is temperature-dependent — a solid with no fusion data can't be computed below its melting
     # point — so judge against the HOTTEST temperature this run will evaluate (curve temps, extraction T, and

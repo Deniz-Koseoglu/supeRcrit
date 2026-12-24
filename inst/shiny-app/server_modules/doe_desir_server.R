@@ -63,8 +63,21 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     analysis_results = list(),
     desir_result = NULL,
     response_info = list(),
-    refresh_trigger = NULL # Trigger to refresh analysis list after deletion
+    refresh_trigger = NULL, # Trigger to refresh analysis list after deletion
+    com_settings = NULL,    # calcom() settings received from Cost Analysis (cost objective)
+    cost_scan = NULL        # quick scan of the specific cost over the design region
   )
+
+  # Categorical factors of the loaded analyses (coded letter -> list(name, levels)); NULL when none. doe_desir()
+  # optimises every level combination of these factors, so they get no numeric range input.
+  desir_cat_info <- function() {
+    out <- list()
+    for (a in desir_data$loaded_setups_data) {
+      ci <- tryCatch(a$models$initial$cat_info, error = function(e) NULL)
+      for (L in names(ci)) if (is.null(out[[L]])) out[[L]] <- list(name = ci[[L]]$name, levels = ci[[L]]$levels)
+    }
+    if (length(out)) out else NULL
+  }
 
   # Reactive output to check if results are available
   output$has_results <- reactive({
@@ -91,9 +104,17 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     setNames(normalizePath(p, winslash = "/", mustWork = FALSE), nm)
   }
 
+  # Desirability optimisation works on response-surface / factorial (doe_analyze) results only: saved mixture
+  # (Scheffe) and Taguchi S/N analyses (type / analysis_type "mixture" / "taguchi") are not listed.
+  is_rsm_analysis <- function(obj, type = NULL) {
+    if (!is.null(type) && !identical(type, "rsm")) return(FALSE)
+    is.list(obj) && is.null(obj$analysis_type) && is.list(obj$models) && is.list(obj$results)
+  }
+
   # Helper function to refresh available analyses (hybrid: session + file system)
   refresh_available_analyses <- function() {
     all_analyses_info <- list() # Collect analysis info with timestamps
+    n_special <- 0L # saved mixture / Taguchi analyses that are not listed
 
     # 1. Get from file system (.RData files) with timestamps
     file_analyses <- list_doe_analyses("doe_analysis")
@@ -116,6 +137,10 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
         tryCatch(
           {
             analysis_obj <- load_doe_analysis(filepath)
+            if (!is_rsm_analysis(analysis_obj)) {
+              n_special <- n_special + 1L
+              next
+            }
             timestamp <- if (!is.null(analysis_obj$metadata$timestamp)) {
               as.POSIXct(analysis_obj$metadata$timestamp)
             } else {
@@ -150,6 +175,10 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
         if (!has_filepath && !has_analysis_obj) {
           next # Skip invalid entries
         }
+        if (has_analysis_obj && !is_rsm_analysis(saved_analysis$analysis_obj, saved_analysis$type)) {
+          n_special <- n_special + 1L
+          next # Mixture / Taguchi analyses: not usable for desirability optimisation
+        }
         
         # Determine path
         if (has_filepath) {
@@ -176,6 +205,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     } else {
       # print("DEBUG: No analyses in session storage")
     }
+
+    desir_data$n_special <- n_special
 
     # Sort by timestamp descending (newest first), then prioritize session over file
     if (length(all_analyses_info) > 0) {
@@ -392,17 +423,22 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
   # Render analysis selection UI
   output$analysis_selection_ui <- renderUI({
     setups <- desir_data$available_setups
+    n_sp <- desir_data$n_special %||% 0L
+    special_note <- if (n_sp > 0) div(class = "text-muted", style = "font-size: 12px; margin-top: 4px;",
+      icon("info-circle"),
+      sprintf(i18n_r()$t("%d saved mixture / Taguchi analysis(es) not listed: desirability optimisation uses response-surface / factorial analyses only."), n_sp))
 
     if (is.null(setups) || length(setups) == 0) {
-      return(
+      return(tagList(
         div(
           class = "alert alert-warning",
           icon("exclamation-triangle"),
           strong(i18n$t("No saved DOE analyses found.")),
           br(),
           i18n$t("Please create and save DOE analyses first in the DOE Analysis tab.")
-        )
-      )
+        ),
+        special_note
+      ))
     }
 
     # setups is a named vector: names = display names, values = filepaths
@@ -435,7 +471,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             no = icon("unchecked", lib = "glyphicon")
           )
         )
-      )
+      ),
+      special_note
     )
   })
 
@@ -592,12 +629,12 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
           # Compare using identical()
           if (!identical(reference_data, current_data)) {
             unrelated_choices <- c(unrelated_choices, analysis_path)
-            print(paste(
+            sc_debug(paste(
               "DEBUG: Unrelated analysis:", analysis_path,
               "- dimensions:", nrow(current_data), "x", ncol(current_data)
             ))
           } else {
-            print(paste("DEBUG: Related analysis:", analysis_path))
+            sc_debug(paste("DEBUG: Related analysis:", analysis_path))
           }
         }
 
@@ -608,7 +645,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
           disabledChoices = unrelated_choices
         )
 
-        print(paste("DEBUG: Disabled", length(unrelated_choices), "unrelated analyses"))
+        sc_debug(paste("DEBUG: Disabled", length(unrelated_choices), "unrelated analyses"))
       }
     },
     ignoreNULL = FALSE
@@ -659,14 +696,14 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             if (grepl("^session://", filepath)) {
               # Extract session ID
               session_id <- as.numeric(sub("^session://", "", filepath))
-              print(paste("DEBUG: Loading from session, ID:", session_id))
+              sc_debug(paste("DEBUG: Loading from session, ID:", session_id))
 
               # Find in session storage
               for (saved_analysis in doe_rv$saved_analyses) {
                 if (!is.null(saved_analysis$id) && saved_analysis$id == session_id) {
                   analysis_obj <- saved_analysis$analysis_obj
                   setup_name <- saved_analysis$name
-                  print(paste("DEBUG: Found session analysis:", setup_name))
+                  sc_debug(paste("DEBUG: Found session analysis:", setup_name))
                   break
                 }
               }
@@ -692,7 +729,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             # Same-named analyses get distinct keys instead of replacing each other
             setup_name <- make.unique(c(names(loaded_data), setup_name))[length(loaded_data) + 1]
             loaded_data[[setup_name]] <- analysis_obj
-            print(paste("DEBUG: Loaded setup:", setup_name))
+            sc_debug(paste("DEBUG: Loaded setup:", setup_name))
           },
           error = function(e) {
             showNotification(
@@ -755,8 +792,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
       }
 
       desir_data$response_info <- response_ranges
-      print("Calculated response ranges:")
-      print(str(response_ranges))
+      sc_debug("Calculated response ranges:")
+      sc_debug(str(response_ranges))
     })
 
     showNotification(
@@ -962,6 +999,22 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
               ),
               numericInput(ns(paste0("weight2_", i)), label = NULL, value = cur_input(paste0("weight2_", i)) %||% 1, min = 0.1, max = 10, step = 0.1)
             )
+          ),
+          div(
+            style = "flex: 1;",
+            tags$div(
+              tags$label(
+                i18n$t("Importance"),
+                if (i == 1) input_help(i18n_r()$t("Relative importance of this response in the overall desirability (1 = least, 5 = most important). The overall desirability is the importance-weighted geometric mean of the individual desirabilities; equal importances give the ordinary geometric mean. Unlike the weights, importance does not change the shape of the individual desirability function."),
+                                       title = i18n_r()$t("Importance"), buttonLabel = i18n_r()$t("OK")),
+                class = "control-label",
+                style = "display: flex; align-items: center; justify-content: space-between; width: 100%;",
+                tags$span("1–5",
+                  style = "font-size: 10px; padding: 1px 5px; border-radius: 3px; background-color: #6c757d; color: white; margin-left: auto; font-weight: normal;"
+                )
+              ),
+              numericInput(ns(paste0("importance_", i)), label = NULL, value = cur_input(paste0("importance_", i)) %||% 1, min = 1, max = 5, step = 1)
+            )
           )
         ),
         if (i < length(responses)) hr() else NULL
@@ -992,8 +1045,15 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     first_analysis <- desir_data$loaded_setups_data[[1]]
     data <- first_analysis$metadata$input_data
 
-    # Identify coded factors
-    coded_factors <- grep("^[A-Z]$", names(data), value = TRUE)
+    # Identify coded factors (categorical factors are optimised over all their levels: no range input)
+    cat_info <- desir_cat_info()
+    coded_factors <- setdiff(grep("^[A-Z]$", names(data), value = TRUE), names(cat_info))
+    cat_note <- if (length(cat_info)) div(class = "text-muted", style = "font-size: 12px; margin-top: 6px;",
+      icon("info-circle"), " ",
+      paste0(i18n_r()$t("Categorical factors (every level combination is optimised):"), " ",
+             paste0(vapply(names(cat_info), function(L) paste0(L, " (", cat_info[[L]]$name, "): ",
+                                                               paste(cat_info[[L]]$levels, collapse = ", ")), character(1)),
+                    collapse = "; ")))
     
     # Get uncoded factor names if available
     realnames <- get_aligned_realnames(first_analysis, coded_factors)
@@ -1097,7 +1157,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
       )
     })
 
-    tagList(factor_inputs)
+    tagList(factor_inputs, cat_note)
   })
 
   # Auto-correct factor range values when user edits them
@@ -1194,6 +1254,239 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
   }
 
   # ============================================================================
+  # 5b. COST OBJECTIVE (specific cost of manufacturing from the Cost Analysis settings)
+  # ============================================================================
+  # Cost Analysis ("Send settings to DoE Desirability") puts its calcom() argument list in
+  # session$userData$xfer$com_settings = list(args, label, stamp) and opens this tab. Module servers start on
+  # demand (the first time their tab is opened), so the settings may already be there when this server starts:
+  # the receiving observer therefore runs with ignoreInit = FALSE and remembers the stamp so that the same
+  # settings are not applied twice.
+  cost_fun_builder <- function() {
+    if (exists("doe_cost_objective", mode = "function")) get("doe_cost_objective", mode = "function")
+    else utils::getFromNamespace("doe_cost_objective", "supeRcrit")
+  }
+  cost_last_stamp <- NULL
+  cost_xfer <- session$userData$xfer
+  if (!is.null(cost_xfer)) {
+    observeEvent(cost_xfer$com_settings, {
+      st <- cost_xfer$com_settings
+      if (!is.list(st) || !is.list(st$args)) return()
+      if (!is.null(st$stamp) && identical(st$stamp, cost_last_stamp)) return()
+      cost_last_stamp <<- st$stamp
+      desir_data$com_settings <- st
+      ru <- st$args$response_unit
+      if (!is.null(ru) && ru %in% c("percent", "g", "kg")) updateSelectInput(session, "cost_yield_unit", selected = ru)
+      showNotification(sprintf(i18n_r()$t("Cost settings received from Cost Analysis: %s"), st$label %||% ""), type = "message", duration = 6)
+    }, ignoreInit = FALSE, ignoreNULL = TRUE)
+  }
+
+  # calcom() inputs a DoE factor can be mapped to
+  cost_target_choices <- function() {
+    v <- c("", "gen.pres", "gen.temp", "input.time", "gen.flow", "gen.csol_flow", "gen.extime", "gen.load")
+    setNames(v, c(i18n_r()$t("(not used)"), i18n_r()$t("Pressure (bar)"), i18n_r()$t("Temperature (\u00B0C)"),
+                  i18n_r()$t("Extraction time (min)"), i18n_r()$t("Main solvent flow"), i18n_r()$t("Co-solvent flow"),
+                  i18n_r()$t("Batch changeover time (min)"), i18n_r()$t("Material loading (kg)")))
+  }
+  # Auto-guess of the COM input from a factor name
+  cost_guess_target <- function(nm) {
+    n <- tolower(nm)
+    if (grepl("etoh|ethanol|co.?solv|cosol|csol|modifier|entrainer", n)) "gen.csol_flow"
+    else if (grepl("flow|rate", n)) "gen.flow"
+    else if (grepl("^p$|^p[_. ]|pres|bar|mpa", n)) "gen.pres"
+    else if (grepl("^t$|^t[_. ]|temp|degc|celsius", n)) "gen.temp"
+    else if (grepl("time|min|hour|^t_?h|durat", n)) "input.time"
+    else if (grepl("load|mass|charge", n)) "gen.load"
+    else ""
+  }
+  # DoE analyses (doe_analyze results) of the loaded setups, named by response
+  cost_mods <- function() {
+    ld <- desir_data$loaded_setups_data
+    if (!length(ld)) return(list())
+    out <- list()
+    for (a in ld) {
+      rv <- a$metadata$parameters$response_var
+      if (is.null(rv) || !nzchar(rv)) next
+      a$metadata <- NULL
+      if (is.null(a$plots)) a$plots <- list()
+      out[[rv]] <- a
+    }
+    out
+  }
+  # Factors (coded letter, real name, real range) of the first loaded analysis
+  cost_factors <- function() {
+    ld <- desir_data$loaded_setups_data
+    if (!length(ld)) return(NULL)
+    first <- ld[[1]]
+    data <- first$metadata$input_data
+    codes <- grep("^[A-Z]$", names(data), value = TRUE)
+    rn <- get_aligned_realnames(first, codes)
+    if (is.null(rn) || anyNA(rn)) return(NULL)
+    orig <- tryCatch(first$results$initial$Orig_Data, error = function(e) NULL)
+    if (is.null(orig)) orig <- data
+    rng <- t(vapply(rn, function(f) {
+      v <- suppressWarnings(as.numeric(if (f %in% names(orig)) orig[[f]] else data[[f]]))
+      if (all(is.na(v))) c(NA_real_, NA_real_) else range(v, na.rm = TRUE)
+    }, numeric(2)))
+    data.frame(code = codes, real = rn, lo = rng[, 1], hi = rng[, 2], stringsAsFactors = FALSE)
+  }
+  # Current factor -> COM input map (only mapped factors)
+  cost_map <- function() {
+    fac <- cost_factors()
+    if (is.null(fac)) return(character(0))
+    v <- vapply(fac$code, function(cd) { x <- input[[paste0("cost_map_", cd)]]; if (is.null(x)) "" else as.character(x) }, character(1))
+    m <- setNames(v, fac$real)
+    m[nzchar(m)]
+  }
+  # Cost function from the received settings, the factor map and the yield choice
+  cost_build <- function(modbase = "final") {
+    st <- desir_data$com_settings
+    if (is.null(st)) stop(i18n_r()$t("No settings received from Cost Analysis."))
+    fm <- cost_map()
+    if (!length(fm)) stop(i18n_r()$t("Map at least one DoE factor to a cost input."))
+    if (anyDuplicated(unname(fm))) stop(i18n_r()$t("Each cost input can be mapped to one factor only."))
+    yr <- input$cost_yield_resp %||% "__fixed__"
+    mods <- cost_mods()
+    ym <- if (!identical(yr, "__fixed__") && yr %in% names(mods)) mods[[yr]] else NULL
+    cost_fun_builder()(st$args, factor_map = fm, yield_model = ym,
+                       yield_response = if (is.null(ym)) NULL else yr,
+                       yield_unit = input$cost_yield_unit %||% (st$args$response_unit %||% "percent"),
+                       model = modbase)
+  }
+  # Quick scan of the specific cost over the design region (3 levels per factor; 2 when calcom() itself is used)
+  cost_run_scan <- function(update_limits = TRUE) {
+    fac <- cost_factors()
+    cf <- tryCatch(cost_build(isolate(input$modbase) %||% "final"), error = function(e) e)
+    if (inherits(cf, "error") || is.null(fac)) {
+      desir_data$cost_scan <- list(error = if (inherits(cf, "error")) conditionMessage(cf) else NULL)
+      return(invisible(NULL))
+    }
+    lv <- if (identical(attr(cf, "method"), "light")) 3 else 2
+    if (nrow(fac) > 6) lv <- 2
+    grid <- expand.grid(lapply(seq_len(nrow(fac)), function(i) seq(fac$lo[i], fac$hi[i], length.out = lv)), KEEP.OUT.ATTRS = FALSE)
+    names(grid) <- fac$real
+    vals <- tryCatch(suppressWarnings(cf(grid)), error = function(e) rep(NA_real_, nrow(grid)))
+    ok <- is.finite(vals) & vals > 0
+    if (!any(ok)) {
+      desir_data$cost_scan <- list(error = i18n_r()$t("The cost could not be computed over the design region (check the factor mapping and units)."))
+      return(invisible(NULL))
+    }
+    lo <- signif(min(vals[ok]), 4); hi <- signif(max(vals[ok]), 4)
+    if (hi <= lo) hi <- signif(lo * 1.1 + 1e-9, 4)
+    desir_data$cost_scan <- list(low = lo, high = hi, n = sum(ok), method = attr(cf, "method"))
+    if (update_limits) {
+      updateNumericInput(session, "cost_low", value = lo)
+      updateNumericInput(session, "cost_high", value = hi)
+    }
+    invisible(NULL)
+  }
+  # Re-scan when the settings, the mapping or the yield choice change (sets default limits)
+  cost_config_key <- reactive({
+    st <- desir_data$com_settings
+    fac <- cost_factors()
+    if (is.null(st) || is.null(fac)) return(NULL)
+    list(stamp = st$stamp, map = cost_map(), yr = input$cost_yield_resp, yu = input$cost_yield_unit)
+  })
+  observeEvent(cost_config_key(), { cost_run_scan(TRUE) }, ignoreNULL = TRUE)
+  observeEvent(input$cost_scan, { cost_run_scan(TRUE) })
+
+  output$cost_ui <- renderUI({
+    st <- desir_data$com_settings
+    fac <- cost_factors()
+    resps <- names(cost_mods())
+    cb <- checkboxInput(ns("cost_enable"), i18n_r()$t("Include the specific cost in the overall desirability"),
+                        value = isTRUE(isolate(input$cost_enable)) && !is.null(st))
+    head <- tagList(
+      p(i18n_r()$t("Adds the specific cost of manufacturing (cost per kg extract, computed as in Cost Analysis) as one more desirability term, so the optimum balances the responses against cost."),
+        style = "font-size: 12px; color: #666;"),
+      if (is.null(st)) {
+        div(class = "alert alert-info", style = "padding: 8px; font-size: 12px;", icon("info-circle"), " ",
+            i18n_r()$t("No settings received yet. In Cost Analysis, open Export and choose 'Send settings to DoE Desirability'."))
+      } else {
+        div(class = "alert alert-success", style = "padding: 8px; font-size: 12px;", icon("check"), " ",
+            sprintf(i18n_r()$t("Settings received from Cost Analysis: %s"), st$label %||% ""))
+      },
+      if (is.null(st)) shinyjs::disabled(cb) else cb
+    )
+    if (is.null(st)) return(head)
+    if (is.null(fac)) return(tagList(head, div(class = "alert alert-warning", style = "padding: 8px; font-size: 12px;",
+                                               i18n_r()$t("Load DOE analyses with real (uncoded) factor names to map their factors."))))
+    ch <- cost_target_choices()
+    used <- character(0)
+    rows <- lapply(seq_len(nrow(fac)), function(i) {
+      cur <- isolate(input[[paste0("cost_map_", fac$code[i])]])
+      if (is.null(cur)) {
+        g <- cost_guess_target(fac$real[i])
+        if (g %in% used) g <- ""
+        cur <- g
+      }
+      if (nzchar(cur)) used <<- c(used, cur)
+      fluidRow(
+        column(5, tags$div(style = "padding-top: 7px; font-weight: 600;", paste0(fac$code[i], " (", fac$real[i], ")"))),
+        column(7, selectInput(ns(paste0("cost_map_", fac$code[i])), NULL, choices = ch, selected = cur))
+      )
+    })
+    yr_cur <- isolate(input$cost_yield_resp)
+    if (is.null(yr_cur) || !yr_cur %in% c(resps, "__fixed__")) {
+      hit <- grep("yield|extract|oil|ext", resps, ignore.case = TRUE, value = TRUE)
+      yr_cur <- if (length(hit)) hit[1] else if (length(resps)) resps[1] else "__fixed__"
+    }
+    yu_cur <- isolate(input$cost_yield_unit) %||% (st$args$response_unit %||% "percent")
+    scan <- isolate(desir_data$cost_scan)
+    tagList(
+      head,
+      tags$h5(tags$strong(i18n_r()$t("Factor mapping to cost inputs"))),
+      p(i18n_r()$t("Each factor must be in the same units as the Cost Analysis input it replaces; inputs that are not mapped keep their Cost Analysis values."),
+        style = "font-size: 11px; color: #777;"),
+      rows,
+      fluidRow(
+        column(7, selectInput(ns("cost_yield_resp"), i18n_r()$t("Yield response"),
+                              choices = c(setNames(resps, resps), setNames("__fixed__", i18n_r()$t("Fixed (yield from Cost Analysis)"))),
+                              selected = yr_cur)),
+        column(5, selectInput(ns("cost_yield_unit"), i18n_r()$t("Yield unit"),
+                              choices = setNames(c("percent", "g", "kg"), c(i18n_r()$t("% of raw material"), "g", "kg")),
+                              selected = yu_cur))
+      ),
+      fluidRow(
+        column(4, tags$div(class = "form-group", tags$label(class = "control-label", i18n_r()$t("Goal")),
+                           tags$div(style = "padding-top: 7px;", i18n_r()$t("Minimize")))),
+        column(4, numericInput(ns("cost_low"), i18n_r()$t("Lower Limit"), value = isolate(input$cost_low) %||% scan$low)),
+        column(4, numericInput(ns("cost_high"), i18n_r()$t("Upper Limit"), value = isolate(input$cost_high) %||% scan$high))
+      ),
+      fluidRow(
+        column(6, selectInput(ns("cost_importance"), i18n_r()$t("Importance"), choices = as.character(1:5),
+                              selected = isolate(input$cost_importance) %||% "3")),
+        column(6, tags$div(style = "padding-top: 25px;",
+                           actionButton(ns("cost_scan"), i18n_r()$t("Scan cost range"), icon = icon("search-dollar"), class = "btn btn-default btn-sm")))
+      ),
+      uiOutput(ns("cost_scan_info"))
+    )
+  })
+  outputOptions(output, "cost_ui", suspendWhenHidden = FALSE)
+
+  output$cost_scan_info <- renderUI({
+    sc <- desir_data$cost_scan
+    if (is.null(sc)) return(NULL)
+    if (!is.null(sc$error)) return(div(class = "text-danger", style = "font-size: 12px;", sc$error))
+    if (is.null(sc$low)) return(NULL)
+    div(style = "font-size: 12px; color: #555;",
+        sprintf(i18n_r()$t("Specific cost over the design region: %s to %s per kg extract (%d points). Full desirability at the lower limit, none at the upper limit."),
+                format(sc$low, big.mark = ","), format(sc$high, big.mark = ","), as.integer(sc$n)))
+  })
+  outputOptions(output, "cost_scan_info", suspendWhenHidden = FALSE)
+
+  # Cost argument for doe_desir() (NULL when the cost objective is off)
+  cost_desir_arg <- function(modbase) {
+    if (!isTRUE(input$cost_enable) || is.null(desir_data$com_settings)) return(NULL)
+    cf <- cost_build(modbase)
+    lo <- suppressWarnings(as.numeric(input$cost_low)); hi <- suppressWarnings(as.numeric(input$cost_high))
+    if (!isTRUE(is.finite(lo)) || !isTRUE(is.finite(hi)) || lo >= hi)
+      stop(i18n_r()$t("The cost Lower Limit must be less than its Upper Limit."))
+    imp <- suppressWarnings(as.numeric(input$cost_importance %||% 3))
+    if (!isTRUE(is.finite(imp)) || imp < 1 || imp > 5) imp <- 3
+    list(fun = cf, goal = "min", limits = c(lo, hi), importance = imp)
+  }
+
+  # ============================================================================
   # 6. CALCULATE DESIRABILITY
   # ============================================================================
 
@@ -1203,13 +1496,13 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
 
     # Debug: Print all available inputs
     all_inputs <- names(reactiveValuesToList(input))
-    print("All available inputs:")
-    print(all_inputs)
+    sc_debug("All available inputs:")
+    sc_debug(all_inputs)
 
     # Debug: Look specifically for our inputs
-    desir_inputs <- all_inputs[grepl("^(obj_|lower_|upper_|target_|weight)", all_inputs)]
-    print("Desirability-related inputs:")
-    print(desir_inputs)
+    desir_inputs <- all_inputs[grepl("^(obj_|lower_|upper_|target_|weight|importance_)", all_inputs)]
+    sc_debug("Desirability-related inputs:")
+    sc_debug(desir_inputs)
 
 
     tryCatch(
@@ -1248,12 +1541,12 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             # Old saved files might have plots = NULL, but validation requires it to exist
             if (is.null(analysis_result$plots)) {
               analysis_result$plots <- list()
-              print(paste("WARNING: plots was NULL for", setup_name, "- set to empty list"))
+              sc_debug(paste("WARNING: plots was NULL for", setup_name, "- set to empty list"))
             }
 
             # Debug: Check structure
-            print(paste("Analysis result for", setup_name, "has elements:", paste(names(analysis_result), collapse = ", ")))
-            print(paste("Class:", paste(class(analysis_result), collapse = ", ")))
+            sc_debug(paste("Analysis result for", setup_name, "has elements:", paste(names(analysis_result), collapse = ", ")))
+            sc_debug(paste("Class:", paste(class(analysis_result), collapse = ", ")))
 
             # Validate required elements for doe_desir
             required_elements <- c("models", "results", "plots", "statements", "call")
@@ -1267,8 +1560,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
           }
 
           desir_data$analysis_results <- mods
-          print(paste("Loaded", length(mods), "analysis results"))
-          print(paste("Response variables:", paste(names(mods), collapse = ", ")))
+          sc_debug(paste("Loaded", length(mods), "analysis results"))
+          sc_debug(paste("Response variables:", paste(names(mods), collapse = ", ")))
 
           # Validate that we have analyses
           if (length(mods) == 0) {
@@ -1281,7 +1574,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
           responses <- names(mods)
           n_resp <- length(responses)
 
-          print(paste("Number of responses for desirability:", n_resp))
+          sc_debug(paste("Number of responses for desirability:", n_resp))
 
           # Additional validation
           if (n_resp < 2) {
@@ -1291,15 +1584,15 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
           # Build frng
           if (input$use_default_ranges) {
             frng <- "default"
-            print("Using default factor ranges")
+            sc_debug("Using default factor ranges")
           } else {
             # Get coded factors
             first_analysis <- desir_data$loaded_setups_data[[1]]
             data <- first_analysis$metadata$input_data
-            coded_factors <- grep("^[A-Z]$", names(data), value = TRUE)
+            coded_factors <- setdiff(grep("^[A-Z]$", names(data), value = TRUE), names(desir_cat_info()))
 
             frng <- list()
-            print("Building custom factor ranges")
+            sc_debug("Building custom factor ranges")
             for (fac in coded_factors) {
               frng[[fac]] <- c(
                 input[[paste0("fac_min_", fac)]],
@@ -1308,13 +1601,14 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             }
           }
 
-          print("frng structure:")
+          sc_debug("frng structure:")
           str(frng)
 
           # Build dsrng
           dsrng <- list()
           obj <- character(n_resp)
           wts <- list() # Initialize as list (one element per response)
+          imp <- rep(1, length(responses)) # response importances (weighted geometric mean)
 
           for (i in seq_along(responses)) {
             resp <- responses[i]
@@ -1324,7 +1618,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             upper_id <- paste0("upper_", i)
             obj_id <- paste0("obj_", i)
 
-            print(paste("Looking for inputs:", lower_id, upper_id, obj_id))
+            sc_debug(paste("Looking for inputs:", lower_id, upper_id, obj_id))
 
             lower <- input[[lower_id]]
             upper <- input[[upper_id]]
@@ -1340,7 +1634,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
               ))
             }
 
-            print(paste("Response", i, "values - lower:", lower, "upper:", upper, "objective:", objective))
+            sc_debug(paste("Response", i, "values - lower:", lower, "upper:", upper, "objective:", objective))
 
             # A zero-width or inverted range gives a degenerate desirability function
             if (!isTRUE(is.finite(lower)) || !isTRUE(is.finite(upper)) || lower >= upper) {
@@ -1384,6 +1678,12 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             }
 
             obj[i] <- objective
+
+            # Importance (1-5) of this response in the overall desirability
+            imp_i <- suppressWarnings(as.numeric(input[[paste0("importance_", i)]]))
+            if (length(imp_i) != 1 || is.na(imp_i)) imp_i <- 1
+            if (imp_i < 1 || imp_i > 5) stop(paste(i18n$t("Importance must be between 1 and 5 for response:"), resp))
+            imp[i] <- imp_i
           }
 
           # Additional validation for wts
@@ -1391,9 +1691,9 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             stop("No weights were collected. Check that weight inputs are properly defined.")
           }
 
-          print("Final weights vector:")
-          print(wts)
-          print(paste("Length of wts:", length(wts)))
+          sc_debug("Final weights vector:")
+          sc_debug(wts)
+          sc_debug(paste("Length of wts:", length(wts)))
 
 
 
@@ -1460,6 +1760,9 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
           # browser()
 
 
+          # Optional cost objective (Cost objective panel)
+          cost_arg <- cost_desir_arg(input$modbase %||% "final")
+
           desir_result <- doe_desir(
             mods = mods,
             dsrng = dsrng,
@@ -1472,7 +1775,9 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
             optmet = input$optmet,
             kmed = kmed_val,
             export = "none",
-            silent = FALSE
+            silent = FALSE,
+            importance = imp,
+            cost = cost_arg
           )
           #           doe_lst1 <- load_internal("doe_lst1")
 
@@ -1491,6 +1796,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
           #                      silent = FALSE)
 
           desir_data$desir_result <- desir_result
+          desir_data$modbase_used <- input$modbase   # model base used, for the overlay / sweet-spot surfaces
 
           incProgress(0.1, detail = i18n$t("Complete!"))
         })
@@ -1561,6 +1867,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
 
       # Transform data
       dt_data <- desir_data$desir_result$response_lims
+      cost_nm <- desir_data$desir_result$cost$name
+      if (!is.null(cost_nm)) dt_data$name[dt_data$name == cost_nm] <- i18n_r()$t("Specific cost (per kg extract)")
       
       # Prepare translations for goal column
       goal_translations <- c(
@@ -1578,9 +1886,11 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
         target = i18n_r()$t("Target Value"),
         upper_lim = i18n_r()$t("Upper Limit"),
         lower_wt = i18n_r()$t("Lower Weight"),
-        upper_wt = i18n_r()$t("Upper Weight")
+        upper_wt = i18n_r()$t("Upper Weight"),
+        importance = i18n_r()$t("Importance")
       )
       add_prettynames <- unname(col_name_map[colnames(dt_data)])
+      add_prettynames[is.na(add_prettynames)] <- colnames(dt_data)[is.na(add_prettynames)]
 
       # Get numeric columns for formatting
       numeric_cols <- get_numeric_cols_for_formatting(dt_data)
@@ -1739,6 +2049,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
 
   # Helper: build grouped header DT container for desirability output tables
   build_desir_sketch <- function(col_names, c_facs, uc_facs, resps) {
+    cost_nm <- desir_data$desir_result$cost$name
+    cat_cols <- as.character(desir_data$desir_result$categorical$name)  # categorical level columns (if any)
     # Categorize columns
     str_coded <- paste0("str_", c_facs)
     str_uncoded <- paste0("str_", uc_facs)
@@ -1763,6 +2075,10 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
         groups[j] <- i18n_r()$t("Starting Points (Uncoded)")
         display[j] <- gsub("str_", "", cn)
         tooltips[j] <- paste0(i18n_r()$t("Starting point for uncoded factor"), " ", gsub("str_", "", cn))
+      } else if (cn %in% cat_cols) {
+        groups[j] <- i18n_r()$t("Optimal Values (Uncoded)")
+        display[j] <- cn
+        tooltips[j] <- paste0(i18n_r()$t("Level of the categorical factor"), " ", cn)
       } else if (cn %in% c_facs) {
         groups[j] <- i18n_r()$t("Optimal Values (Coded)")
         display[j] <- cn
@@ -1771,6 +2087,11 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
         groups[j] <- i18n_r()$t("Optimal Values (Uncoded)")
         display[j] <- cn
         tooltips[j] <- paste0(i18n_r()$t("Optimized uncoded factor value for"), " ", cn)
+      } else if (!is.null(cost_nm) && cn %in% c(cost_nm, paste0("di_", cost_nm))) {
+        is_d <- cn != cost_nm
+        groups[j] <- if (is_d) i18n_r()$t("Individual Desirability") else i18n_r()$t("Predicted Responses")
+        display[j] <- i18n_r()$t("Specific cost")
+        tooltips[j] <- if (is_d) i18n_r()$t("Desirability of the specific cost (0\u20131)") else i18n_r()$t("Predicted specific cost of manufacturing (cost per kg extract)")
       } else if (cn %in% resps) {
         groups[j] <- i18n_r()$t("Predicted Responses")
         display[j] <- cn
@@ -1856,6 +2177,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     realnames <- get_aligned_realnames(first_analysis, c_facs)
     uc_facs <- if (!is.null(realnames) && !any(is.na(realnames))) realnames else c_facs
     resps <- unique(sapply(desir_data$loaded_setups_data, function(x) x$metadata$parameters$response_var))
+    cost_nm <- desir_data$desir_result$cost$name
+    if (!is.null(cost_nm)) resps <- c(resps, cost_nm)
     list(c_facs = c_facs, uc_facs = uc_facs, resps = resps)
   }
 
@@ -2032,6 +2355,38 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     server = FALSE
   )
 
+  # Categorical factors: best solution of every level combination (doe_desir()$combination_summary)
+  cat_combo_df <- function() {
+    cs <- desir_data$desir_result$combination_summary
+    if (!is.data.frame(cs) || !nrow(cs)) return(NULL)
+    cs$status <- ifelse(cs$status == "ok", i18n_r()$t("OK"), cs$status)
+    names(cs)[names(cs) == "DO"] <- i18n_r()$t("Overall Desirability")
+    names(cs)[names(cs) == "n_solutions"] <- i18n_r()$t("Unique Solutions")
+    names(cs)[names(cs) == "status"] <- i18n_r()$t("Status")
+    cost_nm <- desir_data$desir_result$cost$name
+    if (!is.null(cost_nm)) names(cs)[names(cs) == cost_nm] <- i18n_r()$t("Specific cost")
+    cs
+  }
+  output$cat_combos_ui <- renderUI({
+    if (is.null(desir_data$desir_result$combination_summary)) return(NULL)
+    box(
+      title = i18n_r()$t("Categorical Level Combinations"),
+      width = NULL, status = "primary", solidHeader = TRUE,
+      p(i18n_r()$t("Best solution found at each combination of the categorical factor levels, ranked by overall desirability."),
+        style = "font-size: 12px; color: #666;"),
+      div(style = "overflow-x:auto", DT::dataTableOutput(ns("cat_combos_table")))
+    )
+  })
+  output$cat_combos_table <- DT::renderDataTable({
+    d <- cat_combo_df(); req(d)
+    num <- names(d)[vapply(d, function(x) is.numeric(x) && !all(x == floor(x), na.rm = TRUE), logical(1))]
+    dt <- DT::datatable(d, rownames = FALSE,
+                        options = list(dom = "t", pageLength = 50, scrollX = TRUE, language = tablang(),
+                                       columnDefs = list(list(className = "dt-center", targets = "_all"))))
+    if (length(num)) dt <- dt %>% DT::formatRound(columns = num, digits = 3)
+    dt
+  }, server = FALSE)
+
   # ============================================================================
   # 9. DOWNLOAD HANDLERS
   # ============================================================================
@@ -2066,6 +2421,276 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     }
   )
 
+  # ============================================================================
+  # OVERLAY / SWEET SPOT TAB — overall-desirability contour (doe_desir_surface) and the feasible-region overlay
+  # (doe_overlay) over two chosen factors, the other factors held at the best optimum found.
+  # ============================================================================
+  # Factors of the desirability run (coded letter + uncoded name) from its factor-limits table
+  ov_factors <- function() {
+    fl <- desir_data$desir_result$factor_lims
+    if (is.null(fl) || !nrow(fl) || !all(c("codename", "name") %in% names(fl))) return(NULL)
+    data.frame(code = as.character(fl$codename), real = as.character(fl$name), stringsAsFactors = FALSE)
+  }
+  ov_mods <- function() {
+    mods <- desir_data$analysis_results
+    if (!length(mods)) return(NULL)
+    mods
+  }
+  ov_modbase <- function() desir_data$modbase_used %||% "final"
+  # Categorical runs: the level combination shown on the Overlay tab (selectors; default = best solution)
+  ov_cat <- function() {
+    cd <- desir_data$desir_result$categorical
+    if (!is.data.frame(cd) || !nrow(cd)) NULL else cd
+  }
+  ov_best_levels <- function() {
+    cd <- ov_cat(); if (is.null(cd)) return(NULL)
+    us <- desir_data$desir_result$unique_solutions
+    src <- if (is.data.frame(us) && nrow(us) && all(cd$name %in% names(us))) us else desir_data$desir_result$combination_summary
+    setNames(as.character(unlist(src[1, cd$name, drop = FALSE])), cd$name)
+  }
+  ov_levels <- function() {
+    cd <- ov_cat(); if (is.null(cd)) return(NULL)
+    best <- ov_best_levels()
+    lv <- vapply(seq_len(nrow(cd)), function(i) {
+      v <- input[[paste0("ov_lvl_", cd$codename[i])]]
+      levs <- trimws(strsplit(cd$levels[i], ",", fixed = TRUE)[[1]])
+      if (!is.null(v) && v %in% levs) v else best[[cd$name[i]]]
+    }, character(1))
+    setNames(lv, cd$name)
+  }
+  # Models conditioned on the chosen levels (numeric-only, for doe_overlay)
+  ov_cond_mods <- function(mods, lv) {
+    if (is.null(lv)) return(mods)
+    lapply(mods, function(m) {
+      ci <- m$models$initial$cat_info
+      if (is.null(ci)) return(m)
+      nms <- vapply(ci, function(x) x$name, character(1))
+      doe_cat_condition(m, setNames(as.list(unname(lv[nms])), nms))
+    })
+  }
+  ov_hold <- function() { lv <- ov_levels(); if (is.null(lv)) "optimum" else as.list(lv) }
+
+  output$ov_controls_ui <- renderUI({
+    req(desir_data$desir_result)
+    fac <- ov_factors()
+    if (is.null(fac) || nrow(fac) < 2) {
+      return(div(class = "alert alert-warning", i18n_r()$t("At least two factors are needed for the overlay plots.")))
+    }
+    ch <- setNames(fac$code, paste0(fac$code, " (", fac$real, ")"))
+    cur_x <- isolate(input$ov_x); cur_y <- isolate(input$ov_y)
+    sel_x <- if (!is.null(cur_x) && cur_x %in% fac$code) cur_x else fac$code[1]
+    sel_y <- if (!is.null(cur_y) && cur_y %in% fac$code && cur_y != sel_x) cur_y else setdiff(fac$code, sel_x)[1]
+    cd <- ov_cat()
+    lvl_ui <- NULL
+    if (!is.null(cd)) {
+      best <- ov_best_levels()
+      lvl_ui <- fluidRow(lapply(seq_len(nrow(cd)), function(i) {
+        levs <- trimws(strsplit(cd$levels[i], ",", fixed = TRUE)[[1]])
+        cur <- isolate(input[[paste0("ov_lvl_", cd$codename[i])]])
+        column(max(3, 12 %/% nrow(cd)), selectInput(ns(paste0("ov_lvl_", cd$codename[i])),
+          tags$span(paste0(cd$name[i], " (", i18n_r()$t("level"), ")"),
+            input_help(i18n_r()$t("Categorical factor level for the plots below. The numeric factors not on the axes are held at the optimum found for this level combination."),
+                       title = i18n_r()$t("Categorical level"), buttonLabel = i18n_r()$t("OK"))),
+          choices = levs, selected = if (!is.null(cur) && cur %in% levs) cur else best[[cd$name[i]]]))
+      }))
+    }
+    tagList(
+      fluidRow(
+        column(6, selectInput(ns("ov_x"), i18n_r()$t("X-axis factor"), choices = ch, selected = sel_x)),
+        column(6, selectInput(ns("ov_y"), i18n_r()$t("Y-axis factor"), choices = ch, selected = sel_y))
+      ),
+      lvl_ui
+    )
+  })
+
+  # Overall desirability over the chosen pair (other factors at the optimum)
+  ov_desir_surface <- reactive({
+    req(desir_data$desir_result, input$ov_x, input$ov_y)
+    shiny::validate(shiny::need(input$ov_x != input$ov_y, i18n_r()$t("Choose two different factors.")))
+    mods <- ov_mods(); req(mods)
+    tryCatch(doe_desir_surface(unname(mods), desir_data$desir_result, x = input$ov_x, y = input$ov_y,
+                               hold = ov_hold(), model = ov_modbase(), resolution = 60),
+             error = function(e) shiny::validate(shiny::need(FALSE, paste(i18n_r()$t("Overlay could not be computed:"), conditionMessage(e)))))
+  })
+
+  # Acceptable limits per response, following the desirability goals: maximise -> above the lower limit,
+  # minimise -> below the upper limit, target -> between both limits (i.e. where the individual desirability > 0)
+  ov_limits <- function() {
+    rl <- as.data.frame(desir_data$desir_result$response_lims, stringsAsFactors = FALSE)
+    cost_nm <- desir_data$desir_result$cost$name
+    if (!is.null(cost_nm)) rl <- rl[rl$name != cost_nm, , drop = FALSE]   # (the cost is not a model response)
+    out <- list()
+    for (i in seq_len(nrow(rl))) {
+      lo <- suppressWarnings(as.numeric(rl$lower_lim[i])); hi <- suppressWarnings(as.numeric(rl$upper_lim[i]))
+      out[[as.character(rl$name[i])]] <- switch(as.character(rl$goal[i]), max = c(lo, NA), min = c(NA, hi), c(lo, hi))
+    }
+    out
+  }
+
+  ov_sweet <- reactive({
+    ds <- ov_desir_surface(); req(ds)
+    mods <- ov_mods(); req(mods)
+    hold <- if (!is.null(ds$optimum)) ds$optimum$coded else NULL
+    mods <- ov_cond_mods(mods, ds$levels)   # categorical runs: models at the chosen levels
+    tryCatch(doe_overlay(unname(mods), limits = ov_limits(), x = input$ov_x, y = input$ov_y, hold = hold,
+                         model = ov_modbase(), resolution = 100),
+             error = function(e) shiny::validate(shiny::need(FALSE, paste(i18n_r()$t("Overlay could not be computed:"), conditionMessage(e)))))
+  })
+
+  output$ov_info_ui <- renderUI({
+    ds <- tryCatch(ov_desir_surface(), error = function(e) NULL); req(ds)
+    h <- ds$hold
+    held <- if (nrow(h)) paste0(ifelse(is.na(h$name), h$code, h$name), " = ", signif(h$uncoded, 4), collapse = ", ") else "—"
+    opt <- ds$optimum
+    opt_txt <- if (!is.null(opt)) paste0(i18n_r()$t("Optimum found"), ": ", paste0(names(opt$uncoded), " = ", signif(opt$uncoded, 4), collapse = ", "),
+                                         "; ", i18n_r()$t("Overall Desirability"), " = ", signif(opt$DO, 4)) else ""
+    lv_txt <- if (length(ds$levels)) paste0(i18n_r()$t("Categorical levels:"), " ",
+                                            paste0(names(ds$levels), " = ", ds$levels, collapse = ", ")) else NULL
+    div(style = "font-size: 12px; color: #555; margin: 0 0 8px 0;",
+        if (!is.null(lv_txt)) tags$div(icon("tags"), " ", lv_txt),
+        tags$div(icon("crosshairs"), " ", opt_txt),
+        tags$div(paste0(i18n_r()$t("Other factors held at the optimum:"), " ", held)))
+  })
+
+  # Shared pieces for both plotly figures: axis vectors/labels, design points, optimum marker
+  ov_axes <- function(s, g) {
+    xcol <- if (is.na(s$x$name)) s$x$code else s$x$name
+    ycol <- if (is.na(s$y$name)) s$y$code else s$y$name
+    list(xcol = xcol, ycol = ycol, xv = sort(unique(g[[xcol]])), yv = sort(unique(g[[ycol]])))
+  }
+  ov_add_points <- function(p, ds, ax) {
+    orig <- desir_data$desir_result$orig_data
+    if (is.data.frame(orig) && all(c(ax$xcol, ax$ycol) %in% names(orig))) {
+      on <- rep(TRUE, nrow(orig))
+      for (i in seq_len(nrow(ds$hold))) {
+        cv <- suppressWarnings(as.numeric(orig[[ds$hold$code[i]]]))
+        on <- on & !is.na(cv) & abs(cv - ds$hold$coded[i]) <= 1e-6 * max(1, abs(ds$hold$coded[i]))
+      }
+      for (nm in intersect(names(ds$levels), names(orig))) on <- on & as.character(orig[[nm]]) == ds$levels[[nm]]
+      px <- suppressWarnings(as.numeric(orig[[ax$xcol]])); py <- suppressWarnings(as.numeric(orig[[ax$ycol]]))
+      p <- p %>% add_markers(x = px, y = py, name = i18n_r()$t("Design points"), hoverinfo = "text",
+                             text = paste0(ax$xcol, ": ", signif(px, 4), "<br>", ax$ycol, ": ", signif(py, 4)),
+                             marker = list(size = 9, color = ifelse(on, "black", "white"), line = list(color = "black", width = 1.5)))
+    }
+    if (!is.null(ds$optimum)) {
+      ox <- ds$optimum$uncoded[[ax$xcol]]; oy <- ds$optimum$uncoded[[ax$ycol]]
+      if (!is.null(ox) && !is.null(oy)) {
+        p <- p %>% add_markers(x = ox, y = oy, name = i18n_r()$t("Optimum"), hoverinfo = "text",
+                               text = paste0(i18n_r()$t("Optimum"), "<br>", ax$xcol, ": ", signif(ox, 4), "<br>", ax$ycol, ": ", signif(oy, 4),
+                                             "<br>", i18n_r()$t("Overall Desirability"), ": ", signif(ds$optimum$DO, 4)),
+                               marker = list(size = 14, color = "red", symbol = "diamond", line = list(color = "black", width = 1)))
+      }
+    }
+    p %>% layout(xaxis = list(title = ax$xcol), yaxis = list(title = ax$ycol), legend = list(orientation = "h", y = -0.15))
+  }
+
+  output$ov_desir_plot <- renderPlotly({
+    ds <- ov_desir_surface(); req(ds)
+    g <- ds$grid; ax <- ov_axes(ds, g)
+    zm <- t(matrix(g$DO, nrow = length(ax$xv)))
+    lab_do <- i18n_r()$t("Overall Desirability")
+    p <- plot_ly() %>%
+      add_contour(x = ax$xv, y = ax$yv, z = zm, colorscale = "Viridis", zmin = 0, zmax = 1, name = lab_do,
+                  contours = list(start = 0, end = 1, size = 0.1, showlabels = TRUE, labelfont = list(size = 10, color = "white")),
+                  colorbar = list(title = list(text = lab_do)),
+                  hovertemplate = paste0(ax$xcol, ": %{x:.4g}<br>", ax$ycol, ": %{y:.4g}<br>", lab_do, ": %{z:.3f}<extra></extra>"))
+    ov_add_points(p, ds, ax)
+  })
+
+  # Specific-cost contour (runs with a cost objective)
+  output$ov_cost_ui <- renderUI({
+    ds <- tryCatch(ov_desir_surface(), error = function(e) NULL)
+    cn <- desir_data$desir_result$cost$name
+    if (is.null(ds) || is.null(cn) || !cn %in% names(ds$grid)) return(NULL)
+    shinydashboard::box(title = i18n_r()$t("Specific Cost of Manufacturing"), width = NULL, status = "primary", solidHeader = TRUE,
+        p(i18n_r()$t("Specific cost (per kg extract) predicted from the Cost Analysis settings and the predicted yield; other factors held at the optimum."),
+          style = "font-size: 12px; color: #666;"),
+        plotlyOutput(ns("ov_cost_plot"), height = "480px"))
+  })
+  output$ov_cost_plot <- renderPlotly({
+    ds <- ov_desir_surface(); req(ds)
+    cn <- desir_data$desir_result$cost$name; req(cn, cn %in% names(ds$grid))
+    g <- ds$grid; ax <- ov_axes(ds, g)
+    zm <- t(matrix(g[[cn]], nrow = length(ax$xv)))
+    lab <- i18n_r()$t("Specific cost")
+    p <- plot_ly() %>%
+      add_contour(x = ax$xv, y = ax$yv, z = zm, colorscale = "Viridis", reversescale = TRUE, name = lab,
+                  contours = list(showlabels = TRUE, labelfont = list(size = 10, color = "white")),
+                  colorbar = list(title = list(text = lab)),
+                  hovertemplate = paste0(ax$xcol, ": %{x:.4g}<br>", ax$ycol, ": %{y:.4g}<br>", lab, ": %{z:.4g}<extra></extra>"))
+    ov_add_points(p, ds, ax)
+  })
+
+  output$ov_sweet_plot <- renderPlotly({
+    ov <- ov_sweet(); req(ov)
+    ds <- ov_desir_surface()
+    g <- ov$grid; ax <- ov_axes(ov, g)
+    tomat <- function(z) t(matrix(z, nrow = length(ax$xv)))
+    p <- plot_ly() %>%
+      add_heatmap(x = ax$xv, y = ax$yv, z = tomat(as.numeric(g$feasible)), zmin = 0, zmax = 1,
+                  colorscale = list(c(0, "#e0e0e0"), c(1, "#fff59d")), showscale = FALSE, hoverinfo = "skip",
+                  name = i18n_r()$t("Feasible region"))
+    pal <- c("#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b")
+    for (i in seq_len(nrow(ov$limits))) {
+      rn <- ov$limits$response[i]; z <- g[[rn]]; zr <- range(z, na.rm = TRUE)
+      for (side in c("min", "max")) {
+        lv <- ov$limits[[side]][i]
+        if (is.na(lv) || lv <= zr[1] || lv >= zr[2]) next
+        p <- p %>% add_contour(x = ax$xv, y = ax$yv, z = tomat(z), showscale = FALSE, hoverinfo = "skip",
+                               name = paste0(rn, " ", if (side == "min") i18n_r()$t("Lower Limit") else i18n_r()$t("Upper Limit"), " (", signif(lv, 4), ")"),
+                               showlegend = TRUE,
+                               contours = list(coloring = "none", start = lv, end = lv, size = 1, showlabels = FALSE),
+                               line = list(color = pal[(i - 1) %% length(pal) + 1], width = 2.5, dash = if (side == "min") "solid" else "dash"))
+      }
+    }
+    p <- ov_add_points(p, ds, ax)
+    p %>% layout(annotations = list(list(x = 1, y = 1.06, xref = "paper", yref = "paper", showarrow = FALSE, xanchor = "right",
+      text = paste0(i18n_r()$t("Feasible area"), ": ", round(100 * ov$feasible_fraction, 1), "%"))))
+  })
+
+  # Translated ggplot versions for the PDF report
+  .desir_overlay_plots <- function() {
+    ds <- tryCatch(isolate(ov_desir_surface()), error = function(e) NULL)
+    if (is.null(ds)) {   # tab never opened: use the first two factors
+      mods <- ov_mods(); fac <- ov_factors()
+      if (is.null(mods) || is.null(fac) || nrow(fac) < 2) return(list())
+      ds <- tryCatch(doe_desir_surface(unname(mods), desir_data$desir_result, x = fac$code[1], y = fac$code[2],
+                                       hold = ov_hold(), model = ov_modbase(), resolution = 50), error = function(e) NULL)
+      if (is.null(ds)) return(list())
+    }
+    h <- ds$hold
+    sub <- if (nrow(h)) paste0(i18n_r()$t("Other factors held at the optimum:"), " ",
+                               paste0(ifelse(is.na(h$name), h$code, h$name), " = ", signif(h$uncoded, 4), collapse = ", ")) else NULL
+    if (length(ds$levels)) sub <- paste(c(paste0(i18n_r()$t("Categorical levels:"), " ",
+                                                 paste0(names(ds$levels), " = ", ds$levels, collapse = ", ")), sub), collapse = "\n")
+    out <- list(list(plot = ds$plot + ggplot2::labs(title = i18n_r()$t("Overall Desirability"), subtitle = sub,
+                                                    fill = i18n_r()$t("Overall Desirability"),
+                                                    caption = i18n_r()$t("Red diamond: optimum found. Filled points: design runs at the held levels.")),
+                     title = NULL, height = 4.2))
+    ov <- tryCatch(doe_overlay(unname(ov_cond_mods(ov_mods(), ds$levels)), limits = ov_limits(), x = ds$x$code, y = ds$y$code,
+                               hold = if (!is.null(ds$optimum)) ds$optimum$coded else NULL, model = ov_modbase()),
+                   error = function(e) NULL)
+    if (!is.null(ds$cost_plot)) {
+      out[[length(out) + 1]] <- list(plot = ds$cost_plot + ggplot2::labs(title = i18n_r()$t("Specific Cost of Manufacturing"), subtitle = sub,
+                                                                       fill = i18n_r()$t("Specific cost"),
+                                                                       caption = i18n_r()$t("Red diamond: optimum found. Filled points: design runs at the held levels.")),
+                                     title = NULL, height = 4.2)
+    }
+    if (!is.null(ov)) {
+      gp <- suppressMessages(ov$plot +
+        ggplot2::scale_fill_manual(values = c("Feasible" = "#fff59d", "Outside limits" = "grey88"), drop = FALSE, name = NULL,
+                                   labels = c("Feasible" = i18n_r()$t("Feasible region"), "Outside limits" = i18n_r()$t("Outside limits"))) +
+        ggplot2::labs(title = i18n_r()$t("Sweet Spot (Overlay Plot)"), subtitle = sub, colour = i18n_r()$t("Response"),
+                      linetype = i18n_r()$t("Limit")))
+      if (any(vapply(gp$layers, function(l) inherits(l$geom, "GeomContour"), logical(1))))
+        gp <- suppressMessages(gp + ggplot2::scale_linetype_manual(values = c("Minimum" = "solid", "Maximum" = "dashed"),
+          breaks = c("Minimum", "Maximum"), labels = c("Minimum" = i18n_r()$t("Lower Limit"), "Maximum" = i18n_r()$t("Upper Limit")),
+          name = i18n_r()$t("Limit"), guide = ggplot2::guide_legend(override.aes = list(colour = "grey25"))))
+      out[[length(out) + 1]] <- list(plot = gp, title = NULL, height = 4.2)
+    }
+    out
+  }
+
   # ---- Unified Export (CSV / PDF) — mirrors the on-screen result tables (factor/response limits, model
   # summaries, optimal solutions, augmented data). The ZIP export (export_all) is kept for the full bundle.
   .desir_goal_tr <- function(v) {
@@ -2085,7 +2710,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     lowlim_uncoded = i18n_r()$t("Lower Limit (Uncoded)"), uplim_uncoded = i18n_r()$t("Upper Limit (Uncoded)"),
     lower_lim = i18n_r()$t("Lower Limit"), upper_lim = i18n_r()$t("Upper Limit"), target = i18n_r()$t("Target Value"),
     lower_lim_uncoded = i18n_r()$t("Lower Limit (Uncoded)"), upper_lim_uncoded = i18n_r()$t("Upper Limit (Uncoded)"),
-    lower_wt = i18n_r()$t("Lower Weight"), upper_wt = i18n_r()$t("Upper Weight"),
+    lower_wt = i18n_r()$t("Lower Weight"), upper_wt = i18n_r()$t("Upper Weight"), importance = i18n_r()$t("Importance"),
     response = i18n_r()$t("Response"), model_type = i18n_r()$t("Model Type"), order = i18n_r()$t("Order"),
     R2 = "R²", r2 = "R²", adj_R2 = i18n_r()$t("Adjusted R²"), adj_r2 = i18n_r()$t("Adjusted R²"),
     std_err = i18n_r()$t("Standard Error"), stnd_error = i18n_r()$t("Standard Error"),
@@ -2093,7 +2718,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     DOF_1 = i18n_r()$t("Degrees of Freedom 1"), DOF_2 = i18n_r()$t("Degrees of Freedom 2"),
     LoF_p = i18n_r()$t("Lack of Fit p-value"), lof_pvalue = i18n_r()$t("Lack of Fit p-value"),
     DO = i18n_r()$t("Overall Desirability"), overall_desirability = i18n_r()$t("Overall Desirability"),
-    desirability = i18n_r()$t("Desirability"))
+    desirability = i18n_r()$t("Desirability"), SC_per_kg = i18n_r()$t("Specific cost (per kg extract)"))
   .desir_rename <- function(nm) { map <- .desir_colmap()
     vapply(nm, function(c) {
       if (c %in% names(map)) return(unname(map[c]))
@@ -2113,6 +2738,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     }
     d <- d[, setdiff(names(d), drop), drop = FALSE]
     if ("goal" %in% names(d)) d$goal <- .desir_goal_tr(d$goal)
+    cost_nm <- r$cost$name   # cost row of the response limits (cost objective)
+    if (!is.null(cost_nm) && "name" %in% names(d)) d$name[d$name == cost_nm] <- i18n_r()$t("Specific cost (per kg extract)")
     d[] <- lapply(d, function(c) if (is.numeric(c)) signif(c, sig) else c)
     names(d) <- .desir_rename(names(d)); d
   }
@@ -2132,7 +2759,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     }
     out
   }
-  .desir_sections <- function() {
+  .desir_sections <- function(plots = TRUE) {
     secs <- list()
     add <- function(field, title, drop = character(0), drop_str = FALSE, digits = 6, sig = 6) {
       d <- .desir_tbl(field, drop, drop_str, sig); if (!is.null(d) && nrow(d)) secs[[length(secs) + 1L]] <<- list(title = title, table = d, digits = digits) }
@@ -2140,29 +2767,42 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     add("response_lims", i18n_r()$t("Response limits"))
     add("mod_sums", i18n_r()$t("Model summaries"), drop = "model_equation")   # equation shown separately below
     eq <- .desir_eq_lines(); if (length(eq)) secs[[length(secs) + 1L]] <- list(title = i18n_r()$t("Model equations"), math = eq, math_size = 11)
+    cc <- cat_combo_df()   # categorical runs: best solution of every level combination
+    if (!is.null(cc)) {
+      cc[] <- lapply(cc, function(c) if (is.numeric(c)) signif(c, 4) else c)
+      secs[[length(secs) + 1L]] <- list(title = i18n_r()$t("Categorical Level Combinations"), table = cc, digits = 4)
+    }
     add("unique_solutions", i18n_r()$t("Optimal solutions"), drop_str = TRUE, digits = 4, sig = 4)
+    ovp <- if (isTRUE(plots)) tryCatch(.desir_overlay_plots(), error = function(e) list()) else list()
+    if (length(ovp)) secs[[length(secs) + 1L]] <- list(title = i18n_r()$t("Overlay / Sweet spot"), plots = ovp)
     add("orig_data", i18n_r()$t("Experimental data with desirabilities"))
     secs
   }
+  # Export > PDF and the combined project report (register_report below) share this writer; reactive reads isolated.
+  write_desir_pdf <- function(file) isolate({
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    export <- list(title = i18n_r()$t("Desirability Optimization — Report"),
+      intro = i18n_r()$t("Multi-response desirability optimization: limits, model summaries and optimal solutions."),
+      sections = .desir_sections())
+    build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
+  })
   output$export_pdf <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_desirability_report"), ".pdf"),
     content = function(file) {
       req(desir_data$desir_result)
       pid <- showNotification(i18n$t("Preparing export..."), type = "message", duration = NULL); on.exit(removeNotification(pid), add = TRUE)
-      tryCatch({
-        logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-        export <- list(title = i18n_r()$t("Desirability Optimization — Report"),
-          intro = i18n_r()$t("Multi-response desirability optimization: limits, model summaries and optimal solutions."),
-          sections = .desir_sections())
-        build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
-      }, error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
+      tryCatch(write_desir_pdf(file),
+               error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
     })
+  if (exists("register_report")) register_report(session, id = "doe_desir", title = i18n$t("Desirability Function"),
+    fn = function(file) write_desir_pdf(file),
+    available = function() isolate(!is.null(desir_data$desir_result)))
   output$export_csv <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_desirability_results"), ".csv"),
     content = function(file) {
       con <- file(file, "wb"); on.exit(close(con), add = TRUE); writeBin(as.raw(c(0xEF, 0xBB, 0xBF)), con)
-      for (sec in .desir_sections()) {
+      for (sec in .desir_sections(plots = FALSE)) {
         if (is.null(sec$table) || !is.data.frame(sec$table) || !nrow(sec$table)) next   # skip the math-only equations section
         writeBin(charToRaw(enc2utf8(paste0('"', gsub('"', '""', sec$title), '"\r\n'))), con)
         tmp <- tempfile(fileext = ".csv"); on.exit(unlink(tmp), add = TRUE)
@@ -2204,6 +2844,7 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
     desir_data$selected_setups <- NULL
     desir_data$analysis_results <- list()
     desir_data$desir_result <- NULL
+    desir_data$modbase_used <- NULL
     desir_data$response_info <- list()
 
     # Reset checkboxGroupButtons (use correct function for shinyWidgets)
@@ -2227,6 +2868,8 @@ doe_desir_server <- function(input, output, session, defaults, i18n, tablang, do
 
     # Reset Factor Range Settings
     updateCheckboxInput(session, "use_default_ranges", value = defaults$use_default_ranges)
+    # Cost objective off (received Cost Analysis settings are kept)
+    updateCheckboxInput(session, "cost_enable", value = FALSE)
 
     showNotification(i18n$t("Reset complete"), type = "message")
   })

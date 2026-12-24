@@ -17,6 +17,29 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     i18n
   })
 
+  # Display units (utils/units.R + kin_u_* in utils/kinetic_helpers.R): the pressure / temperature inputs show
+  # the user's preferred unit; ktsmod() and the stored results stay in bar / degC. .tws_pt() reads an input back
+  # in the internal unit; .tws_disp() converts an internal value for display (rounded only for non-default units).
+  .tws_u <- kin_u_tracker()
+  .tws_uq <- c(pres = "P", temp = "T", flowpar_pres = "P", flowpar_temp = "T")
+  .tws_pt <- function(id) kin_u_read(.tws_u, id, .tws_uq[[id]], input[[id]])
+  .tws_disp <- function(x, q) {
+    y <- u_out(x, q)
+    if (kin_u_is_default()) y else signif(y, 6)
+  }
+  # Unit text after a value: the module's translated bar / degC with the default units, else the preferred unit
+  .tws_unit <- function(q) if (kin_u_is_default()) i18n_r()$t(if (q == "P") "bar" else "°C") else u_lab(q)
+  # Fitted/input parameter vector (named; pres in bar, temp in degC) -> numeric values with pres / temp in the
+  # display units (identity with the default units)
+  .tws_mp_disp <- function(mp) {
+    v <- suppressWarnings(as.numeric(mp)); pn <- names(mp)
+    if (!is.null(pn)) {
+      i <- which(pn == "pres"); if (length(i)) v[i] <- u_out(v[i], "P")
+      j <- which(pn == "temp"); if (length(j)) v[j] <- u_out(v[j], "T")
+    }
+    v
+  }
+
   # Note: trim_zeros_columndefs is defined in utils/general_helpers.R
 
   # Load Example button: rendered server-side so i18n_r()$t() returns a plain
@@ -371,18 +394,18 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
   output$pres_ui <- renderUI({
     numericInput(ns("pres"),
-      tags$span(i18n_r()$t("Pressure (bar)"),
+      tags$span(kin_u_relabel(i18n_r()$t("Pressure (bar)")),
         input_help(i18n_r()$t("Extraction pressure in bar. Affects solvent density and extraction efficiency. For subcritical water extraction, typically 10-50 bar to keep water in liquid state above 100\u00B0C."),
                    title = i18n_r()$t("Pressure"), buttonLabel = i18n_r()$t("OK"))),
-      value = isolate(input$pres) %||% defaults$pres, min = 0)
+      value = kin_u_show(.tws_u, "pres", "P", isolate(input$pres), defaults$pres), min = 0)
   })
 
   output$temp_ui <- renderUI({
     numericInput(ns("temp"),
-      tags$span(i18n_r()$t("Temperature (\u00B0C)"),
+      tags$span(kin_u_relabel(i18n_r()$t("Temperature (\u00B0C)")),
         input_help(i18n_r()$t("Extraction temperature in degrees Celsius. Higher temperatures increase extraction rates but may cause thermal degradation of sensitive compounds."),
                    title = i18n_r()$t("Temperature"), buttonLabel = i18n_r()$t("OK"))),
-      value = isolate(input$temp) %||% defaults$temp, min = 0)
+      value = kin_u_show(.tws_u, "temp", "T", isolate(input$temp), defaults$temp), min = 0)
   })
 
   # Render Maximum Yield input with dynamic range badge
@@ -705,13 +728,13 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           max_slv <- if (per_interval) sum(slv_data) else max(slv_data)
           # Solvent column is in g ('Mass Solvent Data') or mL; mL needs the water density (g/L)
           if (!isTRUE(input$mass_flow)) {
-            fp_pres <- if (flowpar_pres_enabled()) input$flowpar_pres else NA
-            fp_temp <- if (flowpar_temp_enabled()) input$flowpar_temp else NA
+            fp_pres <- if (flowpar_pres_enabled()) .tws_pt("flowpar_pres") else NA
+            fp_temp <- if (flowpar_temp_enabled()) .tws_pt("flowpar_temp") else NA
             ro <- input$ro_h2o
             if (!isTRUE(ro > 0) || isTRUE(!is.na(fp_pres)) || isTRUE(!is.na(fp_temp))) {
               ro <- supeRcrit::h2o_dens(
-                temp = if (isTRUE(!is.na(fp_temp))) fp_temp else input$temp %||% defaults$temp,
-                pres = if (isTRUE(!is.na(fp_pres))) fp_pres else input$pres %||% defaults$pres
+                temp = if (isTRUE(!is.na(fp_temp))) fp_temp else .tws_pt("temp") %||% defaults$temp,
+                pres = if (isTRUE(!is.na(fp_pres))) fp_pres else .tws_pt("pres") %||% defaults$pres
               )
             }
             max_slv <- max_slv * ro / 1000
@@ -765,14 +788,14 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
   # Render Flow Measurement Pressure with toggle
   output$flowpar_pres_ui <- renderUI({
     is_on <- flowpar_pres_enabled()
-    pres_val <- input$pres %||% defaults$pres
-    
+    pres_val <- input$pres %||% u_out(defaults$pres, "P")   # as shown in the Pressure input
+
     div(
       class = "form-group shiny-input-container", style = "width: 100%;",
       div(
         style = "display: flex; justify-content: space-between; align-items: center;",
         tags$label(class = "control-label",
-          i18n_r()$t("Flow Meas. Pressure (bar)"),
+          kin_u_relabel(i18n_r()$t("Flow Meas. Pressure (bar)")),
           input_help(i18n_r()$t("Pressure at which your flow meter measured the solvent flow rate. Only relevant when measured at conditions different from extraction."),
                      title = i18n_r()$t("Flow Measurement P"), buttonLabel = i18n_r()$t("OK")),
           title = "Pressure at which the flow rate was measured. Defaults to extraction pressure."
@@ -784,10 +807,11 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           title = "Enable custom value")
       ),
       if (is_on) {
-        numericInput(ns("flowpar_pres"), label = NULL, value = isolate(input$flowpar_pres) %||% defaults$flowpar_pres, min = 0)
+        numericInput(ns("flowpar_pres"), label = NULL,
+                     value = kin_u_show(.tws_u, "flowpar_pres", "P", isolate(input$flowpar_pres), defaults$flowpar_pres), min = 0)
       } else {
         div(style = "background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 6px 12px; color: #888; height: 34px; line-height: 22px;",
-          paste0(i18n_r()$t("Same as extraction"), " (", round(pres_val, 1), " bar)"))
+          paste0(i18n_r()$t("Same as extraction"), " (", round(pres_val, 1), " ", u_lab("P"), ")"))
       }
     )
   })
@@ -795,14 +819,14 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
   # Render Flow Measurement Temperature with toggle
   output$flowpar_temp_ui <- renderUI({
     is_on <- flowpar_temp_enabled()
-    temp_val <- input$temp %||% defaults$temp
-    
+    temp_val <- input$temp %||% u_out(defaults$temp, "T")   # as shown in the Temperature input
+
     div(
       class = "form-group shiny-input-container", style = "width: 100%;",
       div(
         style = "display: flex; justify-content: space-between; align-items: center;",
         tags$label(class = "control-label",
-          i18n_r()$t("Flow Meas. Temp. (\u00B0C)"),
+          kin_u_relabel(i18n_r()$t("Flow Meas. Temp. (\u00B0C)")),
           input_help(i18n_r()$t("Temperature at which your flow meter measured the solvent flow rate. Only relevant when measured at conditions different from extraction."),
                      title = i18n_r()$t("Flow Measurement T"), buttonLabel = i18n_r()$t("OK")),
           title = "Temperature at which the flow rate was measured. Defaults to extraction temperature."
@@ -814,10 +838,11 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           title = "Enable custom value")
       ),
       if (is_on) {
-        numericInput(ns("flowpar_temp"), label = NULL, value = isolate(input$flowpar_temp) %||% defaults$flowpar_temp, min = 0)
+        numericInput(ns("flowpar_temp"), label = NULL,
+                     value = kin_u_show(.tws_u, "flowpar_temp", "T", isolate(input$flowpar_temp), defaults$flowpar_temp), min = 0)
       } else {
         div(style = "background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 6px 12px; color: #888; height: 34px; line-height: 22px;",
-          paste0(i18n_r()$t("Same as extraction"), " (", round(temp_val, 1), " \u00B0C)"))
+          paste0(i18n_r()$t("Same as extraction"), " (", round(temp_val, 1), " ", u_lab("T"), ")"))
       }
     )
   })
@@ -1598,6 +1623,8 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
       val <- input[[input_name]]
       if (is.null(val)) {
         defaults[[input_name]]
+      } else if (input_name %in% names(.tws_uq)) {
+        kin_u_read(.tws_u, input_name, .tws_uq[[input_name]], val)   # display unit -> bar / degC
       } else {
         val
       }
@@ -1729,21 +1756,21 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
           # browser()
 
           # DEBUG: Print all parameters being sent to ktsmod
-          cat("\n=== DEBUG: ktsmod() Parameters ===\n")
-          cat("oec_vars:", paste(names(oec_vars_list), oec_vars_list, sep = "=", collapse = ", "), "\n")
-          cat("pars:", paste(names(pars_list), pars_list, sep = "=", collapse = ", "), "\n")
-          cat("units:", paste(names(units_list), units_list, sep = "=", collapse = ", "), "\n")
-          cat("opt_est:", paste(names(opt_est_list), opt_est_list, sep = "=", collapse = ", "), "\n")
-          cat("plot_units:", paste(names(plot_units_list), plot_units_list, sep = "=", collapse = ", "), "\n")
-          cat("flowpar:", paste(flowpar_vec, collapse = ", "), "\n")
-          cat("ro_h2o:", get_input_or_default("ro_h2o"), "\n")
-          cat("tmax:", tmax_val, "\n")
-          cat("qmax:", qmax_val, "\n")
-          cat("cumulative:", get_input_or_default("cumulative"), "\n")
-          cat("mass_flow:", mass_flow_val, "\n")
-          cat("optmet:", get_input_or_default("optmet"), "\n")
-          cat("oec data dimensions:", nrow(validated_oec_data()), "x", ncol(validated_oec_data()), "\n")
-          cat("===================================\n\n")
+          sc_debug_cat("\n=== DEBUG: ktsmod() Parameters ===\n")
+          sc_debug_cat("oec_vars:", paste(names(oec_vars_list), oec_vars_list, sep = "=", collapse = ", "), "\n")
+          sc_debug_cat("pars:", paste(names(pars_list), pars_list, sep = "=", collapse = ", "), "\n")
+          sc_debug_cat("units:", paste(names(units_list), units_list, sep = "=", collapse = ", "), "\n")
+          sc_debug_cat("opt_est:", paste(names(opt_est_list), opt_est_list, sep = "=", collapse = ", "), "\n")
+          sc_debug_cat("plot_units:", paste(names(plot_units_list), plot_units_list, sep = "=", collapse = ", "), "\n")
+          sc_debug_cat("flowpar:", paste(flowpar_vec, collapse = ", "), "\n")
+          sc_debug_cat("ro_h2o:", get_input_or_default("ro_h2o"), "\n")
+          sc_debug_cat("tmax:", tmax_val, "\n")
+          sc_debug_cat("qmax:", qmax_val, "\n")
+          sc_debug_cat("cumulative:", get_input_or_default("cumulative"), "\n")
+          sc_debug_cat("mass_flow:", mass_flow_val, "\n")
+          sc_debug_cat("optmet:", get_input_or_default("optmet"), "\n")
+          sc_debug_cat("oec data dimensions:", nrow(validated_oec_data()), "x", ncol(validated_oec_data()), "\n")
+          sc_debug_cat("===================================\n\n")
 
           # Call ktsmod function
           tryCatch(
@@ -1773,7 +1800,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
               cat("\n!!! ERROR in ktsmod() !!!\n")
               cat("Error message:", e$message, "\n")
               cat("Error class:", class(e), "\n")
-              print(traceback())
+              sc_debug(traceback())
               stop(e$message)
             }
           )
@@ -1956,8 +1983,8 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
     descriptions <- vapply(param_names, function(p) {
       result <- switch(p,
-        "pres" = i18n$t("Pressure (bar)"),
-        "temp" = i18n$t("Temperature (\u00B0C)"),
+        "pres" = kin_u_relabel(i18n$t("Pressure (bar)")),
+        "temp" = kin_u_relabel(i18n$t("Temperature (\u00B0C)")),
         "flow" = i18n$t("Flow rate (kg/s)"),
         "c0" = i18n$t("Maximum Yield"),
         "m_in" = i18n$t("Mass of raw material loaded (g)"),
@@ -1998,7 +2025,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
       tbl_df <- data.frame(
         Parameter = display_names,
-        Value = sprintf("%.6f", as.numeric(mod_pars)),
+        Value = sprintf("%.6f", .tws_mp_disp(mod_pars)),
         SD = sd_col,
         Fitted = fitted_col,
         Description = descriptions,
@@ -2013,7 +2040,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
       tbl_df <- data.frame(
         Parameter = display_names,
-        Value = sprintf("%.6f", as.numeric(mod_pars)),
+        Value = sprintf("%.6f", .tws_mp_disp(mod_pars)),
         Fitted = fitted_col,
         Description = descriptions,
         stringsAsFactors = FALSE
@@ -2441,26 +2468,26 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
   # Observe event for generating predictions
   observeEvent(input$calculate_predictions, {
-    print("=== PREDICTION CALCULATE BUTTON CLICKED ===")
-    print(paste("Full model result exists:", !is.null(full_model_result())))
+    sc_debug("=== PREDICTION CALCULATE BUTTON CLICKED ===")
+    sc_debug(paste("Full model result exists:", !is.null(full_model_result())))
 
     req(full_model_result()) # Ensure a model has been calculated
 
-    print(paste("Predict input data:", predict_input_data()))
-    print(paste("Is NULL:", is.null(predict_input_data())))
-    print(paste("Length:", length(predict_input_data())))
+    sc_debug(paste("Predict input data:", predict_input_data()))
+    sc_debug(paste("Is NULL:", is.null(predict_input_data())))
+    sc_debug(paste("Length:", length(predict_input_data())))
 
     # Validate prediction data is not empty
     # Negative times are dropped, as the range warning announces
     pred_times <- predict_input_data()
     pred_times <- pred_times[pred_times >= 0]
     if (is.null(pred_times) || length(pred_times) == 0) {
-      print("=== SHOWING WARNING: No prediction data ===")
+      sc_debug("=== SHOWING WARNING: No prediction data ===")
       showNotification(i18n$t("Please enter prediction data."), type = "warning", session = session)
       return()
     }
 
-    print("=== VALIDATION PASSED, PROCEEDING ===")
+    sc_debug("=== VALIDATION PASSED, PROCEEDING ===")
 
     # Call predict_kts function
     tryCatch(
@@ -2606,8 +2633,8 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     lines <- c(
       paste0(i18n_r()$t("Predictions are valid for the following process parameters:"))
     )
-    if (!is.null(inpars[["pres"]])) lines <- c(lines, paste0(i18n_r()$t("Pressure"), " ", i18n_r()$t("of"), " <strong>", inpars[["pres"]], " ", i18n_r()$t("bar"), "</strong>."))
-    if (!is.null(inpars[["temp"]])) lines <- c(lines, paste0(i18n_r()$t("Temperature"), " ", i18n_r()$t("of"), " <strong>", inpars[["temp"]], " ", i18n_r()$t("\u00b0C"), "</strong>."))
+    if (!is.null(inpars[["pres"]])) lines <- c(lines, paste0(i18n_r()$t("Pressure"), " ", i18n_r()$t("of"), " <strong>", .tws_disp(inpars[["pres"]], "P"), " ", .tws_unit("P"), "</strong>."))
+    if (!is.null(inpars[["temp"]])) lines <- c(lines, paste0(i18n_r()$t("Temperature"), " ", i18n_r()$t("of"), " <strong>", .tws_disp(inpars[["temp"]], "T"), " ", .tws_unit("T"), "</strong>."))
     if (!is.null(flow_text)) lines <- c(lines, paste0(i18n_r()$t("Flow rate"), " ", i18n_r()$t("of"), " ", flow_text, "."))
     lines <- c(lines, paste0(i18n_r()$t("Maximum yield"), " (c\u2080) ", i18n_r()$t("of"), " <strong>", c0_val, " ", resp_display, "</strong>."))
 
@@ -2661,8 +2688,8 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     
     # The dynamic selectInputs will reset automatically when oec_data() becomes NULL
     # or when new data is loaded.
-    updateNumericInput(session, "pres", value = defaults$pres)
-    updateNumericInput(session, "temp", value = defaults$temp)
+    kin_u_update(session, .tws_u, "pres", "P", defaults$pres)
+    kin_u_update(session, .tws_u, "temp", "T", defaults$temp)
     updateNumericInput(session, "m_in", value = defaults$m_in)
     updateNumericInput(session, "c0", value = defaults$c0)
     updateNumericInput(session, "flow", value = defaults$flow)
@@ -2733,7 +2760,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     mp <- ms$mod_pars; pn <- names(mp); fit_pars <- ms$fit_pars %||% character(0)
     # Every parameter carries a unit (or is marked dimensionless) so a bare number is never ambiguous.
     desc <- vapply(pn, function(p) switch(p,
-      "pres" = i18n_r()$t("Pressure (bar)"), "temp" = i18n_r()$t("Temperature (°C)"),
+      "pres" = kin_u_relabel(i18n_r()$t("Pressure (bar)")), "temp" = kin_u_relabel(i18n_r()$t("Temperature (°C)")),
       "flow" = i18n_r()$t("Flow rate (kg/s)"),
       "c0" = paste0(i18n_r()$t("Maximum Yield"), " (", .tws_resp_disp(), ")"),
       "m_in" = i18n_r()$t("Mass of raw material loaded (g)"),
@@ -2747,7 +2774,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     param <- ifelse(pn %in% names(sym), sym[pn], if (pm) vapply(pn, rp_pm_quote, character(1)) else pn)
     out <- data.frame(
       Parameter = param,
-      Value = as.numeric(mp),                                   # numeric -> smart-formatted by the PDF builder
+      Value = .tws_mp_disp(mp),                                 # numeric -> smart-formatted by the PDF builder
       Fitted = ifelse(pn %in% fit_pars, i18n_r()$t("Yes"), ""),
       Description = desc, check.names = FALSE, stringsAsFactors = FALSE)
     names(out) <- c(i18n_r()$t("Parameter"), i18n_r()$t("Value"), i18n_r()$t("Fitted"), i18n_r()$t("Description"))
@@ -2789,37 +2816,45 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
   .tws_setup <- function() {
     ms <- kinetic_results$model_summary; if (is.null(ms) || is.null(ms$mod_pars)) return(list())
     mp <- ms$mod_pars
-    g <- function(k, lbl) { if (!(k %in% names(mp))) return(NULL); v <- suppressWarnings(as.numeric(mp[[k]]))
+    mpv <- stats::setNames(.tws_mp_disp(mp), names(mp))   # pres / temp in the display units
+    g <- function(k, lbl) { if (!(k %in% names(mp))) return(NULL); v <- suppressWarnings(as.numeric(mpv[[k]]))
       if (is.finite(v)) list(label = lbl, value = rp_num(v, 4)) else NULL }
     Filter(Negate(is.null), list(
-      g("pres", i18n_r()$t("Pressure (bar)")), g("temp", i18n_r()$t("Temperature (°C)")),
+      g("pres", kin_u_relabel(i18n_r()$t("Pressure (bar)"))), g("temp", kin_u_relabel(i18n_r()$t("Temperature (°C)"))),
       g("flow", i18n_r()$t("Flow rate (kg/s)")), g("c0", paste0(i18n_r()$t("Maximum Yield"), " (", .tws_resp_disp(), ")")),
       g("m_in", i18n_r()$t("Mass of raw material loaded (g)"))))
+  }
+  # The module's PDF report (Export > PDF and the combined project report)
+  .tws_write_pdf <- function(file) {
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    secs <- list(list(title = i18n_r()$t("Model fit"), kpis = .tws_kpis(),
+      table = .tws_params_df(pm = TRUE), table_title = i18n_r()$t("Model parameters"),
+      math_col = 1L, body_size = 10,
+      # title = NULL: the ggplot already carries its own title ON the plot — avoid the duplicate block title.
+      plots = list(list(plot = tryCatch(kinetic_results$model_plot, error = function(e) NULL),
+        title = NULL, height = 3.6))))
+    op <- .tws_obspred_df(); if (!is.null(op))
+      secs <- c(secs, list(list(title = i18n_r()$t("Observed vs predicted"), table = op, digits = 5, body_size = 9.5)))
+    md <- .tws_model_df(); if (!is.null(md))
+      secs <- c(secs, list(list(title = i18n_r()$t("Model data"), table = md, digits = 5, body_size = 9.5)))
+    export <- list(title = i18n_r()$t("Two-Site Desorption — Report"),
+      intro = i18n_r()$t("Two-site kinetic desorption model fit and parameters."),
+      setup = .tws_setup(), sections = secs)
+    build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
   }
   output$export_pdf <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_kinetic_tws_report"), ".pdf"),
     content = function(file) {
       req(kinetic_results$model_summary)
       pid <- showNotification(i18n$t("Preparing export..."), type = "message", duration = NULL); on.exit(removeNotification(pid), add = TRUE)
-      tryCatch({
-        logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-        secs <- list(list(title = i18n_r()$t("Model fit"), kpis = .tws_kpis(),
-          table = .tws_params_df(pm = TRUE), table_title = i18n_r()$t("Model parameters"),
-          math_col = 1L, body_size = 10,
-          # title = NULL: the ggplot already carries its own title ON the plot — avoid the duplicate block title.
-          plots = list(list(plot = tryCatch(kinetic_results$model_plot, error = function(e) NULL),
-            title = NULL, height = 3.6))))
-        op <- .tws_obspred_df(); if (!is.null(op))
-          secs <- c(secs, list(list(title = i18n_r()$t("Observed vs predicted"), table = op, digits = 5, body_size = 9.5)))
-        md <- .tws_model_df(); if (!is.null(md))
-          secs <- c(secs, list(list(title = i18n_r()$t("Model data"), table = md, digits = 5, body_size = 9.5)))
-        export <- list(title = i18n_r()$t("Two-Site Desorption — Report"),
-          intro = i18n_r()$t("Two-site kinetic desorption model fit and parameters."),
-          setup = .tws_setup(), sections = secs)
-        build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
-      }, error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
+      tryCatch(.tws_write_pdf(file),
+        error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
     })
+  # Combined project report (Project menu): the same PDF as Export > PDF, once a model has been fitted
+  if (exists("register_report")) register_report(session, id = "kinetic_tws", title = i18n$t("Two-Site Desorption"),
+    fn = function(file) isolate(.tws_write_pdf(file)),
+    available = function() isolate(!is.null(kinetic_results$model_summary$mod_pars)))
   output$export_csv <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_kinetic_tws_results"), ".csv"),
     content = function(file) {
@@ -2996,5 +3031,106 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
   outputOptions(output, "temp_ui", suspendWhenHidden = FALSE)
   outputOptions(output, "tmax_ui", suspendWhenHidden = FALSE)
   outputOptions(output, "use_solvent_checkbox_ui", suspendWhenHidden = FALSE)
+
+  # ---- Send to Cost Analysis ---------------------------------------------------------------------------
+  # Hands a dense model-predicted extraction curve (time in min vs yield in % of the raw material as loaded)
+  # to the Cost Analysis module via session$userData$xfer$kinetic_curve (contract: utils/kinetic_helpers.R),
+  # then switches to that tab. The curve spans the model's own time range (the user's Max Time when set,
+  # otherwise 120% of the longest experimental time).
+  observe({
+    if (!is.null(full_model_result()) && !is.null(kinetic_results$model_data)) {
+      shinyjs::enable("send_to_com")
+    } else {
+      shinyjs::disable("send_to_com")
+    }
+  })
+
+  observeEvent(input$send_to_com, {
+    fit <- full_model_result()
+    if (is.null(fit) || is.null(kinetic_results$model_data)) {
+      showNotification(i18n_r()$t("Please calculate a model first."), type = "warning")
+      return()
+    }
+    xfer <- session$userData$xfer
+    if (is.null(xfer)) return()   # running outside the full app (no hand-off store)
+    tryCatch({
+      curve <- kin_curve_from_tws(fit)
+      inp <- fit$input
+      mp <- fit$tws$mod_pars
+      getp <- function(v, k) if (k %in% names(v)) unname(as.numeric(v[[k]])) else NA_real_
+      # human-readable label in the display units; meta (the data contract) stays in bar / degC
+      label <- sprintf("%s, %s %s / %s %s", i18n_r()$t("Two-Site Desorption"),
+                       kin_fmt_num(u_out(getp(inp, "pres"), "P")), u_lab("P"),
+                       kin_fmt_num(u_out(getp(inp, "temp"), "T")), u_lab("T"))
+      meta <- list(pres = getp(inp, "pres"), temp = getp(inp, "temp"), mass_in = getp(inp, "mass_in"),
+                   flow = kin_flow_g_min(getp(inp, "flow")), moisture = NA_real_, comode = "swe",
+                   c0 = getp(mp, "c0"), k1 = getp(mp, "k1"), k2 = getp(mp, "k2"), f = getp(mp, "f"),
+                   resp_units = unname(fit$units[["response"]] %||% NA_character_))
+      xfer$kinetic_curve <- kin_curve_payload(curve, source = "tws", model = "tws", label = label, meta = meta)
+      goto <- session$userData$goto_tab
+      if (is.function(goto)) goto("com_analysis")
+      showNotification(i18n_r()$t("Model curve sent to Cost Analysis."), type = "message")
+    }, error = function(e) {
+      showNotification(paste(i18n_r()$t("Could not build the model curve:"), conditionMessage(e)), type = "error")
+    })
+  })
+
+  # ---- Extraction curve from the Run Database ("Send to Two-Site Desorption") ----------------------------------
+  # The Run Database puts a recorded run's curve in session$userData$xfer$oec_curve = list(time_min,
+  # yield_pct [% of raw material as loaded], solvent_kg [cumulative kg] or NULL, meta = list(pres, temp, mass_in,
+  # moisture, flow, flow_unit, ...), target, stamp). It is loaded into the Manual Input table (Time, Yield and,
+  # when present, Solvent_g in grams with Use Solvent Data + mass units on), with response units % and the
+  # run's conditions copied into Pressure, Temperature, Mass and Flow. Maximum Yield starts at the curve's
+  # final yield (the previous value was in the old response units). ignoreInit = FALSE: this module may start
+  # only after the hand-off was made; the stamp keeps a curve from being applied twice.
+  rdb_last_stamp <- NULL
+  rdb_pending_mass_flow <- reactiveVal(FALSE)
+  if (!is.null(session$userData$xfer)) {
+    observeEvent(session$userData$xfer$oec_curve, {
+      cv <- session$userData$xfer$oec_curve
+      if (!is.list(cv) || !identical(cv$target, "kinetic_tws")) return()
+      if (!is.null(cv$stamp) && identical(cv$stamp, rdb_last_stamp)) return()
+      tt <- suppressWarnings(as.numeric(cv$time_min)); yy <- suppressWarnings(as.numeric(cv$yield_pct))
+      if (length(tt) < 2 || length(tt) != length(yy) || !all(is.finite(tt))) return()
+      rdb_last_stamp <<- cv$stamp
+      df <- data.frame(Time = tt, Yield = yy)
+      sk <- suppressWarnings(as.numeric(cv$solvent_kg))
+      has_slv <- length(sk) == length(tt) && all(is.finite(sk))
+      if (has_slv) df$Solvent_g <- sk * 1000
+      manual_input_data$data <- df
+      edited_preview_data$data <- NULL
+      m <- cv$meta %||% list()
+      # q: "P" / "T" for the pressure / temperature inputs (the run's values are bar / degC -> display units)
+      setnum <- function(id, v, q = NULL) {
+        v <- suppressWarnings(as.numeric(v)[1])
+        if (!isTRUE(is.finite(v))) return()
+        if (is.null(q)) updateNumericInput(session, id, value = v) else kin_u_update(session, .tws_u, id, q, v)
+      }
+      apply_inputs <- function() {
+        updateRadioButtons(session, "input_type", selected = "manual")
+        updateSelectInput(session, "resp_units", selected = "percent")
+        updateCheckboxInput(session, "cumulative", value = TRUE)
+        setnum("pres", m$pres, "P"); setnum("temp", m$temp, "T"); setnum("m_in", m$mass_in); setnum("flow", m$flow)
+        if (isTRUE(m$flow_unit %in% c("mL/min", "g/min", "kg/h", "L/h")))
+          updateSelectInput(session, "flow_units", selected = m$flow_unit)
+        yy_max <- suppressWarnings(max(yy, na.rm = TRUE))
+        if (isTRUE(is.finite(yy_max))) updateNumericInput(session, "c0", value = signif(min(100, yy_max), 4))
+        updateCheckboxInput(session, "use_solvent", value = has_slv)
+      }
+      apply_inputs()
+      # Re-apply after this flush: a module that has just started restores remembered inputs at that point.
+      session$onFlushed(function() isolate(apply_inputs()), once = TRUE)
+      rdb_pending_mass_flow(has_slv)
+      showNotification(sprintf(i18n_r()$t("Extraction curve loaded from the Run Database: %s"), m$label %||% ""),
+                       type = "message", duration = 6)
+    }, ignoreInit = FALSE, ignoreNULL = TRUE)
+    # The mass-units checkbox only exists once Use Solvent Data is on, so set it after that re-render.
+    observeEvent(input$use_solvent, {
+      if (isTRUE(rdb_pending_mass_flow()) && isTRUE(input$use_solvent)) {
+        rdb_pending_mass_flow(FALSE)
+        shinyjs::delay(400, updateCheckboxInput(session, "mass_flow", value = TRUE))
+      }
+    }, ignoreInit = TRUE)
+  }
 
 }

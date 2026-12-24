@@ -110,6 +110,53 @@ kinetic_aux_tool_ui <- function(id, defaults, i18n) {
           uiOutput(ns("results"))
         )
       )
+    ),
+
+    # ====== SUBCRITICAL WATER PROPERTIES (water_props / water_props_plot) ====
+    fluidRow(
+      column(
+        width = 12,
+        box(
+          title = div(
+            style = "display: flex; align-items: center;",
+            span(i18n$t("Subcritical Water Properties")),
+            div(uiOutput(ns("kinetic_aux_tool_water_props_HELP")))
+          ),
+          status = "success",
+          solidHeader = TRUE,
+          width = NULL,
+          collapsible = TRUE,
+          uiOutput(ns("wp_inputs_ui")),
+          conditionalPanel(
+            condition = "!output.wp_has_results",
+            ns = ns,
+            div(
+              style = "text-align: center; padding: 30px; color: #888;",
+              icon("tint", style = "font-size: 40px; margin-bottom: 12px;"),
+              h4(i18n$t("Output data will appear here")),
+              p(i18n$t("Set the temperature range and pressure, then click Calculate Properties."))
+            )
+          ),
+          conditionalPanel(
+            condition = "output.wp_has_results",
+            ns = ns,
+            fluidRow(
+              column(
+                width = 7,
+                div(style = "display:flex; justify-content:flex-end; gap:8px; margin-bottom:6px;",
+                  downloadButton(ns("wp_export_csv"), i18n$t("Export data (CSV)"), class = "btn btn-success btn-sm", style = "color:white;")),
+                DT::dataTableOutput(ns("wp_table"))
+              ),
+              column(
+                width = 5,
+                div(style = "display:flex; justify-content:flex-end; gap:8px; margin-bottom:6px;",
+                  downloadButton(ns("wp_export_plot"), i18n$t("Export plot (PDF)"), class = "btn btn-success btn-sm", style = "color:white;")),
+                plotOutput(ns("wp_plot"), height = "560px")
+              )
+            )
+          )
+        )
+      )
     )
   )
 }

@@ -4,7 +4,7 @@
 \alias{predict_doe}
 \title{Predict response for new factor values from built RSM models}
 \usage{
-predict_doe(input, newdata, coded = FALSE)
+predict_doe(input, newdata, coded = FALSE, interval = "none", level = 0.95)
 }
 \arguments{
 \item{input}{The models output from \code{\link{doe_analyze}}. Includes initial and final (i.e. simplified) models.}
@@ -12,11 +12,25 @@ predict_doe(input, newdata, coded = FALSE)
 \item{newdata}{New data to predict the response for. Either a \code{numeric} vector or a \code{data.frame}.}
 
 \item{coded}{A \code{logical} indicating whether the provided \code{newdata} is coded or not (defaults to \code{FALSE}).}
+
+\item{interval}{Optional interval(s) to compute via \code{\link[stats]{predict.lm}}: one of \code{"none"} (default; output
+unchanged), \code{"confidence"} (mean response), \code{"prediction"} (a new observation) or \code{"both"}.}
+
+\item{level}{Confidence level of the interval(s). Defaults to \code{0.95}.}
 }
 \value{
 A \code{list} containing \code{data.frame} objects with coded and uncoded factors provided in \code{newdata},
 and their associated predicted response values. The predicted responses are also provided in a second list element named
-\code{$predictions}.
+\code{$predictions}. When \code{interval} is not \code{"none"}, each summary \code{data.frame} gains the columns
+\code{CI_lower}/\code{CI_upper} (confidence) and/or \code{PI_lower}/\code{PI_upper} (prediction) after the response
+column, and the same limits are returned as a third list element named \code{$intervals}. For models fitted with a
+Box-Cox transformation (\code{doe_analyze(boxcox = ...)}), predictions and interval limits are back-transformed to the
+original response units and the transformed-scale prediction is added as a column \code{<response>_transformed}.
+
+For models with \strong{categorical factors} (\code{doe_analyze(cat_facs = ...)}), \code{newdata} must also give a level
+for each categorical factor in the model (column named by its coded letter or uncoded name), either as the level
+name (e.g. \code{"Ethanol"}) or as its coded value; \code{coded} only refers to the numeric factors. The output
+holds the level names in the categorical columns.
 }
 \description{
 A simple wrapper for the predictor function. Works with models output from \code{\link{doe_analyze}}.

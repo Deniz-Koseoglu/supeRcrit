@@ -1564,6 +1564,26 @@
       "en": "Each blend is an equal-molar (50:50) mixture of its two co-solvents, evaluated at the same total co-solvent mole fraction as the single-co-solvent screen.",
       "ru": "Каждая смесь — эквимолярная (50:50) смесь двух со-растворителей, оценённая при той же суммарной мольной доле со-растворителя, что и при скрининге одиночных со-растворителей.",
       "tr": "Her karışım, iki yardımcı çözücüsünün eşit molar (50:50) karışımıdır ve tek yardımcı çözücü taramasıyla aynı toplam yardımcı çözücü mol kesrinde değerlendirilir."
+    },
+    {
+      "en": "90% range",
+      "ru": "90% диапазон",
+      "tr": "%90 aralığı"
+    },
+    {
+      "en": "Lower / upper 90%: empirical range of the absolute solubility from the selected engine's validation residuals (measured vs predicted pure-CO2 solubilities, compound-weighted quantiles). With a co-solvent the true uncertainty is larger; the enhancement ratio is usually more reliable than the absolute value.",
+      "ru": "Нижняя / верхняя граница 90%: эмпирический диапазон абсолютной растворимости по валидационным отклонениям выбранной модели (измеренная и предсказанная растворимость в чистом CO2, квантили с весами по соединениям). С со-растворителем истинная неопределённость больше; коэффициент усиления обычно надёжнее абсолютного значения.",
+      "tr": "Alt / üst %90: seçilen modelin doğrulama artıklarından (saf CO2'de ölçülen ve tahmin edilen çözünürlükler, bileşik ağırlıklı yüzdelikler) elde edilen mutlak çözünürlüğün ampirik aralığı. Ko-çözücü ile gerçek belirsizlik daha büyüktür; artış oranı genellikle mutlak değerden daha güvenilirdir."
+    },
+    {
+      "en": "Lower 90%",
+      "ru": "Нижняя 90%",
+      "tr": "Alt %90"
+    },
+    {
+      "en": "Upper 90%",
+      "ru": "Верхняя 90%",
+      "tr": "Üst %90"
     }
   ]
 }

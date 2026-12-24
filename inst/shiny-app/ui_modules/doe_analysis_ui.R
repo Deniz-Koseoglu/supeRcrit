@@ -106,7 +106,7 @@ doe_analysis_ui <- function(id, defaults, i18n) {
         column(3, with_tooltip(div(id = ns("save_analysis_wrapper"),
           actionButton(ns("save_analysis"), i18n$t("Save"), class = "btn btn-default btn-block")),
           "Save this analysis to the current session so you can reload or compare it later. It is NOT written to a file on disk.")),
-        rp_export_dropdown_col(ns, i18n, "has_results", width = 3)
+        rp_export_dropdown_col(ns, i18n, "has_any_results", width = 3)
       ),
       br(),
       box(
@@ -197,6 +197,16 @@ doe_analysis_ui <- function(id, defaults, i18n) {
             ),
             value = "response_factor_selection",
             collapsed = FALSE,
+            # Analysis mode: response surface / factorial (doe_analyze), mixture (Scheffé) or Taguchi S/N
+            fluidRow(column(12, uiOutput(ns("analysis_mode_ui")))),
+            conditionalPanel(
+              condition = "input.analysis_mode == 'mixture' || input.analysis_mode == 'taguchi'",
+              ns = ns,
+              uiOutput(ns("special_vars_ui"))
+            ),
+            conditionalPanel(
+              condition = "input.analysis_mode != 'mixture' && input.analysis_mode != 'taguchi'",
+              ns = ns,
             fluidRow(
               column(12, uiOutput(ns("column_validation_message"))),
               column(6, div(
@@ -212,6 +222,7 @@ doe_analysis_ui <- function(id, defaults, i18n) {
             fluidRow(
               column(12, uiOutput(ns("coded_factors_info_ui")))
             )
+            )
           ),
 
           # Analysis Parameters Section
@@ -221,6 +232,14 @@ doe_analysis_ui <- function(id, defaults, i18n) {
             ),
             value = "analysis_params",
             collapsed = FALSE,
+            conditionalPanel(
+              condition = "input.analysis_mode == 'mixture' || input.analysis_mode == 'taguchi'",
+              ns = ns,
+              uiOutput(ns("special_params_ui"))
+            ),
+            conditionalPanel(
+              condition = "input.analysis_mode != 'mixture' && input.analysis_mode != 'taguchi'",
+              ns = ns,
             fluidRow(
               column(6, div(
                 id = ns("mod_order_wrapper"),
@@ -240,6 +259,16 @@ doe_analysis_ui <- function(id, defaults, i18n) {
                 id = ns("canon_thres_wrapper"),
                 uiOutput(ns("canon_thres_ui"))
               ))
+            ),
+            # ANOVA sums-of-squares type, Box-Cox transformation and blocking
+            fluidRow(
+              column(6, div(id = ns("ss_type_wrapper"), uiOutput(ns("ss_type_ui")))),
+              column(6, div(id = ns("boxcox_wrapper"), uiOutput(ns("boxcox_ui"))))
+            ),
+            fluidRow(
+              column(6, div(id = ns("block_col_wrapper"), uiOutput(ns("block_col_ui")))),
+              column(6, div(id = ns("cat_facs_wrapper"), uiOutput(ns("cat_facs_ui"))))
+            )
             )
           )
         )
@@ -249,6 +278,20 @@ doe_analysis_ui <- function(id, defaults, i18n) {
     # Right Panel - Results
     column(
       width = 7,
+      # Mixture (Scheffé) and Taguchi S/N result tabs (shown in those analysis modes)
+      conditionalPanel(
+        condition = "input.analysis_mode == 'mixture'",
+        ns = ns,
+        doe_analysis_mixture_tabs(ns, i18n)
+      ),
+      conditionalPanel(
+        condition = "input.analysis_mode == 'taguchi'",
+        ns = ns,
+        doe_analysis_taguchi_tabs(ns, i18n)
+      ),
+      conditionalPanel(
+        condition = "input.analysis_mode != 'mixture' && input.analysis_mode != 'taguchi'",
+        ns = ns,
       tabBox(
         id = ns("results_tabs"),
         width = NULL,
@@ -999,6 +1042,61 @@ doe_analysis_ui <- function(id, defaults, i18n) {
         # ),
 
 
+        # Tab - Response Surface (contour / 3D surface of a fitted model over two factors)
+        tabPanel(
+          title = i18n$t("Response Surface"),
+          value = "response_surface",
+          conditionalPanel(
+            condition = "!output.has_results",
+            ns = ns,
+            div(
+              style = "text-align: center; padding: 50px; color: #888;",
+              icon("layer-group", style = "font-size: 48px; margin-bottom: 15px;"),
+              h4(i18n$t("Output data will appear here")),
+              p(i18n$t("Select the parameters and run the analysis to see results."))
+            )
+          ),
+          conditionalPanel(
+            condition = "output.has_results",
+            ns = ns,
+            box(
+              title = i18n$t("Response Surface"),
+              width = NULL,
+              status = "primary",
+              solidHeader = TRUE,
+              div(
+                style = "display: flex; align-items: flex-start; gap: 0; margin-bottom: 5px; flex-wrap: wrap;",
+                div(
+                  style = "flex: 1; min-width: 180px;",
+                  radioButtons(ns("rs_model"), i18n$t("Model"),
+                    choiceNames = list(i18n$t("Final Model"), i18n$t("Initial Model")),
+                    choiceValues = c("final", "initial"),
+                    selected = "final", inline = TRUE
+                  )
+                ),
+                div(style = "border-left: 1px solid #ccc; height: 50px; margin: 5px 15px 0 15px;"),
+                div(
+                  style = "flex: 1; min-width: 180px;",
+                  radioButtons(ns("rs_view"), i18n$t("Plot Type"),
+                    choiceNames = list(i18n$t("2D Contour"), i18n$t("3D Surface")),
+                    choiceValues = c("2d", "3d"),
+                    selected = "2d", inline = TRUE
+                  )
+                ),
+                div(style = "border-left: 1px solid #ccc; height: 50px; margin: 5px 15px 0 15px;"),
+                div(
+                  style = "flex: 1; min-width: 180px; padding-top: 22px;",
+                  checkboxInput(ns("rs_show_ci"), i18n$t("Show 95% confidence limits (3D)"), value = FALSE)
+                )
+              ),
+              uiOutput(ns("rs_controls_ui")),
+              uiOutput(ns("rs_hold_ui")),
+              uiOutput(ns("rs_info_ui")),
+              plotlyOutput(ns("rs_plot"), height = "560px")
+            )
+          )
+        ),
+
         # Tab 6 - Predictions
         tabPanel(
           title = i18n$t("Predictions"),
@@ -1100,6 +1198,8 @@ doe_analysis_ui <- function(id, defaults, i18n) {
                       DT::dataTableOutput(ns("pred_results_final"))
                     )
                   ),
+                  p(i18n$t("CI: 95% confidence interval of the mean response. PI: 95% prediction interval for a single new run."),
+                    style = "font-size: 12px; color: #666; margin-top: 8px;"),
                   br(),
                   fluidRow(
                     column(
@@ -1112,6 +1212,125 @@ doe_analysis_ui <- function(id, defaults, i18n) {
             )
           )
         )
+      )
+      )
+    )
+  )
+}
+
+# Placeholder shown in the mixture / Taguchi result tabs until the analysis has been run
+doe_analysis_placeholder <- function(ns, i18n, has_output, icon_name = "chart-bar") {
+  conditionalPanel(
+    condition = paste0("!output.", has_output),
+    ns = ns,
+    div(
+      style = "text-align: center; padding: 50px; color: #888;",
+      icon(icon_name, style = "font-size: 48px; margin-bottom: 15px;"),
+      h4(i18n$t("Output data will appear here")),
+      p(i18n$t("Select the parameters and run the analysis to see results."))
+    )
+  )
+}
+
+# Result tabs of the mixture (Scheffé) analysis mode
+doe_analysis_mixture_tabs <- function(ns, i18n) {
+  shown <- function(...) conditionalPanel(condition = "output.has_mix_results", ns = ns, ...)
+  tabBox(
+    id = ns("mix_tabs"),
+    width = NULL,
+    tabPanel(
+      title = i18n$t("Mixture Model"),
+      value = "mix_model",
+      doe_analysis_placeholder(ns, i18n, "has_mix_results", "flask"),
+      shown(
+        fluidRow(
+          column(6, box(title = i18n$t("Fit Statistics"), width = NULL, status = "primary", solidHeader = TRUE,
+                        htmlOutput(ns("mix_fit_stats")))),
+          column(6, box(title = i18n$t("Model Selection"), width = NULL, status = "info", solidHeader = TRUE,
+                        DT::dataTableOutput(ns("mix_model_cmp"))))
+        ),
+        box(title = i18n$t("Model Equation"), width = NULL, status = "primary", solidHeader = TRUE, htmlOutput(ns("mix_equation"))),
+        box(title = i18n$t("Model Coefficients"), width = NULL, status = "primary", solidHeader = TRUE, DT::dataTableOutput(ns("mix_coef_table"))),
+        box(title = i18n$t("ANOVA"), width = NULL, status = "primary", solidHeader = TRUE, DT::dataTableOutput(ns("mix_anova_table")))
+      )
+    ),
+    tabPanel(
+      title = i18n$t("Ternary Plot"),
+      value = "mix_ternary",
+      doe_analysis_placeholder(ns, i18n, "has_mix_results", "play"),
+      shown(
+        box(title = i18n$t("Ternary Plot"), width = NULL, status = "primary", solidHeader = TRUE,
+            uiOutput(ns("mix_ternary_controls")),
+            plotOutput(ns("mix_ternary_plot"), height = "520px"))
+      )
+    ),
+    tabPanel(
+      title = i18n$t("Trace Plot"),
+      value = "mix_trace",
+      doe_analysis_placeholder(ns, i18n, "has_mix_results", "chart-line"),
+      shown(
+        box(title = i18n$t("Trace Plot"), width = NULL, status = "primary", solidHeader = TRUE,
+            plotOutput(ns("mix_trace_plot"), height = "450px"),
+            htmlOutput(ns("mix_trace_ref")))
+      )
+    ),
+    tabPanel(
+      title = i18n$t("Optimum Blend"),
+      value = "mix_optimum",
+      doe_analysis_placeholder(ns, i18n, "has_mix_results", "bullseye"),
+      shown(
+        fluidRow(
+          column(6, box(title = i18n$t("Component Bounds"), width = NULL, status = "info", solidHeader = TRUE,
+                        uiOutput(ns("mix_bounds_ui")))),
+          column(6, box(title = i18n$t("Optimum Blend"), width = NULL, status = "success", solidHeader = TRUE,
+                        htmlOutput(ns("mix_opt_summary")),
+                        DT::dataTableOutput(ns("mix_opt_table"))))
+        )
+      )
+    )
+  )
+}
+
+# Result tabs of the Taguchi S/N analysis mode
+doe_analysis_taguchi_tabs <- function(ns, i18n) {
+  shown <- function(...) conditionalPanel(condition = "output.has_tag_results", ns = ns, ...)
+  tabBox(
+    id = ns("tag_tabs"),
+    width = NULL,
+    tabPanel(
+      title = i18n$t("Main Effects"),
+      value = "tag_effects",
+      doe_analysis_placeholder(ns, i18n, "has_tag_results", "chart-bar"),
+      shown(
+        box(title = i18n$t("Response Table (Delta and Rank)"), width = NULL, status = "primary", solidHeader = TRUE,
+            DT::dataTableOutput(ns("tag_response_table"))),
+        box(title = i18n$t("Main Effects Plot for S/N Ratios"), width = NULL, status = "primary", solidHeader = TRUE,
+            plotOutput(ns("tag_sn_plot"), height = "330px")),
+        box(title = i18n$t("Main Effects Plot for Means"), width = NULL, status = "primary", solidHeader = TRUE,
+            plotOutput(ns("tag_means_plot"), height = "330px")),
+        box(title = i18n$t("Main Effects"), width = NULL, status = "info", solidHeader = TRUE, collapsible = TRUE,
+            DT::dataTableOutput(ns("tag_main_effects")))
+      )
+    ),
+    tabPanel(
+      title = i18n$t("Optimum Settings"),
+      value = "tag_optimum",
+      doe_analysis_placeholder(ns, i18n, "has_tag_results", "bullseye"),
+      shown(
+        box(title = i18n$t("Best Level Combination"), width = NULL, status = "success", solidHeader = TRUE,
+            htmlOutput(ns("tag_pred_summary")),
+            DT::dataTableOutput(ns("tag_pred_table"))),
+        box(title = i18n$t("S/N ANOVA"), width = NULL, status = "primary", solidHeader = TRUE,
+            DT::dataTableOutput(ns("tag_anova_table")))
+      )
+    ),
+    tabPanel(
+      title = i18n$t("S/N Ratios by Run"),
+      value = "tag_runs",
+      doe_analysis_placeholder(ns, i18n, "has_tag_results", "table"),
+      shown(
+        box(title = i18n$t("S/N Ratios by Run"), width = NULL, status = "primary", solidHeader = TRUE,
+            DT::dataTableOutput(ns("tag_sn_table")))
       )
     )
   )

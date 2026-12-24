@@ -148,7 +148,7 @@ lle_ui <- function(id, defaults, i18n) {
               conditionalPanel(condition = "input.mode == 'flash' || input.mode == 'optimize'", ns = ns,
                 # Temperature scan as explicit Min / Max / Step numeric inputs (range checked at run time).
                 tags$label(class = "control-label",
-                  lbl(i18n$t("Temperature range (°C)"),
+                  lbl(tagList(i18n$t("Temperature range"), tags$span(id = ns("trange_unit"), " (°C)")),   # unit set by the server (display units)
                       i18n$t("The temperature window the flash / optimizer scans. Distribution and mutual solubility both shift with temperature, so scanning finds the best operating point."),
                       title = i18n$t("Temperature range"))),
                 # Min / Max / Step as range-badge inputs (rendered server-side so each badge turns red when its

@@ -102,7 +102,6 @@ utility_files <- c(
   "utils/settings_utils.R",
   "utils/kinetic_helpers.R",
   "utils/button_state_helpers.R",
-  "utils/saved_calculations_helpers.R",
   "utils/doe_seed_data_helpers.R",
   "utils/input_help.R",
   "utils/sfe_seed_data_helpers.R",

@@ -136,7 +136,10 @@ when \code{use_coefs} is \code{TRUE}, and combined the Cost of Labour (\eqn{COL}
 Cost of Raw Materials (\eqn{CRM}), and Fixed Manufacturing Costs (\eqn{FMC}). In the current implementation, the Cost of Waste Management
 (\eqn{CWT}) normally included in this method has been omitted since neither supercritical CO2 and subcritical water extraction
 do not produce significant amounts of waste.
-\deqn{COM = 0.304 \times FMC + 2.73 \times COL + 1.23 \times (CRM + CUT)}
+\deqn{COM = 0.304 \times FCI + 2.73 \times COL + 1.23 \times (CRM + CUT)}
+where \eqn{FCI} is the fixed capital investment (\code{fci[["capex"]]}). The formula is annual and its 0.304 coefficient
+already includes depreciation, maintenance and other capital-related charges, so in the monthly calculation the capital
+term is \eqn{0.304 \times FCI/12} and the \code{depr}, \code{maint} and \code{other} inputs are not added separately.
 Alternatively (and by default), COM is calculated as a simple sum of \strong{monthly} CUT, CRM, COL, and FMC.
 The various COM constituents are calculated as below.
 
@@ -199,7 +202,9 @@ yield of extract \eqn{Y_{month}} (kg). Sales Volume \eqn{SV} (USD/month) is then
 
 Finally, the Profit Margin (\eqn{MRG}, \%) and Payback Period (\eqn{PBK}, yr) are obtained as follows:
 \deqn{MRG = NPr/SV \times 100}
-\deqn{PBK = CAPEX/(NPr \times 12)}
+\deqn{PBK = CAPEX/((NPr + DEP) \times 12)}
+where \eqn{DEP} is the monthly depreciation already contained in COM (\eqn{CAPEX \times depr/12} in the default
+mode; \eqn{0.1 \times CAPEX/12} in the Turton mode), added back so that payback is based on cash profit.
 }
 \examples{
 #Calculate COM for a single process

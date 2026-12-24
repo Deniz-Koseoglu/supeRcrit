@@ -147,7 +147,7 @@ global_settings_modal_server <- function(id, main_input, main_session, default_s
           return()
         }
 
-        apply_global_settings(main_session, filtered, default_settings)
+        with_settings_units(main_session, settings_units(settings), function() apply_settings_when_ready(filtered))
 
         imported_labels <- unname(key_labels()[names(filtered)])
         imported_labels <- imported_labels[!is.na(imported_labels)]
@@ -164,6 +164,41 @@ global_settings_modal_server <- function(id, main_input, main_session, default_s
     # =========================================================================
     # LOAD DEFAULTS
     # =========================================================================
+    # Modules start on demand (see app.R), so a module whose tab has not been opened yet has no inputs to
+    # update: start the affected modules first and apply once their inputs have reached the browser.
+    apply_settings_when_ready <- function(st) {
+      starter <- main_session$userData$start_module
+      fresh <- FALSE
+      if (is.function(starter)) for (k in names(st)) fresh <- isTRUE(starter(k)) || fresh
+      if (fresh) main_session$onFlushed(function() isolate(apply_global_settings(main_session, st, default_settings)), once = TRUE)
+      else apply_global_settings(main_session, st, default_settings)
+    }
+
+    # Display units for pressure and temperature (app-wide; see utils/units.R)
+    output$units_ui <- renderUI({
+      u <- if (is.function(main_session$userData$units)) main_session$userData$units() else list(P = "bar", T = "C")
+      div(style = "display: flex; gap: 8px; align-items: center;",
+        tags$span(style = "font-weight: 600;", i18n_r()$t("Units")),
+        div(style = "width: 95px;", selectInput(session$ns("unit_P"), NULL, width = "95px",
+            choices = stats::setNames(UNIT_CHOICES$P, unname(UNIT_LABELS$P[UNIT_CHOICES$P])), selected = u$P)),
+        div(style = "width: 80px;", selectInput(session$ns("unit_T"), NULL, width = "80px",
+            choices = stats::setNames(UNIT_CHOICES$T, unname(UNIT_LABELS$T[UNIT_CHOICES$T])), selected = u$T)))
+    })
+    observeEvent(list(input$unit_P, input$unit_T), {
+      if (is.function(main_session$userData$set_units) && !is.null(input$unit_P) && !is.null(input$unit_T))
+        main_session$userData$set_units(P = input$unit_P, T = input$unit_T)
+    }, ignoreInit = TRUE)
+
+    # "Remember my inputs" switch (local app only; see app.R)
+    output$remember_inputs_ui <- renderUI({
+      if (!isTRUE(main_session$userData$remember_available)) return(NULL)
+      checkboxInput(session$ns("remember_inputs"), i18n_r()$t("Remember my inputs between sessions on this computer"),
+                    value = isTRUE(main_session$userData$remember_inputs()))
+    })
+    observeEvent(input$remember_inputs, {
+      if (is.function(main_session$userData$remember_inputs)) main_session$userData$remember_inputs(isTRUE(input$remember_inputs))
+    }, ignoreInit = TRUE)
+
     observeEvent(input$load_defaults, {
       selected_keys <- get_selected_keys()
       if(length(selected_keys) == 0) {
@@ -175,7 +210,7 @@ global_settings_modal_server <- function(id, main_input, main_session, default_s
       defaults_to_apply <- default_settings[intersect(names(default_settings), selected_keys)]
       if(length(defaults_to_apply) == 0) return()
 
-      apply_global_settings(main_session, defaults_to_apply, default_settings)
+      apply_settings_when_ready(defaults_to_apply)
 
       reset_labels <- unname(key_labels()[names(defaults_to_apply)])
       reset_labels <- reset_labels[!is.na(reset_labels)]

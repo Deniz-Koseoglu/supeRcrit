@@ -24,5 +24,13 @@ The P–x,y and critical-locus tabs require a single solute (a binary CO2 + solu
 
 **Notes**
 
-- Temperatures are in °C and pressures in bar; the plots are interactive (hover for the exact point).
+- Temperatures are in °C and pressures in bar by default; another display unit chosen in **Settings** (K / °F, MPa / psi / atm) is used for the inputs, tables, plots and exports instead. The plots are interactive (hover for the exact point).
 - A “did not converge” result usually means the conditions lie outside the two-phase region (e.g. above the critical locus).
+
+**Separator Train**
+
+Simulates the cascade depressurisation of the CO2-rich extract leaving the extractor. Enter the **stream composition** (mole or mass fractions incl. CO2; e.g. 97.5 mol% CO2), the solute molar masses (for mass-based results), the **EOS model** (defaults to the components' model) and **1–4 separators** (pressure, temperature) in flow order. Each separator is an ideal equilibrium flash: its liquid phase(s) are collected as that separator's fraction and the vapour passes on; the vapour leaving the last separator is the **CO2 recycle**.
+
+- **Separators** table — phases, liquid flow, CO2 dissolved in the liquid, and the CO2-free composition of each fraction (mol%, and wt% when molar masses are given).
+- **Distribution** — the share of each component's feed recovered in each separator and lost to the recycle, with a stacked-bar chart.
+- **Scan the first separator pressure** — repeats the train over a range of first-separator pressures and plots the recovery of each solute in S1 and the purity of a target solute there, to choose the step that best splits a heavy fraction from a lighter one.

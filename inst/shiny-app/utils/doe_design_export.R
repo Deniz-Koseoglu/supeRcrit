@@ -10,7 +10,9 @@
 #   matrix_name  = "<e.g. BBD 3^3>",
 #   setup        = list(list(label=, value=), ...),   # localised key-value pairs
 #   design_df    = <data.frame, localised column names>,
-#   confounding  = <data.frame or NULL>
+#   confounding  = <data.frame or NULL>,
+#   notes        = <character vector of localised notes, e.g. the split-plot warning> (optional),
+#   evaluation   = list(title=, efficiency = <df>, vif = <df>, aliasing = <chr>, fds_plot = <ggplot>) (optional)
 # )
 # ======================================================================================================
 
@@ -32,6 +34,24 @@ build_doe_design_pdf_report <- function(export, i18n, file, company = "supeRcrit
     tsize <- if (nchar(ttl) > 60) 9 else if (nchar(ttl) > 46) 10 else 11
     blocks <- c(blocks, list(rp_section_block(t("Design matrix")),
       rp_table_block(rp_fmt_df(export$design_df, 4), title = ttl, title_size = tsize, digits = 4)))
+  }
+
+  # Notes (split-plot warning for hard-to-change factor ordering, D-optimal constraint)
+  for (nt in (export$notes %||% character(0))) if (!is.null(nt) && nzchar(nt))
+    blocks <- c(blocks, list(rp_paragraph_block(rp_unhtml(nt), col = pal$muted, size = 9.5)))
+
+  # Design evaluation (doe_evaluate): efficiency metrics, VIFs, aliasing and the FDS plot
+  ev <- export$evaluation
+  if (is.list(ev) && is.data.frame(ev$efficiency) && nrow(ev$efficiency)) {
+    blocks <- c(blocks, list(rp_section_block(ev$title %||% t("Design evaluation")),
+      rp_table_block(rp_fmt_df(ev$efficiency, 4), title = t("Design Efficiency"), digits = 4)))
+    if (is.data.frame(ev$vif) && nrow(ev$vif))
+      blocks <- c(blocks, list(rp_table_block(rp_fmt_df(ev$vif, 4), title = t("Variance Inflation Factors (VIF)"), digits = 4)))
+    if (length(ev$aliasing))
+      blocks <- c(blocks, list(rp_paragraph_block(paste0(t("Aliased (inestimable) terms:"), " ", paste(ev$aliasing, collapse = "; ")),
+                                                  col = pal$muted, size = 9.5)))
+    if (inherits(ev$fds_plot, "ggplot"))
+      blocks <- c(blocks, list(rp_plot_block(ev$fds_plot, height = 3.2, title = NULL, shrink = TRUE, min_height = 2.4)))
   }
 
   if (is.data.frame(export$confounding) && nrow(export$confounding))

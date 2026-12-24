@@ -259,7 +259,10 @@ aug_sum <- function(linmod, thres_coeff = 0.1, codenames = NA) {
   }
 
   #STEP 4: Create augmented model summary
-  SUMM <- summary(linmod)
+  #(Blocked models carry residual df reduced by the block df, which summary.lm flags; the reduction is intended)
+  SUMM <- withCallingHandlers(summary(linmod), warning = function(w) {
+    if(!is.null(linmod[["block_df"]]) && grepl("residual degrees of freedom", conditionMessage(w))) invokeRestart("muffleWarning")
+  })
 
   #Perform canonical analysis (optional based on model order, not possible for 1st order models; also not possible if hierarchy principle was not adhered to in the model)
   if (sumaugs$order > 1 & !missing_check) {
@@ -828,6 +831,9 @@ doe_summary <- function(model, mod_sum, mod_anova, mod_lof, mod_df, code_names =
                       "F_DOF_2" =  unname(mod_sum[["fstatistic"]][3]),
                       "LoF_Pvalue" = mean(mod_lof[["Pr(>F)"]], na.rm = TRUE))
 
+  #Predictive metrics (PRESS, predicted R2) and Adequate Precision (appended; existing fields are unchanged)
+  mod_metrics <- c(mod_metrics, doe_press(model))
+
   if(mod_sum[["order"]]>1) mod_metrics[["Canonical_Analysis"]] <- mod_sum[["canonical"]] else mod_metrics[["Steepest_Ascent_Linear"]] <- mod_sum[["sa_lin"]]
   if(mod_sum[["order"]]==2 & "steepest_ascent" %in% names(mod_sum)) mod_metrics[["Steepest_Ascent"]] <- mod_sum[["steepest_ascent"]]
 
@@ -860,6 +866,54 @@ doe_summary <- function(model, mod_sum, mod_anova, mod_lof, mod_df, code_names =
 
   sumres[["Misc"]] <- misc_info
   return(sumres)
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#FUNCTION: PRESS, predicted R2 and Adequate Precision of a linear model
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#' @title PRESS, predicted R2 and Adequate Precision of a DoE model
+#'
+#' @description Computes leave-one-out predictive metrics of a linear (DoE/RSM) model from its hat values, plus the
+#' Design-Expert Adequate Precision signal-to-noise ratio.
+#' Part of the \code{\link{doe_analyze}} workflow.
+#'
+#' @param model A linear model of class \code{lm}.
+#'
+#' @details
+#' The PRESS (predicted residual error sum of squares) is \eqn{\sum (e_i/(1-h_{ii}))^2}, where \eqn{e_i} are the residuals and
+#' \eqn{h_{ii}} the leverages (hat values). The predicted R2 is \eqn{1 - PRESS/SS_{tot}}. Adequate Precision compares the range
+#' of predicted values at the design points with the average prediction error:
+#' \eqn{(\max\hat{y} - \min\hat{y})/\sqrt{p \cdot MSE/n}}, where \eqn{p} is the number of model parameters
+#' (including the intercept), \eqn{MSE} the residual mean square and \eqn{n} the number of runs; values above 4 are
+#' usually taken to indicate an adequate signal. Metrics that cannot be computed (e.g. a run with leverage 1, or no
+#' residual degrees of freedom) are returned as \code{NA}.
+#'
+#' @return A named \code{list} with elements \code{PRESS}, \code{Pred_R2} and \code{Adeq_Precision}.
+#'
+#' @export
+#' @keywords internal
+#'
+#' @seealso \code{\link{doe_analyze}}, \code{\link{doe_summary}}
+#'
+#' @importFrom stats hatvalues residuals fitted model.response model.frame df.residual
+doe_press <- function(model) {
+  if(!inherits(model, "lm")) stop("A linear model object (lm) must be provided!")
+  e <- stats::residuals(model)
+  h <- stats::hatvalues(model)
+  y <- stats::model.response(stats::model.frame(model))
+  n <- length(e)
+  p <- sum(!is.na(stats::coef(model)))
+  rdf <- stats::df.residual(model)
+
+  press <- if(any(h >= 1 - 1e-10)) NA_real_ else sum((e / (1 - h))^2)
+  sst <- sum((y - mean(y))^2)
+  pred_r2 <- if(is.na(press) || sst <= 0) NA_real_ else 1 - press / sst
+
+  mse <- if(rdf > 0) sum(e^2) / rdf else NA_real_
+  yhat <- stats::fitted(model)
+  adeq <- if(is.na(mse) || mse <= 0) NA_real_ else (max(yhat) - min(yhat)) / sqrt(p * mse / n)
+
+  return(list(PRESS = press, Pred_R2 = pred_r2, Adeq_Precision = adeq))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1006,7 +1060,7 @@ doe_state <- function(initres = NA, finres = NA, signif = NA, hrp = NA, sums = N
           facs <- rownames(modsum[["coefficients"]])[which(rownames(modsum[["coefficients"]]) %in% names(coded))]
           resp <- round(coded[!names(coded) %in% facs],3)
           coded <- round(coded[names(coded) %in% facs],3)
-          decoded <- if("decoded" %in% names(modsum[["tradopt"]])) round(modsum[["tradopt"]][["decoded"]][j,], 3) else rep("-", length(facs))
+          decoded <- if("decoded" %in% names(modsum[["tradopt"]])) .doe_round_df(modsum[["tradopt"]][["decoded"]][j,], 3) else rep("-", length(facs))
 
           statements[paste0("TradOpt_", j, "_", modlab)] <- paste0("The ", modlab, " model yielded the following ", desc[j], " response value: ", resp,
                                                                    ", obtained via the following parameter values (uncoded values in brackets if available): ",
@@ -1082,8 +1136,12 @@ doe_box <- function(mod_df, resids, resp_var, facs, cols = "default", asprat = 1
     molten_does[[i]] <- suppressWarnings(data.table::melt(data.table::as.data.table(box_dfs[[i]]), measure.vars = box_facs[[i]], id.vars = box_idvar[i], variable.name = "Factor", value.name = "Value"))
     molten_does[[i]] <- as.data.frame(molten_does[[i]])
     molten_does[[i]][,"Value"] <- as.character(molten_does[[i]][,"Value"])
-    fac_lvls <- as.numeric(unique(molten_does[[i]][,"Value"]))
-    fac_lvls <- fac_lvls[order(fac_lvls, decreasing = FALSE)]
+    fac_lvls <- suppressWarnings(as.numeric(unique(molten_does[[i]][,"Value"])))
+    if(anyNA(fac_lvls)) {
+      #Categorical (text) factor levels: numeric levels in increasing order, then text levels in order of appearance
+      uv <- unique(molten_does[[i]][,"Value"])
+      fac_lvls <- c(as.character(sort(fac_lvls[!is.na(fac_lvls)])), uv[is.na(fac_lvls)])
+    } else fac_lvls <- fac_lvls[order(fac_lvls, decreasing = FALSE)]
     molten_does[[i]][,"Value"] <- factor(molten_does[[i]][,"Value"], levels = as.character(fac_lvls))
 
     #Define vars for new ggplot3.4.0 aes (after aes_string deprecation)
@@ -1495,7 +1553,12 @@ doe_pseme <- function(effs, method = "zahn", conf = 0.05) {
   pse <- get_pse(effs, method = method)
   n.effs <- length(effs)
   n.sets <- ceiling(40000/n.effs)
+  #Simulated reference distribution: drawn with a fixed local seed so the ME/SME lines are reproducible
+  #(the caller's random-number state is restored afterwards)
+  old_seed <- if(exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
+  set.seed(20240929)
   X <- matrix(rnorm(n.effs * n.sets), nrow = n.effs)
+  if(is.null(old_seed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old_seed, envir = globalenv())
   abst <- apply(X, 2, function(x) abs(x)/get_pse(x, method = method))
   max.abst <- apply(abst, 2, max)
   me <- pse * quantile(abst, 1 - conf)
@@ -1597,10 +1660,22 @@ doe_pareto <- function(model, conf = 0.05, method = "zahn", plt_title = NA, cols
 #' @param input The models output from \code{\link{doe_analyze}}. Includes initial and final (i.e. simplified) models.
 #' @param newdata New data to predict the response for. Either a \code{numeric} vector or a \code{data.frame}.
 #' @param coded A \code{logical} indicating whether the provided \code{newdata} is coded or not (defaults to \code{FALSE}).
+#' @param interval Optional interval(s) to compute via \code{\link[stats]{predict.lm}}: one of \code{"none"} (default; output
+#' unchanged), \code{"confidence"} (mean response), \code{"prediction"} (a new observation) or \code{"both"}.
+#' @param level Confidence level of the interval(s). Defaults to \code{0.95}.
 #'
 #' @return A \code{list} containing \code{data.frame} objects with coded and uncoded factors provided in \code{newdata},
 #' and their associated predicted response values. The predicted responses are also provided in a second list element named
-#' \code{$predictions}.
+#' \code{$predictions}. When \code{interval} is not \code{"none"}, each summary \code{data.frame} gains the columns
+#' \code{CI_lower}/\code{CI_upper} (confidence) and/or \code{PI_lower}/\code{PI_upper} (prediction) after the response
+#' column, and the same limits are returned as a third list element named \code{$intervals}. For models fitted with a
+#' Box-Cox transformation (\code{doe_analyze(boxcox = ...)}), predictions and interval limits are back-transformed to the
+#' original response units and the transformed-scale prediction is added as a column \code{<response>_transformed}.
+#'
+#' For models with \strong{categorical factors} (\code{doe_analyze(cat_facs = ...)}), \code{newdata} must also give a level
+#' for each categorical factor in the model (column named by its coded letter or uncoded name), either as the level
+#' name (e.g. \code{"Ethanol"}) or as its coded value; \code{coded} only refers to the numeric factors. The output
+#' holds the level names in the categorical columns.
 #' @export
 #'
 #' @examples
@@ -1623,19 +1698,41 @@ doe_pareto <- function(model, conf = 0.05, method = "zahn", plt_title = NA, cols
 #' new_preds <- predict_doe(doe_optres, newdata = c(A = -0.67, B = 0, C = 0.67), coded = TRUE)
 #'
 #' }
-predict_doe <- function(input, newdata, coded = FALSE) {
+predict_doe <- function(input, newdata, coded = FALSE, interval = "none", level = 0.95) {
   #Preliminary checks
   if(!all(c("models", "results", "plots", "statements", "call") %in% names(input))) stop("The 'input' must originate from the doe_analyze function!")
+  interval <- match.arg(interval, c("none", "confidence", "prediction", "both"))
+  iv_types <- switch(interval, none = character(0), both = c("confidence", "prediction"), interval)
+  #Interval limits for one model as a data.frame (CI_/PI_ lower/upper columns), via stats::predict.lm
+  get_ivs <- function(mod, nd) {
+    out <- list()
+    for(ty in iv_types) {
+      pr <- predict(mod, newdata = nd, interval = ty, level = level)
+      lab <- if(ty == "confidence") "CI" else "PI"
+      out[[paste0(lab, "_lower")]] <- unname(pr[, "lwr"])
+      out[[paste0(lab, "_upper")]] <- unname(pr[, "upr"])
+    }
+    as.data.frame(out)
+  }
   if(is.atomic(newdata)) {
     bkp_names <- names(newdata)
     newdata <- setNames(as.data.frame(t(matrix(newdata))), bkp_names)
   }
 
   cat("\nPredicting values...")
-  df <- preds <- list()
+  df <- preds <- ivs <- list()
   for(i in names(input[["models"]])) {
     curmod <- input[["models"]][[i]]
     cures <- input[["results"]][[i]]
+
+    #Models with categorical factors
+    if(!is.null(curmod[["cat_info"]])) {
+      cr <- .doe_cat_predict(curmod, cures, newdata, coded, iv_types, get_ivs)
+      df[[i]] <- cr[["df"]]
+      preds[[i]] <- cr[["pred"]]
+      if(length(iv_types) > 0) ivs[[i]] <- cr[["ivs"]]
+      next
+    }
 
     #Retrieve model equation
     eqs <- cures[["Misc"]][["Equation"]][["raw"]]
@@ -1667,18 +1764,31 @@ predict_doe <- function(input, newdata, coded = FALSE) {
       ucvals <- if(coded) doe_decode(curdata, orig_df, cfacs, ucfacs, task = "decode")[["newvals"]] else curdata
       names(cvals) <- names(ucvals) <- cfacs
       
-      #Carry out prediction
-      preds[[i]] <- predict(curmod, newdata = cvals)
+      #Carry out prediction (models built with which_facs = "uncoded" hold REAL values under the coded names)
+      uc_scale <- tryCatch(.doe_facinfo(input, i)[["scale"]] == "uncoded", error = function(e) FALSE)
+      mdata <- if(uc_scale) setNames(as.data.frame(ucvals), cfacs) else cvals
+      preds[[i]] <- .doe_bt_model(curmod, tr_pred <- predict(curmod, newdata = mdata))
       df[[i]] <- setNames(cbind.data.frame(cvals, ucvals, preds[[i]]), c(cfacs, ucfacs, respname))
+      if(length(iv_types) > 0) {
+        ivs[[i]] <- as.data.frame(lapply(get_ivs(curmod, mdata), function(v) .doe_bt_model(curmod, v)))
+        df[[i]] <- cbind.data.frame(df[[i]], ivs[[i]])
+      }
+      if(!is.null(curmod[["boxcox_lambda"]])) df[[i]][[paste0(respname, "_transformed")]] <- unname(tr_pred)
     } else {
       cvals <- if(coded) curdata else stop("Uncoded predictions require all uncoded factor associations to be specified!")
       names(cvals) <- cfacs
       
       #Carry out prediction (coded only, no uncoded columns)
-      preds[[i]] <- predict(curmod, newdata = cvals)
+      preds[[i]] <- .doe_bt_model(curmod, tr_pred <- predict(curmod, newdata = cvals))
       df[[i]] <- setNames(cbind.data.frame(cvals, preds[[i]]), c(cfacs, respname))
+      if(length(iv_types) > 0) {
+        ivs[[i]] <- as.data.frame(lapply(get_ivs(curmod, cvals), function(v) .doe_bt_model(curmod, v)))
+        df[[i]] <- cbind.data.frame(df[[i]], ivs[[i]])
+      }
+      if(!is.null(curmod[["boxcox_lambda"]])) df[[i]][[paste0(respname, "_transformed")]] <- unname(tr_pred)
     }
   }
   cat("\nDONE!")
+  if(length(iv_types) > 0) return(list(summary = df, predictions = preds, intervals = ivs))
   return(list(summary = df, predictions = preds))
 }

@@ -40,9 +40,9 @@ eos_seed_components <- function() {
        Tc = 630.5, Tb = 471.15, dc = 6.1712, MW = 154.40),
     # --- high-MW pair for squalene recovery from a triglyceride oil ---
     mk("Squalene", "gceos-hmw",
-       "CC(=CCCC(=CCCC(=CCCC=C(C)CCC=C(C)CCC=C(C)CCC=C(C)C)C)C)C", "111-02-4",
-       list("CH=C" = 7, "CH3" = 9, "CH2" = 12),
-       Tc = 795, Tb = 694.55, dc = 11.0439, MW = 410.72),
+       "CC(=CCCC(=CCCC(=CCCC=C(C)CCC=C(C)CCC=C(C)C)C)C)C", "111-02-4",
+       list("CH=C" = 6, "CH3" = 8, "CH2" = 10),          # Vasquez et al. (2007) Table 2
+       Tc = 838.1, Tb = 694.55, dc = 9.336, MW = 410.72),
     mk("Triolein", "gceos-hmw",
        "CCCCCCCC/C=C\\CCCCCCCC(=O)OCC(OC(=O)CCCCCCC/C=C\\CCCCCCCC)COC(=O)CCCCCCC/C=C\\CCCCCCCC", "122-32-7",
        list("TG" = 1, "CH=CH" = 3, "CH3" = 3, "CH2" = 42),

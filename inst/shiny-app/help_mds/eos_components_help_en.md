@@ -29,3 +29,4 @@ The component is added to the session automatically. **Save to Disk** opens a di
 
 - Range badges turn **red** and block the run when a value is outside its valid range.
 - GCM estimation and CAS lookup require an internet connection (PubChem); a SMILES with manual *T*c / *T*b works offline.
+- **Units** — with the default display units *T*c, *T*b and the vapour-pressure temperatures are in K and *P*sat in atm. If another temperature unit (K or °F) or pressure unit (MPa, psi, atm) is chosen in **Settings**, the inputs, results, plot and exports use it instead; the calculation itself is unchanged.

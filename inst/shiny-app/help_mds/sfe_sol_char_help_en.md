@@ -14,6 +14,16 @@ Given the SMILES string and molecular geometry (MOL file) of a solute, the modul
 
 Controls how the molecular structure is decomposed into GCM groups. **Auto** selects the best setting for each method. **Simple** allows overlapping substructure groups. **Normal** prevents overlaps, accepting the first valid fragmentation. **Complex** evaluates all possible fragmentation patterns (slower but more thorough).
 
+### Uncertainty (90% range)
+
+The **90% range** column of the predicted-parameter table gives, for every estimated property, the band that contained 90% of the method's errors on its validation compounds: the prediction shifted by the 5% and 95% quantiles of the signed residuals (measured − predicted) of that method. Errors are taken in kelvin for temperatures (Tb, Tm), in MPa^0.5 for Hansen parameters, as a percentage for Pc, Vc, the van der Waals volume and the enthalpies, so a biased method gives an off-centre range. Sources: the bundled GCM validation (in-domain compounds only), the held-out sets of the ML melting-point and ΔHvap models, and the Chickos–Acree ΔHfus validation stratified by its reliability tier (the ΔHfus validation used experimental melting points; with an ML melting point the error is larger).
+
+No range is shown for experimental / database or user values, for values flagged *Rough* or *Out of domain*, or for methods without a validation set (Hukkerikar, the Chickos ΔHvap correlation, Chrastil coefficients). The range is an empirical error band, not a guarantee: compounds unlike the validation set can fall outside it. Statistics for every method are listed in *Auxiliary Tools → Model Validation*.
+
+### Display units
+
+Pressures (critical pressure, Chrastil reference pressure) and the Chrastil reference temperature follow the units chosen in **Settings**. Boiling, melting and critical temperatures are shown in kelvin, or in °F when °F is selected. Calculations always use K, °C and bar internally. The Global Validation plots and the group contributions stay in the methods' native units (K, bar).
+
 ### References
 
 **Bell, Ian H., Wronski, Jorrit, Quoilin, Sylvain, Lemort, Vincent** (2014), 'Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp', *Industrial & Engineering Chemistry Research* **53** (6), pp. 2498-2508. [DOI](https://doi.org/10.1021/ie4033999)

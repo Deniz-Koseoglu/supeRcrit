@@ -62,7 +62,7 @@ Hidrojen-bağı verici/alıcı eşik çizgileri referans için gösterilir.
 1. **Bileşik veritabanı** — Seçilmiş (adla) veya CHAOS (SMILES ile).
 2. **Hedef çözünen** — listeden seçin veya (CHAOS) herhangi bir SMILES yazın.
 3. **Besleme / seyreltici faz** — çözünenin bulunduğu faz (varsayılan **su**).
-4. **Sıcaklık** — ekstraksiyon sıcaklığı (°C).
+4. **Sıcaklık** — ekstraksiyon sıcaklığı, **Ayarlar**'da seçilen sıcaklık biriminde (varsayılan °C; basınç için varsayılan bar).
 5. **Birlikte ekstrakte edilen çözünen** *(opsiyonel)* — geride bırakılacak safsızlık; seçicilik sütununu etkinleştirir.
 6. **Çözücü taraması** — ~75 yaygın ekstraksiyon çözücüsünden oluşan yerleşik bir kütüphane **otomatik** olarak taranır (manuel seçim gerekmez). İsteğe bağlı olarak çözücü sınıflarıyla sınırlayın veya — yalnızca Seçilmiş veritabanı — tüm 2.259 bileşiği tarayın.
 7. **Taramayı Başlat.** Sonuçlar **D**'ye göre sıralanır: değer kutuları, tablo, çubuk grafik ve çözünenin σ-profili. **Sonuçları Dışa Aktar** ile tam CSV.

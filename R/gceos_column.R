@@ -96,14 +96,16 @@ gceos_column <- function(N, T, P, comps, FL, zL, FV, zV,
   # The outer cascade provides the rest of the iteration (inside-out principle),
   # so a full inner convergence every call is wasteful.
   stageK <- function(zj, Kprev) {
-    K <- gceos_stage_flashK(T, P, zj, Kprev, xin$d, xin$q, xin$nu, xin$g, xin$dg, xin$alpha, R, 2L, 1e-4)
+    K <- gceos_stage_flashK(T, P, zj, Kprev, xin$d, xin$q, xin$nu, xin$g, xin$dg, xin$alpha, R, 2L, 1e-4,
+                            numu = xin$numu, Delta0 = xin$Delta0)
     if (anyNA(K) || !all(is.finite(K)) || any(K <= 0)) return(NULL)
     K
   }
   # standalone flash (cold-start seeding) with the physical spread; NULL on fail.
   seedflash <- function(zb) {
     s <- sum(zb); if (!is.finite(s) || s <= 0) return(NULL)
-    fl <- gceos_flash_cpp(T, P, zb/s, xin$d, xin$q, xin$nu, xin$g, xin$dg, xin$alpha, R, Kspread, 300L, 1e-4)
+    fl <- gceos_flash_cpp(T, P, zb/s, xin$d, xin$q, xin$nu, xin$g, xin$dg, xin$alpha, R, Kspread, 300L, 1e-4,
+                          numu = xin$numu, Delta0 = xin$Delta0)
     if (fl$status != 1 || anyNA(fl$K) || !all(is.finite(fl$K))) return(NULL)
     fl
   }
@@ -243,10 +245,12 @@ gceos_column_ns_solve <- function(N, T, P, comps, FL, zL, FV, zV,
   else { if (length(T) != N) stop("'T' must be a single value or a length-N vector.", call. = FALSE); Tvec <- T }
   # per-stage T-dependent EOS inputs (d, g, dg); q, nu, alpha are T-independent.
   cache <- list(); dmat <- matrix(0, N, nc); glist <- vector("list", N); dglist <- vector("list", N)
+  D0list <- vector("list", N)        # GCA-EOS association strengths per stage (T-dependent); NULL for GC-EOS
   for (j in seq_len(N)) {
     key <- format(Tvec[j], digits = 12)
     xj <- cache[[key]]; if (is.null(xj)) { xj <- .gceos_inputs(Tvec[j], comps, model); cache[[key]] <- xj }
     dmat[j, ] <- xj$d; glist[[j]] <- xj$g; dglist[[j]] <- xj$dg
+    if (!is.null(xj$Delta0)) D0list[[j]] <- xj$Delta0
   }
   xin <- cache[[format(Tvec[1], digits = 12)]]   # stage-1 inputs (seed + shared q/nu/alpha)
 
@@ -263,7 +267,8 @@ gceos_column_ns_solve <- function(N, T, P, comps, FL, zL, FV, zV,
     Kspread <- { k <- rep(0.02, nc); if (!is.na(sidx)) k[sidx] <- 5; k }
     seed <- NULL
     for (zc in c(0.5, 0.65, 0.35, 0.8, 0.2)) {
-      fl <- gceos_flash_cpp(Tvec[1], P, ((1-zc)*zL + zc*eS), xin$d, xin$q, xin$nu, xin$g, xin$dg, xin$alpha, R, Kspread, 300L, 1e-4)
+      fl <- gceos_flash_cpp(Tvec[1], P, ((1-zc)*zL + zc*eS), xin$d, xin$q, xin$nu, xin$g, xin$dg, xin$alpha, R, Kspread, 300L, 1e-4,
+                            numu = xin$numu, Delta0 = xin$Delta0)
       if (fl$status == 1 && fl$beta > 1e-3 && fl$beta < 1 - 1e-3) { seed <- fl; break }
     }
     xsd <- if (!is.null(seed)) as.numeric(seed$x) else zL
@@ -272,8 +277,10 @@ gceos_column_ns_solve <- function(N, T, P, comps, FL, zL, FV, zV,
     vmat <- matrix(FV*ysd, N, nc, byrow = TRUE)
   }
 
+  assoc <- !is.null(xin$numu) && !is.null(xin$Delta0)
   res <- gceos_column_ns(N, Tvec, P, f, lmat, vmat, dmat, xin$q, xin$nu, glist, dglist, xin$alpha,
-                         R, sidx0, reflux, as.integer(max_iter), tol, refl_damp)
+                         R, sidx0, reflux, as.integer(max_iter), tol, refl_damp,
+                         numu = if (assoc) xin$numu else NULL, Delta0list = if (assoc) D0list else NULL)
   l <- res$l; v <- res$v; K <- res$K
   L <- rowSums(l); V <- rowSums(v)
   X <- l/L; Y <- v/V

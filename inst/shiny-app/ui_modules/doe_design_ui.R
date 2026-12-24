@@ -75,6 +75,9 @@ doe_design_ui <- function(id, defaults, i18n) {
             fluidRow(
               column(12, uiOutput(ns("randomize_ui")))
             ),
+
+            # Hard-to-change factor ordering (whole plots; split-plot structure)
+            uiOutput(ns("htc_ui")),
             
             # Design requirements info (for ALL designs)
             uiOutput(ns("design_requirements"))
@@ -88,6 +91,14 @@ doe_design_ui <- function(id, defaults, i18n) {
 
             # Factor Names and Limits (Dynamic)
             uiOutput(ns("factor_inputs"))
+          ),
+
+          # Augment Design Section (fold-over / axial points / centre points on the current or a saved design)
+          accordionItem(
+            title = div(i18n$t("Augment Design")),
+            value = "augment_design",
+            collapsed = TRUE,
+            uiOutput(ns("augment_ui"))
           )
         )
       )
@@ -186,6 +197,42 @@ doe_design_ui <- function(id, defaults, i18n) {
                 class = "alert alert-info",
                 i18n$t("Confounding pattern is only available for Fractional Factorial Designs.")
               )
+            )
+          )
+        ),
+
+        # Tab 3 - Design Evaluation (VIF, leverage, efficiencies, FDS plot)
+        tabPanel(
+          title = i18n$t("Evaluate Design"),
+          value = "evaluate_design",
+          conditionalPanel(
+            condition = "!output.show_export_button",
+            ns = ns,
+            div(
+              style = "text-align: center; padding: 50px; color: #888;",
+              icon("search", style = "font-size: 48px; margin-bottom: 15px;"),
+              h4(i18n$t("Output data will appear here")),
+              p(i18n$t("Select the parameters and generate a design to see results."))
+            )
+          ),
+          conditionalPanel(
+            condition = "output.show_export_button",
+            ns = ns,
+            uiOutput(ns("eval_controls")),
+            uiOutput(ns("eval_messages")),
+            conditionalPanel(
+              condition = "output.has_evaluation",
+              ns = ns,
+              fluidRow(
+                column(6, box(title = i18n$t("Design Efficiency"), width = NULL, status = "primary", solidHeader = TRUE,
+                              DT::dataTableOutput(ns("eval_efficiency_table")))),
+                column(6, box(title = i18n$t("Variance Inflation Factors (VIF)"), width = NULL, status = "primary", solidHeader = TRUE,
+                              DT::dataTableOutput(ns("eval_vif_table"))))
+              ),
+              box(title = i18n$t("Fraction of Design Space (FDS) Plot"), width = NULL, status = "primary", solidHeader = TRUE,
+                  plotly::plotlyOutput(ns("eval_fds_plot"), height = "380px")),
+              box(title = i18n$t("Leverage of Each Run"), width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
+                  DT::dataTableOutput(ns("eval_leverage_table")))
             )
           )
         )

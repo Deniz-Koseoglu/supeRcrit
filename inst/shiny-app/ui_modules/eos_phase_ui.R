@@ -76,7 +76,13 @@ eos_phase_ui <- function(id, defaults, i18n) {
           id = ns("result_tabs"), width = NULL,
           tabPanel(title = i18n$t("Flash"), value = "flash", uiOutput(ns("flash_result"))),
           tabPanel(title = i18n$t("P-x,y Diagram"), value = "pxy", uiOutput(ns("pxy_result"))),
-          tabPanel(title = i18n$t("Critical Locus"), value = "locus", uiOutput(ns("locus_result")))
+          tabPanel(title = i18n$t("Critical Locus"), value = "locus", uiOutput(ns("locus_result"))),
+          # Separator train (cascade depressurisation) of the CO2-rich extract — own inputs + Run / Scan buttons
+          tabPanel(title = i18n$t("Separator Train"), value = "sep",
+            uiOutput(ns("sep_inputs_ui")),
+            uiOutput(ns("sep_stages_ui")),
+            uiOutput(ns("sep_buttons_ui")),
+            uiOutput(ns("sep_result")))
         )
       )
     )

@@ -62,7 +62,7 @@ The hydrogen-bond donor/acceptor cutoff lines are shown for reference.
 1. **Compound database** — Curated (named) or CHAOS (by SMILES).
 2. **Target solute** — pick from the list, or (CHAOS) type any SMILES.
 3. **Feed / diluent phase** — where the solute starts (default **water**).
-4. **Temperature** — extraction temperature (°C).
+4. **Temperature** — extraction temperature, in the temperature unit chosen in **Settings** (°C by default; pressure likewise defaults to bar).
 5. **Co-extracted solute** *(optional)* — an impurity to leave behind; enables the selectivity column.
 6. **Solvent screening** — a built-in library of ~66 common, readily-available extraction solvents (from the GSK solvent sustainability guide) is screened **automatically** (no manual selection needed). Optionally restrict to solvent classes (alkane, aromatic, ether, alcohol, …).
 7. **Product / application context** — choose *General*, *Pharmaceutical*, *Food / feed*, or *Cosmetics*. The screen is then restricted to solvents acceptable for that context (e.g. food-grade only, or ICH-Q3C Class-1 solvents excluded for pharma), with a warning shown at the input stage.

@@ -105,10 +105,13 @@ doeopt_export <- function(input, expath = getwd(), plotpars = "default", plot_fo
     #Export model metrics
     cat("\nKEY METRICS FOR MODEL: ", toupper(i), "\n", file = fpath, sep = "", append = TRUE)
     metr <- modres[[i]][["Model_Metrics"]]
-    cat(c("Order", "Lack-of-Fit P", "R^2", "Adj. R^2", "Resid. Stnd. Error", "F", "F DOF 1", "F DOF 2"), file = fpath, sep = fwsep, append = TRUE)
+    cat(c("Order", "Lack-of-Fit P", "R^2", "Adj. R^2", "Resid. Stnd. Error", "F", "F DOF 1", "F DOF 2",
+          "Pred. R^2", "Adeq. Precision", "PRESS"), file = fpath, sep = fwsep, append = TRUE)
     cat("\n", file = fpath, append = TRUE)
+    metr_or_na <- function(x) if(is.null(x)) NA else x #Predictive metrics are absent from results created by older versions
     cat(c(metr[["Order"]], metr[["LoF_Pvalue"]], metr[["R2"]], metr[["Adj_R2"]], metr[["Residual_Stnd_Error"]],
-          metr[["F_Statistic"]], metr[["F_DOF_1"]], metr[["F_DOF_2"]]), file = fpath, sep = fwsep, append = TRUE)
+          metr[["F_Statistic"]], metr[["F_DOF_1"]], metr[["F_DOF_2"]],
+          metr_or_na(metr[["Pred_R2"]]), metr_or_na(metr[["Adeq_Precision"]]), metr_or_na(metr[["PRESS"]])), file = fpath, sep = fwsep, append = TRUE)
     cat("\n", file = fpath, append = TRUE)
 
     #Export metric-based observations/statements

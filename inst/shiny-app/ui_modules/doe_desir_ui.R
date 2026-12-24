@@ -97,6 +97,16 @@ doe_desir_ui <- function(id, defaults, i18n) {
             uiOutput(ns("desirability_settings_ui"))
           ),
 
+          # Cost objective (specific cost of manufacturing from the Cost Analysis settings, as one more desirability term)
+          accordionItem(
+            title = div(
+              i18n$t("Cost objective")
+            ),
+            value = "cost_objective",
+            collapsed = TRUE,
+            uiOutput(ns("cost_ui"))
+          ),
+
           # Factor Range Settings
           accordionItem(
             title = div(
@@ -256,6 +266,8 @@ doe_desir_ui <- function(id, defaults, i18n) {
           conditionalPanel(
             condition = "output.has_results",
             ns = ns,
+            # Categorical factors: best solution of every level combination (only for categorical runs)
+            uiOutput(ns("cat_combos_ui")),
             box(
               title = i18n$t("Optimal Solutions"),
               width = NULL,
@@ -280,6 +292,46 @@ doe_desir_ui <- function(id, defaults, i18n) {
             DT::dataTableOutput(ns("orig_data_table"))
           )
           ) # Close conditionalPanel
+        ),
+
+        # Tab 3 - Overlay / Sweet spot (overall-desirability contour + feasible-region overlay)
+        tabPanel(
+          title = i18n$t("Overlay / Sweet spot"),
+          value = "overlay",
+          conditionalPanel(
+            condition = "!output.has_results",
+            ns = ns,
+            div(
+              style = "text-align: center; padding: 50px; color: #888;",
+              icon("layer-group", style = "font-size: 48px; margin-bottom: 15px;"),
+              h4(i18n$t("Output data will appear here")),
+              p(i18n$t("Select the parameters and run the calculation to see results."))
+            )
+          ),
+          conditionalPanel(
+            condition = "output.has_results",
+            ns = ns,
+            uiOutput(ns("ov_controls_ui")),
+            uiOutput(ns("ov_info_ui")),
+            box(
+              title = i18n$t("Overall Desirability"),
+              width = NULL,
+              status = "primary",
+              solidHeader = TRUE,
+              plotlyOutput(ns("ov_desir_plot"), height = "480px")
+            ),
+            # Specific-cost contour (only when the run included a cost objective)
+            uiOutput(ns("ov_cost_ui")),
+            box(
+              title = i18n$t("Sweet Spot (Overlay Plot)"),
+              width = NULL,
+              status = "primary",
+              solidHeader = TRUE,
+              p(i18n$t("Shaded: region where every response meets its limits (maximise: above the lower limit; minimise: below the upper limit; target: between the limits)."),
+                style = "font-size: 12px; color: #666;"),
+              plotlyOutput(ns("ov_sweet_plot"), height = "480px")
+            )
+          )
         )
       )
     ),

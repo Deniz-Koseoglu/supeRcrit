@@ -14,13 +14,13 @@ solutes carrying the data a model needs are selectable for it:
   (quantum σ-profiles + parameters). Supports a co-solvent.
 - **openCOSMO-RS-Phi** — the newer open COSMO-SAC-Phi EoS (Markgraf et al., 2026). Per-compound
   parameters are fitted to vapour pressure + liquid molar volume (DIPPR), then solid solubility is
-  predicted from the fugacity ratio plus a fusion term (melting point + ΔH_fus). Pure CO₂, for
-  compounds in its bundled database. Predictive/semi-quantitative — good for screening and
-  temperature/pressure trends; a systematic bias correction is applied where available.
-- **Makarov (ML)** — a machine-learning model predicting from SMILES. Supports a co-solvent.
+  predicted from the fugacity ratio plus a fusion term (melting point + ΔH_fus), for compounds in
+  its bundled database. Supports a co-solvent that is also in the database. Predictive/semi-quantitative
+  — good for screening and temperature/pressure trends.
+- **Makarov (ML)** — a machine-learning model predicting from SMILES. Pure CO₂ only.
 
-A co-solvent (entrainer) modifies only the Makarov and CSP-2021 models; the Chrastil/experimental
-and openCOSMO-RS-Phi models represent pure CO₂ and ignore it.
+A co-solvent (entrainer) modifies only the CSP-2021 and openCOSMO-RS-Phi models; the
+Chrastil/experimental and Makarov (ML) models represent pure CO₂ and ignore it.
 
 ## The Chrastil model
 

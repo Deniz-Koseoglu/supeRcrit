@@ -18,6 +18,10 @@ $$ME\ (\%) = \left(1 - \frac{R_{a,\ scCO_2 + cosolvent}}{R_{a,\ pure\ scCO_2}}\r
 
 Pozitif ME% değeri, saf CO₂'ye kıyasla iyileştirilmiş karışabilirliği gösterir.
 
+### Belirsizlik Bantları
+
+Çözünürlük modunda her çözünürlük eğrisi yarı saydam bir **%90 bandı** ile çizilebilir (grafiklerin üstündeki *%90 aralığını göster* anahtarı) ve veri tablosu ile CSV dışa aktarımı **Alt %90** / **Üst %90** sütunlarını içerir. Bant, modelin doğrulama artıklarından elde edilen ampirik hata aralığıdır (saf CO2'de ölçülen ve tahmin edilen çözünürlükler, log10 ölçeği, bileşik ağırlıklı %5 / %95 yüzdelikler; openCOSMO-RS-Phi için her çözünenin nasıl parametrelendirildiğine bağlıdır). Genellikle bir ila iki büyüklük mertebesi genişliğindedir: çözünenleri ve ko-çözücü oranlarını mutlak değerlerle değil, eğrilerin **şekli ve sıralaması** ile karşılaştırın. Ko-çözücü ile gerçek belirsizlik daha büyüktür. Bkz. *Yardımcı Araçlar → Model Doğrulama*.
+
 ### Kaynaklar
 
 **Bell, Ian H., Wronski, Jorrit, Quoilin, Sylvain, Lemort, Vincent** (2014), 'Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp', *Industrial & Engineering Chemistry Research* **53** (6), pp. 2498-2508. [DOI](https://doi.org/10.1021/ie4033999)

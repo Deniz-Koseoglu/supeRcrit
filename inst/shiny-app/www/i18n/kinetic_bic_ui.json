@@ -1461,11 +1461,6 @@
       "tr": "Dış KA direnci"
     },
     {
-      "en": "External MT coefficient",
-      "ru": "Внешний коэффициент МП",
-      "tr": "Dış KA katsayısı"
-    },
-    {
       "en": "FER duration",
       "ru": "Продолжительность FER",
       "tr": "FER süresi"
@@ -1476,14 +1471,14 @@
       "tr": "FER sonunda çözücü"
     },
     {
-      "en": "Specific solubility",
-      "ru": "Удельная растворимость",
-      "tr": "Özgül çözünürlük"
+      "en": "Solvent at end of CER (2-period model)",
+      "ru": "Растворитель в конце CER (двухпериодная модель)",
+      "tr": "CER sonunda çözücü (iki periyotlu model)"
     },
     {
-      "en": "Solvent velocity ratio",
-      "ru": "Соотношение скоростей растворителя",
-      "tr": "Çözücü hız oranı"
+      "en": "Grouped kinetic coefficient (β)",
+      "ru": "Обобщённый кинетический коэффициент (β)",
+      "tr": "Gruplanmış kinetik katsayı (β)"
     },
     {
       "en": "Extraction rate parameter",
@@ -2359,6 +2354,36 @@
       "en": "Multiple starting values enable multi-start optimization for better convergence.",
       "tr": "Birden fazla başlangıç değeri, daha iyi yakınsama için çoklu başlangıç optimizasyonunu etkinleştirir.",
       "ru": "Несколько начальных значений обеспечивают мультистартовую оптимизацию для лучшей сходимости."
+    },
+    {
+      "en": "Send to Cost Analysis",
+      "ru": "Отправить в анализ затрат",
+      "tr": "Maliyet Analizine Gönder"
+    },
+    {
+      "en": "Send the fitted model curve (yield vs. time) to Cost Analysis to find the cost-optimal extraction time",
+      "ru": "Отправить кривую подобранной модели (выход от времени) в анализ затрат, чтобы найти экономически оптимальное время экстракции",
+      "tr": "Uydurulan model eğrisini (zamana karşı verim) maliyet açısından en uygun ekstraksiyon süresini bulmak için Maliyet Analizine gönderin"
+    },
+    {
+      "en": "Please calculate a model first.",
+      "ru": "Сначала рассчитайте модель.",
+      "tr": "Lütfen önce bir model hesaplayın."
+    },
+    {
+      "en": "Model curve sent to Cost Analysis.",
+      "ru": "Кривая модели отправлена в анализ затрат.",
+      "tr": "Model eğrisi Maliyet Analizine gönderildi."
+    },
+    {
+      "en": "Could not build the model curve:",
+      "ru": "Не удалось построить кривую модели:",
+      "tr": "Model eğrisi oluşturulamadı:"
+    },
+    {
+      "en": "The selected model has no extraction-time data, so no time-based curve can be sent.",
+      "ru": "У выбранной модели нет данных о времени экстракции, поэтому кривую по времени отправить нельзя.",
+      "tr": "Seçilen modelde ekstraksiyon süresi verisi yok; bu nedenle zamana dayalı bir eğri gönderilemez."
     }
   ]
 }

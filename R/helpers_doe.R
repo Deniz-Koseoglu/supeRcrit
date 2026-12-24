@@ -200,6 +200,20 @@ defrel <- function(input, factors, aliasing) {
     input[,alias_facs[i]] <- apply(input[,alias_splits[[i]]], 1, prod)
     def_rel[paste0("I_",i)] <- paste0(c(aliasing[i], alias_facs[i]), collapse="") #[i] works for "aliasing" because its length must equal that of "alias_facs"!
   }
+
+  #Complete defining relation: with 2+ generators, every product of generator words is also a word
+  #(letters appearing an even number of times cancel), e.g. I = ABD = ACE = BCDE for D = AB, E = AC
+  if(length(def_rel) > 1) {
+    gens <- def_rel
+    for(k in 2:length(gens)) {
+      for(cmb in utils::combn(seq_along(gens), k, simplify = FALSE)) {
+        lets <- unlist(strsplit(gens[cmb], ""))
+        cnt <- table(lets)
+        word <- paste0(sort(names(cnt)[cnt %% 2 == 1]), collapse = "")
+        def_rel[paste0("I_", paste0(cmb, collapse = "x"))] <- word
+      }
+    }
+  }
   return(list(data = input, def_rel = def_rel))
 }
 

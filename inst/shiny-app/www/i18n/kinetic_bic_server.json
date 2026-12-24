@@ -354,6 +354,16 @@
       "en": "Could not find exported files directory",
       "ru": "Не удалось найти каталог экспортированных файлов",
       "tr": "Dışa aktarılan dosyalar dizini bulunamadı"
+    },
+    {
+      "en": "Pressure value is out of valid range (%s to %s %s).",
+      "ru": "Значение давления вне допустимого диапазона (от %s до %s %s).",
+      "tr": "Basınç değeri geçerli aralığın dışında (%s ile %s %s arası)."
+    },
+    {
+      "en": "Temperature value is out of valid range (%s to %s %s).",
+      "ru": "Значение температуры вне допустимого диапазона (от %s до %s %s).",
+      "tr": "Sıcaklık değeri geçerli aralığın dışında (%s ile %s %s arası)."
     }
   ]
 }

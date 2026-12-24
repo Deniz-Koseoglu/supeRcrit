@@ -18,8 +18,7 @@
 #' \strong{optional} parameters. \strong{Mandatory} parameters include pressure (\code{"pres"}; bar),
 #' temperature (\code{"temp"}; degC), mass of material loaded (\code{"mass_in"}; g), moisture content
 #' (\code{"moisture"}; %), diameter (\code{"D"}; m) and length (\code{"L"}; m) of the extraction vessel,
-#' the flow rate of ethanol co-solvent (\code{"etoh"}; mL/min, \code{0} if none), the real (\code{"dr"}; g/L) and apparent (\code{"dp"}; g/L)
-#' densities of the raw material, and the number of observations/OEC points corresponding to the end of the CER (\code{"n"}).
+#' the flow rate of ethanol co-solvent (\code{"etoh"}; mL/min, \code{0} if none), the real density of the raw material (\code{"dr"}; g/L), the mean particle diameter (\code{"dp"}; m), and the number of observations/OEC points corresponding to the end of the CER (\code{"n"}).
 #' The \strong{optional} variables default to \code{NA} and include the flow rate of solvent (\code{"flow"}; units set in \code{units}),
 #' and the maximum extractable material fraction (\code{"cu"}), which \strong{must be included unless} \code{modtype} is set to \code{"cu"}.
 #' @param opt_est Either \code{"default"} or a \strong{named} \code{numeric} vector of initial parameter estimates

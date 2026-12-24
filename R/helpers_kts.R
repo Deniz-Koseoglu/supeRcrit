@@ -193,6 +193,16 @@ h2o_dens <- function (temp = 25, pres = 1) {
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #FUNCTION: Two-site kinetic desorption model equations
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Label the two sites consistently: site 1 is the FAST one (k1 >= k2). The model is symmetric under
+#(k1, k2, F) -> (k2, k1, 1 - F), so without this the optimiser can return either labelling.
+#Only possible when F is fitted; with a fixed F the labelling is set by the user's F.
+#' @noRd
+.tws_canon <- function(cf, est_f) {
+  if(isTRUE(est_f) && all(is.finite(cf[c("k1", "k2")])) && cf[["k1"]] < cf[["k2"]])
+    cf[c("k1", "k2", "f")] <- c(cf[["k2"]], cf[["k1"]], 1 - cf[["f"]])
+  cf
+}
+
 #' @title Equation: Two-site kinetic desorption model
 #'
 #' @description Derives two-site kinetic desorption (TWS) model predictions. Part of the \code{\link{ktsmod}} workflow.
@@ -212,9 +222,10 @@ tws_eq <- function(t, k1, k2, f) {
   return(res)
 }
 
-#' @title RMSE: Two-site kinetic desorption model
+#' @title Fitting objective (MAE): Two-site kinetic desorption model
 #'
-#' @description Calculate the Round Mean Squared Error (RMSE) of the two-site kinetic desorption (TWS) model.
+#' @description Calculate the Mean Absolute Error (MAE) of the two-site kinetic desorption (TWS) model, used as
+#' the fitting objective. (Historically documented as RMSE; the formula has always been the MAE.)
 #' Part of the \code{\link{ktsmod}} workflow. \strong{This function manual is hidden from the Index}.
 #'
 #' @param pars Initial estimates of first-order rate constants \eqn{k_1} and \eqn{k_2} as well as an \strong{optional}
@@ -223,7 +234,7 @@ tws_eq <- function(t, k1, k2, f) {
 #' @param input Vector of \strong{actual} response values. Must be equal in length to \code{tm}.
 #' @param f An explicit value of \eqn{F}. If provided (\code{NA} by default), any estimate included in \code{pars} is ignored.
 #'
-#' @return The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+#' @return The MAE as a single \code{numeric} value \eqn{MAE = \sum{|x_{model}-x_{observed}|}/m}.
 #'
 #' @export
 #' @keywords internal
@@ -382,6 +393,7 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
   for(fit_iter in seq_len(nfits)) {
 
   all_aards <- c()
+  all_objs <- c()      # fitting objective (MAE of c/c0, as minimised) of each candidate: used to pick the best fit
   all_coefs <- list()
 
   if(optmet == "nlrob") {
@@ -436,7 +448,8 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
               optpred <- 1-fval*exp(-cfs[["k1"]]*x)-(1-fval)*exp(-cfs[["k2"]]*x)
               aard_val <- moderr(pred = optpred[2:m], act = cc0[2:m], m = m-1)[["aard"]]
               all_aards <- c(all_aards, aard_val)
-              all_coefs[[length(all_coefs) + 1]] <- c(k1 = cfs[["k1"]], k2 = cfs[["k2"]], f = fval)
+              all_objs <- c(all_objs, tws_err(c(cfs[["k1"]], cfs[["k2"]], fval), cc0, x))
+              all_coefs[[length(all_coefs) + 1]] <- .tws_canon(c(k1 = cfs[["k1"]], k2 = cfs[["k2"]], f = fval), est_f)
             }
           }
         }
@@ -444,13 +457,15 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
     }
   } else if(optmet == "nlopt") {
 
-    nlsm <- c("NLOPT_LN_COBYLA", "NLOPT_LN_BOBYQA", "NLOPT_LN_NEWUOA", "NLOPT_LN_PRAXIS")
+    #Only algorithms that honour the bounds (NEWUOA and PRAXIS ignore them and could return F > 1 or k < 0;
+    #PRAXIS also draws from its own random stream, making fits non-reproducible)
+    nlsm <- c("NLOPT_LN_COBYLA", "NLOPT_LN_BOBYQA", "NLOPT_LN_SBPLX")
 
     for(k1s in k1_starts) {
       for(k2s in k2_starts) {
         x0 <- c(k1s, k2s, if(est_f) f0 else NULL)
         lb <- c(0, 0, if(est_f) 0 else NULL)
-        ub <- c(1, 1, if(est_f) 1 else NULL)
+        ub <- c(10, 10, if(est_f) 1 else NULL)     #rate constants up to 10 1/min (time constant 6 s)
 
         set.seed(42 + fit_iter - 1)
         for(i in seq_along(nlsm)) {
@@ -464,13 +479,15 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
                                                         opts = list("algorithm" = nlsm[i],
                                                                     "xtol_rel" = 1.0e-15,
                                                                     "maxeval" = 50000)), silent = TRUE))
-          if(!inherits(optres, "try-error")) {
+          if(!inherits(optres, "try-error") && all(is.finite(optres[["solution"]])) &&
+             all(optres[["solution"]] >= lb - 1e-12) && all(optres[["solution"]] <= ub + 1e-12)) {
             cfs <- optres[["solution"]]
             if(!est_f) cfs[3] <- f
             optpred <- 1-cfs[3]*exp(-cfs[1]*x)-(1-cfs[3])*exp(-cfs[2]*x)
             aard_val <- moderr(pred = optpred[2:m], act = cc0[2:m], m = m-1)[["aard"]]
             all_aards <- c(all_aards, aard_val)
-            all_coefs[[length(all_coefs) + 1]] <- setNames(cfs, c("k1", "k2", "f"))
+            all_objs <- c(all_objs, optres[["objective"]])
+            all_coefs[[length(all_coefs) + 1]] <- .tws_canon(setNames(cfs, c("k1", "k2", "f")), est_f)
           }
         }
       }
@@ -480,7 +497,9 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
   #Get final estimated parameter values for this fit iteration
   if(length(all_aards) > 0) {
     if(aggreg == "aard") {
-      best_idx <- which.min(all_aards)
+      #Best candidate = lowest value of the fitted objective (the quantity the optimisers minimise);
+      #AARD is still reported but no longer used for the choice
+      best_idx <- which.min(all_objs)
       k1 <- all_coefs[[best_idx]][["k1"]]
       k2 <- all_coefs[[best_idx]][["k2"]]
       finf <- if(est_f) all_coefs[[best_idx]][["f"]] else f
@@ -490,7 +509,8 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
       finf <- if(est_f) mean(sapply(all_coefs, function(z) z[["f"]]), na.rm = TRUE) else f
     }
     all_fit_results[[fit_iter]] <- c(k1 = k1, k2 = k2, f = finf,
-                                      aard = min(all_aards, na.rm = TRUE))
+                                      aard = if(aggreg == "aard") all_aards[best_idx] else min(all_aards, na.rm = TRUE),
+                                      obj = if(aggreg == "aard") all_objs[best_idx] else min(all_objs, na.rm = TRUE))
   }
 
   } # end nfits loop
@@ -502,8 +522,8 @@ tws_cmp <- function(x, y, c0, q = NA, f = NA, k1_0 = 0.5, k2_0 = 0.5, f0 = NA, e
   }
 
   fit_results_df <- as.data.frame(do.call(rbind, all_fit_results))
-  # Use the best fit (lowest AARD) for the model
-  best_fit <- which.min(fit_results_df$aard)
+  # Use the best fit (lowest fitting objective) for the model
+  best_fit <- which.min(fit_results_df$obj)
   k1 <- fit_results_df$k1[best_fit]
   k2 <- fit_results_df$k2[best_fit]
   finf <- fit_results_df$f[best_fit]

@@ -1419,6 +1419,786 @@
       "en": "Stationary point from Canonical Analysis",
       "tr": "Kanonik Analizden durağan nokta",
       "ru": "Стационарная точка из канонического анализа"
+    },
+    {
+      "en": "Choose two different factors.",
+      "ru": "Выберите два разных фактора.",
+      "tr": "İki farklı faktör seçin."
+    },
+    {
+      "en": "Design points",
+      "ru": "Точки плана",
+      "tr": "Tasarım noktaları"
+    },
+    {
+      "en": "X-axis factor",
+      "ru": "Фактор по оси X",
+      "tr": "X ekseni faktörü"
+    },
+    {
+      "en": "Y-axis factor",
+      "ru": "Фактор по оси Y",
+      "tr": "Y ekseni faktörü"
+    },
+    {
+      "en": "Response Surface",
+      "ru": "Поверхность отклика",
+      "tr": "Yanıt Yüzeyi"
+    },
+    {
+      "en": "Plot Type",
+      "ru": "Тип графика",
+      "tr": "Grafik Türü"
+    },
+    {
+      "en": "2D Contour",
+      "ru": "2D-контурный график",
+      "tr": "2B Kontur Grafiği"
+    },
+    {
+      "en": "3D Surface",
+      "ru": "3D-поверхность",
+      "tr": "3B Yüzey"
+    },
+    {
+      "en": "Show 95% confidence limits (3D)",
+      "ru": "Показать 95% доверительные границы (3D)",
+      "tr": "%95 güven sınırlarını göster (3B)"
+    },
+    {
+      "en": "The response surface needs a model with at least two factors.",
+      "ru": "Для поверхности отклика нужна модель как минимум с двумя факторами.",
+      "tr": "Yanıt yüzeyi için en az iki faktörlü bir model gerekir."
+    },
+    {
+      "en": "Hold the other factors at:",
+      "ru": "Остальные факторы зафиксировать на уровнях:",
+      "tr": "Diğer faktörlerin sabit tutulacağı değerler:"
+    },
+    {
+      "en": "Response surface could not be computed:",
+      "ru": "Не удалось построить поверхность отклика:",
+      "tr": "Yanıt yüzeyi hesaplanamadı:"
+    },
+    {
+      "en": "No stationary point (canonical analysis requires a quadratic model).",
+      "ru": "Стационарная точка отсутствует (канонический анализ требует квадратичной модели).",
+      "tr": "Durağan nokta yok (kanonik analiz kuadratik model gerektirir)."
+    },
+    {
+      "en": "Stationary point",
+      "ru": "Стационарная точка",
+      "tr": "Durağan nokta"
+    },
+    {
+      "en": "outside the plotted range",
+      "ru": "вне отображаемого диапазона",
+      "tr": "çizilen aralığın dışında"
+    },
+    {
+      "en": "Filled points: design runs at the held levels; open points: other runs (projected).",
+      "ru": "Закрашенные точки: опыты плана на зафиксированных уровнях; пустые точки: остальные опыты (в проекции).",
+      "tr": "Dolu noktalar: sabit tutulan seviyelerdeki tasarım deneyleri; boş noktalar: diğer deneyler (izdüşüm)."
+    },
+    {
+      "en": "Red diamond: stationary point.",
+      "ru": "Красный ромб: стационарная точка.",
+      "tr": "Kırmızı elmas: durağan nokta."
+    },
+    {
+      "en": "Lower 95% confidence limit",
+      "ru": "Нижняя 95% доверительная граница",
+      "tr": "%95 alt güven sınırı"
+    },
+    {
+      "en": "Upper 95% confidence limit",
+      "ru": "Верхняя 95% доверительная граница",
+      "tr": "%95 üst güven sınırı"
+    },
+    {
+      "en": "Predicted R²",
+      "ru": "Прогнозный R²",
+      "tr": "Tahmini R²"
+    },
+    {
+      "en": "Predicted R²:",
+      "ru": "Прогнозный R²:",
+      "tr": "Tahmini R²:"
+    },
+    {
+      "en": "Adequate Precision",
+      "ru": "Адекватная точность",
+      "tr": "Yeterli Hassasiyet"
+    },
+    {
+      "en": "Adequate Precision:",
+      "ru": "Адекватная точность:",
+      "tr": "Yeterli Hassasiyet:"
+    },
+    {
+      "en": "PRESS",
+      "ru": "PRESS",
+      "tr": "PRESS"
+    },
+    {
+      "en": "PRESS:",
+      "ru": "PRESS:",
+      "tr": "PRESS:"
+    },
+    {
+      "en": "95% CI Lower",
+      "ru": "Нижн. граница 95% ДИ",
+      "tr": "%95 GA Alt Sınır"
+    },
+    {
+      "en": "95% CI Upper",
+      "ru": "Верхн. граница 95% ДИ",
+      "tr": "%95 GA Üst Sınır"
+    },
+    {
+      "en": "95% PI Lower",
+      "ru": "Нижн. граница 95% ИП",
+      "tr": "%95 TA Alt Sınır"
+    },
+    {
+      "en": "95% PI Upper",
+      "ru": "Верхн. граница 95% ИП",
+      "tr": "%95 TA Üst Sınır"
+    },
+    {
+      "en": "CI: 95% confidence interval of the mean response. PI: 95% prediction interval for a single new run.",
+      "ru": "ДИ: 95% доверительный интервал среднего отклика. ИП: 95% интервал прогнозирования для одного нового опыта.",
+      "tr": "GA: ortalama yanıt için %95 güven aralığı. TA: tek bir yeni deney için %95 tahmin aralığı."
+    },
+    {
+      "en": "ANOVA Sums of Squares",
+      "ru": "Суммы квадратов ANOVA",
+      "tr": "ANOVA Kareler Toplamı"
+    },
+    {
+      "en": "Type I (sequential) sums of squares depend on the order of the terms unless the design is orthogonal. Type II tests each term after all terms that do not contain it (marginality), so it does not depend on term order. Both agree for orthogonal, balanced designs.",
+      "ru": "Суммы квадратов типа I (последовательные) зависят от порядка членов, если план не ортогонален. Тип II проверяет каждый член после всех членов, которые его не содержат (маргинальность), поэтому не зависит от порядка членов. Для ортогональных сбалансированных планов оба типа совпадают.",
+      "tr": "Tip I (sıralı) kareler toplamı, tasarım ortogonal değilse terimlerin sırasına bağlıdır. Tip II, her terimi onu içermeyen tüm terimlerden sonra test eder (marjinallik), bu nedenle terim sırasına bağlı değildir. Ortogonal, dengeli tasarımlarda ikisi aynıdır."
+    },
+    {
+      "en": "Type I (sequential)",
+      "ru": "Тип I (последовательные)",
+      "tr": "Tip I (sıralı)"
+    },
+    {
+      "en": "Type II (adjusted)",
+      "ru": "Тип II (скорректированные)",
+      "tr": "Tip II (düzeltilmiş)"
+    },
+    {
+      "en": "Box-Cox Transformation",
+      "ru": "Преобразование Бокса-Кокса",
+      "tr": "Box-Cox Dönüşümü"
+    },
+    {
+      "en": "Auto estimates the power transformation (lambda) of the response by maximum likelihood. If lambda = 1 lies in its 95% confidence interval the response is left untransformed; otherwise the nearest convenient value (e.g. 0 = log, 0.5 = square root) is used. Optimum responses and predictions are reported in the original units. The response must be positive.",
+      "ru": "Авто оценивает степенное преобразование (лямбда) отклика методом максимального правдоподобия. Если лямбда = 1 лежит в 95% доверительном интервале, отклик не преобразуется; иначе используется ближайшее удобное значение (например, 0 = логарифм, 0.5 = квадратный корень). Оптимальные отклики и прогнозы приводятся в исходных единицах. Отклик должен быть положительным.",
+      "tr": "Otomatik, yanıtın üs dönüşümünü (lambda) en çok olabilirlik ile tahmin eder. Lambda = 1, %95 güven aralığındaysa yanıt dönüştürülmez; aksi halde en yakın uygun değer (ör. 0 = log, 0.5 = karekök) kullanılır. Optimum yanıtlar ve tahminler orijinal birimlerde verilir. Yanıt pozitif olmalıdır."
+    },
+    {
+      "en": "Off",
+      "ru": "Выкл.",
+      "tr": "Kapalı"
+    },
+    {
+      "en": "Auto (column 'Block')",
+      "ru": "Авто (столбец 'Block')",
+      "tr": "Otomatik ('Block' sütunu)"
+    },
+    {
+      "en": "None (ignore blocks)",
+      "ru": "Нет (игнорировать блоки)",
+      "tr": "Yok (blokları yok say)"
+    },
+    {
+      "en": "Block Column",
+      "ru": "Столбец блоков",
+      "tr": "Blok Sütunu"
+    },
+    {
+      "en": "Runs performed in separate blocks (e.g. days, batches of raw material, or the runs added by design augmentation) can differ systematically. A block column is included as a fixed effect and removed from the response before the model terms are fitted. Auto uses a column named Block when present.",
+      "ru": "Опыты, выполненные в разных блоках (например, в разные дни, с разными партиями сырья или добавленные при дополнении плана), могут систематически различаться. Столбец блоков включается как фиксированный эффект и исключается из отклика перед подгонкой членов модели. Авто использует столбец с именем Block, если он есть.",
+      "tr": "Ayrı bloklarda yapılan deneyler (ör. farklı günler, hammadde partileri veya tasarım genişletmesiyle eklenen deneyler) sistematik olarak farklılık gösterebilir. Blok sütunu sabit etki olarak modele katılır ve model terimleri uydurulmadan önce yanıttan çıkarılır. Otomatik, varsa Block adlı sütunu kullanır."
+    },
+    {
+      "en": "not transformed (λ = 1)",
+      "ru": "без преобразования (λ = 1)",
+      "tr": "dönüştürülmedi (λ = 1)"
+    },
+    {
+      "en": "Box-Cox:",
+      "ru": "Бокс-Кокс:",
+      "tr": "Box-Cox:"
+    },
+    {
+      "en": "optimum",
+      "ru": "оптимум",
+      "tr": "optimum"
+    },
+    {
+      "en": "Blocks:",
+      "ru": "Блоки:",
+      "tr": "Bloklar:"
+    },
+    {
+      "en": "block SS",
+      "ru": "SS блоков",
+      "tr": "blok KT"
+    },
+    {
+      "en": "Categorical Factors",
+      "ru": "Категориальные факторы",
+      "tr": "Kategorik Faktörler"
+    },
+    {
+      "en": "Qualitative factors such as co-solvent type or raw-material origin. They are fitted with sum-to-zero (effect) contrasts: main effects and interactions with the numeric factors, no squared terms. Factors whose level column holds text are selected automatically. The stationary point and optimum are reported for each level.",
+      "ru": "Качественные факторы, например тип сорастворителя или происхождение сырья. Они моделируются контрастами с нулевой суммой (эффектное кодирование): главные эффекты и взаимодействия с числовыми факторами, без квадратичных членов. Факторы, столбец уровней которых содержит текст, выбираются автоматически. Стационарная точка и оптимум приводятся для каждого уровня.",
+      "tr": "Yardımcı çözücü türü veya hammadde kökeni gibi nitel faktörler. Toplamı sıfır (etki) kontrastlarıyla modellenir: ana etkiler ve sayısal faktörlerle etkileşimler, kare terimler olmadan. Seviye sütunu metin içeren faktörler otomatik olarak seçilir. Durağan nokta ve optimum her seviye için raporlanır."
+    },
+    {
+      "en": "Categorical factors:",
+      "ru": "Категориальные факторы:",
+      "tr": "Kategorik faktörler:"
+    },
+    {
+      "en": "Adjusted level means:",
+      "ru": "Скорректированные средние по уровням:",
+      "tr": "Düzeltilmiş seviye ortalamaları:"
+    },
+    {
+      "en": "Stationary point by level:",
+      "ru": "Стационарная точка по уровням:",
+      "tr": "Seviyelere göre durağan nokta:"
+    },
+    {
+      "en": "Level",
+      "ru": "Уровень",
+      "tr": "Seviye"
+    },
+    {
+      "en": "Level effect",
+      "ru": "Эффект уровня",
+      "tr": "Seviye etkisi"
+    },
+    {
+      "en": "Adjusted mean",
+      "ru": "Скорректированное среднее",
+      "tr": "Düzeltilmiş ortalama"
+    },
+    {
+      "en": "Categorical factor levels",
+      "ru": "Уровни категориальных факторов",
+      "tr": "Kategorik faktör seviyeleri"
+    },
+    {
+      "en": "Sum of Squares",
+      "ru": "Сумма квадратов",
+      "tr": "Kareler Toplamı"
+    },
+    {
+      "en": "Mean Square",
+      "ru": "Средний квадрат",
+      "tr": "Kareler Ortalaması"
+    },
+    {
+      "en": "Joint F-tests of model terms",
+      "ru": "Совместные F-тесты членов модели",
+      "tr": "Model terimlerinin ortak F testleri"
+    },
+    {
+      "en": "Stationary point by level",
+      "ru": "Стационарная точка по уровням",
+      "tr": "Seviyelere göre durağan nokta"
+    },
+    {
+      "en": "Optimum by level",
+      "ru": "Оптимум по уровням",
+      "tr": "Seviyelere göre optimum"
+    },
+    {
+      "en": "This model contains categorical factors. Use the Response Surface tab (choose a level for each categorical factor) or predict_doe() in R with a level name for every categorical factor.",
+      "ru": "Модель содержит категориальные факторы. Используйте вкладку «Поверхность отклика» (выберите уровень каждого категориального фактора) или predict_doe() в R с названием уровня для каждого категориального фактора.",
+      "tr": "Bu model kategorik faktörler içeriyor. Yanıt Yüzeyi sekmesini (her kategorik faktör için bir seviye seçin) veya R'de her kategorik faktör için seviye adıyla predict_doe() fonksiyonunu kullanın."
+    },
+    {
+      "en": "Analysis Mode",
+      "ru": "Режим анализа",
+      "tr": "Analiz Modu"
+    },
+    {
+      "en": "Response surface / factorial: polynomial models of process factors (doe_analyze). Mixture: Scheffé blending models of component proportions that sum to 1 (co-solvent blends). Taguchi S/N: signal-to-noise analysis of orthogonal arrays with replicate responses. The mode is set automatically when a mixture or Taguchi design is loaded.",
+      "ru": "Поверхность отклика / факторный: полиномиальные модели технологических факторов (doe_analyze). Смесь: модели смешения Шеффе для долей компонентов, сумма которых равна 1 (смеси сорастворителей). S/N Тагучи: анализ отношения сигнал/шум для ортогональных массивов с повторными откликами. Режим устанавливается автоматически при загрузке плана смеси или плана Тагучи.",
+      "tr": "Yanıt yüzeyi / faktöriyel: proses faktörlerinin polinom modelleri (doe_analyze). Karışım: toplamı 1 olan bileşen oranları için Scheffé karışım modelleri (yardımcı çözücü karışımları). Taguchi S/N: tekrarlı yanıtlara sahip ortogonal diziler için sinyal/gürültü analizi. Bir karışım veya Taguchi tasarımı yüklendiğinde mod otomatik olarak ayarlanır."
+    },
+    {
+      "en": "Response surface / factorial",
+      "ru": "Поверхность отклика / факторный",
+      "tr": "Yanıt yüzeyi / faktöriyel"
+    },
+    {
+      "en": "Mixture (Scheffé)",
+      "ru": "Смесь (Шеффе)",
+      "tr": "Karışım (Scheffé)"
+    },
+    {
+      "en": "Taguchi S/N",
+      "ru": "S/N Тагучи",
+      "tr": "Taguchi S/N"
+    },
+    {
+      "en": "Mixture design detected: switched to mixture analysis.",
+      "ru": "Обнаружен план смеси: включён анализ смеси.",
+      "tr": "Karışım tasarımı algılandı: karışım analizine geçildi."
+    },
+    {
+      "en": "Taguchi design detected: switched to Taguchi S/N analysis.",
+      "ru": "Обнаружен план Тагучи: включён анализ S/N Тагучи.",
+      "tr": "Taguchi tasarımı algılandı: Taguchi S/N analizine geçildi."
+    },
+    {
+      "en": "Load a design or a CSV file first.",
+      "ru": "Сначала загрузите план или CSV-файл.",
+      "tr": "Önce bir tasarım veya CSV dosyası yükleyin."
+    },
+    {
+      "en": "Mixture Components",
+      "ru": "Компоненты смеси",
+      "tr": "Karışım Bileşenleri"
+    },
+    {
+      "en": "The columns holding the component proportions of each blend (they should sum to 1 in every run; amounts or percentages are re-normalised).",
+      "ru": "Столбцы с долями компонентов каждой смеси (их сумма в каждом опыте должна быть равна 1; количества или проценты нормируются автоматически).",
+      "tr": "Her karışımdaki bileşen oranlarını içeren sütunlar (her deneyde toplamları 1 olmalıdır; miktarlar veya yüzdeler yeniden normalize edilir)."
+    },
+    {
+      "en": "The factor columns of the orthogonal array (uncoded level columns are recommended).",
+      "ru": "Столбцы факторов ортогонального массива (рекомендуются столбцы с некодированными уровнями).",
+      "tr": "Ortogonal dizinin faktör sütunları (kodlanmamış seviye sütunları önerilir)."
+    },
+    {
+      "en": "Replicate Responses",
+      "ru": "Повторные отклики",
+      "tr": "Tekrarlı Yanıtlar"
+    },
+    {
+      "en": "One column per replicate measurement of every run (e.g. Y1, Y2, Y3). The S/N ratio of each run is computed from its replicates; nominal-the-best needs at least two.",
+      "ru": "Один столбец на каждое повторное измерение каждого опыта (например, Y1, Y2, Y3). Отношение S/N каждого опыта рассчитывается по его повторам; для критерия «номинальное — лучшее» нужно не менее двух.",
+      "tr": "Her deneyin her tekrar ölçümü için bir sütun (ör. Y1, Y2, Y3). Her deneyin S/N oranı tekrarlarından hesaplanır; nominal-en-iyi için en az iki tekrar gerekir."
+    },
+    {
+      "en": "Scheffé Model",
+      "ru": "Модель Шеффе",
+      "tr": "Scheffé Modeli"
+    },
+    {
+      "en": "Linear: pure-component effects. Quadratic: plus binary blending (synergy/antagonism) terms. Special cubic: plus ternary blending terms. Auto fits every estimable model and keeps the one with the highest predicted R² (adjusted R² when unavailable).",
+      "ru": "Линейная: эффекты чистых компонентов. Квадратичная: плюс члены бинарного смешения (синергизм/антагонизм). Специальная кубическая: плюс члены тройного смешения. «Авто» подбирает все оцениваемые модели и оставляет модель с наибольшим прогнозным R² (скорректированным R², если он недоступен).",
+      "tr": "Doğrusal: saf bileşen etkileri. Kuadratik: ek olarak ikili karışım (sinerji/antagonizma) terimleri. Özel kübik: ek olarak üçlü karışım terimleri. Otomatik, tahmin edilebilir tüm modelleri uydurur ve en yüksek tahmin R²'sine (mevcut değilse düzeltilmiş R²'ye) sahip olanı seçer."
+    },
+    {
+      "en": "Auto (best predicted R²)",
+      "ru": "Авто (лучший прогнозный R²)",
+      "tr": "Otomatik (en iyi tahmin R²)"
+    },
+    {
+      "en": "Special cubic",
+      "ru": "Специальная кубическая",
+      "tr": "Özel kübik"
+    },
+    {
+      "en": "Optimum Blend Goal",
+      "ru": "Цель оптимальной смеси",
+      "tr": "Optimum Karışım Hedefi"
+    },
+    {
+      "en": "S/N Ratio Type",
+      "ru": "Тип отношения S/N",
+      "tr": "S/N Oranı Türü"
+    },
+    {
+      "en": "Larger-the-better: -10 log10(mean(1/y²)), e.g. extraction yield. Smaller-the-better: -10 log10(mean(y²)), e.g. residual solvent. Nominal-the-best: 10 log10(mean²/variance), for a target value. A larger S/N is always better.",
+      "ru": "«Больше — лучше»: -10 log10(mean(1/y²)), например выход экстракта. «Меньше — лучше»: -10 log10(mean(y²)), например остаточный растворитель. «Номинальное — лучшее»: 10 log10(mean²/variance), для целевого значения. Большее S/N всегда лучше.",
+      "tr": "Büyük-daha-iyi: -10 log10(mean(1/y²)), ör. ekstraksiyon verimi. Küçük-daha-iyi: -10 log10(mean(y²)), ör. kalıntı çözücü. Nominal-en-iyi: 10 log10(mean²/variance), bir hedef değer için. Daha büyük S/N her zaman daha iyidir."
+    },
+    {
+      "en": "Larger-the-better",
+      "ru": "Больше — лучше",
+      "tr": "Büyük-daha-iyi"
+    },
+    {
+      "en": "Smaller-the-better",
+      "ru": "Меньше — лучше",
+      "tr": "Küçük-daha-iyi"
+    },
+    {
+      "en": "Nominal-the-best",
+      "ru": "Номинальное — лучшее",
+      "tr": "Nominal-en-iyi"
+    },
+    {
+      "en": "Select at least two mixture components.",
+      "ru": "Выберите не менее двух компонентов смеси.",
+      "tr": "En az iki karışım bileşeni seçin."
+    },
+    {
+      "en": "The response cannot be one of the mixture components.",
+      "ru": "Отклик не может быть одним из компонентов смеси.",
+      "tr": "Yanıt, karışım bileşenlerinden biri olamaz."
+    },
+    {
+      "en": "Select at least one factor.",
+      "ru": "Выберите хотя бы один фактор.",
+      "tr": "En az bir faktör seçin."
+    },
+    {
+      "en": "Select at least one response column.",
+      "ru": "Выберите хотя бы один столбец отклика.",
+      "tr": "En az bir yanıt sütunu seçin."
+    },
+    {
+      "en": "A column cannot be both a factor and a response.",
+      "ru": "Столбец не может быть одновременно фактором и откликом.",
+      "tr": "Bir sütun hem faktör hem de yanıt olamaz."
+    },
+    {
+      "en": "Df",
+      "ru": "Ст. св.",
+      "tr": "SD"
+    },
+    {
+      "en": "not estimable",
+      "ru": "не оценивается",
+      "tr": "tahmin edilemez"
+    },
+    {
+      "en": "Selected",
+      "ru": "Выбрана",
+      "tr": "Seçilen"
+    },
+    {
+      "en": "auto-selected",
+      "ru": "выбрана автоматически",
+      "tr": "otomatik seçildi"
+    },
+    {
+      "en": "Model terms",
+      "ru": "Члены модели",
+      "tr": "Model terimleri"
+    },
+    {
+      "en": "A ternary plot needs at least 3 mixture components.",
+      "ru": "Для тернарной диаграммы нужно не менее 3 компонентов смеси.",
+      "tr": "Üçgen grafik için en az 3 karışım bileşeni gerekir."
+    },
+    {
+      "en": "Plotted component {n}",
+      "ru": "Компонент на диаграмме {n}",
+      "tr": "Çizilen bileşen {n}"
+    },
+    {
+      "en": "Hold the other components at (proportion):",
+      "ru": "Зафиксировать остальные компоненты на (доля):",
+      "tr": "Diğer bileşenleri şu oranlarda sabit tut:"
+    },
+    {
+      "en": "Choose three different components.",
+      "ru": "Выберите три разных компонента.",
+      "tr": "Üç farklı bileşen seçin."
+    },
+    {
+      "en": "The ternary plot could not be drawn:",
+      "ru": "Не удалось построить тернарную диаграмму:",
+      "tr": "Üçgen grafik çizilemedi:"
+    },
+    {
+      "en": "ternary contour",
+      "ru": "тернарная контурная диаграмма",
+      "tr": "üçgen kontur"
+    },
+    {
+      "en": "Held:",
+      "ru": "Зафиксировано:",
+      "tr": "Sabit:"
+    },
+    {
+      "en": "Grid lines at 0.2, 0.4, 0.6, 0.8 of the plotted total.",
+      "ru": "Линии сетки на 0,2, 0,4, 0,6, 0,8 от суммы отображаемых компонентов.",
+      "tr": "Izgara çizgileri çizilen toplamın 0,2, 0,4, 0,6 ve 0,8'inde."
+    },
+    {
+      "en": "The trace plot could not be drawn:",
+      "ru": "Не удалось построить график следов:",
+      "tr": "İz grafiği çizilemedi:"
+    },
+    {
+      "en": "Trace (Cox) plot",
+      "ru": "График следов (Кокс)",
+      "tr": "İz (Cox) grafiği"
+    },
+    {
+      "en": "Reference blend:",
+      "ru": "Опорная смесь:",
+      "tr": "Referans karışım:"
+    },
+    {
+      "en": "Each line varies one component along the Cox direction through the reference blend; the other components keep their relative proportions. Predicted response at the reference blend:",
+      "ru": "Каждая линия изменяет один компонент вдоль направления Кокса через опорную смесь; остальные компоненты сохраняют свои относительные пропорции. Прогнозный отклик для опорной смеси:",
+      "tr": "Her çizgi, bir bileşeni referans karışımdan geçen Cox yönü boyunca değiştirir; diğer bileşenler göreli oranlarını korur. Referans karışımda tahmin edilen yanıt:"
+    },
+    {
+      "en": "Component bounds for the optimum (proportion):",
+      "ru": "Границы компонентов для оптимума (доля):",
+      "tr": "Optimum için bileşen sınırları (oran):"
+    },
+    {
+      "en": "The optimum blend could not be found:",
+      "ru": "Не удалось найти оптимальную смесь:",
+      "tr": "Optimum karışım bulunamadı:"
+    },
+    {
+      "en": "Optimum Proportion",
+      "ru": "Оптимальная доля",
+      "tr": "Optimum Oran"
+    },
+    {
+      "en": "confidence interval",
+      "ru": "доверительный интервал",
+      "tr": "güven aralığı"
+    },
+    {
+      "en": "Std. Deviation",
+      "ru": "Станд. отклонение",
+      "tr": "Std. Sapma"
+    },
+    {
+      "en": "S/N Ratio (dB)",
+      "ru": "Отношение S/N (дБ)",
+      "tr": "S/N Oranı (dB)"
+    },
+    {
+      "en": "Delta",
+      "ru": "Дельта",
+      "tr": "Delta"
+    },
+    {
+      "en": "Best Level",
+      "ru": "Лучший уровень",
+      "tr": "En İyi Seviye"
+    },
+    {
+      "en": "Mean S/N at Best Level",
+      "ru": "Среднее S/N на лучшем уровне",
+      "tr": "En İyi Seviyede Ortalama S/N"
+    },
+    {
+      "en": "Mean S/N (dB)",
+      "ru": "Среднее S/N (дБ)",
+      "tr": "Ortalama S/N (dB)"
+    },
+    {
+      "en": "Mean Response",
+      "ru": "Средний отклик",
+      "tr": "Ortalama Yanıt"
+    },
+    {
+      "en": "Predicted S/N (dB)",
+      "ru": "Прогнозное S/N (дБ)",
+      "tr": "Tahmini S/N (dB)"
+    },
+    {
+      "en": "Predicted Mean Response",
+      "ru": "Прогнозный средний отклик",
+      "tr": "Tahmini Ortalama Yanıt"
+    },
+    {
+      "en": "Overall Mean S/N (dB)",
+      "ru": "Общее среднее S/N (дБ)",
+      "tr": "Genel Ortalama S/N (dB)"
+    },
+    {
+      "en": "Error / interactions",
+      "ru": "Ошибка / взаимодействия",
+      "tr": "Hata / etkileşimler"
+    },
+    {
+      "en": "Contribution (%)",
+      "ru": "Вклад (%)",
+      "tr": "Katkı (%)"
+    },
+    {
+      "en": "Signal-to-noise:",
+      "ru": "Сигнал/шум:",
+      "tr": "Sinyal/gürültü:"
+    },
+    {
+      "en": "dashed line = overall mean S/N",
+      "ru": "пунктир = общее среднее S/N",
+      "tr": "kesikli çizgi = genel ortalama S/N"
+    },
+    {
+      "en": "Dashed line = overall mean response",
+      "ru": "Пунктир = общий средний отклик",
+      "tr": "Kesikli çizgi = genel ortalama yanıt"
+    },
+    {
+      "en": "Predicted S/N ratio at the best level combination",
+      "ru": "Прогнозное отношение S/N при лучшей комбинации уровней",
+      "tr": "En iyi seviye kombinasyonunda tahmini S/N oranı"
+    },
+    {
+      "en": "Best levels:",
+      "ru": "Лучшие уровни:",
+      "tr": "En iyi seviyeler:"
+    },
+    {
+      "en": "Predicted mean response:",
+      "ru": "Прогнозный средний отклик:",
+      "tr": "Tahmini ortalama yanıt:"
+    },
+    {
+      "en": "Additive model: overall mean S/N plus the gain of the best level of every factor; confirm it with a verification run.",
+      "ru": "Аддитивная модель: общее среднее S/N плюс выигрыш от лучшего уровня каждого фактора; подтвердите её проверочным опытом.",
+      "tr": "Toplamsal model: genel ortalama S/N artı her faktörün en iyi seviyesinin kazancı; bir doğrulama deneyiyle teyit edin."
+    },
+    {
+      "en": "Mixture Model",
+      "ru": "Модель смеси",
+      "tr": "Karışım Modeli"
+    },
+    {
+      "en": "Model Selection",
+      "ru": "Выбор модели",
+      "tr": "Model Seçimi"
+    },
+    {
+      "en": "ANOVA",
+      "ru": "Дисперсионный анализ",
+      "tr": "ANOVA"
+    },
+    {
+      "en": "Ternary Plot",
+      "ru": "Тернарная диаграмма",
+      "tr": "Üçgen Grafik"
+    },
+    {
+      "en": "Trace Plot",
+      "ru": "График следов",
+      "tr": "İz Grafiği"
+    },
+    {
+      "en": "Optimum Blend",
+      "ru": "Оптимальная смесь",
+      "tr": "Optimum Karışım"
+    },
+    {
+      "en": "DOE Analysis — Mixture Report",
+      "ru": "Анализ DOE — отчёт по смеси",
+      "tr": "DOE Analizi — Karışım Raporu"
+    },
+    {
+      "en": "Mixture analysis: Scheffé model, ternary contour, trace plot and optimum blend.",
+      "ru": "Анализ смеси: модель Шеффе, тернарная контурная диаграмма, график следов и оптимальная смесь.",
+      "tr": "Karışım analizi: Scheffé modeli, üçgen kontur, iz grafiği ve optimum karışım."
+    },
+    {
+      "en": "Taguchi S/N Analysis",
+      "ru": "Анализ S/N Тагучи",
+      "tr": "Taguchi S/N Analizi"
+    },
+    {
+      "en": "Best Level Combination",
+      "ru": "Лучшая комбинация уровней",
+      "tr": "En İyi Seviye Kombinasyonu"
+    },
+    {
+      "en": "Response Table (Delta and Rank)",
+      "ru": "Таблица откликов (дельта и ранг)",
+      "tr": "Yanıt Tablosu (Delta ve Sıra)"
+    },
+    {
+      "en": "Main Effects",
+      "ru": "Главные эффекты",
+      "tr": "Ana Etkiler"
+    },
+    {
+      "en": "S/N ANOVA",
+      "ru": "Дисперсионный анализ S/N",
+      "tr": "S/N ANOVA"
+    },
+    {
+      "en": "S/N Ratios by Run",
+      "ru": "Отношения S/N по опытам",
+      "tr": "Deneylere Göre S/N Oranları"
+    },
+    {
+      "en": "DOE Analysis — Taguchi Report",
+      "ru": "Анализ DOE — отчёт Тагучи",
+      "tr": "DOE Analizi — Taguchi Raporu"
+    },
+    {
+      "en": "Taguchi signal-to-noise analysis: main effects, best levels and the predicted S/N ratio.",
+      "ru": "Анализ сигнал/шум Тагучи: главные эффекты, лучшие уровни и прогнозное отношение S/N.",
+      "tr": "Taguchi sinyal/gürültü analizi: ana etkiler, en iyi seviyeler ve tahmini S/N oranı."
+    },
+    {
+      "en": "Fit Statistics",
+      "ru": "Статистика подгонки",
+      "tr": "Uyum İstatistikleri"
+    },
+    {
+      "en": "Component Bounds",
+      "ru": "Границы компонентов",
+      "tr": "Bileşen Sınırları"
+    },
+    {
+      "en": "Main Effects Plot for S/N Ratios",
+      "ru": "График главных эффектов для отношений S/N",
+      "tr": "S/N Oranları için Ana Etkiler Grafiği"
+    },
+    {
+      "en": "Main Effects Plot for Means",
+      "ru": "График главных эффектов для средних",
+      "tr": "Ortalamalar için Ana Etkiler Grafiği"
+    },
+    {
+      "en": "Optimum Settings",
+      "ru": "Оптимальные настройки",
+      "tr": "Optimum Ayarlar"
+    },
+    {
+      "en": "Factor level",
+      "ru": "Уровень фактора",
+      "tr": "Faktör seviyesi"
+    },
+    {
+      "en": "Mean S/N ratio (dB)",
+      "ru": "Среднее отношение S/N (дБ)",
+      "tr": "Ortalama S/N oranı (dB)"
+    },
+    {
+      "en": "Main effects plot for S/N ratios",
+      "ru": "График главных эффектов для отношений S/N",
+      "tr": "S/N oranları için ana etkiler grafiği"
+    },
+    {
+      "en": "Mean response",
+      "ru": "Средний отклик",
+      "tr": "Ortalama yanıt"
+    },
+    {
+      "en": "Main effects plot for means",
+      "ru": "График главных эффектов для средних",
+      "tr": "Ortalamalar için ana etkiler grafiği"
+    },
+    {
+      "en": "Deviation from reference blend (proportion)",
+      "ru": "Отклонение от опорной смеси (доля)",
+      "tr": "Referans karışımdan sapma (oran)"
     }
-  ]
+]
 }

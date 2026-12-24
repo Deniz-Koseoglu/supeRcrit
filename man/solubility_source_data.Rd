@@ -7,11 +7,11 @@
 solubility_source_data()
 }
 \value{
-A \code{data.frame} of roughly 5000 measured scCO2 solubility points.
+A \code{data.frame} of about 46,500 measured scCO2 solubility points.
 }
 \description{
-Raw experimental supercritical-CO2 solubility measurements compiled from 69 primary
-experimental papers — the source data underlying the Chrastil-Revisited correlations
+Raw experimental supercritical-CO2 solubility measurements compiled from 326 primary
+experimental sources — the source data underlying the Chrastil-Revisited correlations
 (\code{\link{chrastil_db}}) — with one row per measured point. Intended both as a reference
 dataset (browsable via the app's "Solubility source data" viewer) and as a target for fitting
 predictive models (openCOSMO-RS-Phi / CSP) directly to measurements rather than to a correlation.

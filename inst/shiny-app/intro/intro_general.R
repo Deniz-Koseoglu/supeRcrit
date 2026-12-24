@@ -1,6 +1,6 @@
 # General Application Tour Intro Steps
 # Triggered by the Intro (?) button in the top-right header, next to the AltraFlora logo.
-# Covers: 4 main modules, Settings button, Language selector.
+# Covers: the 5 main modules, Settings button, Language selector.
 intro_steps_general <- function(ns, i18n) {
   list(
     steps = list(
@@ -22,6 +22,11 @@ intro_steps_general <- function(ns, i18n) {
       list(
         element = ".sidebar-menu > li:nth-child(4)",
         intro = i18n$t("Kinetic Modeling: fit extraction kinetics using the Two-Site (TWS) model for subcritical water or the Broken and Intact Cells (BIC) model for supercritical CO2, with built-in density calculators."),
+        position = "right"
+      ),
+      list(
+        element = ".sidebar-menu > li:nth-child(5)",
+        intro = i18n$t("Process Simulation: build components for the GC-EOS / GCA-EOS group-contribution equation of state and compute phase equilibria, phase envelopes and mixture critical points for CO2 systems."),
         position = "right"
       ),
       list(

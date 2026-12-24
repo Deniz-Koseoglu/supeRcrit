@@ -17,7 +17,11 @@ doe_analyze(
   which_facs = "coded",
   export = "none",
   asprat = "default",
-  verbose = TRUE
+  verbose = TRUE,
+  ss_type = "I",
+  boxcox = FALSE,
+  block = "auto",
+  cat_facs = "auto"
 )
 }
 \arguments{
@@ -35,7 +39,8 @@ Defaults to \code{NA} (i.e. no center points are highlighted).}
 \item{mod_order}{The order of model to build. One of: \code{1} (first-order, linear), \code{1.5} (first order with interaction terms),
 or \code{2} (quadratic polynomial, suitable for RSM).}
 
-\item{canon_thres}{A threshold specific to Canonical Analysis (CA). When set to \code{"auto"}, defaults to 10\% of the maximum eigen value.}
+\item{canon_thres}{A threshold specific to Canonical Analysis (CA), given as a fraction (0-1] of the largest absolute
+eigenvalue: eigenvalues smaller than this are treated as zero. When set to \code{"auto"} (default), 0.1 (10\%) is used.}
 
 \item{p_cutoff}{The p-value cutoff to use when pruning the initial model. Only used when \code{trim_method} includes \code{"p_cutoff"}.}
 
@@ -52,6 +57,24 @@ via function \code{\link{doeopt_export}}.}
 \item{asprat}{Aspect ratio of generated plots. When set to \code{"default"}, a ratio of \code{1} is applied.}
 
 \item{verbose}{Should detailed updates be provided during processing? Defaults to \code{TRUE}.}
+
+\item{ss_type}{Type of the ANOVA sums of squares reported in \code{$Model_Results} (\code{Sum_Sq_ANOVA},
+\code{Mean_Sq_ANOVA}, \code{F_value_ANOVA}): \code{"I"} (default; sequential, as \code{\link[stats]{anova}}) or
+\code{"II"} (hierarchical/adjusted: each term is adjusted for all terms that do not contain it, e.g. \code{A} is
+adjusted for \code{B} and \code{B^2} but not for \code{A*B} or \code{A^2}). See \strong{Details}.}
+
+\item{boxcox}{Box-Cox transformation of the response: \code{FALSE} (default, none), \code{TRUE} or \code{"auto"}
+(lambda chosen by maximum profile likelihood for the initial model; see \strong{Details}) or a single numeric
+lambda (e.g. \code{0} for a natural log). The response must be strictly positive.}
+
+\item{block}{Blocking: \code{"auto"} (default) includes a column named \code{Block} (2+ levels) as a fixed effect,
+\code{"none"} ignores blocks, or give the name of the block column.}
+
+\item{cat_facs}{Categorical (qualitative) factors, e.g. co-solvent type or raw-material origin: \code{"auto"}
+(default) treats every factor whose coded or uncoded column is non-numeric (level names) as categorical;
+\code{"none"} (or \code{NULL}) treats all factors as numeric; or give the coded letters / uncoded names of the
+categorical factors (e.g. \code{c("D")}), which are then categorical even when coded numerically (e.g. -1/+1).
+Designs without categorical factors give exactly the same results as before. See \strong{Details}.}
 }
 \value{
 A complex \code{list} including the following elements:
@@ -107,6 +130,49 @@ optimal factor settings can be determined by plotting the model coefficients/ter
 a contour plot(s) for each response is used to both optimize each response separately and/or locate a compromise between multiple responses.
 The current workflow incorporates linear and quadratic model building, lack-of-fit testing, systematic removal of insignificant effects,
 visualisation of important factors and optimization of factor values to maximize or minimize the response via Canonical Analysis (CA).
+
+\strong{Sums of squares.} Type I (sequential) sums of squares depend on the order of the terms unless the design is
+orthogonal. Type II sums of squares test each term after all terms that do not contain it (marginality principle,
+Langsrud, 2003), so they do not depend on term order; for orthogonal, balanced designs (e.g. two-level factorials)
+both types coincide. Type I remains the default for backward compatibility; the coefficient t-tests and p-values used
+for model trimming are unaffected by this choice. The type used is stored in \code{$Model_Metrics$SS_Type}.
+
+\strong{Box-Cox.} With \code{boxcox = TRUE}, the profile log-likelihood
+\eqn{L(\lambda) = -\frac{n}{2}\log(SS_E(\lambda)/n)} of the normalised transform
+\eqn{(y^\lambda - 1)/(\lambda \dot{y}^{\lambda-1})} (\eqn{\dot{y} \ln y} for \eqn{\lambda = 0}; \eqn{\dot{y}} the
+geometric mean) is maximised over \eqn{\lambda \in [-3, 3]} for the full initial model (Box and Cox, 1964). If the 95\%
+confidence interval contains 1 no transformation is applied; otherwise the closest convenient value
+(-2, -1, -0.5, 0, 0.5, 1, 2) inside the interval is used. The models are fitted to \eqn{(y^\lambda - 1)/\lambda} (\eqn{\ln y}
+for \eqn{\lambda = 0}), which preserves the ordering of responses, so maxima and minima keep their meaning.
+Optimum responses (canonical analysis, \code{Trad_Opt}, steepest ascent) and \code{\link{predict_doe}} predictions are
+back-transformed to the original units; \code{$Model_Metrics$BoxCox} holds the chosen and optimal lambda, its
+confidence interval and the profile, and \code{$Misc$Equation["coded_bt"]} the back-transformed coded equation
+(used by \code{\link{doe_desir}}).
+
+\strong{Blocks.} Block effects (sum-to-zero contrasts) are estimated together with the model terms and removed from the
+response; the RSM model is then fitted to the block-adjusted response, which reproduces the coefficients and residuals
+of the full blocked model exactly, and its residual degrees of freedom are reduced by (number of blocks - 1). Standard
+errors are exact when blocks are orthogonal to the model terms (e.g. orthogonally blocked CCDs, fold-over blocks) and
+approximate otherwise. Predictions refer to the average block. Block sums of squares and effects are stored in
+\code{$Model_Metrics$Blocks}.
+
+\strong{Categorical factors.} A categorical factor with \eqn{k} levels is fitted with \eqn{k-1} sum-to-zero
+(effect) contrasts: the first level is coded \eqn{-1} on every contrast and level \eqn{j+1} is \eqn{+1} on contrast
+\eqn{j} (two levels: first = -1, second = +1). Each coefficient \code{D[level]} is the deviation of that level from
+the average over levels; the first level's effect is minus their sum. The model contains the categorical main
+effects, their two-way interactions with the numeric linear terms (and with other categorical factors) for
+\code{mod_order} 1.5 or 2, but no quadratic terms of categorical factors. The first contrast column keeps the
+factor's letter, further contrasts of the same factor use unused lower-case letters (e.g. \code{"d"}); all contrasts
+of a categorical term are kept or removed together during trimming, and the hierarchy principle is applied to
+whole factors. Canonical analysis, the stationary point and the path of steepest ascent are computed for every level
+combination of the categorical factors (\code{$Model_Metrics$Categorical$by_level} and
+\code{$stationary_by_level}); the conventional optimum (\code{$Model_Metrics$Trad_Opt}) is the best over all level
+combinations (coded categorical columns hold the coded value of the chosen level, \code{$decoded} the level name,
+\code{$by_level} the optimum per level). \code{$Model_Metrics$Categorical} also holds the coding table, the level
+effects and adjusted level means (numeric factors at the centre of their range) and joint F-tests of every model
+term over all its contrasts (\code{$term_tests}). The usual \code{$Model_Metrics$Canonical_Analysis} is not
+reported for such models. Use \code{\link{predict_doe}} and \code{\link{doe_surface}} with a level for each
+categorical factor, and \code{\link{doe_cat_condition}} to obtain an equivalent numeric-only model at fixed levels.
 }
 \examples{
 #Maximizing extraction yield of spearmint (SFE)
@@ -130,6 +196,10 @@ NIST/SEMATECH (2013), 'Engineering Statistics Handbook', available at: \url{http
 Kiratu, J., Raynie, D.E. (2015), 'Aiding the Development of Extraction Procedures with Response Surface Methodology', \emph{LCGC North America} \strong{33} (7), pp. 104-111.
 
 Sharif, K.M., Rahman, M.M., Azmir, J., Mohamed, A., Jahurul, M.H.A., Sahena, F., Zaidul, I.S.M. (2014), 'Experimental design of supercritical fluid extraction – A review', \emph{Journal of Food Engineering} \strong{124}, pp. 105-116, DOI: \url{https://doi.org/10.1016/j.jfoodeng.2013.10.003}.
+
+Box, G.E.P., Cox, D.R. (1964), 'An analysis of transformations', \emph{Journal of the Royal Statistical Society B} \strong{26} (2), pp. 211-252.
+
+Langsrud, O. (2003), 'ANOVA for unbalanced data: Use Type II instead of Type III sums of squares', \emph{Statistics and Computing} \strong{13}, pp. 163-167.
 
 Yolmeh, M., Jafari, S.M. (2017), 'Applications of Response Surface Methodology in the Food Industry Processes', \emph{Food Bioprocess. Technol.} \strong{10}, pp. 413-433, DOI: \url{https://www.doi.org/10.1007/s11947-016-1855-2}.
 }

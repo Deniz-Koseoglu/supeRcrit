@@ -43,10 +43,33 @@ collect_global_settings <- function(input, default_settings) {
   settings[["_metadata"]] <- list(
     timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
     version = tryCatch(as.character(packageVersion("supeRcrit")), error = function(e) "unknown"),
-    app = "supeRcrit"
+    app = "supeRcrit",
+    # pressure / temperature inputs are stored as displayed, so the display units are recorded with them
+    units = if (exists("units_pref", mode = "function")) tryCatch(units_pref(), error = function(e) NULL) else NULL
   )
 
   settings
+}
+
+# Display units recorded in a settings / project file (NULL for files saved before units existed = bar / degC)
+settings_units <- function(settings) {
+  u <- settings[["_metadata"]][["units"]]
+  if (is.null(u)) return(list(P = "bar", T = "C"))
+  list(P = as.character(unlist(u$P %||% "bar"))[1], T = as.character(unlist(u$T %||% "C"))[1])
+}
+
+# Run `then` with the app's display units switched to `units` first (when they differ), so stored pressure /
+# temperature values are read in the units they were saved in. The switch is applied before the next flush,
+# letting the modules re-render their inputs in those units before the values are set.
+with_settings_units <- function(session, units, then) {
+  cur <- tryCatch(if (is.function(session$userData$units)) shiny::isolate(session$userData$units()) else NULL,
+                  error = function(e) NULL)
+  if (!is.null(units) && !is.null(cur) && is.function(session$userData$set_units) &&
+      (!identical(units$P, cur$P) || !identical(units$T, cur$T))) {
+    session$userData$set_units(P = units$P, T = units$T)
+    session$onFlushed(function() shiny::isolate(then()), once = TRUE)
+  } else then()
+  invisible(TRUE)
 }
 
 

@@ -184,6 +184,56 @@
                   "en": "Several selected analyses model the same response; only the first one is used for:",
                   "ru": "Несколько выбранных анализов моделируют один и тот же отклик; используется только первый для:",
                   "tr": "Seçilen analizlerden birkaçı aynı yanıtı modelliyor; şunlar için yalnızca ilki kullanılır:"
+            },
+            {
+                  "en": "%d saved mixture / Taguchi analysis(es) not listed: desirability optimisation uses response-surface / factorial analyses only.",
+                  "ru": "Не показано сохранённых анализов смесей / Тагучи: %d. Оптимизация желательности использует только анализы поверхности отклика / факторные анализы.",
+                  "tr": "%d kayıtlı karışım / Taguchi analizi listelenmedi: istenirlik optimizasyonu yalnızca yanıt yüzeyi / faktöriyel analizleri kullanır."
+            },
+            {
+                  "en": "Categorical factors (every level combination is optimised):",
+                  "ru": "Категориальные факторы (оптимизируется каждая комбинация уровней):",
+                  "tr": "Kategorik faktörler (her seviye kombinasyonu optimize edilir):"
+            },
+            {
+                  "en": "Level of the categorical factor",
+                  "ru": "Уровень категориального фактора",
+                  "tr": "Kategorik faktörün seviyesi"
+            },
+            {
+                  "en": "Unique Solutions",
+                  "ru": "Уникальные решения",
+                  "tr": "Benzersiz Çözümler"
+            },
+            {
+                  "en": "Categorical Level Combinations",
+                  "ru": "Комбинации уровней категориальных факторов",
+                  "tr": "Kategorik Seviye Kombinasyonları"
+            },
+            {
+                  "en": "Best solution found at each combination of the categorical factor levels, ranked by overall desirability.",
+                  "ru": "Лучшее решение для каждой комбинации уровней категориальных факторов, ранжированное по общей желательности.",
+                  "tr": "Kategorik faktör seviyelerinin her kombinasyonu için bulunan en iyi çözüm, genel istenirliğe göre sıralanmıştır."
+            },
+            {
+                  "en": "level",
+                  "ru": "уровень",
+                  "tr": "seviye"
+            },
+            {
+                  "en": "Categorical factor level for the plots below. The numeric factors not on the axes are held at the optimum found for this level combination.",
+                  "ru": "Уровень категориального фактора для графиков ниже. Числовые факторы, не отложенные по осям, фиксируются в оптимуме, найденном для этой комбинации уровней.",
+                  "tr": "Aşağıdaki grafikler için kategorik faktör seviyesi. Eksenlerde olmayan sayısal faktörler, bu seviye kombinasyonu için bulunan optimumda sabit tutulur."
+            },
+            {
+                  "en": "Categorical level",
+                  "ru": "Категориальный уровень",
+                  "tr": "Kategorik seviye"
+            },
+            {
+                  "en": "Categorical levels:",
+                  "ru": "Категориальные уровни:",
+                  "tr": "Kategorik seviyeler:"
             }
       ]
 }

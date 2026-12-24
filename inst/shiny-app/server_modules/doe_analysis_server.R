@@ -224,6 +224,100 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   })
   outputOptions(output, "trim_method_ui", suspendWhenHidden = FALSE)
 
+  # ANOVA sums-of-squares type (Type I sequential / Type II hierarchical)
+  output$ss_type_ui <- renderUI({
+    selectInput(ns("ss_type"),
+      tags$span(i18n_r()$t("ANOVA Sums of Squares"),
+        input_help(i18n_r()$t("Type I (sequential) sums of squares depend on the order of the terms unless the design is orthogonal. Type II tests each term after all terms that do not contain it (marginality), so it does not depend on term order. Both agree for orthogonal, balanced designs."),
+                   title = i18n_r()$t("ANOVA Sums of Squares"), buttonLabel = i18n_r()$t("OK"))),
+      choices = setNames(c("I", "II"), c(i18n_r()$t("Type I (sequential)"), i18n_r()$t("Type II (adjusted)"))),
+      selected = isolate(input$ss_type) %||% "I")
+  })
+  outputOptions(output, "ss_type_ui", suspendWhenHidden = FALSE)
+
+  # Box-Cox transformation of the response
+  output$boxcox_ui <- renderUI({
+    selectInput(ns("boxcox"),
+      tags$span(i18n_r()$t("Box-Cox Transformation"),
+        input_help(i18n_r()$t("Auto estimates the power transformation (lambda) of the response by maximum likelihood. If lambda = 1 lies in its 95% confidence interval the response is left untransformed; otherwise the nearest convenient value (e.g. 0 = log, 0.5 = square root) is used. Optimum responses and predictions are reported in the original units. The response must be positive."),
+                   title = i18n_r()$t("Box-Cox Transformation"), buttonLabel = i18n_r()$t("OK"))),
+      choices = setNames(c("off", "auto"), c(i18n_r()$t("Off"), i18n_r()$t("Auto"))),
+      selected = isolate(input$boxcox) %||% "off")
+  })
+  outputOptions(output, "boxcox_ui", suspendWhenHidden = FALSE)
+
+  # Block column (fixed block effect, not part of the RSM terms)
+  output$block_col_ui <- renderUI({
+    dat <- analysis_results$input_data
+    cols <- if (!is.null(dat)) setdiff(names(dat), grep("^[A-Z]$", names(dat), value = TRUE)) else character(0)
+    cols <- setdiff(cols, c(input$response_var, input$time_var))
+    choices <- c(setNames("auto", i18n_r()$t("Auto (column 'Block')")), setNames("none", i18n_r()$t("None (ignore blocks)")),
+                 setNames(cols, cols))
+    sel <- isolate(input$block_col) %||% "auto"
+    if (!sel %in% choices) sel <- "auto"
+    selectInput(ns("block_col"),
+      tags$span(i18n_r()$t("Block Column"),
+        input_help(i18n_r()$t("Runs performed in separate blocks (e.g. days, batches of raw material, or the runs added by design augmentation) can differ systematically. A block column is included as a fixed effect and removed from the response before the model terms are fitted. Auto uses a column named Block when present."),
+                   title = i18n_r()$t("Block Column"), buttonLabel = i18n_r()$t("OK"))),
+      choices = choices, selected = sel)
+  })
+  outputOptions(output, "block_col_ui", suspendWhenHidden = FALSE)
+
+  # Categorical (qualitative) factors: pre-selected from text level columns; the user can add numerically coded ones
+  output$cat_facs_ui <- renderUI({
+    dat <- analysis_results$input_data
+    lets <- if (!is.null(dat)) sort(grep("^[A-Z]$", names(dat), value = TRUE)) else character(0)
+    lab <- vapply(lets, function(L) { m <- grep(paste0("^", L, "_"), names(dat), value = TRUE); if (length(m)) paste0(L, " (", sub("^[A-Z]_", "", m[1]), ")") else L }, character(1))
+    cur <- isolate(input$cat_facs_sel)
+    sel <- union(setdiff(doea_cat_facs(dat), "auto"), intersect(cur, lets))
+    selectizeInput(ns("cat_facs_sel"),
+      tags$span(i18n_r()$t("Categorical Factors"),
+        input_help(i18n_r()$t("Qualitative factors such as co-solvent type or raw-material origin. They are fitted with sum-to-zero (effect) contrasts: main effects and interactions with the numeric factors, no squared terms. Factors whose level column holds text are selected automatically. The stationary point and optimum are reported for each level."),
+                   title = i18n_r()$t("Categorical Factors"), buttonLabel = i18n_r()$t("OK"))),
+      choices = setNames(lets, lab), selected = sel, multiple = TRUE)
+  })
+
+  # Transformation / sums-of-squares / blocking lines for the model summary boxes
+  fit_options_html <- function(metrics) {
+    out <- ""
+    if (!is.null(metrics$SS_Type)) {
+      out <- paste0(out, "<p><strong>", i18n_r()$t("ANOVA Sums of Squares"), ":</strong> ",
+                    if (identical(metrics$SS_Type, "II")) i18n_r()$t("Type II (adjusted)") else i18n_r()$t("Type I (sequential)"), "</p>")
+    }
+    bc <- metrics$BoxCox
+    if (!is.null(bc)) {
+      ci <- suppressWarnings(as.numeric(bc$ci))
+      ci_txt <- if (length(ci) == 2 && all(is.finite(ci))) sprintf("%.2f – %.2f", ci[1], ci[2]) else i18n_r()$t("N/A")
+      lam_txt <- if (isTRUE(bc$transformed)) {
+        sprintf('<span class="badge badge-primary">λ = %s</span>', format(signif(bc$lambda, 3)))
+      } else sprintf('<span class="badge badge-secondary">%s</span>', i18n_r()$t("not transformed (λ = 1)"))
+      out <- paste0(out, "<p><strong>", i18n_r()$t("Box-Cox:"), "</strong> ", lam_txt, " <small>(",
+                    i18n_r()$t("optimum"), " λ = ", format(signif(bc$lambda_hat, 3)), "; 95% CI ", ci_txt, ")</small></p>")
+    }
+    bl <- metrics$Blocks
+    if (!is.null(bl)) {
+      out <- paste0(out, "<p><strong>", i18n_r()$t("Blocks:"), "</strong> ", length(bl$levels), " (", bl$column, "); ",
+                    i18n_r()$t("block SS"), " = ", sprintf("%.4g", bl$SS), ", df = ", bl$df, "</p>")
+    }
+    ct <- metrics$Categorical
+    if (!is.null(ct)) {
+      out <- paste0(out, "<p><strong>", i18n_r()$t("Categorical factors:"), "</strong> ",
+                    paste0(ct$factors, " (", htmltools::htmlEscape(ct$names), ": ",
+                           vapply(ct$levels, function(l) htmltools::htmlEscape(paste(l, collapse = ", ")), character(1)), ")", collapse = "; "), "</p>")
+      eff <- ct$effects
+      if (is.data.frame(eff) && nrow(eff)) out <- paste0(out, "<p><strong>", i18n_r()$t("Adjusted level means:"), "</strong> ",
+        paste0(htmltools::htmlEscape(eff$Level), " = ", sprintf("%.4g", eff$Adjusted_Mean), collapse = "; "), "</p>")
+      sb <- ct$stationary_by_level
+      if (is.data.frame(sb) && any(!is.na(sb$Nature))) {
+        sb <- sb[!is.na(sb$Nature), , drop = FALSE]
+        nat <- vapply(sb$Nature, function(n) switch(n, "Maximum" = i18n_r()$t("Maximum"), "Minimum" = i18n_r()$t("Minimum"), i18n_r()$t("Saddle Point")), character(1))
+        out <- paste0(out, "<p><strong>", i18n_r()$t("Stationary point by level:"), "</strong> ",
+                      paste0(htmltools::htmlEscape(sb$Levels), ": ", nat, " (", sprintf("%.4g", sb$Predicted), ")", collapse = "; "), "</p>")
+      }
+    }
+    out
+  }
+
   # Reactive value to track if custom canon_thres is enabled
   canon_thres_enabled <- reactiveVal(FALSE)
   
@@ -475,6 +569,15 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     !is.null(analysis_results$analysis_result)
   })
   outputOptions(output, "has_results", suspendWhenHidden = FALSE)
+
+  # Mixture (Scheffé) and Taguchi S/N analysis modes (doe_analysis_helpers.R): mode selector, variable/parameter
+  # panels, result tabs and their PDF/CSV exports. The RSM workflow below runs only in the "rsm" mode.
+  doea_special <- doea_special_modes_server(input, output, session, analysis_results, i18n, i18n_r, tablang, doe_rv)
+
+  # Save is available whenever the current analysis mode has results (RSM, mixture or Taguchi)
+  observe({
+    if (isTRUE(doea_special$has_results())) shinyjs::enable("save_analysis") else shinyjs::disable("save_analysis")
+  })
 
   # Observer to enable/disable result tabs based on results availability
   observe({
@@ -1019,7 +1122,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   # Observe for save analysis button click
   observeEvent(input$save_analysis, {
-    req(analysis_results$analysis_result) # Only a completed analysis can be saved
+    # Only a completed analysis of the current mode (RSM, mixture or Taguchi) can be saved
+    req(isTRUE(doea_special$has_results()))
     # Get default directory for save dialog
     default_dir <- supercrit_user_dir(file.path("user-settings", "doe_analysis"))
     showModal(doe_analysis_save_modal_ui(ns("save_modal"), i18n, default_directory = default_dir))
@@ -1067,7 +1171,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   # Confirm save analysis from modal
   observeEvent(input[["save_modal-confirm_save_analysis"]], {
-    if (is.null(analysis_results$analysis_result)) {
+    save_mode <- doea_special$mode()
+    if (!isTRUE(doea_special$has_results())) {
       removeModal()
       showNotification(i18n$t("Run the analysis before saving."), type = "warning")
       return()
@@ -1086,15 +1191,21 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         save_to_disk <- isTRUE(input[["save_modal-save_to_disk"]])
         custom_directory <- input[["save_modal-save_directory"]]
         
-        print("DEBUG: ===== STARTING SAVE OPERATION =====")
-        print(paste("DEBUG: Save to disk checkbox:", save_to_disk))
-        print(paste("DEBUG: Custom directory:", custom_directory))
+        sc_debug("DEBUG: ===== STARTING SAVE OPERATION =====")
+        sc_debug(paste("DEBUG: Save to disk checkbox:", save_to_disk))
+        sc_debug(paste("DEBUG: Custom directory:", custom_directory))
 
-        # Get analysis result object
-        analysis_obj <- analysis_results$analysis_result
-
-        # Inputs and data the stored result was fitted with (the live inputs may have changed since)
-        run_params <- analysis_results$run_params
+        # Get analysis result object. Mixture (Scheffe) and Taguchi S/N results are stored in a tagged container
+        # (plain data: no reactives or closures, so they round-trip in project files); RSM results as before.
+        if (save_mode %in% c("mixture", "taguchi")) {
+          sp <- doea_special_saved_obj(save_mode, doea_special$state, analysis_results$input_data)
+          analysis_obj <- sp$obj
+          run_params <- sp$params
+        } else {
+          analysis_obj <- analysis_results$analysis_result
+          # Inputs and data the stored result was fitted with (the live inputs may have changed since)
+          run_params <- analysis_results$run_params
+        }
         if (is.null(run_params)) {
           run_params <- list(
             response_var = analysis_results$response_var,
@@ -1106,14 +1217,14 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             which_facs = input$which_facs
           )
         }
-        run_data <- analysis_results$run_data
+        run_data <- if (save_mode %in% c("mixture", "taguchi")) NULL else analysis_results$run_data
         if (is.null(run_data)) run_data <- analysis_results$input_data
 
         # Add metadata to analysis object
         analysis_obj$metadata <- list(
           name = input[["save_modal-analysis_name"]],
           timestamp = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
-          app_version = "0.9.0",
+          app_version = as.character(utils::packageVersion("supeRcrit")),
           response_var = run_params$response_var,
           parameters = run_params,
           # Include input data for desirability analysis re-runs
@@ -1126,12 +1237,12 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         if (nchar(sanitized_name) == 0) {
           sanitized_name <- "untitled"
         }
-        print(paste("DEBUG: Sanitized name:", sanitized_name))
+        sc_debug(paste("DEBUG: Sanitized name:", sanitized_name))
 
         # Save to .RData file if user checked the option
         filepath <- NULL
         if (save_to_disk) {
-          print("DEBUG: Attempting to save to directory...")
+          sc_debug("DEBUG: Attempting to save to directory...")
           
           # Use custom directory if provided, otherwise use default
           if (!is.null(custom_directory) && nchar(trimws(custom_directory)) > 0) {
@@ -1148,7 +1259,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             # Save the file
             tryCatch({
               save(analysis_obj, file = filepath)
-              print(paste("DEBUG: Saved to custom directory:", filepath))
+              sc_debug(paste("DEBUG: Saved to custom directory:", filepath))
             }, error = function(e) {
               showNotification(
                 paste(i18n$t("Error saving to custom directory:"), e$message),
@@ -1165,21 +1276,21 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             )
           }
 
-          print(paste("DEBUG: Returned filepath:", filepath))
+          sc_debug(paste("DEBUG: Returned filepath:", filepath))
 
           if (is.null(filepath)) {
             showNotification(i18n$t("Failed to save analysis to disk."), type = "warning")
           }
         } else {
-          print("DEBUG: Save to disk not selected - saving to session only")
+          sc_debug("DEBUG: Save to disk not selected - saving to session only")
         }
 
         # ===== ALWAYS SAVE TO SESSION STORAGE =====
-        print("DEBUG: ===== SAVING TO SESSION STORAGE =====")
+        sc_debug("DEBUG: ===== SAVING TO SESSION STORAGE =====")
 
         # FIFO limit: Maximum 6 analyses in session storage
         # If we already have 6, remove the oldest one before adding new
-        print(paste("DEBUG: Current session storage count:", length(doe_rv$saved_analyses)))
+        sc_debug(paste("DEBUG: Current session storage count:", length(doe_rv$saved_analyses)))
         # Collect the IDs in use BEFORE the FIFO removal, so that neither a deleted
         # entry's ID nor the evicted entry's ID is handed out again (the ID is the
         # "session://<id>" key the desirability module looks analyses up by).
@@ -1193,14 +1304,14 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
           # Remove oldest and compact list
           doe_rv$saved_analyses[[oldest_idx]] <- NULL
           doe_rv$saved_analyses <- Filter(Negate(is.null), doe_rv$saved_analyses)
-          print("DEBUG: Removed oldest analysis due to FIFO limit")
+          sc_debug("DEBUG: Removed oldest analysis due to FIFO limit")
         }
 
         # Generate unique ID (timestamp-based)
         current_timestamp <- format(Sys.time(), "%Y-%m-%d %H:%M:%S")
         new_id <- if (length(existing_ids) > 0) max(existing_ids) + 1 else 1
 
-        print(paste("DEBUG: Creating new session entry with ID:", new_id))
+        sc_debug(paste("DEBUG: Creating new session entry with ID:", new_id))
 
         # Save metadata to session-based storage (not the full analysis object)
         new_entry <- list(
@@ -1209,21 +1320,22 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
           timestamp = current_timestamp,
           filepath = filepath, # Reference to .RData file (can be NULL)
           response_var = run_params$response_var,
+          type = if (save_mode %in% c("mixture", "taguchi")) save_mode else "rsm", # desirability uses "rsm" only
           analysis_obj = analysis_obj # Store full object in session for doe_desir
         )
 
-        print(paste("DEBUG: New entry created with name:", new_entry$name))
+        sc_debug(paste("DEBUG: New entry created with name:", new_entry$name))
 
         # Add to session storage
         doe_rv$saved_analyses[[length(doe_rv$saved_analyses) + 1]] <- new_entry
-        print(paste("DEBUG: Added to session storage. New count:", length(doe_rv$saved_analyses)))
+        sc_debug(paste("DEBUG: Added to session storage. New count:", length(doe_rv$saved_analyses)))
 
         # Sort analyses by timestamp (newest first) for dropdown display
         timestamps <- sapply(doe_rv$saved_analyses, function(x) as.POSIXct(x$timestamp))
         sorted_indices <- order(timestamps, decreasing = TRUE)
         doe_rv$saved_analyses <- doe_rv$saved_analyses[sorted_indices]
-        print("DEBUG: Session storage sorted by timestamp")
-        print(paste("DEBUG: Final session storage count:", length(doe_rv$saved_analyses)))
+        sc_debug("DEBUG: Session storage sorted by timestamp")
+        sc_debug(paste("DEBUG: Final session storage count:", length(doe_rv$saved_analyses)))
 
         # Show appropriate notification based on where data was saved
         if (!is.null(filepath)) {
@@ -1241,8 +1353,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         }
       },
       error = function(e) {
-        print(paste("DEBUG: ERROR in save operation:", e$message))
-        print(paste("DEBUG: Error traceback:", paste(traceback(), collapse = "\n")))
+        sc_debug(paste("DEBUG: ERROR in save operation:", e$message))
+        sc_debug(paste("DEBUG: Error traceback:", paste(traceback(), collapse = "\n")))
         showNotification(paste(i18n$t("Error saving analysis:"), e$message), type = "error")
       }
     )
@@ -1501,6 +1613,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
   # Run analysis
   observeEvent(input$analyze, {
+    # Mixture / Taguchi modes are analysed by doea_special_modes_server()
+    if (!identical(input$analysis_mode %||% "rsm", "rsm")) return()
     # Validate inputs before running analysis
     if (is.null(analysis_results$input_data)) {
       showNotification(i18n$t("Please load data before running analysis."), type = "error")
@@ -1567,7 +1681,11 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             which_facs = "coded",
             export = "none",
             asprat = "default",
-            verbose = FALSE
+            verbose = FALSE,
+            ss_type = input$ss_type %||% "I",
+            boxcox = identical(input$boxcox, "auto"),
+            block = input$block_col %||% "auto",
+            cat_facs = if (length(input$cat_facs_sel)) input$cat_facs_sel else doea_cat_facs(data)
           )
 
           # Validate that the model produced meaningful results
@@ -1612,7 +1730,11 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
             p_cutoff = input$p_cutoff,
             trim_method = input$trim_method,
             uc_facs = selected_uc_facs,
-            which_facs = input$which_facs
+            which_facs = input$which_facs,
+            ss_type = input$ss_type %||% "I",
+            boxcox = input$boxcox %||% "off",
+            block = input$block_col %||% "auto",
+            cat_facs = input$cat_facs_sel
           )
           analysis_results$run_data <- data
 
@@ -1644,6 +1766,24 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     )
   })
 
+
+  # Predictive fit statistics (PRESS, predicted R², Adequate Precision) as HTML lines for the model summary boxes.
+  # Older saved analyses lack these metrics -> nothing is shown. Badges: predicted R² green when within 0.2 of
+  # adjusted R² (the usual agreement rule), Adequate Precision green above 4 (adequate signal-to-noise).
+  pred_metrics_html <- function(metrics) {
+    num <- function(x) if (is.null(x)) NA_real_ else suppressWarnings(as.numeric(x)[1])
+    pr2 <- num(metrics$Pred_R2); ap <- num(metrics$Adeq_Precision); press <- num(metrics$PRESS); ar2 <- num(metrics$Adj_R2)
+    if (is.null(metrics$Pred_R2) && is.null(metrics$Adeq_Precision) && is.null(metrics$PRESS)) return("")
+    badge <- function(v, ok, digits = 4) {
+      if (is.na(v)) return(sprintf('<span class="badge badge-secondary">%s</span>', i18n_r()$t("N/A")))
+      sprintf('<span class="badge badge-%s">%s</span>', if (isTRUE(ok)) "success" else "danger", formatC(v, format = "f", digits = digits))
+    }
+    paste0(
+      "<p><strong>", i18n_r()$t("Predicted R²:"), "</strong> ", badge(pr2, !is.na(ar2) && !is.na(pr2) && abs(ar2 - pr2) <= 0.2), "</p>",
+      "<p><strong>", i18n_r()$t("Adequate Precision:"), "</strong> ", badge(ap, !is.na(ap) && ap > 4, 2), "</p>",
+      "<p><strong>", i18n_r()$t("PRESS:"), "</strong> ", if (is.na(press)) i18n_r()$t("N/A") else sprintf("%.4g", press), "</p>"
+    )
+  }
 
   # Initial Model Summary
   output$initial_model_summary <- renderUI({
@@ -1699,6 +1839,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       " (df1=", init_metrics$F_DOF_1, ", df2=", init_metrics$F_DOF_2, ")</p>",
       "<p><strong>", txt$resid_err, "</strong> ", sprintf("%.4f", init_metrics$Residual_Stnd_Error), "</p>",
       "<p><strong>", txt$lof_pval, "</strong> ", lof_badge, "</p>",
+      pred_metrics_html(init_metrics),
+      fit_options_html(init_metrics),
       "<hr>",
       "<p><strong>", txt$model_eq, "</strong></p>",
       "</div>"
@@ -1769,6 +1911,8 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       " (df1=", fin_metrics$F_DOF_1, ", df2=", fin_metrics$F_DOF_2, ")</p>",
       "<p><strong>", txt$resid_err, "</strong> ", sprintf("%.4f", fin_metrics$Residual_Stnd_Error), "</p>",
       "<p><strong>", txt$lof_pval, "</strong> ", lof_badge, "</p>",
+      pred_metrics_html(fin_metrics),
+      fit_options_html(fin_metrics),
       "<hr>",
       "<p><strong>", txt$model_eq, "</strong></p>",
       "</div>"
@@ -2380,7 +2524,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
             # Decoded factors (actual names like Pressure, Temperature)
             for (col in decoded_factor_cols) {
-              comparison_list[[col]] <- round(decoded_df[[col]], 4)
+              comparison_list[[col]] <- doea_round(decoded_df[[col]], 4)
             }
 
             # Response
@@ -2439,7 +2583,6 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
             DT::datatable(
               comparison_df,
-              colnames = curr_cols,
               options = list(
                 dom = "t",
                 pageLength = 10,
@@ -3649,8 +3792,17 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   }
   .doea_summary_kv <- function(m) {
     mm <- .doea_res()$results[[m]]$Model_Metrics; if (is.null(mm)) return(list())
-    list(list(label = i18n_r()$t("Response Variable"), value = analysis_results$response_var %||% ""),
-         list(label = i18n_r()$t("Model Order"), value = as.character(mm$Order %||% "")))
+    kv <- list(list(label = i18n_r()$t("Response Variable"), value = analysis_results$response_var %||% ""),
+               list(label = i18n_r()$t("Model Order"), value = as.character(mm$Order %||% "")))
+    if (!is.null(mm$SS_Type)) kv <- c(kv, list(list(label = i18n_r()$t("ANOVA Sums of Squares"),
+      value = if (identical(mm$SS_Type, "II")) i18n_r()$t("Type II (adjusted)") else i18n_r()$t("Type I (sequential)"))))
+    if (!is.null(mm$BoxCox)) kv <- c(kv, list(list(label = i18n_r()$t("Box-Cox:"),
+      value = if (isTRUE(mm$BoxCox$transformed)) paste0("λ = ", format(signif(mm$BoxCox$lambda, 3)), " (", i18n_r()$t("optimum"), " ",
+                                                        format(signif(mm$BoxCox$lambda_hat, 3)), ")")
+              else i18n_r()$t("not transformed (λ = 1)"))))
+    if (!is.null(mm$Blocks)) kv <- c(kv, list(list(label = i18n_r()$t("Blocks:"),
+      value = paste0(length(mm$Blocks$levels), " (", mm$Blocks$column, "); ", i18n_r()$t("block SS"), " = ", signif(mm$Blocks$SS, 4)))))
+    kv
   }
   # ALL fit statistics as one row of coloured badges (F-statistic, Residual Std Error, Lack-of-Fit p, R², adj R²).
   .doea_kpis <- function(m) {
@@ -3664,6 +3816,20 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
       color = if (lof > 0.05) "#2e7d32" else "#c62828")))
     c(k, list(list(label = "R²", value = fmt(r2), color = cc(r2)),
               list(label = i18n_r()$t("Adjusted R²"), value = fmt(ar2), color = cc(ar2))))
+  }
+  # Predictive fit statistics as a SECOND badge row (predicted R², Adequate Precision, PRESS); empty for analyses
+  # saved before these metrics existed.
+  .doea_kpis2 <- function(m) {
+    mm <- .doea_res()$results[[m]]$Model_Metrics; if (is.null(mm)) return(list())
+    num <- function(x) if (is.null(x)) NA_real_ else suppressWarnings(as.numeric(x)[1]); fmt <- function(v, d = 4) if (is.na(v)) "—" else rp_num(v, d)
+    ar2 <- num(mm$Adj_R2); k <- list()
+    pr2 <- num(mm$Pred_R2); ap <- num(mm$Adeq_Precision); press <- num(mm$PRESS)
+    if (!is.null(mm$Pred_R2)) k <- c(k, list(list(label = i18n_r()$t("Predicted R²"), value = fmt(pr2),
+      color = if (is.na(pr2) || is.na(ar2)) "#607d8b" else if (abs(ar2 - pr2) <= 0.2) "#2e7d32" else "#c62828")))
+    if (!is.null(mm$Adeq_Precision)) k <- c(k, list(list(label = i18n_r()$t("Adequate Precision"), value = fmt(ap, 2),
+      color = if (is.na(ap)) "#607d8b" else if (ap > 4) "#2e7d32" else "#c62828")))
+    if (!is.null(mm$PRESS)) k <- c(k, list(list(label = i18n_r()$t("PRESS"), value = fmt(press), color = "#1565c0")))
+    k
   }
   # Translate a diagnostic ggplot's existing (English) labels via the current i18n dictionary.
   .doea_tr_plot <- function(p) {
@@ -3745,6 +3911,27 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     names(cd)[1] <- i18n_r()$t("Type"); .doea_num(cd)
   }
   .doea_eq <- function(m) tryCatch(.doea_res()$results[[m]]$Misc$Equation[["raw"]], error = function(e) NULL)
+  # Categorical-factor tables (level effects, joint term tests, stationary points and optimum per level)
+  .doea_cat_tables <- function(m) {
+    ct <- tryCatch(.doea_res()$results[[m]]$Model_Metrics$Categorical, error = function(e) NULL)
+    if (is.null(ct)) return(list())
+    out <- list()
+    if (is.data.frame(ct$effects) && nrow(ct$effects)) {
+      d <- ct$effects[, c("Factor", "Name", "Level", "Effect", "Adjusted_Mean")]
+      names(d) <- c(i18n_r()$t("Factor"), i18n_r()$t("Factor Name"), i18n_r()$t("Level"), i18n_r()$t("Level effect"), i18n_r()$t("Adjusted mean"))
+      out[[length(out) + 1]] <- list(title = i18n_r()$t("Categorical factor levels"), table = .doea_num(d))
+    }
+    if (is.data.frame(ct$term_tests) && nrow(ct$term_tests)) {
+      d <- ct$term_tests
+      names(d) <- c(i18n_r()$t("Term"), "Df", i18n_r()$t("Sum of Squares"), i18n_r()$t("Mean Square"), "F", "p")
+      out[[length(out) + 1]] <- list(title = i18n_r()$t("Joint F-tests of model terms"), table = .doea_num(d))
+    }
+    if (is.data.frame(ct$stationary_by_level) && any(!is.na(ct$stationary_by_level$Nature)))
+      out[[length(out) + 1]] <- list(title = i18n_r()$t("Stationary point by level"), table = .doea_num(ct$stationary_by_level))
+    if (is.data.frame(ct$optimum_by_level) && nrow(ct$optimum_by_level))
+      out[[length(out) + 1]] <- list(title = i18n_r()$t("Optimum by level"), table = .doea_num(ct$optimum_by_level))
+    out
+  }
   .doea_plots <- function(m) {   # translated ggplots, for the 2-column diagnostic grid
     pl <- .doea_res()$plots[[m]]; if (is.null(pl) || !length(pl)) return(list())
     out <- list()
@@ -3753,6 +3940,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
   }
   .doea_model_sections <- function(m, label) {
     secs <- list(list(title = label, context = .doea_summary_kv(m), kpis = .doea_kpis(m)))
+    k2 <- .doea_kpis2(m); if (length(k2)) secs <- c(secs, list(list(title = "", kpis = k2)))
     eq <- .doea_eq(m); if (!is.null(eq) && nzchar(eq)) {
       # Proper math notation (plotmath): strip any leading "Y =" so only the RHS is parsed into wrapped lines.
       rhs <- trimws(sub("^\\s*[A-Za-z0-9_.]+\\s*=\\s*", "", eq))
@@ -3761,6 +3949,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     }
     if (!is.null(.doea_coef_df(m)) && nrow(.doea_coef_df(m)))
       secs <- c(secs, list(list(title = i18n_r()$t("Model coefficients"), table = .doea_coef_df(m), digits = 4)))
+    for (ct in .doea_cat_tables(m)) secs <- c(secs, list(list(title = ct$title, table = ct$table, digits = 4)))
     # Optimization results — STRUCTURED like the on-screen output (not the raw source-code statements):
     #   (1) methods-summary table, (2) canonical stationary point = predicted + colour-coded NATURE badges +
     #   optimal conditions + eigenvalues with the colour-coded Sign column, (3) traditional min/max, (4) steepest.
@@ -3791,29 +3980,42 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     pg <- .doea_plots(m)
     if (length(pg)) secs <- c(secs, list(list(title = i18n_r()$t("Diagnostic plots"),
       plots = lapply(pg, function(g) list(plot = g, title = NULL, height = 3.0)))))
+    sp <- tryCatch(.doea_surface_plots(m), error = function(e) list())
+    if (length(sp)) secs <- c(secs, list(list(title = i18n_r()$t("Response Surface"), plots = sp)))
     md <- .doea_num(.doea_res()$results[[m]]$Model_Data)
     if (!is.null(md) && nrow(md)) secs <- c(secs, list(list(title = i18n_r()$t("Model data"), table = md, digits = 4)))
     secs
   }
+  # Export > PDF and the combined project report (register_report below) share this writer: the report of the
+  # current analysis mode (RSM, mixture or Taguchi). Reactive reads are isolated.
+  write_analysis_pdf <- function(file) isolate({
+    if (!identical(input$analysis_mode %||% "rsm", "rsm")) return(doea_special$export_pdf(file))
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    secs <- c(.doea_model_sections("initial", i18n_r()$t("Initial Model")),
+              .doea_model_sections("final", i18n_r()$t("Final Model")))
+    export <- list(title = i18n_r()$t("DOE Analysis — Report"),
+      intro = i18n_r()$t("Response-surface analysis: initial and final models with diagnostics and optimisation."),
+      sections = secs)
+    build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
+  })
   output$export_pdf <- downloadHandler(
-    filename = function() paste0(generate_filename_with_timestamp("supercrit_doe_analysis_report"), ".pdf"),
+    filename = function() paste0(generate_filename_with_timestamp(switch(isolate(input$analysis_mode) %||% "rsm",
+      mixture = "supercrit_doe_mixture_report", taguchi = "supercrit_doe_taguchi_report", "supercrit_doe_analysis_report")), ".pdf"),
     content = function(file) {
-      req(.doea_res())
+      if (identical(isolate(input$analysis_mode) %||% "rsm", "rsm")) req(.doea_res())
       pid <- showNotification(i18n$t("Preparing export..."), type = "message", duration = NULL); on.exit(removeNotification(pid), add = TRUE)
-      tryCatch({
-        logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-        secs <- c(.doea_model_sections("initial", i18n_r()$t("Initial Model")),
-                  .doea_model_sections("final", i18n_r()$t("Final Model")))
-        export <- list(title = i18n_r()$t("DOE Analysis — Report"),
-          intro = i18n_r()$t("Response-surface analysis: initial and final models with diagnostics and optimisation."),
-          sections = secs)
-        build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
-      }, error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
+      tryCatch(write_analysis_pdf(file),
+               error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
     })
+  if (exists("register_report")) register_report(session, id = "doe_analysis", title = i18n$t("DOE Analysis"),
+    fn = function(file) write_analysis_pdf(file),
+    available = function() isolate(isTRUE(doea_special$has_results())))
   output$export_csv <- downloadHandler(
-    filename = function() paste0(generate_filename_with_timestamp("supercrit_doe_analysis_results"), ".csv"),
+    filename = function() paste0(generate_filename_with_timestamp(switch(isolate(input$analysis_mode) %||% "rsm",
+      mixture = "supercrit_doe_mixture_results", taguchi = "supercrit_doe_taguchi_results", "supercrit_doe_analysis_results")), ".csv"),
     content = function(file) {
+      if (!identical(isolate(input$analysis_mode) %||% "rsm", "rsm")) return(doea_special$export_csv(file))
       con <- file(file, "wb"); on.exit(close(con), add = TRUE); writeBin(as.raw(c(0xEF, 0xBB, 0xBF)), con)
       wblock <- function(title, df) { if (is.null(df) || !nrow(df)) return(invisible())
         writeBin(charToRaw(enc2utf8(paste0('"', gsub('"', '""', title), '"\r\n'))), con)
@@ -3826,6 +4028,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         wblock(paste0(lbl, " — ", i18n_r()$t("Optimal conditions (stationary point)")), .doea_optimal_df(m))
         wblock(paste0(lbl, " — ", i18n_r()$t("Eigenvalues")), .doea_eigen_df(m))
         wblock(paste0(lbl, " — ", i18n_r()$t("Min / Max comparison")), .doea_minmax_df(m))
+        for (ct in .doea_cat_tables(m)) wblock(paste0(lbl, " — ", ct$title), ct$table)
         wblock(paste0(lbl, " — ", i18n_r()$t("Model data")), .doea_num(.doea_res()$results[[m]]$Model_Data))
       }
     }, contentType = "text/csv")
@@ -3904,6 +4107,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     updateNumericInput(session, "p_cutoff", value = 0.1)
     updateSelectInput(session, "trim_method", selected = "both")
     updateSelectInput(session, "which_facs", selected = "coded")
+    updateSelectInput(session, "ss_type", selected = "I")
+    updateSelectInput(session, "boxcox", selected = "off")
+    updateSelectInput(session, "block_col", selected = "auto")
 
     # Clear cached uncoded factor selections via JS
     lapply(LETTERS, function(cf) {
@@ -3922,11 +4128,232 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     updateNumericInput(session, "p_cutoff", value = settings$p_cutoff)
     updateSelectInput(session, "trim_method", selected = settings$trim_method)
     updateSelectInput(session, "which_facs", selected = settings$which_facs)
+    if (!is.null(settings$ss_type)) updateSelectInput(session, "ss_type", selected = settings$ss_type)
+    if (!is.null(settings$boxcox)) updateSelectInput(session, "boxcox", selected = settings$boxcox)
+    if (!is.null(settings$block)) updateSelectInput(session, "block_col", selected = settings$block)
   }
 
   # ============================================================================
   # PREDICTION TAB - Server Logic
   # ============================================================================
+
+  # ============================================================================
+  # RESPONSE SURFACE TAB — doe_surface(): 2D contour / 3D surface of a fitted model over two factors,
+  # the remaining factors held at user-set levels (real units; default = design centre).
+  # ============================================================================
+  # Main-effect factors of one model: coded letter, uncoded name (NA if none) and the range of the plotted unit
+  # (real units when uncoded names are known, otherwise coded units) taken from the original design data.
+  rs_factors <- function(m) {
+    res <- analysis_results$analysis_result; if (is.null(res)) return(NULL)
+    mod <- res$models[[m]]; orig <- res$results$initial$Orig_Data
+    if (is.null(mod) || is.null(orig) || is.null(mod$codenames)) return(NULL)
+    codes <- mod$codenames[nchar(mod$codenames[, "data"]) == 1, "data"]
+    if (!length(codes)) return(NULL)
+    real <- mod$realnames
+    if (is.null(real) || length(real) != length(codes) || any(is.na(real)) || !all(real %in% names(orig))) real <- rep(NA_character_, length(codes))
+    # Categorical factors (contrast columns) are not surface axes: they are held at a level (rs_cat_levels())
+    if (!is.null(mod$cat_info)) {
+      num <- codes %in% (mod$cat_prep$num %||% character(0))
+      codes <- codes[num]; real <- real[num]
+      if (!length(codes)) return(NULL)
+    }
+    col <- ifelse(is.na(real), codes, real)
+    rng <- function(cc) { v <- suppressWarnings(as.numeric(orig[[cc]])); c(min(v, na.rm = TRUE), max(v, na.rm = TRUE)) }
+    data.frame(code = codes, real = real,
+               min = vapply(col, function(cc) rng(cc)[1], numeric(1)),
+               max = vapply(col, function(cc) rng(cc)[2], numeric(1)),
+               stringsAsFactors = FALSE, row.names = NULL)
+  }
+  rs_fac_label <- function(code, real) ifelse(is.na(real), code, paste0(code, " (", real, ")"))
+
+  # X / Y factor selectors (re-rendered when the model changes; current choices kept when still valid)
+  output$rs_controls_ui <- renderUI({
+    req(analysis_results$analysis_result)
+    fac <- rs_factors(input$rs_model %||% "final")
+    if (is.null(fac) || nrow(fac) < 2) {
+      return(div(class = "alert alert-warning", style = "margin-top: 5px;",
+                 i18n_r()$t("The response surface needs a model with at least two factors.")))
+    }
+    ch <- setNames(fac$code, rs_fac_label(fac$code, fac$real))
+    cur_x <- isolate(input$rs_x); cur_y <- isolate(input$rs_y)
+    sel_x <- if (!is.null(cur_x) && cur_x %in% fac$code) cur_x else fac$code[1]
+    sel_y <- if (!is.null(cur_y) && cur_y %in% fac$code && cur_y != sel_x) cur_y else setdiff(fac$code, sel_x)[1]
+    fluidRow(
+      column(6, selectInput(ns("rs_x"), i18n_r()$t("X-axis factor"), choices = ch, selected = sel_x)),
+      column(6, selectInput(ns("rs_y"), i18n_r()$t("Y-axis factor"), choices = ch, selected = sel_y))
+    )
+  })
+
+  # Held levels of the remaining model factors (real units when known; default = centre of the design range)
+  output$rs_hold_ui <- renderUI({
+    req(analysis_results$analysis_result, input$rs_x, input$rs_y)
+    fac <- rs_factors(input$rs_model %||% "final"); req(fac)
+    others <- fac[!fac$code %in% c(input$rs_x, input$rs_y), , drop = FALSE]
+    cat_ui <- rs_cat_ui()
+    if (!nrow(others)) return(if (length(cat_ui)) tagList(tags$label(i18n_r()$t("Hold the other factors at:"), class = "control-label"), fluidRow(cat_ui)) else NULL)
+    inputs <- lapply(seq_len(nrow(others)), function(i) {
+      cd <- others$code[i]; id <- paste0("rs_hold_", cd)
+      cur <- isolate(input[[id]])
+      ctr <- (others$min[i] + others$max[i]) / 2
+      val <- if (!is.null(cur) && is.finite(cur)) cur else signif(ctr, 6)
+      unit_lbl <- if (is.na(others$real[i])) paste0(cd, " (", i18n_r()$t("coded"), ")") else rs_fac_label(cd, others$real[i])
+      column(max(3, floor(12 / nrow(others))),
+        numericInput(ns(id), unit_lbl, value = val, step = signif((others$max[i] - others$min[i]) / 20, 2)))
+    })
+    tagList(
+      tags$label(i18n_r()$t("Hold the other factors at:"), class = "control-label"),
+      fluidRow(c(inputs, cat_ui))
+    )
+  })
+  # Level selectors for the categorical factors of the model (Response Surface tab)
+  rs_cat_ui <- function() {
+    res <- analysis_results$analysis_result
+    ci <- res$models[[input$rs_model %||% "final"]]$cat_info
+    if (is.null(ci)) return(list())
+    lapply(names(ci), function(L) {
+      id <- paste0("rs_cat_", L); cur <- isolate(input[[id]])
+      column(3, selectInput(ns(id), paste0(L, " (", ci[[L]]$name, ")"), choices = ci[[L]]$levels,
+                            selected = if (!is.null(cur) && cur %in% ci[[L]]$levels) cur else ci[[L]]$levels[1]))
+    })
+  }
+
+  # The surface itself (recomputed on any control change)
+  rs_surface <- reactive({
+    res <- analysis_results$analysis_result
+    req(res, input$rs_x, input$rs_y)
+    m <- input$rs_model %||% "final"
+    fac <- rs_factors(m); req(fac, all(c(input$rs_x, input$rs_y) %in% fac$code))
+    shiny::validate(shiny::need(input$rs_x != input$rs_y, i18n_r()$t("Choose two different factors.")))
+    hold <- list()
+    for (i in seq_len(nrow(fac))) {
+      cd <- fac$code[i]; if (cd %in% c(input$rs_x, input$rs_y)) next
+      v <- input[[paste0("rs_hold_", cd)]]
+      if (!is.null(v) && is.finite(v)) hold[[if (is.na(fac$real[i])) cd else fac$real[i]]] <- v
+    }
+    ci <- res$models[[m]]$cat_info
+    for (L in names(ci)) { v <- input[[paste0("rs_cat_", L)]]; if (!is.null(v) && v %in% ci[[L]]$levels) hold[[L]] <- v }
+    tryCatch(
+      doe_surface(res, x = input$rs_x, y = input$rs_y, hold = if (length(hold)) hold else NULL, model = m,
+                  resolution = 60, interval = if (isTRUE(input$rs_show_ci) && identical(input$rs_view, "3d")) "confidence" else "none"),
+      error = function(e) { shiny::validate(shiny::need(FALSE, paste(i18n_r()$t("Response surface could not be computed:"), conditionMessage(e)))) })
+  })
+
+  # Stationary-point / held-levels note under the controls
+  output$rs_info_ui <- renderUI({
+    s <- tryCatch(rs_surface(), error = function(e) NULL); req(s)
+    st <- s$stationary
+    nat <- function(n) switch(n %||% "", "Maximum" = i18n_r()$t("Maximum"), "Minimum" = i18n_r()$t("Minimum"),
+                              "Saddle point" = i18n_r()$t("Saddle Point"), n %||% "")
+    sp_txt <- if (is.null(st)) {
+      i18n_r()$t("No stationary point (canonical analysis requires a quadratic model).")
+    } else {
+      lv <- paste0(names(st$uncoded), " = ", signif(st$uncoded, 4), collapse = ", ")
+      paste0(i18n_r()$t("Stationary point"), " (", nat(st$nature), "): ", lv, "; ", i18n_r()$t("predicted"), " ",
+             s$response, " = ", signif(st$predicted, 4),
+             if (!isTRUE(st$in_range)) paste0(" — ", i18n_r()$t("outside the plotted range")) else "")
+    }
+    div(style = "font-size: 12px; color: #555; margin: 2px 0 8px 0;",
+        tags$div(icon("crosshairs"), " ", sp_txt),
+        tags$div(i18n_r()$t("Filled points: design runs at the held levels; open points: other runs (projected).")))
+  })
+
+  output$rs_plot <- renderPlotly({
+    s <- rs_surface(); req(s)
+    res <- analysis_results$analysis_result
+    g <- s$grid
+    xcol <- if (is.na(s$x$name)) s$x$code else s$x$name
+    ycol <- if (is.na(s$y$name)) s$y$code else s$y$name
+    xlab <- if (is.na(s$x$name)) paste0(s$x$code, " (", i18n_r()$t("coded"), ")") else s$x$name
+    ylab <- if (is.na(s$y$name)) paste0(s$y$code, " (", i18n_r()$t("coded"), ")") else s$y$name
+    xv <- sort(unique(g[[xcol]])); yv <- sort(unique(g[[ycol]]))
+    tomat <- function(z) t(matrix(z, nrow = length(xv)))   # plotly: rows = y, columns = x
+    zm <- tomat(g$fit)
+    resp <- s$response
+
+    # Design points (filled = on the plotted slice, i.e. other factors at the held levels)
+    orig <- res$results$initial$Orig_Data
+    on <- rep(TRUE, nrow(orig))
+    for (i in seq_len(nrow(s$hold))) {
+      cv <- suppressWarnings(as.numeric(orig[[s$hold$code[i]]]))
+      on <- on & !is.na(cv) & abs(cv - s$hold$coded[i]) <= 1e-6 * max(1, abs(s$hold$coded[i]))
+    }
+    px <- suppressWarnings(as.numeric(orig[[xcol]])); py <- suppressWarnings(as.numeric(orig[[ycol]]))
+    pz <- if (resp %in% names(orig)) suppressWarnings(as.numeric(orig[[resp]])) else rep(NA_real_, nrow(orig))
+    hov <- paste0(xlab, ": ", signif(px, 4), "<br>", ylab, ": ", signif(py, 4), "<br>", resp, ": ", signif(pz, 4))
+    pts_name <- i18n_r()$t("Design points")
+    st <- s$stationary
+    sp_ok <- !is.null(st) && isTRUE(st$in_range)
+    if (sp_ok) {
+      spx <- st$uncoded[[if (is.na(s$x$name)) s$x$code else s$x$name]]
+      spy <- st$uncoded[[if (is.na(s$y$name)) s$y$code else s$y$name]]
+      if (is.na(s$x$name)) spx <- st$coded[[s$x$code]]
+      if (is.na(s$y$name)) spy <- st$coded[[s$y$code]]
+    }
+
+    if (identical(input$rs_view, "3d")) {
+      p <- plot_ly() %>%
+        add_surface(x = xv, y = yv, z = zm, colorscale = "Viridis", name = resp,
+                    colorbar = list(title = list(text = resp)),
+                    contours = list(z = list(show = TRUE, usecolormap = TRUE, project = list(z = TRUE))))
+      if (isTRUE(input$rs_show_ci) && !all(is.na(g$lwr))) {
+        grey <- list(c(0, "#9e9e9e"), c(1, "#9e9e9e"))
+        p <- p %>%
+          add_surface(x = xv, y = yv, z = tomat(g$lwr), colorscale = grey, showscale = FALSE, opacity = 0.35,
+                      name = i18n_r()$t("Lower 95% confidence limit")) %>%
+          add_surface(x = xv, y = yv, z = tomat(g$upr), colorscale = grey, showscale = FALSE, opacity = 0.35,
+                      name = i18n_r()$t("Upper 95% confidence limit"))
+      }
+      p <- p %>% add_trace(type = "scatter3d", mode = "markers", x = px, y = py, z = pz, name = pts_name,
+                           text = hov, hoverinfo = "text",
+                           marker = list(size = 4, color = ifelse(on, "black", "white"), line = list(color = "black", width = 1)))
+      if (sp_ok) {
+        k <- which.min((g[[xcol]] - spx)^2 / diff(range(xv))^2 + (g[[ycol]] - spy)^2 / diff(range(yv))^2)
+        p <- p %>% add_trace(type = "scatter3d", mode = "markers", x = spx, y = spy, z = g$fit[k],
+                             name = i18n_r()$t("Stationary point"),
+                             marker = list(size = 7, color = "red", symbol = "diamond", line = list(color = "black", width = 1)))
+      }
+      p %>% layout(scene = list(xaxis = list(title = xlab), yaxis = list(title = ylab), zaxis = list(title = resp)),
+                   legend = list(orientation = "h", y = -0.05))
+    } else {
+      p <- plot_ly() %>%
+        add_contour(x = xv, y = yv, z = zm, colorscale = "Viridis", name = resp,
+                    colorbar = list(title = list(text = resp)),
+                    contours = list(showlabels = TRUE, labelfont = list(size = 10, color = "white")),
+                    hovertemplate = paste0(xlab, ": %{x:.4g}<br>", ylab, ": %{y:.4g}<br>", resp, ": %{z:.4g}<extra></extra>")) %>%
+        add_markers(x = px, y = py, name = pts_name, text = hov, hoverinfo = "text",
+                    marker = list(size = 9, color = ifelse(on, "black", "white"), line = list(color = "black", width = 1.5)))
+      if (sp_ok) {
+        p <- p %>% add_markers(x = spx, y = spy, name = i18n_r()$t("Stationary point"),
+                               text = paste0(i18n_r()$t("Stationary point"), "<br>", xlab, ": ", signif(spx, 4), "<br>", ylab, ": ", signif(spy, 4)),
+                               hoverinfo = "text",
+                               marker = list(size = 13, color = "red", symbol = "diamond", line = list(color = "black", width = 1)))
+      }
+      p %>% layout(xaxis = list(title = xlab), yaxis = list(title = ylab), legend = list(orientation = "h", y = -0.15))
+    }
+  })
+
+  # Response-surface contour plots for the PDF report: every factor pair of the model (max 6) at the design
+  # centre; the pair currently shown on screen uses the on-screen held levels instead.
+  .doea_surface_plots <- function(m) {
+    res <- .doea_res(); fac <- rs_factors(m); if (is.null(res) || is.null(fac) || nrow(fac) < 2) return(list())
+    prs <- utils::combn(fac$code, 2, simplify = FALSE); if (length(prs) > 6) prs <- prs[seq_len(6)]
+    cur <- tryCatch(isolate(rs_surface()), error = function(e) NULL)
+    if (!is.null(cur) && !identical(cur$model, m)) cur <- NULL
+    out <- list()
+    for (pr in prs) {
+      s <- if (!is.null(cur) && setequal(pr, c(cur$x$code, cur$y$code))) cur else
+        tryCatch(doe_surface(res, x = pr[1], y = pr[2], model = m, resolution = 50), error = function(e) NULL)
+      if (is.null(s)) next
+      h <- s$hold
+      sub <- if (nrow(h)) paste0(i18n_r()$t("Hold the other factors at:"), " ",
+                                 paste0(ifelse(is.na(h$name), h$code, h$name), " = ", signif(h$uncoded, 4), collapse = ", ")) else NULL
+      gp <- s$plot + ggplot2::labs(title = paste0(i18n_r()$t("Response Surface"), ": ", s$response), subtitle = sub,
+        caption = paste0(i18n_r()$t("Filled points: design runs at the held levels; open points: other runs (projected)."), "\n",
+                         i18n_r()$t("Red diamond: stationary point.")))
+      out[[length(out) + 1L]] <- list(plot = gp, title = NULL, height = 4.2)
+    }
+    out
+  }
 
   # Reactive values for predictions
   prediction_results <- reactiveValues(
@@ -4016,6 +4443,9 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     pred_force_rebuild()  # Re-render when reset is triggered
 
     result <- analysis_results$analysis_result
+    if (!is.null(result$models$final$cat_info)) {
+      return(div(class = "alert alert-info", i18n_r()$t("This model contains categorical factors. Use the Response Surface tab (choose a level for each categorical factor) or predict_doe() in R with a level name for every categorical factor.")))
+    }
 
     # Get factor names
     if (!is.null(result$results$final$Model_Metrics$Canonical_Analysis)) {
@@ -4487,10 +4917,13 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
 
         # Call predict_doe
         withProgress(message = i18n$t("Calculating predictions..."), value = 0.5, {
+          # 95% confidence (mean response) and prediction (single new run) intervals alongside each prediction
           preds <- predict_doe(
             input = result,
             newdata = newdata,
-            coded = is_coded
+            coded = is_coded,
+            interval = "both",
+            level = 0.95
           )
 
           prediction_results$predictions <- preds
@@ -4506,6 +4939,14 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
     )
   })
 
+  # Interval columns added by predict_doe(interval = "both") and their on-screen headers
+  pred_iv_cols <- c("CI_lower", "CI_upper", "PI_lower", "PI_upper")
+  pred_iv_colnames <- function(nms) {
+    map <- c(CI_lower = i18n_r()$t("95% CI Lower"), CI_upper = i18n_r()$t("95% CI Upper"),
+             PI_lower = i18n_r()$t("95% PI Lower"), PI_upper = i18n_r()$t("95% PI Upper"))
+    ifelse(nms %in% names(map), unname(map[nms]), nms)
+  }
+
   # Display initial model predictions
   output$pred_results_initial <- DT::renderDataTable(
     {
@@ -4517,6 +4958,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         pred_df <- preds$summary$initial
         dt <- DT::datatable(
           pred_df,
+          colnames = pred_iv_colnames(names(pred_df)),
           options = list(
             scrollX = TRUE,
             pageLength = 10,
@@ -4525,9 +4967,10 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
           ),
           rownames = FALSE
         )
-        # predict_doe() names the prediction column after the response and puts it last
-        resp_col <- names(pred_df)[ncol(pred_df)]
-        if (is.numeric(pred_df[[resp_col]])) dt <- dt %>% formatRound(resp_col, 3)
+        # Prediction + interval columns: round, and give the interval limits readable headers
+        num_cols <- intersect(c(analysis_results$response_var, pred_iv_cols), names(pred_df))
+        num_cols <- num_cols[vapply(num_cols, function(cc) is.numeric(pred_df[[cc]]), logical(1))]
+        if (length(num_cols)) dt <- dt %>% formatRound(which(names(pred_df) %in% num_cols), 3)   # by index (headers are renamed)
         dt
       } else {
         DT::datatable(
@@ -4551,6 +4994,7 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
         pred_df <- preds$summary$final
         dt <- DT::datatable(
           pred_df,
+          colnames = pred_iv_colnames(names(pred_df)),
           options = list(
             scrollX = TRUE,
             pageLength = 10,
@@ -4559,9 +5003,10 @@ doe_analysis_server <- function(input, output, session, defaults, i18n, tablang,
           ),
           rownames = FALSE
         )
-        # predict_doe() names the prediction column after the response and puts it last
-        resp_col <- names(pred_df)[ncol(pred_df)]
-        if (is.numeric(pred_df[[resp_col]])) dt <- dt %>% formatRound(resp_col, 3)
+        # Prediction + interval columns: round, and give the interval limits readable headers
+        num_cols <- intersect(c(analysis_results$response_var, pred_iv_cols), names(pred_df))
+        num_cols <- num_cols[vapply(num_cols, function(cc) is.numeric(pred_df[[cc]]), logical(1))]
+        if (length(num_cols)) dt <- dt %>% formatRound(which(names(pred_df) %in% num_cols), 3)   # by index (headers are renamed)
         dt
       } else {
         DT::datatable(

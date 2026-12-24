@@ -21,7 +21,59 @@ com_analysis_ui <- function(id, defaults, i18n) {
                      "Export plot data as CSV")))
   }
 
+  # Help-icon shorthand for the new Investment / Risk / Energy / Biorefinery inputs.
+  hlp <- function(key, title) input_help(i18n$t(key), title = i18n$t(title), buttonLabel = i18n$t("OK"))
+
+  # Currency labels on the STATIC input labels (i18n spans whose English key contains "USD" or "($"): the
+  # server sends the selected code (message "com_currency"); this rewrites the span text and re-applies it
+  # whenever shiny.i18n swaps the text on a language change (MutationObserver). Values are never converted.
+  # data-cur-base keeps the translated text with "USD"; data-cur-set the text written here, so a change made
+  # by the translator (text no longer equal to data-cur-set) is taken as the new base.
+  currency_js <- tags$script(HTML("
+(function () {
+  if (window.supercritComCurrency) return;
+  var st = { cur: 'USD', roots: {} };
+  function conv(s, cur) { return cur === 'USD' ? s : s.replace(/\\bUSD\\b/g, cur).split('($').join('(' + cur); }
+  function fix(el) {
+    var t = el.textContent, set = el.getAttribute('data-cur-set');
+    var base = (set !== null && t === set) ? (el.getAttribute('data-cur-base') || t) : t;
+    el.setAttribute('data-cur-base', base);
+    var nt = conv(base, st.cur);
+    el.setAttribute('data-cur-set', nt);
+    if (nt !== t) el.textContent = nt;
+  }
+  function apply(root) {
+    if (!root) return;
+    var els = root.querySelectorAll('span.i18n[data-key*=\"USD\"], span.i18n[data-key*=\"($\"]');
+    for (var i = 0; i < els.length; i++) fix(els[i]);
+  }
+  function watch(id) {
+    var root = document.getElementById(id);
+    if (!root || st.roots[id]) return root;
+    var pending = false;
+    var obs = new MutationObserver(function () {
+      if (pending) return; pending = true;
+      setTimeout(function () { pending = false; apply(root); }, 30);
+    });
+    obs.observe(root, { childList: true, characterData: true, subtree: true });
+    st.roots[id] = obs;
+    return root;
+  }
+  window.supercritComCurrency = st;
+  function reg() {
+    Shiny.addCustomMessageHandler('com_currency', function (msg) {
+      st.cur = (msg && msg.cur) ? msg.cur : 'USD';
+      apply(watch(msg.root));
+    });
+  }
+  if (window.Shiny && Shiny.addCustomMessageHandler) reg(); else $(document).on('shiny:connected', reg);
+})();"))
+
   tagList(
+    currency_js,
+    # display: contents keeps the two floated columns laid out exactly as before; the div only scopes the
+    # currency-label observer above
+    div(id = ns("com_root"), style = "display: contents;",
     column(
       width = 5,
       fluidRow(
@@ -45,6 +97,10 @@ com_analysis_ui <- function(id, defaults, i18n) {
                 tags$li(downloadLink(ns("download_pdf_report"), tagList(icon("file-pdf"), " ", i18n$t("Export PDF")),
                   style = "padding:5px 15px; display:block;")),
                 tags$li(downloadLink(ns("download_all_results"), tagList(icon("file-csv"), " ", i18n$t("Export CSV")),
+                  style = "padding:5px 15px; display:block;")),
+                # Hand the current cost settings to the DoE Desirability module (cost objective)
+                tags$li(class = "divider", role = "separator"),
+                tags$li(actionLink(ns("send_to_desir"), tagList(icon("share-square"), " ", i18n$t("Send settings to DoE Desirability")),
                   style = "padding:5px 15px; display:block;"))
               ))
           )
@@ -99,7 +155,11 @@ com_analysis_ui <- function(id, defaults, i18n) {
                 style = "margin-bottom: 15px;"
               )
             ),
-            
+
+            # Note shown while the Manual Input table holds a curve sent from a Kinetic Modeling module
+            # ("Extraction curve: from <model>" + a Clear link that restores the previous input).
+            uiOutput(ns("kinetic_curve_note_ui")),
+
             # CSV file upload with Reload button (only shown in CSV mode)
             conditionalPanel(
               condition = "input.input_type == 'csv'",
@@ -212,6 +272,21 @@ com_analysis_ui <- function(id, defaults, i18n) {
                 # Dynamic equation display with inline coefficient inputs
                 uiOutput(ns("com_equation_display"))
               )
+            ),
+            tags$hr(style = "margin: 10px 0;"),
+            # Currency: labels only (every amount is taken to be in the chosen currency; nothing is converted)
+            fluidRow(
+              column(8,
+                radioButtons(ns("currency"),
+                  tags$span(i18n$t("Currency"),
+                    hlp("Currency used in all labels, tables, plots and exports of this module. Only the labels change: every amount you enter is taken to be in this currency and nothing is converted.", "Currency")),
+                  choiceNames = list("USD", "EUR", "TRY", "RUB", "GBP", "CNY", i18n$t("Other")),
+                  choiceValues = c("USD", "EUR", "TRY", "RUB", "GBP", "CNY", "other"),
+                  selected = defaults$currency %||% "USD", inline = TRUE)),
+              column(4,
+                conditionalPanel(condition = "input.currency == 'other'", ns = ns,
+                  textInput(ns("currency_other"), i18n$t("Currency code (3 letters)"),
+                            value = defaults$currency_other %||% "", placeholder = "CHF")))
             )
           ),
 
@@ -340,7 +415,10 @@ com_analysis_ui <- function(id, defaults, i18n) {
                 tags$span(i18n$t("Evaporation Capacity (kg/h)"),
                   input_help(i18n$t("Processing capacity of the evaporator in kilograms per hour."),
                              title = i18n$t("Evaporation Capacity"), buttonLabel = i18n$t("OK"))), value = defaults$cap_evap, min = 0))
-            )
+            ),
+            # Power ratings from the SFE energy model (Energy & CO2 tab -> "Use as utility power inputs")
+            div(style = "margin-top: -5px; margin-bottom: 8px; font-size: 12px;",
+              actionLink(ns("energy_goto"), tagList(icon("bolt"), " ", i18n$t("Estimate power from the energy model"))))
           ),
 
           # Cost of Labor
@@ -385,7 +463,12 @@ com_analysis_ui <- function(id, defaults, i18n) {
               column(6, numericInput(ns("capex"),
                 tags$span(i18n$t("Capital Investment (USD)"),
                   input_help(i18n$t("Total capital expenditure (CAPEX) for the extraction system in US dollars. Can be estimated automatically using Turton et al. coefficients."),
-                             title = i18n$t("CAPEX"), buttonLabel = i18n$t("OK"))), value = defaults$capex, min = 0)),
+                             title = i18n$t("CAPEX"), buttonLabel = i18n$t("OK"))), value = defaults$capex, min = 0),
+                # CAPEX estimator (capex_estimate) and multi-extractor schedule (vessel_schedule) modals
+                div(style = "margin-top: -10px; margin-bottom: 10px; font-size: 12px;",
+                  actionLink(ns("capex_estimate_open"), tagList(icon("calculator"), " ", i18n$t("Estimate CAPEX"))),
+                  HTML("&nbsp;&middot;&nbsp;"),
+                  actionLink(ns("schedule_open"), tagList(icon("calendar-alt"), " ", i18n$t("Plant schedule"))))),
               column(6, numericInput(ns("maint"),
                 tags$span(i18n$t("Maintenance Cost (USD/month)"),
                   input_help(i18n$t("Monthly maintenance and repair costs in US dollars."),
@@ -779,7 +862,280 @@ com_analysis_ui <- function(id, defaults, i18n) {
             )
           )
         ),
+
+        # Tab 5 - Investment appraisal (com_cashflow) + optional second stage on the residue (biorefinery_com)
+        tabPanel(
+          title = i18n$t("Investment"),
+          value = "investment",
+          conditionalPanel(
+            condition = "!output.show_export_all_results",
+            ns = ns,
+            div(
+              style = "text-align: center; padding: 50px; color: #888;",
+              icon("piggy-bank", style = "font-size: 48px; margin-bottom: 15px;"),
+              h4(i18n$t("Output data will appear here")),
+              p(i18n$t("Select the parameters and run the calculation to see results."))
+            )
+          ),
+          conditionalPanel(
+            condition = "output.show_export_all_results",
+            ns = ns,
+            box(
+              title = i18n$t("Investment assumptions"),
+              width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
+              fluidRow(
+                column(3, numericInput(ns("inv_life"),
+                  tags$span(i18n$t("Project life (years)"), hlp("Number of operating years appraised. Cash flows are annual; year 0 is the capital investment.", "Project life")),
+                  value = defaults$inv_life %||% 10, min = 1, max = 50, step = 1)),
+                column(3, numericInput(ns("inv_rate"),
+                  tags$span(i18n$t("Discount rate (%)"), hlp("Rate used to discount future cash flows (cost of capital or required return). The NPV is the sum of the discounted cash flows.", "Discount rate")),
+                  value = defaults$inv_rate %||% 10, min = 0, max = 100, step = 0.5)),
+                column(3, numericInput(ns("inv_tax"),
+                  tags$span(i18n$t("Corporate tax rate (%)"), hlp("Income tax on the annual profit after depreciation. Independent of the tax rate used for the monthly net profit.", "Corporate tax rate")),
+                  value = defaults$inv_tax %||% 20, min = 0, max = 99, step = 1)),
+                column(3, numericInput(ns("inv_dep_years"),
+                  tags$span(i18n$t("Depreciation period (years)"), hlp("Straight-line depreciation period of the capital investment (less salvage) for tax purposes.", "Depreciation period")),
+                  value = defaults$inv_dep_years %||% 10, min = 1, max = 50, step = 1))
+              ),
+              fluidRow(
+                column(3, numericInput(ns("inv_wc"),
+                  tags$span(i18n$t("Working capital (% of revenue)"), hlp("Stock and receivables tied up in the business, as a share of annual revenue. Invested one year ahead and recovered at the end of the project.", "Working capital")),
+                  value = defaults$inv_wc %||% 10, min = 0, max = 99, step = 1)),
+                column(3, numericInput(ns("inv_salvage"),
+                  tags$span(i18n$t("Salvage value (USD)"), hlp("Resale value of the plant at the end of the project life (between 0 and the capital investment).", "Salvage value")),
+                  value = defaults$inv_salvage %||% 0, min = 0)),
+                column(3, textInput(ns("inv_ramp"),
+                  tags$span(i18n$t("Ramp-up utilisation (%)"), hlp("Capacity utilisation of the first years, separated by commas (e.g. 60, 85 = 60% in year 1, 85% in year 2, full output afterwards). Revenue and variable costs scale with utilisation; fixed costs do not.", "Ramp-up utilisation")),
+                  value = defaults$inv_ramp %||% "100")),
+                column(3, checkboxInput(ns("inv_loss_carry"), i18n$t("Carry tax losses forward"),
+                                        value = isTRUE(defaults$inv_loss_carry %||% TRUE)))
+              ),
+              fluidRow(
+                column(3, numericInput(ns("inv_esc_rev"),
+                  tags$span(i18n$t("Price escalation (%/year)"), hlp("Annual change of the sales price (and so of revenue).", "Price escalation")),
+                  value = defaults$inv_esc_rev %||% 0, step = 0.5)),
+                column(3, numericInput(ns("inv_esc_cost"),
+                  tags$span(i18n$t("Cost escalation (%/year)"), hlp("Annual change of the cash operating costs.", "Cost escalation")),
+                  value = defaults$inv_esc_cost %||% 0, step = 0.5)),
+                column(6,
+                  conditionalPanel(condition = "output.has_multi_data", ns = ns,
+                    selectInput(ns("inv_time"),
+                      tags$span(i18n$t("Evaluate at extraction time"), hlp("Extraction time whose monthly economics are appraised. By default the time with the highest NPV is selected.", "Evaluate at extraction time")),
+                      choices = NULL, width = "100%")))
+              )
+            ),
+            uiOutput(ns("inv_kpis")),
+            uiOutput(ns("inv_note")),
+            fluidRow(
+              box(title = plot_box_title(i18n$t("Cumulative discounted cash flow"), "inv_dcf_plot", "export_inv_cashflow_csv"),
+                  width = NULL, status = "primary", solidHeader = TRUE,
+                  plotlyOutput(ns("inv_dcf_plot"), height = "320px"))
+            ),
+            conditionalPanel(
+              condition = "output.has_multi_data",
+              ns = ns,
+              fluidRow(
+                box(title = plot_box_title(i18n$t("NPV vs extraction time"), "inv_npv_plot", "export_inv_npv_csv"),
+                    width = NULL, status = "primary", solidHeader = TRUE,
+                    plotlyOutput(ns("inv_npv_plot"), height = "300px"))
+              )
+            ),
+            fluidRow(
+              box(title = i18n$t("Annual cash flow"), width = NULL, status = "primary", solidHeader = TRUE,
+                  collapsible = TRUE,
+                  DT::dataTableOutput(ns("inv_cf_table")), br())
+            ),
+            # Optional second stage processing the stage-1 residue (e.g. SWE after SFE)
+            fluidRow(
+              box(
+                title = i18n$t("Second stage on residue (biorefinery)"),
+                width = NULL, status = "info", solidHeader = TRUE, collapsible = TRUE, collapsed = TRUE,
+                tags$p(style = "color: #555; font-size: 13px;",
+                  i18n$t("Stage 1 is the current scenario at the extraction time selected above; stage 2 processes its residue (load = stage-1 residue per batch, raw material free of charge, no drying or milling). Each stage is a separate production line with its own capital, labour and utilities.")),
+                fluidRow(
+                  column(4, radioButtons(ns("bio_mode"), i18n$t("Second-stage process"),
+                    choiceNames = list(i18n$t("Subcritical water (SWE)"), i18n$t("SFE / CO2 + ethanol")),
+                    choiceValues = c("swe", "sfe"), selected = defaults$bio_mode %||% "swe")),
+                  column(4, textInput(ns("bio_label"), i18n$t("Stage-2 label"), value = defaults$bio_label %||% "SWE")),
+                  column(4, numericInput(ns("bio_time"), i18n$t("Extraction time (min)"), value = defaults$bio_time %||% 60, min = 1)),
+                  column(4, numericInput(ns("bio_yield"),
+                    tags$span(i18n$t("Yield (% of residue)"), hlp("Stage-2 extract yield as a percentage of the residue loaded into stage 2.", "Yield (% of residue)")),
+                    value = defaults$bio_yield %||% 15, min = 0)),
+                  column(4, numericInput(ns("bio_pr_sale"), i18n$t("Sales Price (USD/kg)"), value = defaults$bio_pr_sale %||% 25, min = 0)),
+                  column(4, numericInput(ns("bio_pres"), i18n$t("Pressure (bar)"), value = defaults$bio_pres %||% 50, min = 1)),
+                  column(4, numericInput(ns("bio_temp"), i18n$t("Temperature (°C)"), value = defaults$bio_temp %||% 160)),
+                  column(4, numericInput(ns("bio_flow"), i18n$t("Solvent flow (mL/min)"), value = defaults$bio_flow %||% 3000, min = 0)),
+                  column(4, numericInput(ns("bio_extime"), i18n$t("Cycle overhead time (min)"), value = defaults$bio_extime %||% 30, min = 0)),
+                  column(4, numericInput(ns("bio_pr_msol"), i18n$t("Main Solvent Price (USD/kg)"), value = defaults$bio_pr_msol %||% 0.01, min = 0)),
+                  column(4, numericInput(ns("bio_csol_flow"), i18n$t("Co-Solvent Flow (mL/min)"), value = defaults$bio_csol_flow %||% 0, min = 0)),
+                  column(4, numericInput(ns("bio_pr_csol"), i18n$t("Co-solvent Price (USD/kg)"), value = defaults$bio_pr_csol %||% 2, min = 0)),
+                  column(4, numericInput(ns("bio_pw_main"), i18n$t("Main Power (kW)"), value = defaults$bio_pw_main %||% 25, min = 0)),
+                  column(4, numericInput(ns("bio_capex"), i18n$t("Capital Investment (USD)"), value = defaults$bio_capex %||% 150000, min = 0)),
+                  column(4, numericInput(ns("bio_oper"), i18n$t("Number of Operators"), value = defaults$bio_oper %||% 1, min = 0))
+                ),
+                actionButton(ns("bio_run"), i18n$t("Run two-stage analysis"), icon = icon("play"),
+                             class = "btn btn-primary", style = "color: white; margin-bottom: 10px;"),
+                uiOutput(ns("bio_note")),
+                plotlyOutput(ns("bio_plot"), height = "340px"),
+                DT::dataTableOutput(ns("bio_table"))
+              )
+            )
+          )
+        ),
+
+        # Tab 6 - Sensitivity (com_sensitivity tornado) and Monte Carlo risk (com_montecarlo)
+        tabPanel(
+          title = i18n$t("Sensitivity & Risk"),
+          value = "risk",
+          conditionalPanel(
+            condition = "!output.show_export_all_results",
+            ns = ns,
+            div(
+              style = "text-align: center; padding: 50px; color: #888;",
+              icon("random", style = "font-size: 48px; margin-bottom: 15px;"),
+              h4(i18n$t("Output data will appear here")),
+              p(i18n$t("Select the parameters and run the calculation to see results."))
+            )
+          ),
+          conditionalPanel(
+            condition = "output.show_export_all_results",
+            ns = ns,
+            uiOutput(ns("risk_point_note")),
+            box(
+              title = i18n$t("Tornado sensitivity"),
+              width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
+              fluidRow(
+                column(6, selectizeInput(ns("sens_vars"),
+                  tags$span(i18n$t("Inputs to vary"), hlp("Each input is varied one at a time to its low and high value while all others stay at their base value.", "Inputs to vary")),
+                  choices = NULL, multiple = TRUE, width = "100%")),
+                column(3, sliderInput(ns("sens_delta"), i18n$t("Variation (\u00b1%)"), min = 5, max = 50,
+                                      value = defaults$sens_delta %||% 20, step = 5)),
+                column(3, radioButtons(ns("sens_metric"), i18n$t("Metric"),
+                  choiceNames = list(i18n$t("NPV"), i18n$t("Specific cost"), i18n$t("Monthly profit")),
+                  choiceValues = c("NPV", "SC_per_kg", "monthly_profit"), selected = defaults$sens_metric %||% "NPV"))
+              ),
+              actionButton(ns("sens_run"), i18n$t("Run sensitivity"), icon = icon("play"),
+                           class = "btn btn-primary", style = "color: white; margin-bottom: 10px;"),
+              plotlyOutput(ns("sens_plot"), height = "380px"),
+              DT::dataTableOutput(ns("sens_table"))
+            ),
+            box(
+              title = i18n$t("Monte Carlo risk analysis"),
+              width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
+              fluidRow(
+                column(12, selectizeInput(ns("mc_vars"),
+                  tags$span(i18n$t("Uncertain inputs (up to 6)"), hlp("Choose the uncertain inputs and their distributions. With \u00b1% the limits are relative to the base value; with Absolute they are values of the input itself (the base value is the mode of a triangular and the mean of a normal distribution). Yield and the financial rates are always relative.", "Uncertain inputs")),
+                  choices = NULL, multiple = TRUE, options = list(maxItems = 6), width = "100%"))
+              ),
+              uiOutput(ns("mc_dist_ui")),
+              fluidRow(
+                column(4, numericInput(ns("mc_n"), i18n$t("Number of draws"), value = defaults$mc_n %||% 1000,
+                                       min = 100, max = 20000, step = 100)),
+                column(4, numericInput(ns("mc_seed"), i18n$t("Random seed"), value = defaults$mc_seed %||% 1, step = 1)),
+                column(4, div(style = "margin-top: 25px;",
+                  actionButton(ns("mc_run"), i18n$t("Run Monte Carlo"), icon = icon("dice"),
+                               class = "btn btn-primary btn-block", style = "color: white;")))
+              ),
+              uiOutput(ns("mc_kpis")),
+              plotlyOutput(ns("mc_hist"), height = "300px"),
+              plotlyOutput(ns("mc_cdf"), height = "300px"),
+              DT::dataTableOutput(ns("mc_table"))
+            )
+          )
+        ),
+
+        # Tab 7 - Energy and carbon footprint of the SFE cycle (sfe_energy / sfe_energy_to_cut)
+        tabPanel(
+          title = i18n$t("Energy & CO2"),
+          value = "energy",
+          box(
+            title = i18n$t("Energy & CO2 footprint"),
+            width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
+            tags$p(style = "color: #555; font-size: 13px;",
+              i18n$t("Energy balance of one batch of supercritical CO2 extraction with CO2 recycle (Span-Wagner CO2 properties): pump or compressor, heaters, separators, condenser, optional drying and co-solvent evaporation, converted into electricity, fuel and CO2-equivalent emissions.")),
+            actionLink(ns("en_fill"), tagList(icon("sync"), " ", i18n$t("Fill from process inputs"))),
+            tags$h5(tags$strong(i18n$t("Process")), style = "margin-top: 12px;"),
+            fluidRow(
+              column(4, numericInput(ns("en_ext_pres"), i18n$t("Extraction pressure (bar)"), value = defaults$pres, min = 1)),
+              column(4, numericInput(ns("en_ext_temp"), i18n$t("Extraction temperature (°C)"), value = defaults$temp)),
+              column(4, numericInput(ns("en_sep_pres"), i18n$t("Separator pressure (bar)"), value = defaults$recp, min = 1)),
+              column(4, numericInput(ns("en_sep_temp"), i18n$t("Separator temperature (°C)"), value = defaults$sept)),
+              column(4, numericInput(ns("en_flow"),
+                tags$span(i18n$t("CO2 flow (kg/h)"), hlp("Mass flow of CO2. Filled from the main solvent flow (volumetric flows are converted with the CO2 density at the flow measurement conditions).", "CO2 flow")),
+                value = NA, min = 0)),
+              column(4, numericInput(ns("en_time"), i18n$t("Extraction time (min)"), value = NA, min = 1)),
+              column(4, numericInput(ns("en_load"), i18n$t("Raw material load (kg)"), value = defaults$load, min = 0)),
+              column(4, numericInput(ns("en_extract"), i18n$t("Extract per batch (kg)"), value = NA, min = 0)),
+              column(4, numericInput(ns("en_volex"), i18n$t("Extractor Volume (L)"), value = defaults$volex, min = 0)),
+              column(4, numericInput(ns("en_cosolvent"), i18n$t("Co-solvent evaporated (kg/batch)"), value = 0, min = 0)),
+              column(4, numericInput(ns("en_base_kw"), i18n$t("Base electrical load (kW)"), value = defaults$en_base_kw %||% 0, min = 0)),
+              column(4, numericInput(ns("en_loss"),
+                tags$span(i18n$t("CO2 losses (% of circulated)"), hlp("Leaks and purge per batch as a share of the circulated CO2; the vessel vent is added separately from the extractor volume and the separator pressure.", "CO2 losses")),
+                value = defaults$en_loss %||% 1, min = 0, max = 100, step = 0.5))
+            ),
+            tags$h5(tags$strong(i18n$t("Equipment and utilities"))),
+            fluidRow(
+              column(4, radioButtons(ns("en_recycle"), i18n$t("CO2 recycle"),
+                choiceNames = list(i18n$t("Liquid pump (condensed)"), i18n$t("Gas compressor")),
+                choiceValues = c("pump", "compressor"), selected = defaults$en_recycle %||% "pump")),
+              column(4, numericInput(ns("en_eff_pump"), i18n$t("Pump efficiency (%)"), value = defaults$en_eff_pump %||% 65, min = 1, max = 100)),
+              column(4, numericInput(ns("en_eff_comp"), i18n$t("Compressor efficiency (%)"), value = defaults$en_eff_comp %||% 75, min = 1, max = 100)),
+              column(4, numericInput(ns("en_eff_motor"), i18n$t("Motor efficiency (%)"), value = defaults$en_eff_motor %||% 92, min = 1, max = 100)),
+              column(4, numericInput(ns("en_chiller_cop"), i18n$t("Chiller COP"), value = defaults$en_chiller_cop %||% 3, min = 0.1, step = 0.1)),
+              column(4, numericInput(ns("en_comp_stages"), i18n$t("Compressor stages"), value = 1, min = 1, max = 5, step = 1))
+            ),
+            fluidRow(
+              column(6, radioButtons(ns("en_heat"), i18n$t("Heating"),
+                choiceNames = list(i18n$t("Electric"), i18n$t("Heat pump"), i18n$t("Natural gas"), i18n$t("LPG"), i18n$t("Fuel oil")),
+                choiceValues = c("electric", "heat_pump", "natural_gas", "lpg", "fuel_oil"),
+                selected = defaults$en_heat %||% "electric", inline = TRUE)),
+              column(3, conditionalPanel(condition = "input.en_heat == 'heat_pump'", ns = ns,
+                numericInput(ns("en_hp_cop"), i18n$t("Heat pump COP"), value = 3, min = 0.5, step = 0.1))),
+              column(3, conditionalPanel(condition = "['natural_gas','lpg','fuel_oil'].indexOf(input.en_heat) >= 0", ns = ns,
+                numericInput(ns("en_boiler_eff"), i18n$t("Boiler efficiency (%)"), value = 90, min = 1, max = 100),
+                numericInput(ns("en_pr_fuel"),
+                  tags$span(i18n$t("Fuel price (USD/kWh)"), hlp("Price per kWh of fuel (net calorific value). Needed to express fuel as electricity-equivalent utility inputs, because the cost model prices all utilities per kWh of electricity.", "Fuel price")),
+                  value = defaults$en_pr_fuel %||% 0.05, min = 0, step = 0.01)))
+            ),
+            fluidRow(
+              column(6, radioButtons(ns("en_grid"),
+                tags$span(i18n$t("Electricity emission factor"), hlp("Indicative grid factors (kg CO2e/kWh): EU-27 0.251 (EEA 2022), Turkey 0.45 (Ember 2023), World 0.48 (Ember 2023), USA 0.373 (EPA eGRID2022), UK 0.207 (DESNZ 2024). Use your supplier's value when known.", "Electricity emission factor")),
+                choiceNames = list("EU", "TR", i18n$t("World"), "US", "UK", i18n$t("Custom")),
+                choiceValues = c("EU", "TR", "World", "US", "UK", "custom"),
+                selected = defaults$en_grid %||% "EU", inline = TRUE)),
+              column(3, conditionalPanel(condition = "input.en_grid == 'custom'", ns = ns,
+                numericInput(ns("en_grid_custom"), i18n$t("kg CO2e/kWh"), value = defaults$en_grid_custom %||% 0.4, min = 0, step = 0.01))),
+              column(3, numericInput(ns("en_makeup_ef"),
+                tags$span(i18n$t("Make-up CO2 factor"), hlp("kg CO2e per kg of make-up CO2: 1 for the vented CO2 itself plus about 0.15 for its purification, liquefaction and transport (indicative).", "Make-up CO2 factor")),
+                value = defaults$en_makeup_ef %||% 1.15, min = 0, step = 0.05))
+            ),
+            fluidRow(
+              column(4, checkboxInput(ns("en_dry"), i18n$t("Include biomass drying"), value = FALSE)),
+              conditionalPanel(condition = "input.en_dry", ns = ns,
+                column(4, numericInput(ns("en_dry_feed"), i18n$t("Wet feed per batch (kg)"), value = NA, min = 0)),
+                column(2, numericInput(ns("en_dry_min"), i18n$t("Moisture in (%)"), value = 60, min = 0, max = 99)),
+                column(2, numericInput(ns("en_dry_mout"), i18n$t("Moisture out (%)"), value = 10, min = 0, max = 99)))
+            ),
+            actionButton(ns("en_run"), i18n$t("Calculate energy balance"), icon = icon("bolt"),
+                         class = "btn btn-primary", style = "color: white;")
+          ),
+          uiOutput(ns("en_kpis")),
+          fluidRow(
+            box(title = plot_box_title(i18n$t("Energy and emissions by unit operation"), "en_plot", "export_energy_csv"),
+                width = NULL, status = "primary", solidHeader = TRUE,
+                plotlyOutput(ns("en_plot"), height = "360px"))
+          ),
+          fluidRow(
+            box(title = i18n$t("Duties per batch"), width = NULL, status = "primary", solidHeader = TRUE,
+                DT::dataTableOutput(ns("en_table")),
+                div(style = "margin-top: 10px;",
+                  actionButton(ns("en_apply"), i18n$t("Use as utility power inputs"), icon = icon("plug"),
+                               class = "btn btn-success", style = "color: white;")),
+                uiOutput(ns("en_apply_note")))
+          )
+        )
       )
+    )
     )
   )
 }

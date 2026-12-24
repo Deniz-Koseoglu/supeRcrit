@@ -7,8 +7,10 @@
 # lookup and modifier-name translation live in the module's server scope; this builder only renders.
 #
 # export = list(
-#   identity   = list(name, cas, smiles, mw, Tm),
-#   conditions = list(engine, p_lo, p_hi, t_lo, t_hi, x_pct, unit_label),   # any field may be NA/NULL
+#   identity   = list(name, cas, smiles, mw, Tm, Tm_unit),                    # Tm_unit default "K"
+#   conditions = list(engine, p_lo, p_hi, t_lo, t_hi, p_unit, t_unit, x_pct),  # any field may be NA/NULL;
+#                                                                              # p_unit/t_unit default bar/°C
+#   (pressures / temperatures arrive already converted to the display units by the caller)
 #   summary    = list(best, gain_label, gain_range, n_tested),
 #   ranking    = data.frame(CoSolvent, Gain, Enh, Sol, Sustainability, Notes),  # cells pre-formatted strings
 #   unit_label = "mol/mol" | "g/kg",
@@ -32,7 +34,7 @@ build_cosolv_pdf_report <- function(export, i18n, file, company = "supeRcrit", l
     if (!is.null(id$name) && !is.na(id$name))   sprintf("%s: %s", t("Name"), id$name) else "",
     if (!is.null(id$cas) && !is.na(id$cas))     sprintf("%s: %s", t("CAS"), id$cas) else "",
     if (!is.null(id$mw) && isTRUE(is.finite(id$mw)))  sprintf("%s: %s g/mol", t("Molecular weight"), formatC(id$mw, format = "f", digits = 2)) else "",
-    if (!is.null(id$Tm) && isTRUE(is.finite(id$Tm)))  sprintf("%s: %s K", t("Melting Point"), formatC(id$Tm, format = "f", digits = 1)) else "",
+    if (!is.null(id$Tm) && isTRUE(is.finite(id$Tm)))  sprintf("%s: %s %s", t("Melting Point"), formatC(id$Tm, format = "f", digits = 1), id$Tm_unit %||% "K") else "",
     if (!is.null(id$smiles) && !is.na(id$smiles) && nzchar(id$smiles)) sprintf("SMILES: %s", id$smiles) else ""))
   if (length(idparts))
     blocks <- c(blocks, list(rp_section_block(t("Solute")),
@@ -42,8 +44,8 @@ build_cosolv_pdf_report <- function(export, i18n, file, company = "supeRcrit", l
   cd <- export$conditions %||% list()
   cdpairs <- Filter(Negate(is.null), list(
     if (!is.null(cd$engine) && nzchar(cd$engine)) list(label = t("Prediction engine"), value = cd$engine) else NULL,
-    if (isTRUE(is.finite(cd$p_lo)) && isTRUE(is.finite(cd$p_hi))) list(label = t("Pressure grid"), value = sprintf("%g – %g bar", cd$p_lo, cd$p_hi)) else NULL,
-    if (isTRUE(is.finite(cd$t_lo)) && isTRUE(is.finite(cd$t_hi))) list(label = t("Temperature grid"), value = sprintf("%g – %g °C", cd$t_lo, cd$t_hi)) else NULL,
+    if (isTRUE(is.finite(cd$p_lo)) && isTRUE(is.finite(cd$p_hi))) list(label = t("Pressure grid"), value = sprintf("%g – %g %s", cd$p_lo, cd$p_hi, cd$p_unit %||% "bar")) else NULL,
+    if (isTRUE(is.finite(cd$t_lo)) && isTRUE(is.finite(cd$t_hi))) list(label = t("Temperature grid"), value = sprintf("%g – %g %s", cd$t_lo, cd$t_hi, cd$t_unit %||% "°C")) else NULL,
     if (isTRUE(is.finite(cd$x_pct))) list(label = t("Co-Solvent Mole Fraction (%)"), value = sprintf("%g%%", cd$x_pct)) else NULL))
   if (length(cdpairs))
     blocks <- c(blocks, list(rp_section_block(t("Screening conditions")), rp_keyvals_block(cdpairs, size = 10)))

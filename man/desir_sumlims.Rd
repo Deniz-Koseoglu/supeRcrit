@@ -4,7 +4,17 @@
 \alias{desir_sumlims}
 \title{Summarize desirability optimization factor and response limits}
 \usage{
-desir_sumlims(doe_df, c_facs, uc_facs, resps, obj, frng, dsrng, wts)
+desir_sumlims(
+  doe_df,
+  c_facs,
+  uc_facs,
+  resps,
+  obj,
+  frng,
+  dsrng,
+  wts,
+  imp = NULL
+)
 }
 \arguments{
 \item{doe_df}{A \code{data.frame} containing coded and uncoded factors as well as all responses.}
@@ -23,6 +33,8 @@ Each element must contain minimum, maximum, and (optionally) target values of fa
 and maximum limits for that response.}
 
 \item{wts}{A \code{list} of desirability function weights with length identical to that of \code{resps}.}
+
+\item{imp}{An optional \code{numeric} vector of response importances (added as column \code{importance}).}
 }
 \value{
 A \code{list} of length 2 containing \code{data.frame} objects summarizing the lower and upper limits of

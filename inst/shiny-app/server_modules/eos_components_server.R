@@ -10,6 +10,46 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
   ns <- session$ns
   i18n_r <- reactive({ i18n })
 
+  # ---- Display units (utils/units.R) ------------------------------------
+  # Calculations and the stored result stay in the module's internal units; only the user boundary converts.
+  #   Tc, Tb, Psat evaluation temperatures, VLE-point T : internal K. Shown in K while the temperature
+  #       preference is the default (degC) - exactly as before - otherwise in the preferred unit (K or degF).
+  #   Psat (pure-component vapour pressure)            : internal atm. Shown in atm while the pressure
+  #       preference is the default (bar) - as before - otherwise in the preferred unit (MPa / psi / atm).
+  #   VLE-point bubble pressure                        : internal bar -> preferred pressure unit (q = "P").
+  # So the default preference (bar, degC) shows exactly what this module always showed.
+  if (!exists("u_out", mode = "function")) source(system.file("shiny-app", "utils", "units.R", package = "supeRcrit"), local = TRUE)
+  tabs_unit <- function() { u <- units_pref()$T; if (identical(u, "C")) "K" else u }
+  psat_unit <- function() { u <- units_pref()$P; if (identical(u, "bar")) "atm" else u }
+  tabs_out  <- function(x) { u <- tabs_unit(); if (is.null(x) || u == "K") x else u_out(x, "Tabs", unit = u) }
+  tabs_in   <- function(x) { u <- tabs_unit(); if (is.null(x) || u == "K") x else u_in(x, "Tabs", unit = u) }
+  tabs_lab  <- function() u_lab("Tabs", unit = tabs_unit())
+  t_default <- function() identical(tabs_unit(), "K")
+  psat_out  <- function(p) { u <- psat_unit(); if (is.null(p) || u == "atm") p else u_out(p * 1.01325, "P", unit = u) }
+  psat_lab  <- function() u_lab("P", unit = psat_unit())
+  p_default <- function() identical(psat_unit(), "atm")
+  # "(K)" / "(bar)" inside an already-translated label or help text -> the display unit
+  relab_T <- function(s) if (t_default()) s else gsub("\\((K|\u041a)\\)", paste0("(", tabs_lab(), ")"), s)
+  relab_P <- function(s) if (identical(units_pref()$P, "bar")) s else
+    gsub("\\((bar|\u0431\u0430\u0440)\\)", paste0("(", u_lab("P"), ")"), s)
+  # Display value of a server-rendered T / P input: its current value, converted when the unit it was last
+  # shown in differs from the current preference (a unit switch keeps the same physical value); the
+  # internal `default` (converted) when the input does not exist yet. q = "Tabs" (K) or "P" (bar).
+  .u_shown <- new.env(parent = emptyenv())
+  .u_now <- function(q) if (q == "Tabs") tabs_unit() else units_pref()$P
+  .u_conv_in  <- function(x, q, unit) if (q == "Tabs") { if (unit == "K") x else u_in(x, "Tabs", unit = unit) } else u_in(x, "P", unit = unit)
+  .u_conv_out <- function(x, q, unit) if (q == "Tabs") { if (unit == "K") x else u_out(x, "Tabs", unit = unit) } else u_out(x, "P", unit = unit)
+  .u_val <- function(id, q, default, digits = 2) {
+    now <- .u_now(q); old <- .u_shown[[id]] %||% now
+    cur <- isolate(input[[id]]); .u_shown[[id]] <- now
+    if (is.null(cur)) return(if (is.null(default) || identical(now, if (q == "Tabs") "K" else "bar")) default
+                             else round(.u_conv_out(suppressWarnings(as.numeric(default)), q, now), digits))
+    if (identical(old, now)) cur else round(.u_conv_out(.u_conv_in(suppressWarnings(as.numeric(cur)), q, old), q, now), digits)
+  }
+  # range-badge text in the display unit (integers as before in the default units)
+  rng_txt <- function(lo, hi) if (t_default()) paste0(lo, "\u2013", hi) else
+    paste0(round(tabs_out(lo)), "\u2013", round(tabs_out(hi)))
+
   # ---- constants --------------------------------------------------------
   TC_RANGE <- c(200, 1200); TB_RANGE <- c(200, 900); TEVAL_RANGE <- c(150, 1000)
   gcm_max_order <- c("manual" = 0, "JR" = 1, "JR_corr" = 1, "SB" = 1, "SB_corr" = 1,
@@ -28,8 +68,8 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
   # Example presets only seed the input fields; dc is always re-regressed.
   presets <- list(
     `Limonene`          = list(smiles = "CC1=CCC(CC1)C(=C)C",  cas = "5989-27-5", Tc = 660.0, Tb = 449.65, model = "gceos"),
-    `Squalene`          = list(smiles = "CC(=CCCC(=CCCC(=CCCC=C(C)CCC=C(C)CCC=C(C)CCC=C(C)C)C)C)C",
-                               cas = "111-02-4", Tc = 795.0, Tb = 694.55, model = "gceos"),
+    `Squalene`          = list(smiles = "CC(=CCCC(=CCCC(=CCCC=C(C)CCC=C(C)CCC=C(C)C)C)C)C",
+                               cas = "111-02-4", Tc = 838.1, Tb = 694.55, model = "gceos-hmw"),
     `Linalool`          = list(smiles = "CC(C)=CCCC(C)(O)C=C", cas = "78-70-6", Tc = 630.5, Tb = 471.15, model = "gceos"),
     `n-Decane`          = list(smiles = "CCCCCCCCCC",          cas = "124-18-5", Tc = 617.7, Tb = 447.30, model = "gceos"),
     `Lauric acid (FFA)` = list(smiles = "CCCCCCCCCCCC(=O)O",   cas = "143-07-7", Tc = 743.0, Tb = 571.85, model = "gcaeos")
@@ -78,15 +118,18 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
   # numeric input with a range badge recoloured live (runjs) to red when out of
   # range. The HTML label text is wrapped in ONE span so its internal spaces
   # survive the flex layout (separate HTML nodes would each become flex items).
+  # `value` is in the display temperature unit; `lo` / `hi` are the internal (K) bounds.
   badge_num <- function(id_in, badge_id, label_html, helptxt, value, lo, hi, step) {
-    bad <- is.null(value) || is.na(value) || value < lo || value > hi
+    vk <- tabs_in(value)
+    bad <- is.null(vk) || is.na(vk) || vk < lo || vk > hi
     tags$div(
       tags$label(class = "control-label", style = "display:flex; align-items:center; justify-content:space-between; width:100%;",
         tags$span(HTML(label_html), input_help(i18n_r()$t(helptxt), buttonLabel = i18n_r()$t("OK"))),
-        tags$span(paste0(lo, "–", hi), id = ns(badge_id),
+        tags$span(rng_txt(lo, hi), id = ns(badge_id),
           style = sprintf("font-size:10px; padding:1px 5px; border-radius:3px; background-color:%s; color:white; font-weight:normal;",
                           if (bad) "#dc3545" else "#6c757d"))),
-      numericInput(ns(id_in), label = NULL, value = value, min = lo, max = hi, step = step))
+      numericInput(ns(id_in), label = NULL, value = value,
+        min = if (t_default()) lo else round(tabs_out(lo), 2), max = if (t_default()) hi else round(tabs_out(hi), 2), step = step))
   }
   # Group-order selector: a labelled DROPDOWN ("All available orders" = 0, or a cap up to the method's max
   # order), matching the system used in Solute Characterization (the numeric+badge input was retired along
@@ -191,11 +234,14 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
 
   # Switches the Tc / Tb method to Manual and sets its value. While a GCM method is selected the manual
   # field is not in the page, so the value is also kept here for the side UI to pick up when it re-renders.
+  # `value` is internal (K); the field shows it in the display temperature unit.
   pending_manual <- list()
   set_manual <- function(which, value) {
     if (!identical(input[[paste0(which, "_method")]] %||% "manual", "manual")) pending_manual[[which]] <<- list(value = value)
     updateSelectInput(session, paste0(which, "_method"), selected = "manual")
-    updateNumericInput(session, paste0(which, "_manual"), value = value)
+    shown <- if (t_default() || is.null(value) || is.na(value)) value else round(tabs_out(value), 2)
+    .u_shown[[paste0(which, "_manual")]] <- tabs_unit()
+    updateNumericInput(session, paste0(which, "_manual"), value = shown)
   }
 
   observeEvent(input$confirm_example, {
@@ -231,6 +277,20 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     removeModal()
     showNotification(sprintf(i18n$t("Loaded '%s' from the database."), row$name), type = "message", duration = 3)
   })
+
+  # ---- Compound handed over from Solute Characterization ("Send to Process Simulation") ----
+  observeEvent(session$userData$xfer$compound, {
+    cmp <- session$userData$xfer$compound
+    if (is.null(cmp) || !identical(cmp$target, "eos")) return()
+    name_on(TRUE); smiles_on(TRUE)
+    updateTextInput(session, "cas",    value = if (!is.na(cmp$cas %||% NA))    cmp$cas    else "")
+    updateTextInput(session, "name",   value = if (!is.na(cmp$name %||% NA))   cmp$name   else "")
+    updateTextInput(session, "smiles", value = cmp$smiles)
+    if (isTRUE(is.finite(cmp$Tc))) set_manual("tc", round(cmp$Tc, 2))
+    if (isTRUE(is.finite(cmp$Tb))) set_manual("tb", round(cmp$Tb, 2))
+    showNotification(sprintf(i18n_r()$t("Loaded '%s' from Solute Characterization (Tc and Tb copied as manual values)."),
+                             cmp$name %||% cmp$smiles), type = "message", duration = 5)
+  }, ignoreInit = FALSE)  # FALSE: modules start on demand, so the hand-off can predate this observer
 
   # ---- Add to Database: the form is embedded in the Load-from-Database modal; save in place + refresh. ----
   observeEvent(input$db_add_save, {
@@ -285,21 +345,29 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
 
   output$tc_side_ui <- renderUI({
     m <- input$tc_method %||% "manual"
+    units_pref()                                             # re-render (converted value + unit label) on a unit change
     pv <- NULL; if (m == "manual") { pv <- pending_manual$tc; pending_manual$tc <<- NULL }
-    if (m == "manual")
-      badge_num("tc_manual", "tc_badge", "<i>T</i><sub>c</sub> (K)",
-        "Critical temperature in Kelvin.", if (!is.null(pv)) pv$value else isolate(input$tc_manual) %||% NA_real_, TC_RANGE[1], TC_RANGE[2], 1)
-    else gorder_input("tc_gorder", "tc_gorder_badge", m)
+    if (m == "manual") {
+      val <- .u_val("tc_manual", "Tabs", NA_real_)
+      if (!is.null(pv)) val <- if (t_default() || is.na(pv$value)) pv$value else round(tabs_out(pv$value), 2)
+      badge_num("tc_manual", "tc_badge", paste0("<i>T</i><sub>c</sub> (", tabs_lab(), ")"),
+        if (t_default()) "Critical temperature in Kelvin." else "Critical temperature, in the temperature unit selected in Settings.",
+        val, TC_RANGE[1], TC_RANGE[2], 1)
+    } else gorder_input("tc_gorder", "tc_gorder_badge", m)
   })
   outputOptions(output, "tc_side_ui", suspendWhenHidden = FALSE)
 
   output$tb_side_ui <- renderUI({
     m <- input$tb_method %||% "manual"
+    units_pref()                                             # re-render (converted value + unit label) on a unit change
     pv <- NULL; if (m == "manual") { pv <- pending_manual$tb; pending_manual$tb <<- NULL }
-    if (m == "manual")
-      badge_num("tb_manual", "tb_badge", "<i>T</i><sub>b</sub> (K)",
-        "Normal boiling point in Kelvin (Psat = 1 atm).", if (!is.null(pv)) pv$value else isolate(input$tb_manual) %||% NA_real_, TB_RANGE[1], TB_RANGE[2], 0.1)
-    else gorder_input("tb_gorder", "tb_gorder_badge", m)
+    if (m == "manual") {
+      val <- .u_val("tb_manual", "Tabs", NA_real_)
+      if (!is.null(pv)) val <- if (t_default() || is.na(pv$value)) pv$value else round(tabs_out(pv$value), 2)
+      badge_num("tb_manual", "tb_badge", paste0("<i>T</i><sub>b</sub> (", tabs_lab(), ")"),
+        if (t_default()) "Normal boiling point in Kelvin (Psat = 1 atm)." else "Normal boiling point (Psat = 1 atm), in the temperature unit selected in Settings.",
+        val, TB_RANGE[1], TB_RANGE[2], 0.1)
+    } else gorder_input("tb_gorder", "tb_gorder_badge", m)
   })
   outputOptions(output, "tb_side_ui", suspendWhenHidden = FALSE)
 
@@ -320,13 +388,17 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
 
   output$dc_vle_ui <- renderUI({
     if ((input$dc_method %||% "boiling") != "vle") return(NULL)
+    units_pref()                                             # re-render (converted values + unit labels) on a unit change
+    pdef <- identical(units_pref()$P, "bar")
     fluidRow(
       column(4, numericInput(ns("dc_vle_T"),
-        tags$span(HTML("<i>T</i> (K)"), input_help(i18n_r()$t("Temperature of the binary CO2 + solute VLE data point (K)."), buttonLabel = i18n_r()$t("OK"))),
-        value = isolate(input$dc_vle_T) %||% 313.15, min = 250, max = 600, step = 1)),
+        tags$span(HTML(paste0("<i>T</i> (", tabs_lab(), ")")), input_help(relab_T(i18n_r()$t("Temperature of the binary CO2 + solute VLE data point (K).")), buttonLabel = i18n_r()$t("OK"))),
+        value = .u_val("dc_vle_T", "Tabs", 313.15),
+        min = if (t_default()) 250 else round(tabs_out(250), 2), max = if (t_default()) 600 else round(tabs_out(600), 2), step = 1)),
       column(4, numericInput(ns("dc_vle_P"),
-        tags$span(HTML("<i>P</i><sub>bub</sub> (bar)"), input_help(i18n_r()$t("Measured bubble pressure of the CO2 + solute mixture at that temperature and liquid composition (bar)."), buttonLabel = i18n_r()$t("OK"))),
-        value = isolate(input$dc_vle_P) %||% 80, min = 1, max = 1000, step = 1)),
+        tags$span(HTML(paste0("<i>P</i><sub>bub</sub> (", u_lab("P"), ")")), input_help(relab_P(i18n_r()$t("Measured bubble pressure of the CO2 + solute mixture at that temperature and liquid composition (bar).")), buttonLabel = i18n_r()$t("OK"))),
+        value = .u_val("dc_vle_P", "P", 80, digits = 4),
+        min = if (pdef) 1 else signif(u_out(1, "P"), 4), max = if (pdef) 1000 else signif(u_out(1000, "P"), 4), step = 1)),
       column(4, numericInput(ns("dc_vle_x"),
         tags$span(HTML("<i>x</i><sub>solute</sub>"), input_help(i18n_r()$t("Liquid-phase mole fraction of the solute (the remainder is CO2), between 0 and 1."), buttonLabel = i18n_r()$t("OK"))),
         value = isolate(input$dc_vle_x) %||% 0.2, min = 0.001, max = 0.999, step = 0.01)))
@@ -335,19 +407,23 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
 
   # ---- vapour-pressure evaluation temperatures (tag input) -------------
   output$teval_ui <- renderUI({
-    cur <- isolate(input$teval) %||% (defaults$teval %||% c("350", "400", "450"))
+    units_pref()                                             # re-render (converted chips + unit label) on a unit change
+    cur <- .u_val("teval", "Tabs", defaults$teval %||% c("350", "400", "450"))
+    cur <- if (is.numeric(cur)) as.character(cur) else cur
+    # chip colouring bounds in the display unit (unchanged integers in the default units)
+    js_rng <- if (t_default()) sprintf("%d", TEVAL_RANGE) else sprintf("%.2f", tabs_out(TEVAL_RANGE))
     chip_render <- I(sprintf("{ item: function(item, escape) {
         var val = parseFloat(item.value);
-        var oor = isNaN(val) || val < %d || val > %d;
+        var oor = isNaN(val) || val < %s || val > %s;
         var style = oor ? 'background-color:#dc3545; border-color:#dc3545; color:white;' : '';
         return '<div class=\"item\" style=\"' + style + '\">' + escape(item.value) + '</div>';
-      } }", TEVAL_RANGE[1], TEVAL_RANGE[2]))
+      } }", js_rng[1], js_rng[2]))
     tags$div(
       tags$label(class = "control-label", style = "display:flex; align-items:center; justify-content:space-between; width:100%;",
-        tags$span(HTML(paste0(i18n_r()$t("Evaluate"), " <i>P</i><sub>sat</sub> ", i18n_r()$t("at temperatures (K)"))),
-          input_help(i18n_r()$t("One or more temperatures (K) at which to report the pure-component vapour pressure. Type a value and press Enter; up to 10 are allowed."),
+        tags$span(HTML(paste0(i18n_r()$t("Evaluate"), " <i>P</i><sub>sat</sub> ", relab_T(i18n_r()$t("at temperatures (K)")))),
+          input_help(relab_T(i18n_r()$t("One or more temperatures (K) at which to report the pure-component vapour pressure. Type a value and press Enter; up to 10 are allowed.")),
                      title = i18n_r()$t("Evaluation Temperatures"), buttonLabel = i18n_r()$t("OK"))),
-        tags$span(paste0(TEVAL_RANGE[1], "–", TEVAL_RANGE[2]), id = ns("teval_badge"),
+        tags$span(rng_txt(TEVAL_RANGE[1], TEVAL_RANGE[2]), id = ns("teval_badge"),
           style = "font-size:10px; padding:1px 5px; border-radius:3px; background-color:#6c757d; color:white; font-weight:normal;")),
       selectizeInput(ns("teval"), label = NULL, choices = as.character(cur), selected = as.character(cur),
         multiple = TRUE, width = "100%",
@@ -357,10 +433,10 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
   outputOptions(output, "teval_ui", suspendWhenHidden = FALSE)
 
   # ---- live range-badge recolouring ------------------------------------
-  observeEvent(input$tc_manual, recolor("tc_badge", input$tc_manual, TC_RANGE[1], TC_RANGE[2]), ignoreInit = TRUE)
-  observeEvent(input$tb_manual, recolor("tb_badge", input$tb_manual, TB_RANGE[1], TB_RANGE[2]), ignoreInit = TRUE)
+  observeEvent(input$tc_manual, recolor("tc_badge", tabs_in(input$tc_manual), TC_RANGE[1], TC_RANGE[2]), ignoreInit = TRUE)
+  observeEvent(input$tb_manual, recolor("tb_badge", tabs_in(input$tb_manual), TB_RANGE[1], TB_RANGE[2]), ignoreInit = TRUE)
   observeEvent(input$teval, {
-    v <- suppressWarnings(as.numeric(input$teval))
+    v <- tabs_in(suppressWarnings(as.numeric(input$teval)))
     recolor("teval_badge", v, TEVAL_RANGE[1], TEVAL_RANGE[2])
   }, ignoreInit = TRUE, ignoreNULL = FALSE)
 
@@ -369,14 +445,14 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     bad <- c()
     # Group order is now a bounded dropdown (always valid), so only the manual T inputs need range checks.
     if ((input$tc_method %||% "manual") == "manual") {
-      v <- input$tc_manual
+      v <- tabs_in(input$tc_manual)
       if (is.null(v) || is.na(v) || v < TC_RANGE[1] || v > TC_RANGE[2]) bad <- c(bad, i18n$t("Critical Temperature"))
     }
     if ((input$tb_method %||% "manual") == "manual") {
-      v <- input$tb_manual
+      v <- tabs_in(input$tb_manual)
       if (is.null(v) || is.na(v) || v < TB_RANGE[1] || v > TB_RANGE[2]) bad <- c(bad, i18n$t("Boiling Point"))
     }
-    tev <- suppressWarnings(as.numeric(input$teval))
+    tev <- tabs_in(suppressWarnings(as.numeric(input$teval)))
     if (length(tev) == 0 || any(is.na(tev)) || any(tev < TEVAL_RANGE[1] | tev > TEVAL_RANGE[2]))
       bad <- c(bad, i18n$t("Evaluation Temperatures"))
     if (length(bad) == 0) return(NULL)
@@ -390,7 +466,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     mols <- setdiff(rownames(ps$decomp), "CO2")
     mol <- input$picker_mol %||% mols[1]
     if (!mol %in% mols) { showNotification(i18n$t("Pick a supported molecule."), type = "error"); return() }
-    tev <- suppressWarnings(as.numeric(input$teval))
+    tev <- tabs_in(suppressWarnings(as.numeric(input$teval)))
     if (length(tev) == 0 || any(is.na(tev)) || any(tev < TEVAL_RANGE[1] | tev > TEVAL_RANGE[2])) {
       showNotification(paste(i18n$t("Out of range:"), i18n$t("Evaluation Temperatures")), type = "error"); return() }
 
@@ -468,7 +544,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
       }
       # Effective method per property + the value/origin it should use.
       tb_method <- tb_method0; tc_method <- tc_method0
-      tb_val <- suppressWarnings(as.numeric(input$tb_manual)); tc_val <- suppressWarnings(as.numeric(input$tc_manual))
+      tb_val <- tabs_in(suppressWarnings(as.numeric(input$tb_manual))); tc_val <- tabs_in(suppressWarnings(as.numeric(input$tc_manual)))
       if (tb_method0 == "database") { if (is.finite(db_tb)) { tb_method <- "manual"; tb_val <- db_tb; tb_origin <- "db" } else { tb_method <- "JR"; tb_origin <- "gcm" } }
       if (tc_method0 == "database") { if (is.finite(db_tc)) { tc_method <- "manual"; tc_val <- db_tc; tc_origin <- "db" } else { tc_method <- "JR"; tc_origin <- "gcm" } }
       use_gcm <- tc_method != "manual" || tb_method != "manual"
@@ -522,8 +598,8 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
           gceos_dc_ester(groups)
         } else if (dc_method == "vle") {
           co2 <- list(groups = c(CO2 = 1), dc = 3.1289, Tc = 304.2)
-          gceos_fit_dc_vle(groups, Tc = Tc, T = as.numeric(input$dc_vle_T %||% 313.15),
-            Pbub = as.numeric(input$dc_vle_P %||% 80) * 0.986923,
+          gceos_fit_dc_vle(groups, Tc = Tc, T = if (is.null(input$dc_vle_T)) 313.15 else tabs_in(as.numeric(input$dc_vle_T)),
+            Pbub = (if (is.null(input$dc_vle_P)) 80 else u_in(as.numeric(input$dc_vle_P), "P")) * 0.986923,
             x_solute = as.numeric(input$dc_vle_x %||% 0.2),
             solvent = co2, model = model, dc_range = c(2, 12))
         } else {
@@ -536,7 +612,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
       }
       incProgress(0.3)
 
-      tev <- sort(unique(suppressWarnings(as.numeric(input$teval))))
+      tev <- sort(unique(tabs_in(suppressWarnings(as.numeric(input$teval)))))
       comp <- list(groups = groups, Tc = Tc, dc = dc, n = 1)
       psat_P <- if (!is.na(dc)) sapply(tev, function(tt)
         tryCatch(suppressWarnings(gceos_psat(tt, comp, model)), error = function(e) NA_real_)) else rep(NA_real_, length(tev))
@@ -596,6 +672,12 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
   # ---- results (viz inline, left of the group table) -------------------
   output$results <- renderUI({
     r <- eos_state$result; req(r)
+    units_pref()                                             # re-render in the new display units on a unit change
+    # temperatures in the display unit: unchanged (raw K) in the default units, 2 decimals otherwise
+    t_cell <- function(x) if (t_default()) x else fmt_num(tabs_out(x), 2)
+    t_val  <- function(x) if (t_default()) fmt_num(x) else fmt_num(tabs_out(x), 2)
+    # Psat in the display unit (4 decimals in atm as before; 4 significant digits in another unit)
+    p_cell <- function(p) if (p_default()) fmt_num(p) else formatC(psat_out(p), digits = 4, format = "fg")
     meth_lbl <- function(m) {
       if (m == "manual") return(i18n_r()$t("manual"))
       lbl <- method_labels[m]; if (is.na(lbl)) lbl <- m
@@ -659,7 +741,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     has_supercrit <- FALSE; has_lowT <- FALSE
     psat_cell <- function(i) {
       p <- r$psat_P[i]
-      if (!is.na(p)) return(tags$td(fmt_num(p)))
+      if (!is.na(p)) return(tags$td(p_cell(p)))
       if (!is.null(r$tc_eos) && !is.na(r$tc_eos)) {
         if (r$psat_T[i] >= r$tc_eos) { has_supercrit <<- TRUE
           return(tags$td(HTML("<span style='color:#6c757d;'>&gt; <i>T</i><sub>c</sub></span>"))) }
@@ -668,7 +750,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
           i18n_r()$t("Saturation pressure too low to resolve at this temperature (below the solver range)."))))) }
       tags$td("—")
     }
-    psat_rows <- lapply(seq_along(r$psat_T), function(i) tags$tr(tags$td(tags$strong(r$psat_T[i])), psat_cell(i)))
+    psat_rows <- lapply(seq_along(r$psat_T), function(i) tags$tr(tags$td(tags$strong(t_cell(r$psat_T[i]))), psat_cell(i)))
     psat_note <- if (has_supercrit || has_lowT) tags$p(style = "font-size:12px; color:#6c757d; font-style:italic; margin:4px 0 0 0;",
       HTML(paste0(
         if (has_supercrit) paste0("<b>&gt; <i>T</i><sub>c</sub></b>: ", i18n_r()$t("above the model critical temperature (supercritical).")) else "",
@@ -676,8 +758,8 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
         if (has_lowT) paste0("<b>&lt; range</b>: ", i18n_r()$t("saturation pressure too low to resolve at this temperature.")) else ""))) else NULL
     psat_table <- tags$table(class = TBL, style = tbl_style,
       tags$thead(tags$tr(
-        tags$th(style = "width:50%; background-color:#eaf3f8;", HTML("<i>T</i> (K)")),
-        tags$th(style = "width:50%; background-color:#eaf3f8;", HTML("<i>P</i><sub>sat</sub> (atm)")))),
+        tags$th(style = "width:50%; background-color:#eaf3f8;", HTML(paste0("<i>T</i> (", tabs_lab(), ")"))),
+        tags$th(style = "width:50%; background-color:#eaf3f8;", HTML(paste0("<i>P</i><sub>sat</sub> (", psat_lab(), ")"))))),
       tags$tbody(psat_rows))
 
     # Parameters: label (italic symbol + full name) | value (+ muted method + optional viz button).
@@ -689,8 +771,8 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
         tags$th(style = "width:60%; background-color:#fff3e0;", i18n_r()$t("Parameter")),
         tags$th(style = "width:40%; background-color:#fff3e0;", i18n_r()$t("Value")))),
       tags$tbody(
-        param_row(paste0("<i>T</i><sub>c</sub> (", i18n_r()$t("Critical Temperature"), ")"), paste0(fmt_num(r$Tc), " K"), meth_lbl_prop("tc"), tc_btn),
-        param_row(paste0("<i>T</i><sub>b</sub> (", i18n_r()$t("Boiling Point"), ")"), paste0(fmt_num(r$Tb), " K"), meth_lbl_prop("tb"), tb_btn),
+        param_row(paste0("<i>T</i><sub>c</sub> (", i18n_r()$t("Critical Temperature"), ")"), paste0(t_val(r$Tc), " ", tabs_lab()), meth_lbl_prop("tc"), tc_btn),
+        param_row(paste0("<i>T</i><sub>b</sub> (", i18n_r()$t("Boiling Point"), ")"), paste0(t_val(r$Tb), " ", tabs_lab()), meth_lbl_prop("tb"), tb_btn),
         param_row(paste0("<i>d</i><sub>c</sub> (", i18n_r()$t("Critical Diameter"), ")"), paste0(fmt_num(r$dc), " cm/mol"), i18n_r()$t("fitted")),
         if (length(r$assoc) > 0) param_row(i18n_r()$t("Associating groups"), paste(r$assoc, collapse = ", "))
       ))
@@ -700,7 +782,10 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     vapour_content <- if (n_fin == 1) {
       ip <- which(is.finite(r$psat_P))[1]
       div(tags$p(style = "margin:4px 0; font-size:14px;",
-            HTML(sprintf(i18n_r()$t("Estimated <i>P</i><sub>sat</sub> &asymp; <b>%s atm</b> at %s K."), fmt_num(r$psat_P[ip]), r$psat_T[ip]))),
+            HTML(if (t_default() && p_default())
+              sprintf(i18n_r()$t("Estimated <i>P</i><sub>sat</sub> &asymp; <b>%s atm</b> at %s K."), fmt_num(r$psat_P[ip]), r$psat_T[ip])
+            else sprintf(i18n_r()$t("Estimated <i>P</i><sub>sat</sub> &asymp; <b>%1$s %2$s</b> at %3$s %4$s."),
+                         p_cell(r$psat_P[ip]), psat_lab(), t_cell(r$psat_T[ip]), tabs_lab()))),
           if (length(r$psat_T) > 1) tags$small(class = "text-muted", i18n_r()$t("Other temperatures fall outside the resolvable range.")))
     } else div(style = "display:flex; flex-direction:column; height:100%;",
       div(style = "flex:1 1 auto; min-height:0;", psat_table),
@@ -740,14 +825,14 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
 
   output$psat_plot <- plotly::renderPlotly({
     r <- eos_state$result; req(r, length(r$psat_T) > 2)
-    df <- data.frame(T = r$psat_T, P = r$psat_P); df <- df[!is.na(df$P), ]
+    df <- data.frame(T = tabs_out(r$psat_T), P = psat_out(r$psat_P)); df <- df[!is.na(df$P), ]   # display units
     req(nrow(df) >= 2)
     p <- plotly::plot_ly(df, x = ~T, y = ~P, type = "scatter", mode = "lines+markers",
       line = list(color = "#27ae60", width = 2), marker = list(color = "#27ae60", size = 8),
-      hovertemplate = "T = %{x:.1f} K<br>Psat = %{y:.4g} atm<extra></extra>")
+      hovertemplate = paste0("T = %{x:.1f} ", tabs_lab(), "<br>Psat = %{y:.4g} ", psat_lab(), "<extra></extra>"))
     plotly::layout(p,
-      xaxis = list(title = "<i>T</i> (K)", zeroline = FALSE),
-      yaxis = list(title = "<i>P</i><sub>sat</sub> (atm)", zeroline = FALSE, rangemode = "tozero"),
+      xaxis = list(title = paste0("<i>T</i> (", tabs_lab(), ")"), zeroline = FALSE),
+      yaxis = list(title = paste0("<i>P</i><sub>sat</sub> (", psat_lab(), ")"), zeroline = FALSE, rangemode = "tozero"),
       margin = list(l = 55, r = 10, t = 10, b = 45))
   })
 
@@ -775,13 +860,14 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     rows <- list()
     add <- function(lbl, v) if (!is.null(v) && length(v) == 1 && is.finite(suppressWarnings(as.numeric(v))))
       rows[[length(rows) + 1L]] <<- data.frame(Property = lbl, Value = signif(as.numeric(v), 5), check.names = FALSE)
+    tu <- paste0("(", tabs_lab(), ")")                                # "(K)" in the default units
     if (pm) {
-      add(paste0(rp_pm_quote(i18n_r()$t("Critical temperature")), "~italic(T)[c]~", rp_pm_quote("(K)")), r$Tc)
-      add(paste0(rp_pm_quote(i18n_r()$t("Boiling point")), "~italic(T)[b]~", rp_pm_quote("(K)")), r$Tb)
+      add(paste0(rp_pm_quote(i18n_r()$t("Critical temperature")), "~italic(T)[c]~", rp_pm_quote(tu)), tabs_out(r$Tc))
+      add(paste0(rp_pm_quote(i18n_r()$t("Boiling point")), "~italic(T)[b]~", rp_pm_quote(tu)), tabs_out(r$Tb))
       add(paste0(rp_pm_quote(i18n_r()$t("Critical diameter")), "~italic(d)[c]~", '"(cm/mol"^{1/3}*")"'), r$dc)
     } else {
-      add(paste0(i18n_r()$t("Critical temperature"), " Tc (K)"), r$Tc)
-      add(paste0(i18n_r()$t("Boiling point"), " Tb (K)"), r$Tb)
+      add(paste0(i18n_r()$t("Critical temperature"), " Tc ", tu), tabs_out(r$Tc))
+      add(paste0(i18n_r()$t("Boiling point"), " Tb ", tu), tabs_out(r$Tb))
       add(i18n_r()$t("Critical diameter dc (cm/mol^(1/3))"), r$dc)
     }
     if (!length(rows)) return(NULL)
@@ -789,29 +875,44 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
   }
   .comp_psat_gg <- function() {
     r <- eos_state$result; if (is.null(r) || length(r$psat_T %||% numeric(0)) < 2) return(NULL)
-    df <- data.frame(T = r$psat_T, P = r$psat_P); df <- df[is.finite(df$P), , drop = FALSE]; if (nrow(df) < 2) return(NULL)
+    df <- data.frame(T = tabs_out(r$psat_T), P = psat_out(r$psat_P)); df <- df[is.finite(df$P), , drop = FALSE]; if (nrow(df) < 2) return(NULL)
+    plab <- paste0("(", psat_lab(), ")")
     ggplot2::ggplot(df, ggplot2::aes(x = T, y = P)) +
       ggplot2::geom_line(colour = "#27ae60", linewidth = 0.8) + ggplot2::geom_point(colour = "#27ae60", size = 1.6) +
-      ggplot2::labs(x = "T (K)", y = expression(P[sat] ~ "(atm)")) + ggplot2::theme_minimal(base_size = 12)
+      ggplot2::labs(x = paste0("T (", tabs_lab(), ")"), y = as.expression(bquote(P[sat] ~ .(plab)))) + ggplot2::theme_minimal(base_size = 12)
   }
+  # Psat table in the display units (CSV + PDF); plain column names T_<unit> / Psat_<unit> (T_K / Psat_atm by default)
+  .comp_psat_df <- function() {
+    r <- eos_state$result; if (is.null(r) || length(r$psat_T %||% numeric(0)) < 2) return(NULL)
+    stats::setNames(data.frame(tabs_out(r$psat_T), psat_out(r$psat_P), check.names = FALSE),
+                    c(paste0("T_", tabs_unit()), paste0("Psat_", psat_unit())))
+  }
+  # Writes the Components & Parameters PDF report to `file` (errors propagate). Shared by Export > PDF and the
+  # combined project report (register_report below); reactive reads are isolated.
+  write_eos_components_pdf <- function(file) isolate({
+    if (is.null(eos_state$result)) stop("No component analysed yet.")
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    secs <- list(list(title = i18n_r()$t("Group decomposition"), table = .comp_groups_df(), digits = 0))
+    pr <- .comp_props_df(pm = TRUE); if (!is.null(pr)) secs <- c(secs, list(list(title = i18n_r()$t("Estimated properties"), table = pr, digits = 5, math_col = 1L)))
+    pg <- tryCatch(.comp_psat_gg(), error = function(e) NULL)
+    if (!is.null(pg)) secs <- c(secs, list(list(title = i18n_r()$t("Saturation pressure"),
+      plots = list(list(plot = pg, title = i18n_r()$t("Vapour pressure vs temperature"), height = 3.4)))))
+    export <- list(title = i18n_r()$t("Component & Parameters — Report"),
+      intro = i18n_r()$t("GC-EOS / GCA-EOS component group decomposition and estimated parameters."),
+      setup = .comp_identity(), sections = secs)
+    build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
+  })
+  # Combined project report (Project menu): the same PDF as Export > PDF, once a component has been analysed
+  if (exists("register_report")) register_report(session, id = "eos_components", title = i18n$t("Components & Parameters"),
+    fn = function(file) write_eos_components_pdf(file),
+    available = function() isolate(!is.null(eos_state$result)))
   output$export_pdf <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp(paste0("supercrit_component_", gsub("[^A-Za-z0-9]", "_", eos_state$result$name %||% "report"))), ".pdf"),
     content = function(file) {
       req(eos_state$result)
       pid <- showNotification(i18n$t("Preparing export..."), type = "message", duration = NULL); on.exit(removeNotification(pid), add = TRUE)
-      tryCatch({
-        logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        ver  <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-        secs <- list(list(title = i18n_r()$t("Group decomposition"), table = .comp_groups_df(), digits = 0))
-        pr <- .comp_props_df(pm = TRUE); if (!is.null(pr)) secs <- c(secs, list(list(title = i18n_r()$t("Estimated properties"), table = pr, digits = 5, math_col = 1L)))
-        pg <- tryCatch(.comp_psat_gg(), error = function(e) NULL)
-        if (!is.null(pg)) secs <- c(secs, list(list(title = i18n_r()$t("Saturation pressure"),
-          plots = list(list(plot = pg, title = i18n_r()$t("Vapour pressure vs temperature"), height = 3.4)))))
-        export <- list(title = i18n_r()$t("Component & Parameters — Report"),
-          intro = i18n_r()$t("GC-EOS / GCA-EOS component group decomposition and estimated parameters."),
-          setup = .comp_identity(), sections = secs)
-        build_module_pdf_report(export, i18n_r(), file, company = ver, logo = logo)
-      }, error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
+      tryCatch(write_eos_components_pdf(file), error = function(e) showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8))
     })
   output$export_csv <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp(paste0("supercrit_component_", gsub("[^A-Za-z0-9]", "_", eos_state$result$name %||% "data"))), ".csv"),
@@ -824,8 +925,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
         writeBin(readBin(tmp, "raw", n = file.info(tmp)$size), con); writeBin(charToRaw("\r\n"), con) }
       wblock(i18n_r()$t("Group decomposition"), .comp_groups_df())
       wblock(i18n_r()$t("Estimated properties"), .comp_props_df())
-      r <- eos_state$result; if (!is.null(r) && length(r$psat_T %||% numeric(0)) >= 2)
-        wblock(i18n_r()$t("Saturation pressure"), data.frame(T_K = r$psat_T, Psat_atm = r$psat_P, check.names = FALSE))
+      wblock(i18n_r()$t("Saturation pressure"), .comp_psat_df())
     }, contentType = "text/csv")
 
   # ---- visualisations ---------------------------------------------------
@@ -942,7 +1042,7 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
       # that later fails to load. No .bak: every save gets a new timestamped name.
       comp <- list(name = r$name, model = r$model, smiles = r$smiles, cas = r$cas,
         groups = as.list(r$groups), Tc = r$Tc, Tb = r$Tb, dc = r$dc,
-        metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0"))
+        metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = as.character(utils::packageVersion("supeRcrit"))))
       supeRcrit:::.write_atomic(filepath, function(tmp) jsonlite::write_json(comp, tmp, auto_unbox = TRUE, pretty = TRUE),
                                 backup = FALSE)
       showNotification(paste(i18n$t("Component saved to:"), basename(filepath)), type = "message", duration = 5)
@@ -969,7 +1069,10 @@ eos_components_server <- function(input, output, session, defaults, i18n, tablan
     set_manual("tc", NA_real_)
     set_manual("tb", NA_real_)
     updateSelectInput(session, "dc_method", selected = "boiling")
-    updateSelectizeInput(session, "teval", choices = c("350", "400", "450"), selected = c("350", "400", "450"))
+    tv <- c("350", "400", "450")                             # K; shown in the display temperature unit
+    if (!t_default()) tv <- as.character(round(tabs_out(as.numeric(tv)), 2))
+    .u_shown[["teval"]] <- tabs_unit()
+    updateSelectizeInput(session, "teval", choices = tv, selected = tv)
     eos_state$result <- NULL
     shinyjs::disable("save_to_disk")
   })

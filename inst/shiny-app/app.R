@@ -23,6 +23,9 @@ library(shinyalert)
 # records it as a dependency. Loading it initialises the JVM via rcdk/rJava (needs Java on
 # the host - on shinyapps.io enable Package Cache so the prebuilt rJava binary is used).
 library(supeRcrit)
+# jsonlite (attached above) also exports validate(); make sure module code always gets Shiny's validate/need
+assign("validate", shiny::validate, envir = globalenv())
+assign("need", shiny::need, envir = globalenv())
 # The modules call the unexported my_mapvalues() bare. source() evaluates them in the global environment,
 # so the alias goes there (app.R itself may run in a child environment under runApp).
 assign("my_mapvalues", supeRcrit:::my_mapvalues, envir = globalenv())
@@ -71,7 +74,6 @@ source("utils/general_helpers.R")
 source("utils/settings_utils.R")
 source("utils/kinetic_helpers.R")
 source("utils/button_state_helpers.R")
-source("utils/saved_calculations_helpers.R")
 source("utils/doe_seed_data_helpers.R")
 source("utils/input_help.R")
 source("utils/report_pdf.R")   # reusable pure-R (cairo_pdf/grid) "Export Results as PDF" toolkit
@@ -93,6 +95,9 @@ source("utils/lle_worker.R")   # self-contained flash/optimize computation for t
 
 # Global settings manager
 source("utils/global_settings_manager.R")
+source("utils/project_file.R")   # .scproj project files: save / open the whole workspace
+source("utils/units.R")          # display-unit preference (pressure / temperature) and conversions
+source("utils/project_report.R") # combined PDF report of all modules (Project menu)
 
 
 # Global settings modal
@@ -145,6 +150,16 @@ source("ui_modules/eos_phase_ui.R")
 source("server_modules/eos_phase_server.R")
 source("ui_modules/eos_column_ui.R")
 source("server_modules/eos_column_server.R")
+# Run Database (extraction runs: conditions, lots, yield curves)
+source("ui_modules/run_db_ui.R")
+# Kinetics: model library, scale-up, subcritical-water temperature/time window
+source("ui_modules/kin_lib_ui.R")
+source("server_modules/kin_lib_server.R")
+source("ui_modules/kin_scaleup_ui.R")
+source("server_modules/kin_scaleup_server.R")
+source("ui_modules/swe_window_ui.R")
+source("server_modules/swe_window_server.R")
+source("server_modules/run_db_server.R")
 
 
 
@@ -216,6 +231,24 @@ ui <- dashboardPage(
       class = "dropdown",
       div(
         style = "display: inline-block; float: left;margin-top:15px;margin-right:10px;",
+        div(class = "btn-group",
+          tags$button(type = "button", class = "btn btn-secondary dropdown-toggle", `data-toggle` = "dropdown",
+            `aria-haspopup` = "true", `aria-expanded` = "false",
+            icon("folder-open"), " ", i18n$t("Project"), " ", tags$span(class = "caret")),
+          tags$ul(class = "dropdown-menu dropdown-menu-right",
+            tags$li(downloadLink("project_save", tagList(icon("floppy-disk"), " ", i18n$t("Save Project")),
+              style = "padding: 5px 15px; display: block;")),
+            tags$li(actionLink("project_open", tagList(icon("folder-open"), " ", i18n$t("Open Project")),
+              style = "padding: 5px 15px; display: block;")),
+            tags$li(class = "divider"),
+            tags$li(downloadLink("project_report", tagList(icon("file-pdf"), " ", i18n$t("Project report (PDF)")),
+              style = "padding: 5px 15px; display: block;"))))
+      )
+    ),
+    tags$li(
+      class = "dropdown",
+      div(
+        style = "display: inline-block; float: left;margin-top:15px;margin-right:10px;",
         uiOutput("settings_button_ui")
       )
     ),
@@ -275,6 +308,9 @@ ui <- dashboardPage(
         tabName = "kinetic_main",
         menuSubItem(textOutput("menu_kinetic_tws", inline = TRUE), tabName = "kinetic_tws", icon = icon("wave-square")),
         menuSubItem(uiOutput("menu_kinetic_bic", inline = TRUE), tabName = "kinetic_bic", icon = icon("atom")),
+        menuSubItem(textOutput("menu_kin_lib", inline = TRUE), tabName = "kin_lib", icon = icon("chart-line")),
+        menuSubItem(textOutput("menu_kin_scaleup", inline = TRUE), tabName = "kin_scaleup", icon = icon("up-right-and-down-left-from-center")),
+        menuSubItem(textOutput("menu_swe_window", inline = TRUE), tabName = "swe_window", icon = icon("temperature-half")),
         menuSubItem(textOutput("menu_kinetic_aux_tool", inline = TRUE), tabName = "kinetic_aux_tool", icon = icon("calculator"))
       ),
       # Process Simulation (GC/GCA-EOS phase equilibria & fractionation columns)
@@ -287,7 +323,10 @@ ui <- dashboardPage(
         # PARKED 2026-11-06: the Fractionation Column is hidden from the menu (tabItem + eos_column_server stay
         # wired below; re-enable by restoring the comma after eos_phase above and uncommenting the next line).
         # , menuSubItem(textOutput("menu_eos_column", inline = TRUE), tabName = "eos_column", icon = icon("layer-group"))
-      )
+      ),
+
+      # Run Database
+      menuItem(textOutput("menu_run_db", inline = TRUE), tabName = "run_db", icon = icon("database"))
     )
   ),
   dashboardBody(
@@ -326,12 +365,14 @@ ui <- dashboardPage(
       tags$link(rel = "stylesheet", type = "text/css", href = "css/box_header_help.css"),
       tags$link(rel = "stylesheet", type = "text/css", href = "css/tooltip_cursor.css"),
       tags$link(rel = "stylesheet", type = "text/css", href = "css/input_helper.css"),
+      tags$link(rel = "stylesheet", type = "text/css", href = "css/a11y.css"),   # keyboard focus ring, skip link, reduced motion
       tags$script(src = "js/global_settings_manager.js"),
       tags$script(src = "js/tab_controls.js"),
       tags$script(src = "js/accordion_expand_collapse.js"),
       tags$script(src = "js/help_i18n.js"),
       tags$script(src = "js/help_perf.js"),   # replaces shinyhelper's stacking per-icon click rebinding with one delegated handler
-      tags$script(src = "js/pdf_font.js")   # Unicode font for the DataTables per-table PDF export (symbols)
+      tags$script(src = "js/pdf_font.js"),   # Unicode font for the DataTables per-table PDF export (symbols)
+      tags$script(src = "js/a11y.js")   # html lang, accessible names for icon-only buttons, announced notifications
     ),
     
     
@@ -654,6 +695,13 @@ ui <- dashboardPage(
       tabItem(
         tabName = "auxiliary_tools",
         auxiliary_tools_ui("auxiliary_tools", default_settings$auxiliary_tools, i18n)
+      ),
+      tabItem(tabName = "kin_lib", kin_lib_ui("kin_lib", default_settings$kin_lib, i18n)),
+      tabItem(tabName = "kin_scaleup", kin_scaleup_ui("kin_scaleup", default_settings$kin_scaleup, i18n)),
+      tabItem(tabName = "swe_window", swe_window_ui("swe_window", default_settings$swe_window, i18n)),
+      tabItem(
+        tabName = "run_db",
+        run_db_ui("run_db", default_settings$run_db, i18n)
       )
     )
   )
@@ -664,11 +712,17 @@ server <- function(input, output, session) {
   withMathJax()
   shinyjs::useShinyjs()
 
+  # Start module chosen with run_app("<tab>") (default: the first sidebar item)
+  start_tab <- getOption("supercrit.start_tab")
+  if (is.character(start_tab) && length(start_tab) == 1 && nzchar(start_tab) && start_tab != "com_analysis") {
+    session$onFlushed(function() shinydashboard::updateTabItems(session, "main_menu", start_tab), once = TRUE)
+  }
+
   # About dialog
   observeEvent(input$show_about, {
     pkg_version <- tryCatch(
       as.character(utils::packageVersion("supeRcrit")),
-      error = function(e) "0.9.3"
+      error = function(e) "0.95.0"
     )
     showModal(modalDialog(
       title = tags$div(
@@ -792,6 +846,10 @@ server <- function(input, output, session) {
     i18n$t("Broken-And-Intact Cells")
   })
 
+  output$menu_kin_lib <- renderText(i18n$t("Model Library"))
+  output$menu_kin_scaleup <- renderText(i18n$t("Scale-up"))
+  output$menu_swe_window <- renderText(i18n$t("SWE Temperature Window"))
+
   output$menu_kinetic_aux_tool <- renderText({
     i18n$t("Auxiliary Tools")
   })
@@ -802,6 +860,10 @@ server <- function(input, output, session) {
 
   output$menu_eos_components <- renderText({
     i18n$t("Components & Parameters")
+  })
+
+  output$menu_run_db <- renderText({
+    i18n$t("Run Database")
   })
 
   output$menu_eos_phase <- renderText({
@@ -894,37 +956,193 @@ server <- function(input, output, session) {
     seed_analyses = seed_analyses  # Seed data stored separately, loaded on demand
   )
 
-  callModule(com_analysis_server, "com_analysis", default_settings$com_analysis, i18n,tablang)
-  callModule(doe_design_server, "doe_design", default_settings$doe_design, i18n, tablang, doe_rv)
-  callModule(doe_analysis_server, "doe_analysis", default_settings$doe_analysis, i18n, tablang, doe_rv, default_settings$behavior)
-  callModule(doe_desir_server, "doe_desir", default_settings$doe_desir, i18n, tablang, doe_rv)
-  callModule(kinetic_tws_server, "kinetic_tws", default_settings$kinetic_tws, i18n, tablang)
-  callModule(kinetic_bic_server, "kinetic_bic", default_settings$kinetic_bic, i18n, tablang)
-  callModule(kinetic_aux_tool_server, "kinetic_aux_tool", default_settings$kinetic_aux_tool, i18n, tablang)
-  callModule(eos_components_server, "eos_components", default_settings$eos_components, i18n, tablang, eos_rv)
-  callModule(eos_phase_server, "eos_phase", default_settings$eos_phase, i18n, tablang, eos_rv)
-  callModule(eos_column_server, "eos_column", default_settings$eos_column, i18n, tablang, eos_rv)
-  callModule(
-    solute_characterization_server, "solute_characterization",
-    default_settings$solute_characterization, i18n, tablang, sfe_rv
-  ) # Add sfe_rv argument
-  callModule(
-    miscibility_optimization_server, "miscibility_optimization",
-    default_settings$miscibility_optimization, i18n, tablang, sfe_rv
-  ) # Use sfe_rv
-  callModule(
-    miscomp_server, "miscibility_comparison",
-    default_settings$miscibility_comparison, i18n, tablang, sfe_rv
-  ) # Use sfe_rv
-  callModule(
-    sep_cascade_server, "sep_cascade",
-    default_settings$sep_cascade, i18n, tablang, sfe_rv
-  ) # Use sfe_rv (imports Chrastil-bearing saved calcs)
-  callModule(
-    auxiliary_tools_server, "auxiliary_tools",
-    default_settings$auxiliary_tools, i18n, tablang
-  ) # Auxiliary tools might not need solute data, if so, omit sfe_rv.
-  callModule(lle_server, "lle", default_settings$lle, i18n, tablang)
+  # Cross-module hand-offs ("Send to ..." buttons). Module sessions share the root session's userData,
+  # so any module can read/write these without changing callModule signatures:
+  #   kinetic_curve  - list(time_min, yield_pct, source, label, meta) from the Kinetic modules -> Cost Analysis
+  #   doe_optimum    - list(factors (named, uncoded), responses (named), source, label) from DoE -> other modules
+  #   compound       - list(name, cas, smiles, Tc, Tb, MW, source) from Solute Characterization -> Components / LLE
+  session$userData$xfer <- reactiveValues(kinetic_curve = NULL, doe_optimum = NULL, compound = NULL)
+  session$userData$goto_tab <- function(tab) shinydashboard::updateTabItems(session, "main_menu", tab)
+  session$userData$project_hooks <- new.env(parent = emptyenv())   # see utils/project_file.R
+  session$userData$report_hooks  <- new.env(parent = emptyenv())   # see utils/project_report.R
+
+  # Combined report: every module with results, merged into one PDF (modules register via register_report())
+  output$project_report <- downloadHandler(
+    filename = function() paste0("supeRcrit_project_report_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf"),
+    content = function(file) {
+      res <- tryCatch(withProgress(message = i18n$t("Building the project report..."), value = 0, {
+        build_project_report(file, session$userData$report_hooks, i18n,
+                             progress = function(v, what) setProgress(v, detail = what))
+      }), error = function(e) e)
+      if (inherits(res, "error")) {
+        showNotification(i18n$t(conditionMessage(res)), type = "error", duration = 8)
+        stop(conditionMessage(res))
+      }
+      if (length(res$failed))
+        showNotification(paste(i18n$t("The report of these modules could not be generated:"), paste(res$failed, collapse = ", ")),
+                         type = "warning", duration = 8)
+    })
+
+  # ---- Project files (.scproj): every module's inputs + the shared stores + module-registered data ----
+  project_stores <- function() list(
+    sfe_saved_calculations = sfe_rv$saved_calculations,
+    eos_saved_components   = eos_rv$saved_components,
+    doe_saved_designs      = doe_rv$saved_designs,
+    doe_saved_analyses     = doe_rv$saved_analyses,
+    xfer = list(kinetic_curve = session$userData$xfer$kinetic_curve,
+                doe_optimum = session$userData$xfer$doe_optimum))
+  output$project_save <- downloadHandler(
+    filename = function() paste0("supeRcrit_project_", format(Sys.time(), "%Y%m%d_%H%M"), ".scproj"),
+    content = function(file) {
+      hk <- project_collect_hooks(session$userData$project_hooks)
+      write_project_file(file, collect_global_settings(input, default_settings), isolate(project_stores()), hk$data)
+      if (length(hk$failed))
+        showNotification(paste(i18n$t("Some module data could not be saved:"), paste(hk$failed, collapse = ", ")),
+                         type = "warning", duration = 8)
+    })
+  observeEvent(input$project_open, {
+    showModal(modalDialog(
+      title = i18n$t("Open Project"), easyClose = TRUE,
+      tags$p(style = "color:#6c757d;", i18n$t("Opening a project replaces the current inputs and saved items in every module.")),
+      fileInput("project_file", NULL, accept = ".scproj", buttonLabel = i18n$t("Browse..."), placeholder = "*.scproj"),
+      footer = modalButton(i18n$t("Cancel"))))
+  })
+  observeEvent(input$project_file, {
+    pf <- input$project_file; req(pf$datapath)
+    pr <- tryCatch(read_project_file(pf$datapath), error = function(e) e)
+    if (inherits(pr, "error")) { showNotification(i18n$t(conditionMessage(pr)), type = "error", duration = 8); return() }
+    removeModal()
+    # Every module must be running (inputs rendered, project hooks registered) before it can be restored:
+    # start them all, then apply after the next flush has sent their inputs to the browser.
+    session$userData$start_all_modules()
+    session$onFlushed(function() isolate({
+      if (length(pr$settings)) with_settings_units(session, settings_units(pr$settings), function()
+        tryCatch(apply_global_settings(session, pr$settings, default_settings), error = function(e) NULL))
+      st <- pr$stores
+      if (!is.null(st$sfe_saved_calculations)) sfe_rv$saved_calculations <- st$sfe_saved_calculations
+      if (!is.null(st$eos_saved_components))   eos_rv$saved_components   <- st$eos_saved_components
+      if (!is.null(st$doe_saved_designs))      doe_rv$saved_designs      <- st$doe_saved_designs
+      if (!is.null(st$doe_saved_analyses))     doe_rv$saved_analyses     <- st$doe_saved_analyses
+      failed <- project_restore_hooks(session$userData$project_hooks, pr$modules)
+      msg <- sprintf(i18n$t("Project opened (saved %s with supeRcrit %s)."), pr$manifest$created %||% "?", pr$manifest$version %||% "?")
+      showNotification(if (length(failed)) paste(msg, i18n$t("Some module data could not be restored:"), paste(failed, collapse = ", ")) else msg,
+                       type = if (length(failed)) "warning" else "message", duration = 8, session = session)
+    }), once = TRUE)
+  })
+
+  # ---- Module servers: initialised on demand -------------------------------------------------------
+  # Initialising all modules eagerly took ~20 s per session. Each module is now started (once) when its tab
+  # is first opened; the start tab is started immediately and the remaining visible modules are started one
+  # per tick in the background, so every module is ready shortly after the app appears without blocking it.
+  # (The parked Fractionation Column / Separator Cascade start only if their tab is ever opened.)
+  module_init <- list(
+    com_analysis = function() callModule(com_analysis_server, "com_analysis", default_settings$com_analysis, i18n, tablang),
+    solute_characterization = function() callModule(solute_characterization_server, "solute_characterization",
+                                                    default_settings$solute_characterization, i18n, tablang, sfe_rv),
+    miscibility_optimization = function() callModule(miscibility_optimization_server, "miscibility_optimization",
+                                                     default_settings$miscibility_optimization, i18n, tablang, sfe_rv),
+    miscibility_comparison = function() callModule(miscomp_server, "miscibility_comparison",
+                                                   default_settings$miscibility_comparison, i18n, tablang, sfe_rv),
+    lle = function() callModule(lle_server, "lle", default_settings$lle, i18n, tablang),
+    auxiliary_tools = function() callModule(auxiliary_tools_server, "auxiliary_tools",
+                                            default_settings$auxiliary_tools, i18n, tablang),
+    doe_design = function() callModule(doe_design_server, "doe_design", default_settings$doe_design, i18n, tablang, doe_rv),
+    doe_analysis = function() callModule(doe_analysis_server, "doe_analysis", default_settings$doe_analysis, i18n, tablang,
+                                         doe_rv, default_settings$behavior),
+    doe_desir = function() callModule(doe_desir_server, "doe_desir", default_settings$doe_desir, i18n, tablang, doe_rv),
+    kinetic_tws = function() callModule(kinetic_tws_server, "kinetic_tws", default_settings$kinetic_tws, i18n, tablang),
+    kinetic_bic = function() callModule(kinetic_bic_server, "kinetic_bic", default_settings$kinetic_bic, i18n, tablang),
+    kinetic_aux_tool = function() callModule(kinetic_aux_tool_server, "kinetic_aux_tool", default_settings$kinetic_aux_tool, i18n, tablang),
+    eos_components = function() callModule(eos_components_server, "eos_components", default_settings$eos_components, i18n, tablang, eos_rv),
+    eos_phase = function() callModule(eos_phase_server, "eos_phase", default_settings$eos_phase, i18n, tablang, eos_rv),
+    eos_column = function() callModule(eos_column_server, "eos_column", default_settings$eos_column, i18n, tablang, eos_rv),
+    sep_cascade = function() callModule(sep_cascade_server, "sep_cascade", default_settings$sep_cascade, i18n, tablang, sfe_rv),
+    run_db = function() callModule(run_db_server, "run_db", default_settings$run_db, i18n, tablang),
+    kin_lib = function() callModule(kin_lib_server, "kin_lib", default_settings$kin_lib, i18n, tablang),
+    kin_scaleup = function() callModule(kin_scaleup_server, "kin_scaleup", default_settings$kin_scaleup, i18n, tablang),
+    swe_window = function() callModule(swe_window_server, "swe_window", default_settings$swe_window, i18n, tablang)
+  )
+  parked_tabs <- c("eos_column", "sep_cascade")
+  module_started <- new.env(parent = emptyenv())
+  start_module <- function(tab) {
+    if (!tab %in% names(module_init) || isTRUE(module_started[[tab]])) return(invisible(FALSE))
+    module_started[[tab]] <- TRUE
+    tryCatch(module_init[[tab]](), error = function(e)
+      warning(sprintf("Module '%s' failed to start: %s", tab, conditionMessage(e)), call. = FALSE))
+    restore_remembered(tab)   # remembered inputs from the last session (if enabled)
+    invisible(TRUE)
+  }
+  session$userData$start_module <- start_module
+
+  # ---- Remember inputs between sessions (local/desktop use only) -------------------------------------
+  # The inputs of every module the user opened are saved when the session ends and restored when that
+  # module next starts. Only for a local app (127.0.0.1 / localhost): on a hosted server all visitors
+  # would share the same user folder. Switchable in Settings (preferences.json in the user data folder).
+  prefs_file <- file.path(supercrit_user_dir(), "preferences.json")
+  last_inputs_file <- file.path(supercrit_user_dir(), "last-inputs.json")
+  read_json_safe <- function(p) if (file.exists(p)) tryCatch(jsonlite::read_json(p, simplifyVector = FALSE), error = function(e) NULL) else NULL
+  write_json_safe <- function(x, p) {
+    tmp <- paste0(p, ".tmp")
+    ok <- tryCatch({ jsonlite::write_json(x, tmp, auto_unbox = TRUE, pretty = TRUE); TRUE }, error = function(e) FALSE)
+    if (ok) file.rename(tmp, p) else unlink(tmp)
+  }
+  is_local_app <- isTRUE(isolate(session$clientData$url_hostname) %in% c("127.0.0.1", "localhost", "::1", "[::1]"))
+  session$userData$remember_available <- is_local_app
+  session$userData$remember_inputs <- function(value) {
+    if (missing(value)) return(is_local_app && !isFALSE(read_json_safe(prefs_file)$remember_inputs))
+    pr <- read_json_safe(prefs_file) %||% list(); pr$remember_inputs <- isTRUE(value); write_json_safe(pr, prefs_file)
+    invisible(isTRUE(value))
+  }
+  last_inputs <- if (session$userData$remember_inputs()) read_json_safe(last_inputs_file) else NULL
+
+  # Display units (pressure / temperature): preferences.json on a local app, session-only on a hosted one
+  units0 <- (if (is_local_app) read_json_safe(prefs_file)$units else NULL) %||% list(P = "bar", T = "C")
+  session$userData$units <- reactiveVal(list(P = units0$P %||% "bar", T = units0$T %||% "C"))
+  session$userData$set_units <- function(P = NULL, T = NULL) {
+    u <- isolate(session$userData$units())
+    if (!is.null(P) && P %in% UNIT_CHOICES$P) u$P <- P
+    if (!is.null(T) && T %in% UNIT_CHOICES$T) u$T <- T
+    session$userData$units(u)
+    if (is_local_app) { pr <- read_json_safe(prefs_file) %||% list(); pr$units <- u; write_json_safe(pr, prefs_file) }
+    invisible(u)
+  }
+  restore_remembered <- function(tab) {
+    st <- last_inputs[[tab]]
+    if (is.null(st) || !length(st)) return(invisible())
+    # values are stored as displayed: restore them only if they were saved in the current display units
+    su <- st[["_units"]] %||% list(P = "bar", T = "C"); st[["_units"]] <- NULL   # older files: bar / degC
+    cu <- isolate(session$userData$units())
+    if (!identical(su$P, cu$P) || !identical(su$T, cu$T)) return(invisible())
+    session$onFlushed(function() isolate(tryCatch(
+      apply_global_settings(session, stats::setNames(list(st), tab), default_settings), error = function(e) NULL)), once = TRUE)
+  }
+  session$onSessionEnded(function() {
+    if (!isTRUE(session$userData$remember_inputs())) return()
+    opened <- intersect(ls(module_started), names(default_settings))
+    if (!length(opened)) return()
+    now <- tryCatch(isolate(collect_global_settings(input, default_settings)), error = function(e) NULL)
+    if (is.null(now)) return()
+    prev <- read_json_safe(last_inputs_file) %||% list()
+    un <- isolate(session$userData$units())
+    for (tb in opened) prev[[tb]] <- c(now[[tb]], list(`_units` = un))
+    write_json_safe(prev, last_inputs_file)
+  })
+  # Start every (visible) module now, e.g. before a project or settings file is applied to their inputs
+  session$userData$start_all_modules <- function() for (tb in setdiff(names(module_init), parked_tabs)) start_module(tb)
+
+  first_tab <- getOption("supercrit.start_tab")
+  if (!is.character(first_tab) || length(first_tab) != 1 || !first_tab %in% names(module_init)) first_tab <- "com_analysis"
+  start_module(first_tab)
+  observeEvent(input$main_menu, start_module(input$main_menu), ignoreInit = FALSE)
+
+  # Background start-up of the remaining visible modules, one per tick, after the first screen is up
+  bg_queue <- setdiff(names(module_init), c(first_tab, parked_tabs))
+  observe({
+    pending <- bg_queue[!vapply(bg_queue, function(tb) isTRUE(module_started[[tb]]), logical(1))]
+    if (!length(pending)) return()
+    invalidateLater(150)
+    isolate(start_module(pending[1]))
+  })
 
   # Hide the loading screen only after the UI has had time to paint. The menu titles, sub-menu
   # titles and language picker are i18n outputs that render progressively after the server

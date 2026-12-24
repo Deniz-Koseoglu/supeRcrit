@@ -76,7 +76,7 @@ bundled set, so it is available to \code{csp_solubility()} by name in this and f
 }
 \section{Scale consistency}{
  the profile MUST be on the same QM/COSMO level as the bundled CO2
-profile and the 256 LVPP compounds (JCOSMO "CSP(2019)"). Generate it with JCOSMO / the open LVPP
+profile and the bundled LVPP compounds (JCOSMO "CSP(2019)"). Generate it with JCOSMO / the open LVPP
 database (\url{https://github.com/lvpp/sigma}, NWChem-COSMO) and export with JCOSMO's ExportProf.
 A profile from a different level of theory is on a different scale and is not consistent with the
 bundled CO2 profile.

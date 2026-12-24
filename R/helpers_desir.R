@@ -49,6 +49,20 @@ desir_prep <- function(mods, modbase = "final", eqbase = "final") {
     resps[i] <- mods[[i]][["results"]][[modbase]][["Misc"]][["Response"]]
   }
   uc_facs <- uc_facs[match(uc_facs, uc_tot[uc_tot %in% uc_facs])]
+  if(length(uc_facs) == 0 || any(is.na(uc_facs)))
+    stop("Desirability optimisation needs models analysed with real (uncoded) factor names: re-run the analyses with uncoded factors assigned!")
+
+  #Responses analysed from separate data files: bring each missing response column into the shared design data
+  #(only when that model's design matches the first one row-for-row; otherwise design-point desirabilities are NA)
+  for(i in seq_along(mods)) {
+    if(!resps[i] %in% colnames(doe_df)) {
+      odf <- mods[[i]][["results"]][["initial"]][["Orig_Data"]]
+      cfs <- intersect(c_tot, intersect(colnames(odf), colnames(doe_df)))
+      same <- !is.null(odf) && nrow(odf) == nrow(doe_df) && length(cfs) > 0 &&
+        isTRUE(all.equal(unname(as.matrix(odf[, cfs])), unname(as.matrix(doe_df[, cfs])), check.attributes = FALSE))
+      doe_df[, resps[i]] <- if(same && resps[i] %in% colnames(odf)) odf[, resps[i]] else NA_real_
+    }
+  }
 
   cf_lst <- lapply(mods, function(x) {        #MODEL-WISE CODED FACTORS (AS LIST)
     df <- x[["models"]][[modbase]][["model"]]
@@ -60,6 +74,12 @@ desir_prep <- function(mods, modbase = "final", eqbase = "final") {
   #Retrieve model equations (coded, for convenience of optimization)
   eq_raw <- get_meq(mods, mtype = eqbase, eqtype = "raw")
   eq_coded <- get_meq(mods, mtype = eqbase, eqtype = "coded")
+  #Box-Cox transformed models: optimise the back-transformed equation (original response units)
+  for(i in seq_along(mods)) {
+    eqv <- mods[[i]][["results"]][[eqbase]][["Misc"]][["Equation"]]
+    bt <- if("coded_bt" %in% names(eqv)) eqv[["coded_bt"]] else NULL
+    if(!is.null(bt) && !is.na(bt) && nzchar(bt)) eq_coded[i] <- bt
+  }
 
   #Cleaning up original input data frame
   fin_df <- cbind.data.frame(doe_df[,1,drop = FALSE], doe_df[,c(c_facs, uc_facs)])
@@ -166,6 +186,7 @@ desir_sumods <- function(mods, rm_eqs = FALSE) {
 #' @param dsrng A named \code{list} with each element named after a response in \code{resps} and containing minimum
 #' and maximum limits for that response.
 #' @param wts A \code{list} of desirability function weights with length identical to that of \code{resps}.
+#' @param imp An optional \code{numeric} vector of response importances (added as column \code{importance}).
 #'
 #' @return A \code{list} of length 2 containing \code{data.frame} objects summarizing the lower and upper limits of
 #' factors (\code{[[1]]}) and responses (\code{[[2]]}).
@@ -177,7 +198,7 @@ desir_sumods <- function(mods, rm_eqs = FALSE) {
 #'
 #' @importFrom stats setNames
 #'
-desir_sumlims <- function(doe_df, c_facs, uc_facs, resps, obj, frng, dsrng, wts) {
+desir_sumlims <- function(doe_df, c_facs, uc_facs, resps, obj, frng, dsrng, wts, imp = NULL) {
   fac_df <- data.frame(codename = c_facs, name = uc_facs, goal = rep("in_range", length(c_facs)),
                        lowlim = sapply(frng, function(x) x[1]), uplim = sapply(frng, function(x) x[2]),
                        row.names = NULL)
@@ -193,6 +214,7 @@ desir_sumlims <- function(doe_df, c_facs, uc_facs, resps, obj, frng, dsrng, wts)
 
   #Remove columns with ALL NAs
   resp_df <- resp_df[,colSums(is.na(resp_df))<nrow(resp_df)]
+  if(!is.null(imp)) resp_df[,"importance"] <- as.numeric(imp)
   return(list(fac_df, resp_df))
 }
 
@@ -305,10 +327,15 @@ desir_calc <- function(input, goal = "min", lim = range(input), wt = 1) {
 #' @param opt The objective of optimization (determines the nature of function output).
 #' One of \code{"min"}, \code{"max"}, or \code{"none"} (default).
 #' @param optype A \strong{deprecated} character value (either the default \code{"single"} or \code{"multi"})
+#' @param imp Optional \code{numeric} vector of response importances for the weighted geometric mean
+#' \eqn{(\prod d_i^{w_i})^{1/\sum w_i}}; \code{NULL} (default) gives the unweighted geometric mean.
+#' @param cost Optional internal cost specification prepared by \code{\link{doe_desir}} (from its \code{cost}
+#' argument); adds the cost of manufacturing as one more desirability term. \code{NULL} (default): no cost term.
 #'
 #' @return If \code{opt != "none"}, the final desirability is returned as a single \code{numeric} value.
 #' Otherwise, a \code{list} containing optimized responses (\code{$resp}), corresponding desirability function
 #' values (\code{$di}), and the overall desirability calculated via a geometric mean (\code{$do}) is returned.
+#' With a cost term, the predicted cost and its desirability are the last elements of \code{$resp} and \code{$di}.
 #'
 #' @export
 #' @keywords internal
@@ -318,7 +345,7 @@ desir_calc <- function(input, goal = "min", lim = range(input), wt = 1) {
 #' @importFrom stringr str_extract_all str_replace_all fixed
 #' @importFrom stats setNames
 #'
-desir_opt <- function(pars, eqs, dsrng, wts, obj, eqtype = "coded", opt = "min", optype = "single") {
+desir_opt <- function(pars, eqs, dsrng, wts, obj, eqtype = "coded", opt = "min", optype = "single", imp = NULL, cost = NULL) {
 
   #Preliminary checks
   if(!any(c("single", "multi") %in% optype)) stop("The optimization type 'optype' must be either 'single' or 'multi'!")
@@ -360,10 +387,239 @@ desir_opt <- function(pars, eqs, dsrng, wts, obj, eqtype = "coded", opt = "min",
     dis[i] <- desir_calc(resps[i], goal = obj[i], lim = dsrng[[i]], wt = wts[[i]])
   }
 
-  #Get overall desirability
-  do <- prod(dis)^(1/length(dis))
+  rnames <- names(dsrng)
+  #Optional cost term: cost of manufacturing at the real factor values (yield from the predicted responses)
+  if(!is.null(cost)) {
+    yld <- if(!is.na(cost[["yield_idx"]])) resps[cost[["yield_idx"]]] else NULL
+    ce <- .desir_cost_eval(cost, cost[["xreal"]](parlst[[1]]), yield = yld)
+    resps <- c(resps, ce[["cost"]])
+    dis <- c(dis, ce[["d"]])
+    if(is.null(imp)) imp <- rep(1, length(dis) - 1)
+    imp <- c(imp, cost[["importance"]])
+    rnames <- c(rnames, cost[["name"]])
+  }
 
-  res <- if(opt=="max") do else if(opt=="min") -do else if(opt=="none") list(resp = setNames(resps, names(dsrng)),
-                                                                             di = setNames(dis, paste0("di_",names(dsrng))), do = do)
+  #Get overall desirability
+  do <- if(is.null(imp)) prod(dis)^(1/length(dis)) else prod(dis^imp)^(1/sum(imp))
+
+  res <- if(opt=="max") do else if(opt=="min") -do else if(opt=="none") list(resp = setNames(resps, rnames),
+                                                                             di = setNames(dis, paste0("di_",rnames)), do = do)
   return(res)
+}
+
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#Desirability with categorical factors: enumerate the level combinations, condition every model on a
+#combination (doe_cat_condition) and run the numeric desirability optimisation on each one.
+#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#Internal: categorical factors of a list of doe_analyze() results (NULL when none). Factors are identified by name
+#(uncoded column name, else coded letter), so a factor shared by several responses takes the same level in all of them.
+#Returns a named list (by factor name) of list(name, letter, levels).
+.desir_cat_factors <- function(mods) {
+  if(!is.list(mods)) return(NULL)
+  out <- list()
+  for(m in mods) {
+    ci <- tryCatch(m[["models"]][["initial"]][["cat_info"]], error = function(e) NULL)
+    if(is.null(ci)) next
+    for(L in names(ci)) {
+      nm <- ci[[L]][["name"]]
+      lv <- as.character(ci[[L]][["levels"]])
+      if(is.null(out[[nm]])) {
+        out[[nm]] <- list(name = nm, letter = L, levels = lv)
+      } else {
+        common <- out[[nm]][["levels"]][out[[nm]][["levels"]] %in% lv]
+        if(length(common) == 0) stop("The categorical factor '", nm, "' has no level in common across the models!")
+        out[[nm]][["levels"]] <- common
+      }
+    }
+  }
+  if(length(out) == 0) NULL else out
+}
+
+#Internal: key of a level combination ("C_Solvent=Water, D_Origin=TR")
+.desir_cat_key <- function(lv) paste0(names(lv), "=", unlist(lv), collapse = ", ")
+
+#Internal: condition every model with categorical factors on one level combination (named list/vector by factor name)
+.desir_cat_condition_mods <- function(mods, lv) {
+  lv <- as.list(lv)
+  lapply(mods, function(m) {
+    ci <- m[["models"]][["initial"]][["cat_info"]]
+    if(is.null(ci)) return(m)
+    nms <- vapply(ci, function(x) x[["name"]], character(1))
+    sel <- stats::setNames(lapply(nms, function(n) lv[[n]]), nms)
+    if(any(vapply(sel, is.null, logical(1)))) stop("No level given for categorical factor(s): ", paste0(nms[vapply(sel, is.null, logical(1))], collapse = ", "))
+    doe_cat_condition(m, sel)
+  })
+}
+
+#Internal: insert level columns (named by factor) into a data.frame after the 'after' columns (or at the front)
+.desir_cat_addcols <- function(df, lv, after = character(0)) {
+  if(!is.data.frame(df)) return(df)
+  df <- df[, !colnames(df) %in% names(lv), drop = FALSE]
+  lvdf <- as.data.frame(lapply(lv, function(v) rep(as.character(v), nrow(df))), stringsAsFactors = FALSE, optional = TRUE)
+  colnames(lvdf) <- names(lv)
+  pos <- suppressWarnings(max(c(0L, match(after, colnames(df))), na.rm = TRUE))
+  left <- df[, seq_len(pos), drop = FALSE]
+  right <- df[, setdiff(seq_len(ncol(df)), seq_len(pos)), drop = FALSE]
+  out <- cbind(left, lvdf, right)
+  rownames(out) <- rownames(df)
+  out
+}
+
+#Internal: doe_desir() for models with categorical factors (called by doe_desir; 'args' are its other arguments)
+.desir_cat_run <- function(mods, cfac, args, call) {
+  silent <- isTRUE(args[["silent"]])
+  if(args[["export"]] != "none" && !dir.exists(args[["export"]])) stop("The chosen export directory does not exist!")
+  kmed <- args[["kmed"]]
+  if((!is.na(kmed) & kmed != "auto" & !is.numeric(kmed)) | length(kmed) != 1) stop("K-medoids control 'kmed' must either be a single numeric value, NA, or set to 'auto'!")
+  combos <- expand.grid(lapply(cfac, function(x) x[["levels"]]), KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
+  colnames(combos) <- names(cfac)
+  if(nrow(combos) > 500) stop("Too many categorical level combinations (", nrow(combos), ") for desirability optimisation!")
+  if(!silent) cat("\nCategorical factor(s): ", paste0(names(cfac), collapse = ", "), "; optimising ", nrow(combos), " level combination(s)...", sep = "")
+
+  inner <- args
+  inner[["kmed"]] <- NA
+  inner[["export"]] <- "none"
+  inner[["silent"]] <- TRUE
+  odf0 <- mods[[1]][["results"]][["initial"]][["Orig_Data"]]
+  res <- list()
+  status <- character(nrow(combos))
+  for(k in seq_len(nrow(combos))) {
+    lv <- as.list(combos[k, , drop = FALSE])
+    key <- .desir_cat_key(lv)
+    if(!silent) cat("\n  Level combination ", k, " of ", nrow(combos), ": ", key, sep = "")
+    r <- tryCatch({
+      cm <- .desir_cat_condition_mods(mods, lv)
+      a <- inner
+      nd <- NROW(cm[[1]][["results"]][["initial"]][["Orig_Data"]])
+      if(is.numeric(a[["spts"]]) && length(a[["spts"]]) == 2 && nd > 0) a[["spts"]][2] <- min(a[["spts"]][2], nd)
+      do.call(doe_desir, c(list(mods = cm), a))
+    }, error = function(e) e)
+    if(inherits(r, "error")) {
+      status[k] <- conditionMessage(r)
+      next
+    }
+    status[k] <- "ok"
+    res[[key]] <- list(levels = lv, result = r)
+  }
+  if(length(res) == 0) stop("Desirability optimisation failed for every categorical level combination: ", status[1])
+
+  first <- res[[1]][["result"]]
+  uc_facs <- first[["factor_lims"]][, "name"]
+  resps <- first[["response_lims"]][, "name"]
+  #Runs of the design at each level combination (by row name of the first model's original data)
+  row_lv <- NULL
+  if(is.data.frame(odf0) && all(names(cfac) %in% colnames(odf0))) row_lv <- odf0[, names(cfac), drop = FALSE]
+
+  finres <- list()
+  finres[["factor_lims"]] <- first[["factor_lims"]]
+  finres[["response_lims"]] <- first[["response_lims"]]
+  finres[["mod_sums"]] <- tryCatch(desir_sumods(mods), error = function(e) first[["mod_sums"]])
+  od <- out <- us <- list()
+  for(key in names(res)) {
+    lv <- res[[key]][["levels"]]
+    r <- res[[key]][["result"]]
+    o <- r[["orig_data"]]
+    if(!is.null(row_lv)) {
+      hit <- rownames(row_lv)[Reduce(`&`, lapply(names(lv), function(n) as.character(row_lv[[n]]) == lv[[n]]))]
+      o <- o[rownames(o) %in% hit, , drop = FALSE]
+    }
+    od[[key]] <- .desir_cat_addcols(o, lv, uc_facs)
+    out[[key]] <- .desir_cat_addcols(r[["output_data"]], lv, uc_facs)
+    us[[key]] <- .desir_cat_addcols(r[["unique_solutions"]], lv, uc_facs)
+  }
+  bind <- function(l) {
+    cols <- Reduce(union, lapply(l, colnames))
+    l <- lapply(l, function(d) { for(cc in setdiff(cols, colnames(d))) d[[cc]] <- rep(NA, nrow(d)); d[, cols, drop = FALSE] })
+    b <- do.call(rbind, unname(l))
+    b
+  }
+  odb <- bind(od)
+  if(!is.null(row_lv)) {
+    odb <- odb[order(match(rownames(odb), rownames(odf0))), , drop = FALSE]
+  }
+  finres[["orig_data"]] <- odb
+  outb <- bind(out)
+  outb <- outb[order(outb[, "DO"], decreasing = TRUE), , drop = FALSE]
+  desir_cols <- grep("di_|^DO$", colnames(outb))
+  if(!is.na(kmed)) {
+    clust_df <- outb[stats::complete.cases(outb[, desir_cols]), desir_cols, drop = FALSE]
+    if(kmed == "auto") {
+      kk <- factoextra::fviz_nbclust(clust_df, cluster::pam, method = "silhouette")[["data"]]
+      kmed <- kk[which.max(kk[, "y"]), "clusters"]
+    }
+    pamres <- cluster::pam(clust_df, kmed)
+    outb[, "Clustering"] <- NA_integer_
+    outb[rownames(clust_df), "Clustering"] <- pamres[["clustering"]]
+  }
+  rownames(outb) <- NULL
+  finres[["output_data"]] <- outb
+  usb <- bind(us)
+  usb <- usb[order(usb[, "DO"], decreasing = TRUE), , drop = FALSE]
+  rownames(usb) <- NULL
+  finres[["unique_solutions"]] <- usb
+  finres[["call"]] <- call
+  if(!is.null(first[["cost"]])) finres[["cost"]] <- first[["cost"]]
+
+  #Categorical factors and the per-combination summary (best solution of each level combination)
+  finres[["categorical"]] <- data.frame(name = names(cfac), codename = vapply(cfac, function(x) x[["letter"]], character(1)),
+                                        levels = vapply(cfac, function(x) paste0(x[["levels"]], collapse = ", "), character(1)),
+                                        row.names = NULL, stringsAsFactors = FALSE)
+  csum <- combos
+  csum[, "DO"] <- NA_real_
+  rcols <- intersect(c(uc_facs, resps, if(!is.null(first[["cost"]])) first[["cost"]][["name"]]), colnames(usb))
+  for(cc in rcols) csum[[cc]] <- NA_real_
+  csum[, "n_solutions"] <- 0L
+  for(k in seq_len(nrow(combos))) {
+    key <- .desir_cat_key(as.list(combos[k, , drop = FALSE]))
+    if(is.null(res[[key]])) next
+    u <- res[[key]][["result"]][["unique_solutions"]]
+    if(!is.data.frame(u) || nrow(u) == 0) next
+    u <- u[order(u[, "DO"], decreasing = TRUE), , drop = FALSE]
+    csum[k, "DO"] <- u[1, "DO"]
+    for(cc in intersect(rcols, colnames(u))) csum[k, cc] <- u[1, cc]
+    csum[k, "n_solutions"] <- nrow(u)
+  }
+  csum[, "status"] <- status
+  csum <- csum[order(csum[, "DO"], decreasing = TRUE, na.last = TRUE), , drop = FALSE]
+  rownames(csum) <- NULL
+  finres[["combination_summary"]] <- csum
+  finres[["by_combination"]] <- lapply(res, function(x) { r <- x[["result"]]; r[["levels"]] <- unlist(x[["levels"]]); r })
+
+  if(args[["export"]] != "none") {
+    if(!silent) cat("\nExporting results...")
+    desir_export(input = finres, expath = args[["export"]], detailed = FALSE, silent = FALSE)
+  }
+  finres
+}
+
+#Internal: pick the level combination of a categorical doe_desir() result for doe_desir_surface(). Categorical
+#entries of 'hold' (by factor name or letter) choose the combination (default: that of the best overall solution); the
+#numeric entries are returned as the remaining 'hold' ("optimum" of that combination when none are given).
+.desir_cat_select <- function(desir, hold) {
+  cat_df <- desir[["categorical"]]
+  fnames <- cat_df[, "name"]
+  us <- desir[["unique_solutions"]]
+  lv <- if(is.data.frame(us) && nrow(us) > 0 && all(fnames %in% colnames(us))) as.list(us[1, fnames, drop = FALSE]) else
+    as.list(desir[["combination_summary"]][1, fnames, drop = FALSE])
+  lv <- lapply(lv, as.character)
+  rest <- hold
+  if(is.list(hold) || (is.atomic(hold) && !is.null(names(hold)))) {
+    hl <- as.list(hold)
+    keep <- rep(TRUE, length(hl))
+    for(i in seq_along(hl)) {
+      nm <- names(hl)[i]
+      j <- match(nm, fnames)
+      if(is.na(j)) j <- match(nm, cat_df[, "codename"])
+      if(is.na(j)) j <- match(nm, sub("^[A-Z]_", "", fnames))
+      if(is.na(j)) next
+      lv[[fnames[j]]] <- as.character(hl[[i]])
+      keep[i] <- FALSE
+    }
+    rest <- if(any(keep)) hl[keep] else "optimum"
+    if(is.list(rest)) rest <- unlist(lapply(rest, as.numeric))
+  }
+  key <- .desir_cat_key(lv[fnames])
+  if(is.null(desir[["by_combination"]][[key]])) stop("No desirability result for the level combination ", key, "!")
+  list(levels = unlist(lv[fnames]), key = key, hold = rest)
 }

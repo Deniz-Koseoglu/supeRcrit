@@ -694,6 +694,256 @@
       "en": "Maximum value of this factor for the optimization search space. The optimizer will not explore above this value.",
       "tr": "Bu faktörün optimizasyon arama alanındaki maksimum değeri. Optimize edici bu değerin üstünü araştırmayacaktır.",
       "ru": "Максимальное значение фактора для области поиска оптимизации. Оптимизатор не будет исследовать выше этого значения."
+    },
+    {
+      "en": "Choose two different factors.",
+      "ru": "Выберите два разных фактора.",
+      "tr": "İki farklı faktör seçin."
+    },
+    {
+      "en": "Design points",
+      "ru": "Точки плана",
+      "tr": "Tasarım noktaları"
+    },
+    {
+      "en": "X-axis factor",
+      "ru": "Фактор по оси X",
+      "tr": "X ekseni faktörü"
+    },
+    {
+      "en": "Y-axis factor",
+      "ru": "Фактор по оси Y",
+      "tr": "Y ekseni faktörü"
+    },
+    {
+      "en": "Overlay / Sweet spot",
+      "ru": "Наложение / Зона оптимума",
+      "tr": "Çakıştırma / İdeal Bölge"
+    },
+    {
+      "en": "Sweet Spot (Overlay Plot)",
+      "ru": "Зона оптимума (график наложения)",
+      "tr": "İdeal Bölge (Çakıştırma Grafiği)"
+    },
+    {
+      "en": "Shaded: region where every response meets its limits (maximise: above the lower limit; minimise: below the upper limit; target: between the limits).",
+      "ru": "Закрашено: область, где все отклики удовлетворяют своим границам (максимизация: выше нижней границы; минимизация: ниже верхней границы; цель: между границами).",
+      "tr": "Gölgeli: tüm yanıtların sınırlarını sağladığı bölge (maksimize: alt sınırın üstünde; minimize: üst sınırın altında; hedef: sınırlar arasında)."
+    },
+    {
+      "en": "At least two factors are needed for the overlay plots.",
+      "ru": "Для графиков наложения нужны как минимум два фактора.",
+      "tr": "Çakıştırma grafikleri için en az iki faktör gerekir."
+    },
+    {
+      "en": "Overlay could not be computed:",
+      "ru": "Не удалось построить график наложения:",
+      "tr": "Çakıştırma grafiği hesaplanamadı:"
+    },
+    {
+      "en": "Optimum",
+      "ru": "Оптимум",
+      "tr": "Optimum"
+    },
+    {
+      "en": "Optimum found",
+      "ru": "Найденный оптимум",
+      "tr": "Bulunan optimum"
+    },
+    {
+      "en": "Other factors held at the optimum:",
+      "ru": "Остальные факторы зафиксированы в оптимуме:",
+      "tr": "Diğer faktörler optimumda sabit tutuldu:"
+    },
+    {
+      "en": "Feasible region",
+      "ru": "Допустимая область",
+      "tr": "Uygun bölge"
+    },
+    {
+      "en": "Feasible area",
+      "ru": "Доля допустимой области",
+      "tr": "Uygun alan oranı"
+    },
+    {
+      "en": "Outside limits",
+      "ru": "Вне границ",
+      "tr": "Sınırların dışında"
+    },
+    {
+      "en": "Limit",
+      "ru": "Граница",
+      "tr": "Sınır"
+    },
+    {
+      "en": "Red diamond: optimum found. Filled points: design runs at the held levels.",
+      "ru": "Красный ромб: найденный оптимум. Закрашенные точки: опыты плана на зафиксированных уровнях.",
+      "tr": "Kırmızı elmas: bulunan optimum. Dolu noktalar: sabit tutulan seviyelerdeki tasarım deneyleri."
+    },
+    {
+      "en": "Importance",
+      "ru": "Важность",
+      "tr": "Önem"
+    },
+    {
+      "en": "Relative importance of this response in the overall desirability (1 = least, 5 = most important). The overall desirability is the importance-weighted geometric mean of the individual desirabilities; equal importances give the ordinary geometric mean. Unlike the weights, importance does not change the shape of the individual desirability function.",
+      "ru": "Относительная важность этого отклика в общей желательности (1 = наименее, 5 = наиболее важный). Общая желательность — взвешенное по важности среднее геометрическое индивидуальных желательностей; при равной важности получается обычное среднее геометрическое. В отличие от весов, важность не меняет форму индивидуальной функции желательности.",
+      "tr": "Bu yanıtın genel arzu edilirlikteki göreli önemi (1 = en az, 5 = en önemli). Genel arzu edilirlik, bireysel arzu edilirliklerin öneme göre ağırlıklı geometrik ortalamasıdır; eşit önemler sıradan geometrik ortalamayı verir. Ağırlıkların aksine önem, bireysel arzu edilirlik fonksiyonunun şeklini değiştirmez."
+    },
+    {
+      "en": "Importance must be between 1 and 5 for response:",
+      "ru": "Важность должна быть от 1 до 5 для отклика:",
+      "tr": "Yanıt için önem 1 ile 5 arasında olmalıdır:"
+    },
+    {
+      "en": "Cost objective",
+      "ru": "Целевая функция затрат",
+      "tr": "Maliyet hedefi"
+    },
+    {
+      "en": "Cost settings received from Cost Analysis: %s",
+      "ru": "Настройки затрат получены из анализа затрат: %s",
+      "tr": "Maliyet Analizinden maliyet ayarları alındı: %s"
+    },
+    {
+      "en": "(not used)",
+      "ru": "(не используется)",
+      "tr": "(kullanılmıyor)"
+    },
+    {
+      "en": "Main solvent flow",
+      "ru": "Расход основного растворителя",
+      "tr": "Ana çözücü akışı"
+    },
+    {
+      "en": "Co-solvent flow",
+      "ru": "Расход сорастворителя",
+      "tr": "Yardımcı çözücü akışı"
+    },
+    {
+      "en": "Batch changeover time (min)",
+      "ru": "Время смены загрузки (мин)",
+      "tr": "Parti değişim süresi (dk)"
+    },
+    {
+      "en": "Material loading (kg)",
+      "ru": "Загрузка сырья (кг)",
+      "tr": "Hammadde yüklemesi (kg)"
+    },
+    {
+      "en": "No settings received from Cost Analysis.",
+      "ru": "Настройки из анализа затрат не получены.",
+      "tr": "Maliyet Analizinden ayar alınmadı."
+    },
+    {
+      "en": "Map at least one DoE factor to a cost input.",
+      "ru": "Сопоставьте хотя бы один фактор DoE с входным параметром затрат.",
+      "tr": "En az bir DoE faktörünü bir maliyet girdisiyle eşleştirin."
+    },
+    {
+      "en": "Each cost input can be mapped to one factor only.",
+      "ru": "Каждый входной параметр затрат может быть сопоставлен только одному фактору.",
+      "tr": "Her maliyet girdisi yalnızca bir faktörle eşleştirilebilir."
+    },
+    {
+      "en": "The cost could not be computed over the design region (check the factor mapping and units).",
+      "ru": "Не удалось рассчитать затраты в области плана (проверьте сопоставление факторов и единицы).",
+      "tr": "Maliyet tasarım bölgesinde hesaplanamadı (faktör eşleştirmesini ve birimleri kontrol edin)."
+    },
+    {
+      "en": "Include the specific cost in the overall desirability",
+      "ru": "Включить удельные затраты в общую желательность",
+      "tr": "Özgül maliyeti genel arzu edilirliğe dahil et"
+    },
+    {
+      "en": "Adds the specific cost of manufacturing (cost per kg extract, computed as in Cost Analysis) as one more desirability term, so the optimum balances the responses against cost.",
+      "ru": "Добавляет удельную себестоимость производства (затраты на кг экстракта, рассчитанные как в анализе затрат) как ещё один член желательности, чтобы оптимум уравновешивал отклики и затраты.",
+      "tr": "Özgül üretim maliyetini (Maliyet Analizindeki gibi hesaplanan kg ekstrakt başına maliyet) ek bir arzu edilirlik terimi olarak ekler; böylece optimum, yanıtları maliyetle dengeler."
+    },
+    {
+      "en": "No settings received yet. In Cost Analysis, open Export and choose 'Send settings to DoE Desirability'.",
+      "ru": "Настройки ещё не получены. В анализе затрат откройте «Экспорт» и выберите «Отправить настройки в желательность DoE».",
+      "tr": "Henüz ayar alınmadı. Maliyet Analizinde Dışa Aktar menüsünü açın ve 'Ayarları DoE Arzu Edilirliğe gönder' seçeneğini seçin."
+    },
+    {
+      "en": "Settings received from Cost Analysis: %s",
+      "ru": "Настройки получены из анализа затрат: %s",
+      "tr": "Maliyet Analizinden alınan ayarlar: %s"
+    },
+    {
+      "en": "Load DOE analyses with real (uncoded) factor names to map their factors.",
+      "ru": "Загрузите анализы DOE с реальными (некодированными) именами факторов, чтобы сопоставить их факторы.",
+      "tr": "Faktörlerini eşleştirmek için gerçek (kodlanmamış) faktör adlarına sahip DOE analizlerini yükleyin."
+    },
+    {
+      "en": "Factor mapping to cost inputs",
+      "ru": "Сопоставление факторов с входными параметрами затрат",
+      "tr": "Faktörlerin maliyet girdileriyle eşleştirilmesi"
+    },
+    {
+      "en": "Each factor must be in the same units as the Cost Analysis input it replaces; inputs that are not mapped keep their Cost Analysis values.",
+      "ru": "Каждый фактор должен быть в тех же единицах, что и заменяемый им входной параметр анализа затрат; несопоставленные параметры сохраняют значения из анализа затрат.",
+      "tr": "Her faktör, yerine geçtiği Maliyet Analizi girdisiyle aynı birimde olmalıdır; eşleştirilmeyen girdiler Maliyet Analizindeki değerlerini korur."
+    },
+    {
+      "en": "Yield response",
+      "ru": "Отклик выхода",
+      "tr": "Verim yanıtı"
+    },
+    {
+      "en": "Fixed (yield from Cost Analysis)",
+      "ru": "Фиксированный (выход из анализа затрат)",
+      "tr": "Sabit (Maliyet Analizindeki verim)"
+    },
+    {
+      "en": "Yield unit",
+      "ru": "Единица выхода",
+      "tr": "Verim birimi"
+    },
+    {
+      "en": "% of raw material",
+      "ru": "% от сырья",
+      "tr": "Hammaddenin %'si"
+    },
+    {
+      "en": "Scan cost range",
+      "ru": "Определить диапазон затрат",
+      "tr": "Maliyet aralığını tara"
+    },
+    {
+      "en": "Specific cost over the design region: %s to %s per kg extract (%d points). Full desirability at the lower limit, none at the upper limit.",
+      "ru": "Удельные затраты в области плана: от %s до %s на кг экстракта (%d точек). Полная желательность на нижнем пределе, нулевая на верхнем.",
+      "tr": "Tasarım bölgesindeki özgül maliyet: kg ekstrakt başına %s ile %s arası (%d nokta). Alt sınırda tam arzu edilirlik, üst sınırda sıfır."
+    },
+    {
+      "en": "The cost Lower Limit must be less than its Upper Limit.",
+      "ru": "Нижний предел затрат должен быть меньше верхнего.",
+      "tr": "Maliyetin Alt Sınırı Üst Sınırından küçük olmalıdır."
+    },
+    {
+      "en": "Specific cost (per kg extract)",
+      "ru": "Удельные затраты (на кг экстракта)",
+      "tr": "Özgül maliyet (kg ekstrakt başına)"
+    },
+    {
+      "en": "Desirability of the specific cost (0–1)",
+      "ru": "Желательность удельных затрат (0–1)",
+      "tr": "Özgül maliyetin arzu edilirliği (0–1)"
+    },
+    {
+      "en": "Predicted specific cost of manufacturing (cost per kg extract)",
+      "ru": "Прогнозируемая удельная себестоимость производства (затраты на кг экстракта)",
+      "tr": "Tahmini özgül üretim maliyeti (kg ekstrakt başına maliyet)"
+    },
+    {
+      "en": "Specific Cost of Manufacturing",
+      "ru": "Удельная себестоимость производства",
+      "tr": "Özgül Üretim Maliyeti"
+    },
+    {
+      "en": "Specific cost (per kg extract) predicted from the Cost Analysis settings and the predicted yield; other factors held at the optimum.",
+      "ru": "Удельные затраты (на кг экстракта), рассчитанные по настройкам анализа затрат и прогнозируемому выходу; остальные факторы зафиксированы в оптимуме.",
+      "tr": "Maliyet Analizi ayarlarından ve tahmini verimden hesaplanan özgül maliyet (kg ekstrakt başına); diğer faktörler optimumda sabit tutulur."
     }
-  ]
+]
 }

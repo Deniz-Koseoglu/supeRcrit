@@ -36,6 +36,20 @@
 #' @param export An \strong{existing} folder path where a .CSV of the results should be exported.
 #' @param silent A \code{logical} specifying whether useful updates in the console during processing should be suppressed.
 #' Defaults to \code{FALSE}.
+#' @param seed Optional integer seed for the random optimisation starting points, for reproducible results
+#' (the global random-number state is restored afterwards). Defaults to \code{NA} (not seeded).
+#' @param importance A positive \code{numeric} vector of response importances (Design-Expert style, usually 1 to 5),
+#' one per response in the same order as \code{dsrng} (or named by response), or a single value for all. The overall
+#' desirability becomes the weighted geometric mean \eqn{D = (\prod d_i^{w_i})^{1/\sum w_i}}. Defaults to equal
+#' importances (\code{rep(1, length(mods))}), which gives the unweighted geometric mean (unchanged results).
+#' @param cost Optional cost-of-manufacturing objective, added as one more desirability term: a \code{list} with
+#' \code{fun} (a function of the real factor values, usually from \code{\link{doe_cost_objective}}), \code{goal}
+#' (\code{"min"}, default), \code{limits} (\code{c(low, high)}: full desirability at or below \code{low}, none at or
+#' above \code{high}), optional \code{weights} (shape weight, 0.1-10; default 1), \code{importance} (default 1),
+#' \code{name} (default \code{"SC_per_kg"}) and \code{yield_response} (defaults to the function's attribute; when it
+#' names one of the responses, its predicted value is passed to \code{fun} as the yield). Design factors absent from
+#' every model are not optimised: for the cost they are held at the centre of their design range.
+#' Defaults to \code{NULL} (no cost term; results identical to a run without it).
 #'
 #' @details
 #' This function retrieves two or more responses from various DoE-derived linear and/or quadratic models analyzed by \code{\link{doe_analyze}}
@@ -76,7 +90,21 @@
 #'
 #' \deqn{OD = (d_1 \times d_2 \times ... \times d_k)^{1/k}}
 #'
+#' When response \code{importance} values \eqn{w_i} are given, the weighted geometric mean of Derringer and Suich (1980)
+#' is used instead: \eqn{OD = (d_1^{w_1} \times ... \times d_k^{w_k})^{1/\sum w_i}}. Importance (how much a response
+#' matters relative to the others) is distinct from the shape weights \code{wts}, which change the curvature of each
+#' individual desirability function.
+#'
 #' Both individual and overall desirability may be optimized using \strong{non-linear techniques}.
+#'
+#' \strong{Categorical factors.} When any model in \code{mods} was fitted with categorical factors (see the
+#' \code{cat_facs} argument of \code{\link{doe_analyze}}), every combination of their levels is optimised separately:
+#' each model is conditioned on the combination with \code{\link{doe_cat_condition}} (a factor shared by several
+#' responses takes the same level in all of them) and the numeric optimisation above is run on the conditioned models
+#' (with the same \code{seed} for every combination). The solutions of all combinations are pooled and ranked by
+#' overall desirability; the categorical levels are added as extra columns named after the factors. Ranges in
+#' \code{frng} apply to the numeric factors only. Models without categorical factors give exactly the same results as
+#' before.
 #'
 #' @references
 #' Cardoso, R.P., da Motta Reis, J.S., Silva, D.E.W., de Barros, J.G.M., Sampaio, N.A.S. (2023), 'How to perform a simultaneous optimization with several response variables', \emph{Management and Administrative Professional Review} \strong{14} (1), pp. 564-578, DOI: \url{http://dx.doi.org/10.7769/gesec.v14i1.1536}.
@@ -97,6 +125,17 @@
 #' including individual and overall desirabilities.
 #' \item \strong{$unique_solutions}: A \code{data.frame} of statistically unique solutions derived from \code{$output_data}.
 #' \item \strong{$call}: The function call.
+#' \item \strong{$cost}: (\strong{only} when \code{cost} is given) the cost settings (\code{name}, \code{goal},
+#' \code{limits}, \code{weights}, \code{importance}, \code{yield_response}, \code{factor_map}, \code{method},
+#' \code{held}) and the cost function \code{fun}. The predicted cost and its desirability (\code{di_<name>}) are
+#' then also columns of \code{$orig_data}, \code{$output_data} and \code{$unique_solutions}, and the cost appears as
+#' the last row of \code{$response_lims}.
+#' \item \strong{$categorical}, \strong{$combination_summary}, \strong{$by_combination}: (\strong{only} with categorical
+#' factors) a \code{data.frame} of the categorical factors and their levels; the best solution of every level
+#' combination (levels, overall desirability \code{DO}, factor values, predicted responses, number of unique solutions
+#' and a \code{status} that is \code{"ok"} or the error message), ranked by \code{DO}; and the full numeric
+#' \code{doe_desir} result of each combination (named \code{"<factor>=<level>, ..."}, with its \code{$levels}). The
+#' level columns also appear in \code{$orig_data}, \code{$output_data} and \code{$unique_solutions}.
 #' }
 #' @export
 #'
@@ -132,7 +171,21 @@
 doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mods)), dtype = "coded",
                       wts = lapply(obj, function(x) if (x == "trg") rep(1, 2) else 1), spts = c(100, 10),
                       modbase = "final", optmet = "nlopt", kmed = NA, export = "none", # optype = "single" "multi"
-                      silent = FALSE) {
+                      silent = FALSE, seed = NA, importance = rep(1, length(mods)), cost = NULL) {
+  # Models with categorical factors: optimise every level combination separately (numeric models are unaffected)
+  cfac <- .desir_cat_factors(mods)
+  if (!is.null(cfac)) {
+    return(.desir_cat_run(mods, cfac, args = list(dsrng = dsrng, frng = frng, obj = obj, dtype = dtype, wts = wts, spts = spts,
+                                                  modbase = modbase, optmet = optmet, kmed = kmed, export = export,
+                                                  silent = silent, seed = seed, importance = importance, cost = cost),
+                          call = match.call()))
+  }
+  # Reproducible random starting points when a seed is given (the caller's RNG state is restored on exit)
+  if (!is.na(seed)) {
+    old_seed <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
+    on.exit(if (is.null(old_seed)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old_seed, envir = globalenv()), add = TRUE)
+    set.seed(seed)
+  }
   # Preliminary checks
   if (!is.logical(silent)) stop("Argument 'silent' must be logical!")
   if (export != "none" & !dir.exists(export)) stop("The chosen export directory does not exist!")
@@ -164,7 +217,7 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
   }
 
   trgchk <- which(obj %in% "trg")
-  if (!is.list(dsrng) || length(dsrng) != length(mods) || !all(lengths(dsrng) %in% c(2, 3)) || !all(sapply(dsrng, is.numeric)) || !all(names(dsrng) %in% colnames(doe_df))) {
+  if (!is.list(dsrng) || length(dsrng) != length(mods) || !all(lengths(dsrng) %in% c(2, 3)) || !all(sapply(dsrng, is.numeric)) || !all(names(dsrng) %in% resps)) {
     stop("Argument 'dsrng' must be a list of numeric vectors of length 2 (or 3 for target objectives) containing minimum and maximum limits for responses!")
   } else if (length(trgchk) > 0) {
     for (i in trgchk) if (length(dsrng[[i]]) != 3) stop("When any objective ('obj') is set to target mode ('trg'),
@@ -174,7 +227,7 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
   if (!any(frng %in% "default")) {
     if (!is.list(frng)) {
       stop("The permissible factor ranges 'frng' must be a list of numeric vectors!")
-    } else if (!all(sapply(frng, is.numeric)) | unique(lengths(frng)) != 2) {
+    } else if (!all(sapply(frng, is.numeric)) || any(lengths(frng) != 2)) {
       stop("Each element of 'frng' must be a numeric vector of length 2!")
     }
 
@@ -214,12 +267,35 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
     })
   }
 
+  # Response importances (weighted geometric mean of the individual desirabilities)
+  if (is.null(importance)) importance <- rep(1, length(mods))
+  if (!is.numeric(importance) || any(!is.finite(importance)) || any(importance <= 0)) stop("Response importances ('importance') must be positive numbers!")
+  if (length(importance) == 1) {
+    importance <- rep(importance, length(mods))
+  } else if (length(importance) != length(mods)) stop("The length of 'importance' must either equal 1 or that of 'mods'!")
+  if (!is.null(names(importance)) && all(names(dsrng) %in% names(importance))) importance <- importance[names(dsrng)]
+  importance <- unname(importance)
+
   # Reorder named arguments where necessary to match the order of responses and factors in 'mods'
   respmatch <- match(resps, names(dsrng))
   dsrng <- dsrng[respmatch]
   obj <- obj[respmatch]
   wts <- wts[respmatch]
+  importance <- importance[respmatch]
   frng <- frng[match(c_facs, names(frng))]
+
+  # Optional cost objective (an extra desirability term evaluated on the real factor values)
+  cs <- .desir_cost_spec(cost)
+  if (!is.null(cs)) {
+    if (cs$name %in% c(resps, colnames(doe_df))) stop("The cost name '", cs$name, "' clashes with a response or data column!")
+    cs$yield_idx <- if (!is.na(cs$yield_response) && cs$yield_response %in% resps) match(cs$yield_response, resps) else NA_integer_
+    # Factors not optimised (absent from every model) are held at the centre of their design range
+    held_nms <- setdiff(uc_tot[uc_tot %in% colnames(doe_df)], uc_facs)
+    held <- vapply(held_nms, function(f) mean(range(suppressWarnings(as.numeric(doe_df[, f])), na.rm = TRUE)), numeric(1))
+    dec <- .desir_decoder(doe_df, c_facs, uc_facs)
+    cs$xreal <- function(coded) c(dec(coded), held)
+    cs$held <- held
+  }
 
   # Begin processing
   # Create master output list
@@ -236,28 +312,51 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
 
   # STEP 1B: Compile data frames of factor and response constraints
   if (!silent) cat("\nCompiling model summary data...")
-  finres[c("factor_lims", "response_lims")] <- desir_sumlims(doe_df, c_facs, uc_facs, resps, obj, frng, dsrng, wts)
+  finres[c("factor_lims", "response_lims")] <- desir_sumlims(doe_df, c_facs, uc_facs, resps, obj, frng, dsrng, wts, imp = importance)
+  if (!is.null(cs)) finres[["response_lims"]] <- .desir_cost_limrow(finres[["response_lims"]], cs)
 
   # STEP 1C: Compile a data frame of various model performance metrics
   finres[["mod_sums"]] <- desir_sumods(mods)
 
   # STEP 2A: Calculate and append individual desirability values to the main data frame
   dsrng <- lapply(dsrng, sort)
+  if (!is.null(cs)) {
+    # Cost at the design points (observed yield when the yield response was measured, else predicted / fixed)
+    if (!silent) cat("\nCalculating the cost at the design points...")
+    xdes <- doe_df[, c(uc_facs, names(cs$held)), drop = FALSE]   # (actual levels of the non-optimised factors)
+    ydes <- NULL
+    if (!is.na(cs$yield_response) && cs$yield_response %in% colnames(doe_df)) {
+      ydes <- suppressWarnings(as.numeric(doe_df[, cs$yield_response]))
+      # unmeasured runs: the model prediction
+      if (anyNA(ydes) && !is.na(cs$yield_idx)) for (r in which(is.na(ydes))) {
+        ydes[r] <- desir_opt(unlist(doe_df[r, c_facs]), eqs[["coded"]], dsrng, wts, obj, opt = "none", imp = importance)[["resp"]][[cs$yield_idx]]
+      }
+    }
+    ce <- .desir_cost_eval(cs, xdes, yield = ydes)
+    doe_df[, cs$name] <- ce$cost
+  }
   for (i in seq_along(resps)) {
     doe_df[, paste0("di_", resps[i])] <- desir_calc(input = doe_df[, resps[i]], goal = obj[i], lim = dsrng[[i]], wt = wts[[i]])
+  }
+  dnames <- paste0("di_", resps)
+  imp_all <- importance
+  if (!is.null(cs)) {
+    doe_df[, paste0("di_", cs$name)] <- ce$d
+    dnames <- c(dnames, paste0("di_", cs$name))
+    imp_all <- c(importance, cs$importance)
   }
 
   # STEP 2B: Calculate overall desirability
   doe_df[, "DO"] <- sapply(seq(nrow(doe_df)), function(x) {
-    vals <- doe_df[x, grep("di_", colnames(doe_df))] # d_overall(doe_df[,c(11:13)])
-    return(prod(vals)^(1 / length(vals)))
+    vals <- unlist(doe_df[x, dnames]) # d_overall(doe_df[,c(11:13)])
+    return(prod(vals^imp_all)^(1 / sum(imp_all)))
   })
   finres[["orig_data"]] <- doe_df
 
   # STEP 3: Maximize overall desirability via model equations and individual desirability functions
   # Generate random sampling and results data frame (with coded and uncoded factor values)
   if (!silent) cat("\nOptimizing factor values via method: '", optmet, "'...")
-  out_df <- desir_sample(doe_df, c_facs, uc_facs, resps, spts, frng)
+  out_df <- desir_sample(doe_df, c_facs, uc_facs, if (is.null(cs)) resps else c(resps, cs$name), spts, frng)
 
   # Get unique list of parameter vectors
   parlst <- lapply(seq(nrow(out_df)), function(x) {
@@ -273,24 +372,24 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
 
   # Run optimization function
   eqs_opt <- eqs[["coded"]]
-  lbds <- unlist(lapply(frng, function(x) x[[1]]))
-  ubds <- unlist(lapply(frng, function(x) x[[2]]))
+  # (as double: integer design columns give integer bounds, which nloptr rejects)
+  lbds <- as.numeric(unlist(lapply(frng, function(x) x[[1]])))
+  ubds <- as.numeric(unlist(lapply(frng, function(x) x[[2]])))
 
   for (i in seq_along(parlst)) {
     cat_prefix <- if (i == 1) "\n" else "\r"
     if (!silent) cat(cat_prefix, "Working on starting parameter set ", i, " of ", length(parlst), "...", sep = "")
-    curpar <- parlst[[i]]
+    curpar <- setNames(as.numeric(parlst[[i]]), names(parlst[[i]]))
 
     if (optmet == "optim") {
       opnm <- "par" # c("par","value")
       optres <- suppressWarnings(try(optim(
         par = curpar, fn = desir_opt, method = "L-BFGS-B", lower = lbds,
         upper = ubds, eqs = eqs_opt, dsrng = dsrng, wts = wts, obj = obj,
-        optype = "single", opt = "max", control = list(fnscale = -1, maxit = 1000)
+        optype = "single", opt = "max", imp = importance, cost = cs, control = list(fnscale = -1, maxit = 1000)
       ), silent = TRUE))
     } else if (optmet == "nlopt") {
       opnm <- "solution" # c("solution","objective")
-      set.seed(42)
       nlpm <- c("NLOPT_LN_COBYLA", "NLOPT_LN_BOBYQA", "NLOPT_LN_PRAXIS") # "NLOPT_LN_NEWUOA"
       slst <- list()
       ovec <- c()
@@ -307,6 +406,8 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
           optype = "single",
           opt = "min",
           eqtype = "coded",
+          imp = importance,
+          cost = cs,
           opts = list(
             "algorithm" = nlpm[j],
             "xtol_rel" = 1.0e-15,
@@ -332,7 +433,7 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
       next
     } else {
       optpar <- optres[[opnm]]
-      newres <- desir_opt(optpar, eqs_opt, dsrng, wts, obj, opt = "none", optype = "single")
+      newres <- desir_opt(optpar, eqs_opt, dsrng, wts, obj, opt = "none", optype = "single", imp = importance, cost = cs)
       out_df[i, c(names(curpar), names(newres[["resp"]]), names(newres[["di"]]), "DO")] <- c(optpar, newres[["resp"]], newres[["di"]], newres[["do"]])
     }
   }
@@ -359,6 +460,13 @@ doe_desir <- function(mods, dsrng, frng = "default", obj = rep("max", length(mod
 
   # Save function call
   finres[["call"]] <- match.call()
+
+  # Cost objective settings (only when a cost term was used)
+  if (!is.null(cs)) {
+    finres[["cost"]] <- list(name = cs$name, goal = cs$goal, limits = cs$limits, weights = cs$wt, importance = cs$importance,
+                             yield_response = cs$yield_response, factor_map = attr(cs$fun, "factor_map"),
+                             method = attr(cs$fun, "method"), held = cs$held, fun = cs$fun)
+  }
 
   # STEP 5: Export results
   if (export != "none") {

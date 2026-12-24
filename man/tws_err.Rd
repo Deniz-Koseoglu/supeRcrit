@@ -2,7 +2,7 @@
 % Please edit documentation in R/helpers_kts.R
 \name{tws_err}
 \alias{tws_err}
-\title{RMSE: Two-site kinetic desorption model}
+\title{Fitting objective (MAE): Two-site kinetic desorption model}
 \usage{
 tws_err(pars, input, tm, f = NA)
 }
@@ -17,10 +17,11 @@ estimate for fraction \eqn{F} of easily-desorbed extract.}
 \item{f}{An explicit value of \eqn{F}. If provided (\code{NA} by default), any estimate included in \code{pars} is ignored.}
 }
 \value{
-The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+The MAE as a single \code{numeric} value \eqn{MAE = \sum{|x_{model}-x_{observed}|}/m}.
 }
 \description{
-Calculate the Round Mean Squared Error (RMSE) of the two-site kinetic desorption (TWS) model.
+Calculate the Mean Absolute Error (MAE) of the two-site kinetic desorption (TWS) model, used as
+the fitting objective. (Historically documented as RMSE; the formula has always been the MAE.)
 Part of the \code{\link{ktsmod}} workflow. \strong{This function manual is hidden from the Index}.
 }
 \seealso{

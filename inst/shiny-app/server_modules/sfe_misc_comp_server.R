@@ -17,6 +17,42 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     current_blend = list() # Current blend being built (solvents with fractions)
   )
 
+  # ---- Display units (utils/units.R): results are stored in bar / degC; only what the user sees and types
+  #      is converted. With the default units (bar, degC) every helper returns its input unchanged. ----
+  if (!exists("u_out", mode = "function")) source(system.file("shiny-app", "utils", "units.R", package = "supeRcrit"), local = TRUE)
+  .u_def <- function(q) { pr <- units_pref(); if (q == "P") pr$P == "bar" else pr$T == "C" }
+  # internal -> display value (6 significant digits when converted)
+  .u_val <- function(x, q) if (is.null(x) || .u_def(q)) x else signif(u_out(x, q), 6)
+  # display (input) value(s) -> internal; 6 significant digits (the precision shown), so 4351.13 psi -> 300 bar
+  .u_in_vec <- function(x, q) { v <- suppressWarnings(as.numeric(x)); if (.u_def(q)) v else signif(u_in(v, q), 6) }
+  # unit text: default keeps the translated "bar" / literal degC
+  .u_unit <- function(q, tr = function(k) i18n_r()$t(k)) if (.u_def(q)) (if (q == "P") tr("bar") else "\u00B0C") else u_lab(q)
+  # translated header / label with its unit swapped ("Pressure (bar)" -> "Pressure (psi)", "(\u00B0C)" -> "(\u00B0F)")
+  .u_hdr <- function(key, q, tr = function(k) i18n_r()$t(k)) {
+    if (.u_def(q)) return(tr(key))
+    txt <- as.character(i18n_r()$t(key))
+    if (q == "P") gsub("\\((bar|\u0431\u0430\u0440)\\)", paste0("(", u_lab("P"), ")"), txt)
+    else gsub("\u00B0C", u_lab("T"), txt, fixed = TRUE)
+  }
+  # convert the strings of a multi-value input between two display units
+  .u_conv_str <- function(vals, q, from, to) {
+    if (identical(from, to) || !length(vals)) return(vals)
+    x <- suppressWarnings(as.numeric(vals)); ok <- is.finite(x); out <- as.character(vals)
+    out[ok] <- as.character(signif(u_out(u_in(x[ok], q, unit = from), q, unit = to), 6))
+    out
+  }
+  # Units the Pressure / Temperature inputs currently show (the UI starts in bar / degC)
+  applied_units <- reactiveVal(list(P = "bar", T = "C"))
+  # Current values of a P/T multi-input in the preferred unit (converted when the preference changed since
+  # they were rendered); `default_int` = internal defaults used before the input exists.
+  .u_shown <- function(cur, q, default_int) {
+    to <- units_pref()[[q]]; au <- isolate(applied_units())
+    vals <- if (!is.null(cur)) .u_conv_str(cur, q, au[[q]], to)
+            else .u_conv_str(as.character(default_int), q, if (q == "P") "bar" else "C", to)
+    if (!identical(au[[q]], to)) { au[[q]] <- to; applied_units(au) }
+    vals
+  }
+
   # Modifier values (programmatic names) and display keys (human-readable for translation)
   modifier_values <- c("Acetone", "Benzene", "Cyclohexane", "DiethylEther",
     "Ethanol", "Heptane", "Hexane", "Methanol", "MethylOleate",
@@ -95,12 +131,13 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   # --- Process Conditions renderUI outputs ---
   output$pres_input_ui <- renderUI({
     default_pres <- as.numeric(strsplit(defaults$pres_input, ",")[[1]]); default_pres <- default_pres[!is.na(default_pres)]
-    current_val <- if (!is.null(input$pres_input)) input$pres_input else as.character(default_pres)
+    current_val <- .u_shown(input$pres_input, "P", default_pres)   # = input / defaults with the default units
+    p_lo <- .u_val(75, "P"); p_hi <- .u_val(1000, "P")
     # Shared range-badge input so the BADGE (not just the tags) turns red when a value is out of range.
-    range_badge_multi_input(ns, i18n_r, "pres_input", i18n_r()$t("Pressures (bar)"), current_val,
-      min_val = 75, max_val = 1000, max_items = 6,
-      range_text = paste0("75–1000 ", i18n_r()$t("bar"), ", ", i18n_r()$t("max"), " 6"),
-      tooltip = paste0("75 – 1000 ", i18n_r()$t("bar"), ", ", i18n_r()$t("max"), " 6 ", i18n_r()$t("values")),
+    range_badge_multi_input(ns, i18n_r, "pres_input", .u_hdr("Pressures (bar)", "P"), current_val,
+      min_val = p_lo, max_val = p_hi, max_items = 6,
+      range_text = paste0(p_lo, "–", p_hi, " ", .u_unit("P"), ", ", i18n_r()$t("max"), " 6"),
+      tooltip = paste0(p_lo, " – ", p_hi, " ", .u_unit("P"), ", ", i18n_r()$t("max"), " 6 ", i18n_r()$t("values")),
       placeholder = i18n_r()$t("Type pressure values..."),
       help_content = i18n_r()$t("Select one or more pressures at which to compare co-solvent miscibility. The comparison is evaluated at each pressure–temperature combination."),
       help_title = i18n_r()$t("Pressures"))
@@ -110,11 +147,12 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   # Up to 6 temperatures in BOTH modes (HSP miscibility and ML solubility both gain a temperature
   # dimension). Defaults to a single value; add more to compare across temperatures.
   output$temp_ui <- renderUI({
-    cur <- if (!is.null(input$temp)) input$temp else as.character(defaults$temp %||% 40)
-    range_badge_multi_input(ns, i18n_r, "temp", i18n_r()$t("Temperatures (\u00B0C)"), cur,
-      min_val = 31, max_val = 200, max_items = 6,
-      range_text = paste0("31\u2013200 \u00B0C, ", i18n_r()$t("max"), " 6"),
-      tooltip = paste0("31 \u2013 200 \u00B0C, ", i18n_r()$t("max"), " 6 ", i18n_r()$t("values")),
+    cur <- .u_shown(input$temp, "T", defaults$temp %||% 40)
+    t_lo <- .u_val(31, "T"); t_hi <- .u_val(200, "T")
+    range_badge_multi_input(ns, i18n_r, "temp", .u_hdr("Temperatures (\u00B0C)", "T"), cur,
+      min_val = t_lo, max_val = t_hi, max_items = 6,
+      range_text = paste0(t_lo, "\u2013", t_hi, " ", .u_unit("T"), ", ", i18n_r()$t("max"), " 6"),
+      tooltip = paste0(t_lo, " \u2013 ", t_hi, " ", .u_unit("T"), ", ", i18n_r()$t("max"), " 6 ", i18n_r()$t("values")),
       placeholder = i18n_r()$t("Type temperature values..."),
       help_content = i18n_r()$t("One or more extraction temperatures for the comparison. Each must be above 31\u00B0C (the critical temperature of CO2)."),
       help_title = i18n_r()$t("Temperature"))
@@ -937,8 +975,18 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     d <- d[is.finite(d$Y), , drop = FALSE]
     lv <- levels(d$grp); n <- length(lv)
     cols <- rep(.comp_defcols, length.out = n); shp <- rep(c(0:2, 5:7), length.out = n)
+    # Optional empirical 90% band (Solubility mode): translucent ribbon per line, behind the lines.
+    band <- all(c("Ylo", "Yhi") %in% names(d)) && any(is.finite(d$Ylo) & is.finite(d$Yhi))
     p <- ggplot2::ggplot(d, ggplot2::aes(x = .data[["Fraction"]], y = .data[["Y"]],
-           colour = .data[["grp"]], shape = .data[["grp"]], group = .data[["grp"]])) +
+           colour = .data[["grp"]], shape = .data[["grp"]], group = .data[["grp"]]))
+    if (band) {
+      db <- d[is.finite(d$Ylo) & is.finite(d$Yhi), , drop = FALSE]
+      p <- p + ggplot2::geom_ribbon(data = db, ggplot2::aes(x = .data[["Fraction"]], ymin = .data[["Ylo"]],
+                 ymax = .data[["Yhi"]], fill = .data[["grp"]], group = .data[["grp"]]), inherit.aes = FALSE,
+                 alpha = 0.12, colour = NA, show.legend = FALSE) +
+        ggplot2::scale_fill_manual(values = cols, breaks = lv, labels = lv, guide = "none")
+    }
+    p <- p +
       ggplot2::geom_line() + ggplot2::geom_point(size = 2) +
       ggplot2::labs(title = title, x = xlab, y = ylab) +
       ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 6)) +
@@ -970,6 +1018,10 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     if (sol_mode) {
       gkg <- identical(input$comp_unit %||% "molfrac", "gkg")
       d0$Y <- if (gkg) solub_gkg(d0$Solubility_molfrac, d0$mw) else d0$Solubility_molfrac
+      if (isTRUE(input$comp_show_band %||% TRUE) && all(c("Sol_lo", "Sol_hi") %in% names(d0))) {
+        d0$Ylo <- if (gkg) solub_gkg(d0$Sol_lo, d0$mw) else d0$Sol_lo
+        d0$Yhi <- if (gkg) solub_gkg(d0$Sol_hi, d0$mw) else d0$Sol_hi
+      }
       ylab <- if (gkg) i18n_r()$t("Solubility (g/kg)") else i18n_r()$t("Solubility (mol/mol)")
       xlab <- i18n_r()$t("Co-solvent mole fraction")
     } else {
@@ -983,7 +1035,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     # "33:33:33 A:B:C" for more components) instead of repeating it as a separate subtitle. A single
     # co-solvent has no subtitle, so this is just its name.
     mod_for_title <- if (!is.null(subt) && nzchar(subt)) sub("^\\*\\s*", "", subt) else modlab
-    bar <- i18n_r()$t("bar")
+    bar <- .u_unit("P"); degC <- .u_unit("T")   # unit texts (bar / \u00B0C with the default units)
     y_at <- if (sol_mode) i18n_r()$t("Solubility at") else i18n_r()$t("Miscibility enhancement at")
     parts <- strsplit(plot_name, "@@", fixed = TRUE)[[1]]
     kind <- parts[1]
@@ -991,20 +1043,23 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       P <- suppressWarnings(as.numeric(parts[2])); tt <- suppressWarnings(as.numeric(parts[3]))
       dd <- d0[d0$Pressure == P & d0$Temperature == tt, , drop = FALSE]
       grp <- factor(dd$Solute, levels = sort(unique(dd$Solute)))
-      title <- if (isTRUE(input$plt_title)) sprintf("%s %s %s, %s °C — %s", y_at, P, bar, tt, mod_for_title) else NULL
+      title <- if (isTRUE(input$plt_title)) sprintf("%s %s %s, %s %s — %s", y_at, .u_val(P, "P"), bar, .u_val(tt, "T"), degC, mod_for_title) else NULL
     } else if (kind == "tm") {
       sol <- parts[2]; P <- suppressWarnings(as.numeric(parts[3]))
       dd <- d0[d0$Solute == sol & d0$Pressure == P, , drop = FALSE]
-      grp <- factor(dd$Temperature, levels = sort(unique(dd$Temperature)))
-      title <- if (isTRUE(input$plt_title)) sprintf("%s — %s %s, %s", sol, P, bar, mod_for_title) else NULL
+      grp <- factor(.u_val(dd$Temperature, "T"), levels = sort(unique(.u_val(dd$Temperature, "T"))))
+      title <- if (isTRUE(input$plt_title)) sprintf("%s — %s %s, %s", sol, .u_val(P, "P"), bar, mod_for_title) else NULL
     } else {   # "an" (default)
       sol <- parts[2]; tt <- suppressWarnings(as.numeric(parts[3]))
       dd <- d0[d0$Solute == sol & d0$Temperature == tt, , drop = FALSE]
-      grp <- factor(dd$Pressure, levels = sort(unique(dd$Pressure)))
-      title <- if (isTRUE(input$plt_title)) sprintf("%s — %s, %s °C", sol, mod_for_title, tt) else NULL
+      grp <- factor(.u_val(dd$Pressure, "P"), levels = sort(unique(.u_val(dd$Pressure, "P"))))
+      title <- if (isTRUE(input$plt_title)) sprintf("%s — %s, %s %s", sol, mod_for_title, .u_val(tt, "T"), degC) else NULL
     }
-    dd <- data.frame(Fraction = dd$Fraction, Y = dd$Y, grp = grp)
-    yy <- dd$Y[is.finite(dd$Y) & dd$Y > 0]
+    has_band <- all(c("Ylo", "Yhi") %in% names(dd))
+    dd <- data.frame(Fraction = dd$Fraction, Y = dd$Y, grp = grp,
+                     Ylo = if (has_band) dd$Ylo else NA_real_, Yhi = if (has_band) dd$Yhi else NA_real_)
+    if (!has_band) dd$Ylo <- dd$Yhi <- NULL
+    yy <- c(dd$Y, if (has_band) c(dd$Ylo, dd$Yhi)); yy <- yy[is.finite(yy) & yy > 0]
     log_y <- sol_mode && length(yy) > 1 && (max(yy) / min(yy) > 100)   # log axis only for ML solubility
     comp_ml_style(dd, xlab, ylab, title, log_y)
   }
@@ -1031,22 +1086,31 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       gkg <- identical(input$comp_unit %||% "molfrac", "gkg")
       yv <- if (gkg) solub_gkg(d$Solubility_molfrac, d$mw) else d$Solubility_molfrac
       sol_hdr <- if (gkg) i18n_r()$t("Solubility (g/kg)") else i18n_r()$t("Solubility (mol/mol)")
-      out <- data.frame(Solute = d$Solute, Fraction = d$Fraction, Temperature = d$Temperature,
-        Pressure = d$Pressure, Enhancement = d$Enhancement, Solubility = signif(yv, 4), stringsAsFactors = FALSE)
-      DT::datatable(out,
-        colnames = c(i18n_r()$t("Solute Name"), i18n_r()$t("Mole Fraction"), i18n_r()$t("Temperature (°C)"),
-                     i18n_r()$t("Pressure (bar)"), i18n_r()$t("Enhancement (×)"), sol_hdr),
+      lo <- d$Sol_lo %||% rep(NA_real_, nrow(d)); hi <- d$Sol_hi %||% rep(NA_real_, nrow(d))
+      if (gkg) { lo <- solub_gkg(lo, d$mw); hi <- solub_gkg(hi, d$mw) }
+      out <- data.frame(Solute = d$Solute, Fraction = d$Fraction, Temperature = .u_val(d$Temperature, "T"),
+        Pressure = .u_val(d$Pressure, "P"), Enhancement = d$Enhancement, Solubility = signif(yv, 4),
+        Lower = signif(lo, 3), Upper = signif(hi, 3), stringsAsFactors = FALSE)
+      band_info <- i18n_r()$t("Lower / upper 90%: empirical range of the absolute solubility from the selected engine's validation residuals (measured vs predicted pure-CO2 solubilities, compound-weighted quantiles). With a co-solvent the true uncertainty is larger; the enhancement ratio is usually more reliable than the absolute value.")
+      rng_hdr <- function(k) sprintf("<span title='%s'>%s <i class='fa fa-info-circle' style='color:#3c8dbc;'></i></span>",
+                                     gsub("'", "&#39;", band_info, fixed = TRUE), i18n_r()$t(k))
+      out$Solute <- htmltools::htmlEscape(out$Solute)   # cells escaped by hand; escape = FALSE keeps the header icons
+      DT::datatable(out, escape = FALSE,
+        colnames = c(i18n_r()$t("Solute Name"), i18n_r()$t("Mole Fraction"), .u_hdr("Temperature (°C)", "T"),
+                     .u_hdr("Pressure (bar)", "P"), i18n_r()$t("Enhancement (×)"), sol_hdr,
+                     rng_hdr("Lower 90%"), rng_hdr("Upper 90%")),
         caption = htmltools::tags$caption(style = "caption-side: bottom; font-size:0.82em; color:#777;",
-          i18n_r()$t("Absolute-solubility scale in pure CO2 — extremely insoluble ~1e-7 mol/mol (~1e-4 g/kg, e.g. disperse dyes); typical ~1e-4 (~0.7 g/kg); highly soluble ~0.1 (~300 g/kg, e.g. naphthalene).")),
+          i18n_r()$t("Absolute-solubility scale in pure CO2 — extremely insoluble ~1e-7 mol/mol (~1e-4 g/kg, e.g. disperse dyes); typical ~1e-4 (~0.7 g/kg); highly soluble ~0.1 (~300 g/kg, e.g. naphthalene)."),
+          tags$br(), tags$i(class = "fa fa-info-circle", style = "color:#3c8dbc;"), " ", band_info),
         extensions = "Buttons", rownames = FALSE, filter = "top",
         options = list(scrollX = TRUE, paging = FALSE, language = tablang(), dom = "Bfrtip",
           buttons = create_dt_export_buttons(i18n_r, "supercrit_cosolvent_solubility_comparison")))
     } else {
-      out <- data.frame(Solute = d$Solute, Fraction = d$Fraction, Temperature = d$Temperature,
-        Pressure = d$Pressure, Miscib = round(d$Miscib, 2), stringsAsFactors = FALSE)
+      out <- data.frame(Solute = d$Solute, Fraction = d$Fraction, Temperature = .u_val(d$Temperature, "T"),
+        Pressure = .u_val(d$Pressure, "P"), Miscib = round(d$Miscib, 2), stringsAsFactors = FALSE)
       DT::datatable(out,
-        colnames = c(i18n_r()$t("Solute Name"), i18n_r()$t("Volume Fraction"), i18n_r()$t("Temperature (°C)"),
-                     i18n_r()$t("Pressure (bar)"), i18n_r()$t("Miscibility Enhancement (%)")),
+        colnames = c(i18n_r()$t("Solute Name"), i18n_r()$t("Volume Fraction"), .u_hdr("Temperature (°C)", "T"),
+                     .u_hdr("Pressure (bar)", "P"), i18n_r()$t("Miscibility Enhancement (%)")),
         extensions = "Buttons", rownames = FALSE, filter = "top",
         options = list(scrollX = TRUE, paging = FALSE, language = tablang(), dom = "Bfrtip",
           buttons = create_dt_export_buttons(i18n_r, "supercrit_miscibility_comparison")))
@@ -1060,8 +1124,9 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     d <- rv$miscomp_results$data
     solutes <- sort(unique(d$Solute)); pressures <- sort(unique(d$Pressure)); temps <- sort(unique(d$Temperature))
     multi_t <- length(temps) > 1
-    temp_choices <- setNames(as.character(temps), paste0(temps, " °C"))
-    pres_choices <- setNames(as.character(pressures), paste0(pressures, " ", i18n$t("bar")))
+    # values stay the internal bar / degC keys; only the labels are in the display unit
+    temp_choices <- setNames(as.character(temps), paste0(.u_val(temps, "T"), " ", .u_unit("T")))
+    pres_choices <- setNames(as.character(pressures), paste0(.u_val(pressures, "P"), " ", .u_unit("P", i18n$t)))
     # Export buttons for a tab: same exact formatting as the Co-Solvent Selection "Export Results" button
     # (btn-success btn-sm, white text). Unique IDs per tab (all wired to the same handlers) so the pair can
     # sit INLINE on each tab's selector row without duplicate output IDs.
@@ -1081,7 +1146,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       sel_row("an",
         selectInput(ns("analyte_comparison_selector"), i18n$t("Select Analyte"),
           choices = setNames(solutes, solutes), selected = solutes[1], width = "260px"),
-        if (multi_t) selectInput(ns("analyte_temp_selector"), i18n$t("Temperature (°C)"),
+        if (multi_t) selectInput(ns("analyte_temp_selector"), .u_hdr("Temperature (°C)", "T", i18n$t),
           choices = temp_choices, selected = temp_choices[1], width = "180px")),
       plotly::plotlyOutput(ns("analyte_comparison_plot"), height = "600px"))
 
@@ -1089,7 +1154,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       sel_row("pr",
         selectInput(ns("pres_comparison_selector"), i18n$t("Select Pressure"),
           choices = pres_choices, selected = as.character(pressures[1]), width = "260px"),
-        if (multi_t) selectInput(ns("pres_temp_selector"), i18n$t("Temperature (°C)"),
+        if (multi_t) selectInput(ns("pres_temp_selector"), .u_hdr("Temperature (°C)", "T", i18n$t),
           choices = temp_choices, selected = temp_choices[1], width = "180px")),
       plotly::plotlyOutput(ns("pres_comparison_plot"), height = "600px"))
 
@@ -1104,8 +1169,15 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
         plotly::plotlyOutput(ns("temp_comparison_plot"), height = "600px"))
       tabs <- c(tabs, list(temp_tab))
     }
+    # Solubility mode: toggle for the empirical 90% band (engine validation residuals), with an info icon.
+    band_ui <- if (isTRUE(rv$miscomp_results$sol_mode) && "Sol_lo" %in% names(d) && any(is.finite(d$Sol_lo)))
+      div(class = "ck-flush", style = "display:flex; align-items:center; gap:6px; margin-bottom:6px;",
+        checkboxInput(ns("comp_show_band"), i18n_r()$t("Show 90% range"), value = isolate(input$comp_show_band) %||% TRUE),
+        input_help(i18n_r()$t("Lower / upper 90%: empirical range of the absolute solubility from the selected engine's validation residuals (measured vs predicted pure-CO2 solubilities, compound-weighted quantiles). With a co-solvent the true uncertainty is larger; the enhancement ratio is usually more reliable than the absolute value."),
+                   title = i18n_r()$t("Show 90% range"), buttonLabel = i18n_r()$t("OK")))
     tagList(
       tags$style(HTML(".comp-sel-row .form-group { margin-bottom: 0 !important; }")),
+      band_ui,
       do.call(tabsetPanel, c(list(id = ns("plots_active_tab")), tabs)))
   })
 
@@ -1115,7 +1187,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     req(rv$miscomp_results$data, input$analyte_comparison_selector)
     tt <- if (!is.null(input$analyte_temp_selector)) input$analyte_temp_selector else .first_temp()
     plotly::layout(quiet_ggplotly(comp_plot_for(comp_ml_key("an", input$analyte_comparison_selector, tt))),
-      legend = list(title = list(text = i18n_r()$t("Pressure (bar)"))))
+      legend = list(title = list(text = .u_hdr("Pressure (bar)", "P"))))
   })
   # Pressure tab: one pressure (+ temperature), one line per solute.
   output$pres_comparison_plot <- plotly::renderPlotly({
@@ -1128,7 +1200,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   output$temp_comparison_plot <- plotly::renderPlotly({
     req(rv$miscomp_results$data, input$temp_comp_solute_selector, input$temp_comp_pres_selector)
     plotly::layout(quiet_ggplotly(comp_plot_for(comp_ml_key("tm", input$temp_comp_solute_selector, input$temp_comp_pres_selector))),
-      legend = list(title = list(text = i18n_r()$t("Temperature (°C)"))))
+      legend = list(title = list(text = .u_hdr("Temperature (°C)", "T"))))
   })
 
   # --- Main miscomp execution logic ---
@@ -1144,13 +1216,13 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     # chosen co-solvent, across the pressure list at the fixed temperature. HSP path below is untouched.
     if (identical(input$comp_method, "solubility")) {
       # Up to 6 temperatures (Solubility/ML mode). The comparison plots gain a temperature dimension.
-      temp_values <- sort(unique(suppressWarnings(as.numeric(input$temp))))
+      temp_values <- sort(unique(.u_in_vec(input$temp, "T")))   # display unit -> degC
       temp_values <- temp_values[is.finite(temp_values)]
       if (!length(temp_values)) { showNotification(i18n$t("Please enter valid temperature values."), type = "error"); return(NULL) }
       t_bad <- temp_values[temp_values < 31 | temp_values > 200]
-      if (length(t_bad)) { showNotification(paste(i18n$t("Out of range:"), i18n$t("Temperature (°C)"), "(31 – 200)"), type = "error"); return(NULL) }
+      if (length(t_bad)) { showNotification(paste(i18n$t("Out of range:"), .u_hdr("Temperature (°C)", "T", i18n$t), sprintf("(%s – %s)", .u_val(31, "T"), .u_val(200, "T"))), type = "error"); return(NULL) }
       if (length(temp_values) > 6) { showNotification(i18n$t("Maximum 6 temperature values are allowed."), type = "error"); return(NULL) }
-      pres_values <- as.numeric(input$pres_input); pres_values <- pres_values[!is.na(pres_values)]
+      pres_values <- .u_in_vec(input$pres_input, "P"); pres_values <- pres_values[!is.na(pres_values)]   # display unit -> bar
       if (!length(pres_values)) { showNotification(i18n$t("Please enter valid pressure values."), type = "error"); return(NULL) }
       # Single co-solvent OR a blend (mole-fraction feature superposition in predict_solubility/solubcomp).
       ac_cs <- active_cosolv(); solv_map <- setNames(ac_cs$smiles, ac_cs$value)   # includes EoS-only extras
@@ -1219,11 +1291,15 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       if (is.null(cmp) || is.null(cmp$data) || !nrow(cmp$data)) {
         showNotification(if (is_eos) i18n$t("No results: the selected EoS engine needs the solute(s) and co-solvent in its database (see the model help).") else i18n$t("No solubility results were produced. Ensure the selected solutes have SMILES."), type = "warning"); return(NULL) }
 
+      # Empirical 90% range of each predicted solubility from the engine's validation residuals (per solute:
+      # the openCOSMO-RS-Phi residual set depends on how the solute was parameterised).
+      bd <- pu_solubility_bounds(cmp$data$Solubility_molfrac, eng, compound = cmp$data$Solute)
+      cmp$data$Sol_lo <- bd$lo; cmp$data$Sol_hi <- bd$hi
       rv$miscomp_results <- list(data = cmp$data, sol_mode = TRUE,
         modifier_label = cos_name, modifier_subtitle = cos_subtitle,
         fractions = fr, temp_C = temp_values, engine = eng)
       if (isTRUE(cmp$n_out > 0))
-        showNotification(i18n$t("Some pressure/temperature points are outside the solubility model's reliable range (308-373 K, 80-360 bar)."), type = "warning", duration = 6)
+        showNotification(i18n$t("Some pressure/temperature points could not be computed reliably by the solubility engine; treat them with caution."), type = "warning", duration = 6)
       # (Result table + plot tabs are rendered by the shared mode-aware outputs defined at module scope.)
       return(NULL)
     }
@@ -1305,15 +1381,15 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     }
 
     # 4. Validate temperatures (up to 6, 31-200 \u00B0C). HSP mode now also supports multiple temperatures.
-    temp_hsp <- sort(unique(suppressWarnings(as.numeric(input$temp))))
+    temp_hsp <- sort(unique(.u_in_vec(input$temp, "T")))   # display unit -> degC
     temp_hsp <- temp_hsp[is.finite(temp_hsp)]
     if (!length(temp_hsp)) { showNotification(i18n$t("Please enter valid temperature values."), type = "error"); return(NULL) }
     if (any(temp_hsp < 31 | temp_hsp > 200)) {
-      showNotification(paste(i18n$t("Out of range:"), i18n$t("Temperature (\u00B0C)"), "(31 \u2013 200)"), type = "error"); return(NULL) }
+      showNotification(paste(i18n$t("Out of range:"), .u_hdr("Temperature (\u00B0C)", "T", i18n$t), sprintf("(%s \u2013 %s)", .u_val(31, "T"), .u_val(200, "T"))), type = "error"); return(NULL) }
     if (length(temp_hsp) > 6) { showNotification(i18n$t("Maximum 6 temperature values are allowed."), type = "error"); return(NULL) }
 
     # 5. Parse and validate pressure inputs (selectizeInput returns character vector)
-    pres_values <- as.numeric(input$pres_input)
+    pres_values <- .u_in_vec(input$pres_input, "P")   # display unit -> bar
     pres_values <- pres_values[!is.na(pres_values)]
     if (length(pres_values) == 0) {
       showNotification(i18n$t("Please enter valid pressure values."), type = "error")
@@ -1327,7 +1403,9 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     pres_out_of_range <- pres_values[pres_values < 75 | pres_values > 1000]
     if (length(pres_out_of_range) > 0) {
       showNotification(
-        paste(i18n$t("Pressure values out of range (75-1000 bar):"), paste(pres_out_of_range, collapse = ", ")),
+        if (.u_def("P")) paste(i18n$t("Pressure values out of range (75-1000 bar):"), paste(pres_out_of_range, collapse = ", "))
+        else paste(i18n$t("Out of range:"), .u_hdr("Pressures (bar)", "P"), sprintf("(%s-%s):", .u_val(75, "P"), .u_val(1000, "P")),
+                   paste(.u_val(pres_out_of_range, "P"), collapse = ", ")),
         type = "error"
       )
       return(NULL)
@@ -1480,9 +1558,9 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
 
     # Reset process conditions to defaults
     default_pres <- as.numeric(strsplit(defaults$pres_input, ",")[[1]])
-    default_pres <- as.character(default_pres[!is.na(default_pres)])
+    default_pres <- as.character(.u_val(default_pres[!is.na(default_pres)], "P"))   # in the display unit
     updateSelectizeInput(session, "pres_input", selected = default_pres)
-    updateNumericInput(session, "temp", value = defaults$temp)
+    updateNumericInput(session, "temp", value = .u_val(defaults$temp, "T"))
     default_vfrac <- as.numeric(strsplit(defaults$vfrac_input, ",")[[1]])
     default_vfrac <- as.character(default_vfrac[!is.na(default_vfrac)])
     updateSelectizeInput(session, "vfrac_input", selected = default_vfrac)
@@ -1618,8 +1696,8 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       list(label = i18n$t("Mode"), value = mode_val),
       list(label = i18n$t("Co-solvent"), value = modtxt),
       list(label = i18n$t("Solutes"), value = paste(sols, collapse = ", ")),
-      list(label = i18n$t("Temperature(s)"), value = paste0(paste(temps, collapse = ", "), " °C")),
-      list(label = i18n$t("Pressure(s)"), value = paste0(paste(press, collapse = ", "), " ", i18n$t("bar"))),
+      list(label = i18n$t("Temperature(s)"), value = paste0(paste(.u_val(temps, "T"), collapse = ", "), " ", .u_unit("T"))),
+      list(label = i18n$t("Pressure(s)"), value = paste0(paste(.u_val(press, "P"), collapse = ", "), " ", .u_unit("P", i18n$t))),
       list(label = if (sol_mode) i18n$t("Co-Solvent Mole Fractions") else i18n$t("Co-Solvent Volume Fractions"),
            value = paste(fracs, collapse = ", ")),
       if (sol_mode) list(label = i18n$t("Solubility Unit"),
@@ -1632,7 +1710,7 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
   # cell width instead of surrendering ~40% to a right-hand legend. A compact theme suits the smaller cells.
   comp_report_groups <- function() {
     d <- rv$miscomp_results$data; if (is.null(d) || !nrow(d)) return(list())
-    bar <- i18n$t("bar")
+    bar <- .u_unit("P", i18n$t); degC <- .u_unit("T")
     # Fold the co-solvent (or blend composition) into each graph title, exactly like the on-screen plots
     # (comp_plot_for), so the PDF titles match the app. A single co-solvent is just its name; a blend is
     # its composition string (leading "* " stripped).
@@ -1656,33 +1734,41 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
     }
     sols <- sort(unique(d$Solute)); press <- sort(unique(d$Pressure)); temps <- sort(unique(d$Temperature))
     an <- list(); for (s in sols) for (tt in temps)
-      an[[length(an) + 1]] <- mk(comp_ml_key("an", s, tt), sprintf("%s — %s, %s °C", s, modt, tt), i18n$t("Pressure (bar)"))
+      an[[length(an) + 1]] <- mk(comp_ml_key("an", s, tt), sprintf("%s — %s, %s %s", s, modt, .u_val(tt, "T"), degC), .u_hdr("Pressure (bar)", "P", i18n$t))
     pr <- list(); for (p in press) for (tt in temps)
-      pr[[length(pr) + 1]] <- mk(comp_ml_key("pr", p, tt), sprintf("%s %s, %s °C — %s", p, bar, tt, modt), i18n$t("Solute"))
+      pr[[length(pr) + 1]] <- mk(comp_ml_key("pr", p, tt), sprintf("%s %s, %s %s — %s", .u_val(p, "P"), bar, .u_val(tt, "T"), degC, modt), i18n$t("Solute"))
     groups <- list(
       list(title = i18n$t("Analyte Comparisons"), plots = Filter(Negate(is.null), an)),
       list(title = i18n$t("Pressure Comparisons"), plots = Filter(Negate(is.null), pr)))
     if (length(temps) > 1) {
       tm <- list(); for (s in sols) for (p in press)
-        tm[[length(tm) + 1]] <- mk(comp_ml_key("tm", s, p), sprintf("%s — %s %s, %s", s, p, bar, modt), i18n$t("Temperature (°C)"))
+        tm[[length(tm) + 1]] <- mk(comp_ml_key("tm", s, p), sprintf("%s — %s %s, %s", s, .u_val(p, "P"), bar, modt), .u_hdr("Temperature (°C)", "T", i18n$t))
       groups <- c(groups, list(list(title = i18n$t("Temperature Comparisons"), plots = Filter(Negate(is.null), tm))))
     }
     groups
   }
 
-  # PDF: branded report with every graph (reuses report_pdf.R via build_comp_pdf_report).
+  # PDF: branded report with every graph (reuses report_pdf.R via build_comp_pdf_report). One writer shared by
+  # Export > PDF and the combined project report (utils/project_report.R).
+  write_comp_pdf <- function(file) isolate({
+    logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))),
+                       error = function(e) "supeRcrit")
+    export <- list(setup = comp_report_setup(), groups = comp_report_groups())
+    build_comp_pdf_report(export, i18n, file, company = appver, logo = logo)
+  })
+  if (exists("register_report")) register_report(session, id = "miscibility_comparison",
+    title = i18n$t("Co-Solvent Comparison"),
+    fn = function(file) write_comp_pdf(file),
+    available = function() isolate(!is.null(rv$miscomp_results$data) && NROW(rv$miscomp_results$data) > 0))
   output$export_comp_pdf <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_cosolvent_comparison"), ".pdf"),
     content = function(file) {
       req(rv$miscomp_results)
-      logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-      appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))),
-                         error = function(e) "supeRcrit")
       pid <- showNotification(i18n$t("Preparing export..."), type = "message", duration = NULL)
       on.exit(removeNotification(pid), add = TRUE)
       tryCatch({
-        export <- list(setup = comp_report_setup(), groups = comp_report_groups())
-        build_comp_pdf_report(export, i18n, file, company = appver, logo = logo)
+        write_comp_pdf(file)
         showNotification(i18n$t("Done!"), type = "message", duration = 3)
       }, error = function(e) {
         showNotification(paste(i18n$t("Error exporting plots:"), e$message), type = "error", duration = 8)
@@ -1702,16 +1788,19 @@ miscomp_server <- function(input, output, session, defaults, i18n, tablang, sfe_
       if (isTRUE(rv$miscomp_results$sol_mode)) {
         gkg <- identical(input$comp_unit %||% "molfrac", "gkg")
         yv <- if (gkg) solub_gkg(d$Solubility_molfrac, d$mw) else d$Solubility_molfrac
-        out <- data.frame(d$Solute, d$Fraction, d$Temperature, d$Pressure, d$Enhancement, signif(yv, 6),
-                          stringsAsFactors = FALSE, check.names = FALSE)
-        names(out) <- c(i18n$t("Solute Name"), i18n$t("Mole Fraction"), i18n$t("Temperature (°C)"),
-                        i18n$t("Pressure (bar)"), i18n$t("Enhancement (×)"),
-                        if (gkg) i18n$t("Solubility (g/kg)") else i18n$t("Solubility (mol/mol)"))
+        lo <- d$Sol_lo %||% rep(NA_real_, nrow(d)); hi <- d$Sol_hi %||% rep(NA_real_, nrow(d))
+        if (gkg) { lo <- solub_gkg(lo, d$mw); hi <- solub_gkg(hi, d$mw) }
+        out <- data.frame(d$Solute, d$Fraction, .u_val(d$Temperature, "T"), .u_val(d$Pressure, "P"), d$Enhancement, signif(yv, 6),
+                          signif(lo, 4), signif(hi, 4), stringsAsFactors = FALSE, check.names = FALSE)
+        names(out) <- c(i18n$t("Solute Name"), i18n$t("Mole Fraction"), .u_hdr("Temperature (°C)", "T", i18n$t),
+                        .u_hdr("Pressure (bar)", "P", i18n$t), i18n$t("Enhancement (×)"),
+                        if (gkg) i18n$t("Solubility (g/kg)") else i18n$t("Solubility (mol/mol)"),
+                        i18n$t("Lower 90%"), i18n$t("Upper 90%"))
       } else {
-        out <- data.frame(d$Solute, d$Fraction, d$Temperature, d$Pressure, round(d$Miscib, 2),
+        out <- data.frame(d$Solute, d$Fraction, .u_val(d$Temperature, "T"), .u_val(d$Pressure, "P"), round(d$Miscib, 2),
                           stringsAsFactors = FALSE, check.names = FALSE)
-        names(out) <- c(i18n$t("Solute Name"), i18n$t("Volume Fraction"), i18n$t("Temperature (°C)"),
-                        i18n$t("Pressure (bar)"), i18n$t("Miscibility Enhancement (%)"))
+        names(out) <- c(i18n$t("Solute Name"), i18n$t("Volume Fraction"), .u_hdr("Temperature (°C)", "T", i18n$t),
+                        .u_hdr("Pressure (bar)", "P", i18n$t), i18n$t("Miscibility Enhancement (%)"))
       }
       tmp <- tempfile(fileext = ".csv")
       utils::write.csv(out, tmp, row.names = FALSE, na = "", fileEncoding = "UTF-8")

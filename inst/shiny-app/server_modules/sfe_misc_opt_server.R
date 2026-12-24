@@ -13,6 +13,55 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   i18n_r <- reactive({
     i18n
   })
+
+  # ---- Display units (utils/units.R) ---------------------------------------------------------------
+  # Calculations stay in bar / degC (Tm in K); only inputs, tables, plots and exports are converted. In the
+  # default units (bar, degC) every helper below is an identity, so behaviour is unchanged.
+  if (!exists("u_out", mode = "function")) source(system.file("shiny-app", "utils", "units.R", package = "supeRcrit"), local = TRUE)
+  .u_def <- c(P = "bar", T = "C")
+  .u_qq  <- function(q) if (q %in% c("Tabs", "dT")) "T" else q
+  .u_un  <- function(q) units_pref(session)[[.u_qq(q)]]                 # preferred unit (reactive dependency)
+  .u_is_def <- function(q) identical(.u_un(q), .u_def[[.u_qq(q)]])
+  # internal -> display (6 significant digits off-default to hide conversion noise)
+  .u_disp <- function(x, q) if (.u_is_def(q)) x else signif(u_out(x, q, unit = .u_un(q)), 6)
+  # display (user-entered) -> internal, rounded to 0.01 bar / 0.01 degC (removes the round-trip noise)
+  .u_in <- function(x, q) if (is.null(x) || .u_is_def(q)) x else round(u_in(x, q, unit = .u_un(q)), 2)
+  # unit symbol for labels ("bar", "°C", ...); a temperature step is shown in °C by default
+  .u_sym <- function(q) if (q == "dT" && .u_is_def("T")) "°C" else u_lab(q, unit = .u_un(q))
+  # unit text for badges / table row labels (pressure keeps the translated "bar" by default)
+  .u_txt <- function(q) if (q == "P" && .u_is_def("P")) i18n_r()$t("bar") else .u_sym(q)
+  # P x T grid headers
+  .p_hdr <- function(p) paste0("<b>", .u_disp(p, "P"), " ", .u_txt("P"), "</b>")
+  .t_hdr <- function(t) paste0(.u_disp(t, "T"), " ", .u_sym("T"))
+  # Rewrite "(bar)" / "(бар)" / "(°C)" inside an (already translated) label
+  .u_relab <- function(s) {
+    if (is.null(s)) return(s)
+    if (!.u_is_def("P")) for (b in unique(c("bar", i18n_r()$t("bar"))))
+      s <- gsub(paste0("(", b, ")"), paste0("(", .u_sym("P"), ")"), s, fixed = TRUE)
+    if (!.u_is_def("T")) s <- gsub("(°C)", paste0("(", .u_sym("T"), ")"), s, fixed = TRUE)
+    s
+  }
+  # Same for free text (CSV exports): every standalone "bar"/"бар" and "°C"
+  .u_retext <- function(s) {
+    if (!.u_is_def("P")) for (b in unique(c("bar", i18n_r()$t("bar"))))
+      s <- gsub(paste0("(?<!\\p{L})", b, "(?!\\p{L})"), .u_sym("P"), s, perl = TRUE)
+    if (!.u_is_def("T")) s <- gsub("°C", .u_sym("T"), s, fixed = TRUE)
+    s
+  }
+  # Range badge text, e.g. "75–1000 bar"
+  .u_rng <- function(lo, hi, q, sep = "–") paste0(.u_disp(lo, q), sep, .u_disp(hi, q), " ", .u_txt(q))
+  # Value of a server-rendered P/T input in the CURRENT display unit: converts the value it holds when the
+  # preference changed since it was last rendered (internal defaults are converted too).
+  .u_rendered <- new.env(parent = emptyenv())
+  .u_cur <- function(id, q, dflt) {
+    un <- .u_un(q); prev <- .u_rendered[[id]] %||% .u_def[[.u_qq(q)]]
+    assign(id, un, envir = .u_rendered)
+    v <- input[[id]]
+    if (is.null(v)) return(.u_disp(dflt, q))
+    if (identical(prev, un) || !is.numeric(v) || is.na(v)) return(v)
+    signif(u_out(u_in(v, q, unit = prev), q, unit = un), 6)
+  }
+
   rv <- reactiveValues(
     miscibility_results = NULL,
     modifier_ranking = NULL,
@@ -499,42 +548,42 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   outputOptions(output, "vfrac_input_ui", suspendWhenHidden = FALSE)
 
   output$pressure_min_ui <- renderUI({
-    cur <- if (is.null(input$pressure_min)) defaults$pressure_min else input$pressure_min
-    local_range_badge_input("pressure_min", HTML(paste0(i18n_r()$t("Min."), "&nbsp;<i>P</i>&nbsp;(bar)")),
-      value = cur, min_val = 75, max_val = 1000,
-      range_text = paste0("75\u20131000 ", i18n_r()$t("bar")),
-      tooltip = paste0("75 \u2013 1000 ", i18n_r()$t("bar")),
+    cur <- .u_cur("pressure_min", "P", defaults$pressure_min)
+    local_range_badge_input("pressure_min", HTML(paste0(i18n_r()$t("Min."), "&nbsp;<i>P</i>&nbsp;(", .u_sym("P"), ")")),
+      value = cur, min_val = .u_disp(75, "P"), max_val = .u_disp(1000, "P"),
+      range_text = .u_rng(75, 1000, "P"),
+      tooltip = .u_rng(75, 1000, "P", sep = " – "),
       help_content = i18n_r()$t("Pressure range and step size for the miscibility evaluation grid. The calculation is repeated at each pressure-temperature combination within this range."),
       help_title = i18n_r()$t("Pressure Range"))
   })
   outputOptions(output, "pressure_min_ui", suspendWhenHidden = FALSE)
 
   output$temperature_min_ui <- renderUI({
-    cur <- if (is.null(input$temperature_min)) defaults$temperature_min else input$temperature_min
-    local_range_badge_input("temperature_min", HTML(paste0(i18n_r()$t("Min."), "&nbsp;<i>T</i>&nbsp;(\u00B0C)")),
-      value = cur, min_val = 31, max_val = 200,
-      range_text = "31\u2013200 \u00B0C",
-      tooltip = "31 \u2013 200 \u00B0C",
-      help_content = i18n_r()$t("Temperature range and step size for the miscibility evaluation grid. Must be above 31\u00B0C (the critical temperature of CO2)."),
+    cur <- .u_cur("temperature_min", "T", defaults$temperature_min)
+    local_range_badge_input("temperature_min", HTML(paste0(i18n_r()$t("Min."), "&nbsp;<i>T</i>&nbsp;(", .u_sym("T"), ")")),
+      value = cur, min_val = .u_disp(31, "T"), max_val = .u_disp(200, "T"),
+      range_text = .u_rng(31, 200, "T"),
+      tooltip = .u_rng(31, 200, "T", sep = " – "),
+      help_content = i18n_r()$t("Temperature range and step size for the miscibility evaluation grid. Must be above 31°C (the critical temperature of CO2)."),
       help_title = i18n_r()$t("Temperature Range"))
   })
   outputOptions(output, "temperature_min_ui", suspendWhenHidden = FALSE)
 
   output$pressure_max_ui <- renderUI({
-    cur <- if (is.null(input$pressure_max)) defaults$pressure_max else input$pressure_max
-    local_range_badge_input("pressure_max", HTML(paste0(i18n_r()$t("Max."), "&nbsp;<i>P</i>&nbsp;(bar)")),
-      value = cur, min_val = 75, max_val = 1000,
-      range_text = paste0("75\u20131000 ", i18n_r()$t("bar")),
-      tooltip = paste0("75 \u2013 1000 ", i18n_r()$t("bar")))
+    cur <- .u_cur("pressure_max", "P", defaults$pressure_max)
+    local_range_badge_input("pressure_max", HTML(paste0(i18n_r()$t("Max."), "&nbsp;<i>P</i>&nbsp;(", .u_sym("P"), ")")),
+      value = cur, min_val = .u_disp(75, "P"), max_val = .u_disp(1000, "P"),
+      range_text = .u_rng(75, 1000, "P"),
+      tooltip = .u_rng(75, 1000, "P", sep = " – "))
   })
   outputOptions(output, "pressure_max_ui", suspendWhenHidden = FALSE)
 
   output$temperature_max_ui <- renderUI({
-    cur <- if (is.null(input$temperature_max)) defaults$temperature_max else input$temperature_max
-    local_range_badge_input("temperature_max", HTML(paste0(i18n_r()$t("Max."), "&nbsp;<i>T</i>&nbsp;(\u00B0C)")),
-      value = cur, min_val = 31, max_val = 200,
-      range_text = "31\u2013200 \u00B0C",
-      tooltip = "31 \u2013 200 \u00B0C")
+    cur <- .u_cur("temperature_max", "T", defaults$temperature_max)
+    local_range_badge_input("temperature_max", HTML(paste0(i18n_r()$t("Max."), "&nbsp;<i>T</i>&nbsp;(", .u_sym("T"), ")")),
+      value = cur, min_val = .u_disp(31, "T"), max_val = .u_disp(200, "T"),
+      range_text = .u_rng(31, 200, "T"),
+      tooltip = .u_rng(31, 200, "T", sep = " – "))
   })
   outputOptions(output, "temperature_max_ui", suspendWhenHidden = FALSE)
 
@@ -546,24 +595,34 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   .step_is_eos <- function() identical(input$opt_method %||% "hsp", "solubility") &&
                               (input$sol_engine %||% "ocrsphi") %in% c("csp", "ocrsphi")
   output$pressure_step_ui <- renderUI({
-    lab <- HTML(paste0("<i>P</i>&nbsp;", i18n_r()$t("Step"), "&nbsp;(bar)"))
+    lab <- HTML(paste0("<i>P</i>&nbsp;", i18n_r()$t("Step"), "&nbsp;(", .u_sym("P"), ")"))
     id  <- if (.step_is_eos()) "pressure_step_eos" else "pressure_step"
     dfl <- if (.step_is_eos()) defaults$pressure_step_eos else defaults$pressure_step
-    cur <- if (is.null(input[[id]])) dfl else input[[id]]
-    local_range_badge_input(id, lab, value = cur, min_val = 1, max_val = 100,
-      range_text = paste0("1\u2013100 ", i18n_r()$t("bar")), tooltip = paste0("1 \u2013 100 ", i18n_r()$t("bar")))
+    cur <- .u_cur(id, "P", dfl)
+    local_range_badge_input(id, lab, value = cur, min_val = .u_disp(1, "P"), max_val = .u_disp(100, "P"),
+      range_text = .u_rng(1, 100, "P"), tooltip = .u_rng(1, 100, "P", sep = " – "))
   })
   outputOptions(output, "pressure_step_ui", suspendWhenHidden = FALSE)
 
   output$temperature_step_ui <- renderUI({
-    lab <- HTML(paste0("<i>T</i>&nbsp;", i18n_r()$t("Step"), "&nbsp;(\u00B0C)"))
+    lab <- HTML(paste0("<i>T</i>&nbsp;", i18n_r()$t("Step"), "&nbsp;(", .u_sym("dT"), ")"))
     id  <- if (.step_is_eos()) "temperature_step_eos" else "temperature_step"
     dfl <- if (.step_is_eos()) defaults$temperature_step_eos else defaults$temperature_step
-    cur <- if (is.null(input[[id]])) dfl else input[[id]]
-    local_range_badge_input(id, lab, value = cur, min_val = 1, max_val = 50,
-      range_text = "1\u201350 \u00B0C", tooltip = "1 \u2013 50 \u00B0C")
+    cur <- .u_cur(id, "dT", dfl)
+    local_range_badge_input(id, lab, value = cur, min_val = .u_disp(1, "dT"), max_val = .u_disp(50, "dT"),
+      range_text = .u_rng(1, 50, "dT"), tooltip = .u_rng(1, 50, "dT", sep = " – "))
   })
   outputOptions(output, "temperature_step_ui", suspendWhenHidden = FALSE)
+
+  # Internal (bar / degC) process-condition grid read from the display-unit inputs. `eos` selects the
+  # EoS step inputs (pressure_step_eos / temperature_step_eos).
+  .grid_inputs <- function(eos = FALSE) {
+    sp <- if (eos) input$pressure_step_eos else input$pressure_step
+    st <- if (eos) input$temperature_step_eos else input$temperature_step
+    list(p_min = .u_in(input$pressure_min, "P"), p_max = .u_in(input$pressure_max, "P"),
+         t_min = .u_in(input$temperature_min, "T"), t_max = .u_in(input$temperature_max, "T"),
+         p_step = .u_in(sp, "P"), t_step = .u_in(st, "dT"))
+  }
 
   # Toggle button for Best Modifier Table view (solvent names vs ME values)
   output$best_table_view_toggle_ui <- renderUI({
@@ -610,11 +669,15 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     gkg <- identical(unit, "gkg") && isTRUE(is.finite(mw)); dom <- scan$domain
     nms <- rv$sol_scan$ranking$Modifier
     conv <- function(y) if (gkg) solub_gkg(y, mw) else y
+    eng_run <- rv$sol_scan$engine %||% input$sol_engine %||% "ocrsphi"
     rows <- lapply(nms, function(nm) {
       enh <- scan$enhancement[[nm]]; sol <- scan$solubility[[nm]]; pur <- scan$pure; inm <- dom & is.finite(enh)
       md <- function(v) if (any(inm)) stats::median(v[inm], na.rm = TRUE) else NA_real_
+      # Empirical 90% range of the absolute solubility (engine validation residuals; pure-CO2 basis).
+      bd <- pu_solubility_bounds(as.vector(sol), eng_run, compound = rv$sol_scan$name)
+      lo <- sol; lo[] <- bd$lo; hi <- sol; hi[] <- bd$hi
       data.frame(Modifier = nm, Enh = md(enh), Gain = md(conv(sol) - conv(pur)), Sol = md(conv(sol)),
-                 stringsAsFactors = FALSE) })
+                 SolLo = md(conv(lo)), SolHi = md(conv(hi)), stringsAsFactors = FALSE) })
     df <- do.call(rbind, rows)
     key <- switch(metric, enh = "Enh", gain = "Gain", abs = "Sol")
     df <- df[order(df[[key]], decreasing = TRUE), , drop = FALSE]
@@ -1447,22 +1510,23 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   # Returns NULL if valid, or a translated error string if not
   validate_ranges <- function() {
     i18n_fn <- i18n_r()
+    g <- .grid_inputs(.step_is_eos())
     checks <- list(
       if (identical(input$opt_method, "solubility")) list(input$sol_molfrac, 0.1, 50, "Co-Solvent Mole Fraction (%)")
       else list(input$vfrac_input, 0.1, 99.9, "Co-Solvent Volume Fraction (%)"),
-      list(input$pressure_min, 75, 1000, "Min. Pressure (bar)"),
-      list(input$pressure_max, 75, 1000, "Max. Pressure (bar)"),
-      list(input$temperature_min, 31, 200, "Min. Temperature (\u00B0C)"),
-      list(input$temperature_max, 31, 200, "Max. Temperature (\u00B0C)"),
-      list(if (.step_is_eos()) input$pressure_step_eos else input$pressure_step, 1, 100, "Pressure Step (bar)"),
-      list(if (.step_is_eos()) input$temperature_step_eos else input$temperature_step, 1, 50, "Temperature Step (\u00B0C)")
+      list(g$p_min, 75, 1000, "Min. Pressure (bar)"),
+      list(g$p_max, 75, 1000, "Max. Pressure (bar)"),
+      list(g$t_min, 31, 200, "Min. Temperature (\u00B0C)"),
+      list(g$t_max, 31, 200, "Max. Temperature (\u00B0C)"),
+      list(g$p_step, 1, 100, "Pressure Step (bar)"),
+      list(g$t_step, 1, 50, "Temperature Step (\u00B0C)")
     )
     invalid_labels <- c()
     for (ch in checks) {
       v <- ch[[1]]
       if (is.null(v)) next
-      if (is.na(v) || v < ch[[2]] || v > ch[[3]]) {
-        invalid_labels <- c(invalid_labels, i18n_fn$t(ch[[4]]))
+      if (is.na(v) || v < ch[[2]] || v > ch[[3]]) {   # v is internal (bar / degC), rounded by .u_in
+        invalid_labels <- c(invalid_labels, .u_relab(i18n_fn$t(ch[[4]])))
       }
     }
     if (length(invalid_labels) == 0) return(NULL)
@@ -1487,9 +1551,10 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         showNotification(i18n$t("Solubility mode needs the solute SMILES. Load a calculation that has a SMILES string."), type = "error"); return(NULL)
       }
       req(input$pressure_min, input$pressure_max, input$temperature_min, input$temperature_max)
-      if (input$pressure_min >= input$pressure_max) {
+      g <- .grid_inputs(input$sol_engine %||% "ocrsphi" != "makarov")   # internal bar / degC
+      if (g$p_min >= g$p_max) {
         showNotification(i18n$t("Minimum pressure must be less than maximum pressure."), type = "error"); return(NULL) }
-      if (input$temperature_min >= input$temperature_max) {
+      if (g$t_min >= g$t_max) {
         showNotification(i18n$t("Minimum temperature must be less than maximum temperature."), type = "error"); return(NULL) }
       # Automatic Solvent Finder screens every candidate co-solvent; otherwise use the manual selection.
       auto_finder <- isTRUE(input$auto_finder)
@@ -1517,14 +1582,15 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
 
       # Mode-specific grid step: the EoS engines use their own coarser input (pressure_step_eos /
       # temperature_step_eos); HSP / Makarov use the fine pressure_step / temperature_step. Used as-is.
-      step_p <- if (is_eos) input$pressure_step_eos else input$pressure_step
-      step_t <- if (is_eos) input$temperature_step_eos else input$temperature_step
+      g <- .grid_inputs(is_eos)
+      step_p <- g$p_step
+      step_t <- g$t_step
       pres_step  <- if (!is.null(step_p) && step_p > 0) step_p else (if (is_eos) 15 else 5)
       temps_step <- if (!is.null(step_t) && step_t > 0) step_t else (if (is_eos) 6 else 3)
-      pres_seq  <- seq(input$pressure_min, input$pressure_max, by = pres_step)
-      if (tail(pres_seq, 1) != input$pressure_max) pres_seq <- c(pres_seq, input$pressure_max)
-      temps_seq <- seq(input$temperature_min, input$temperature_max, by = temps_step)
-      if (tail(temps_seq, 1) != input$temperature_max) temps_seq <- c(temps_seq, input$temperature_max)
+      pres_seq  <- seq(g$p_min, g$p_max, by = pres_step)
+      if (tail(pres_seq, 1) != g$p_max) pres_seq <- c(pres_seq, g$p_max)
+      temps_seq <- seq(g$t_min, g$t_max, by = temps_step)
+      if (tail(temps_seq, 1) != g$t_max) temps_seq <- c(temps_seq, g$t_max)
       xfrac <- (if (is.null(input$sol_molfrac)) 5 else input$sol_molfrac) / 100
 
       ac <- active_cosolv(); cosolv_smiles <- setNames(ac$smiles, ac$value)[sel]
@@ -1674,8 +1740,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         }
 
         df <- as.data.frame(disp, stringsAsFactors = FALSE)
-        colnames(df) <- paste0(temperatures, " °C")
-        rownames(df) <- paste0("<b>", pressures, " ", bar_label, "</b>")
+        colnames(df) <- .t_hdr(temperatures)
+        rownames(df) <- .p_hdr(pressures)
 
         table_options <- if (display_mode == "fit")
           list(dom = "t", pageLength = nrow(df), paging = FALSE, searching = FALSE,
@@ -1698,24 +1764,30 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         # by the selected metric; the active metric's column is emphasised.
         disp <- data.frame(Modifier = sapply(df$Modifier, translate_modifier),
           Gain = signif(df$Gain, 3), Enh = round(df$Enh, 2), Sol = signif(df$Sol, 3),
+          SolLo = signif(df$SolLo, 3), SolHi = signif(df$SolHi, 3),
           Sustainability = vapply(gis, function(gi) gsk_band_html(if (is.null(gi)) NA_integer_ else as.integer(gi$gsk)), character(1)),
           Notes = vapply(gis, gsk_notes, character(1)),
           check.names = FALSE, stringsAsFactors = FALSE)
         active_col <- switch(sr$metric, gain = "Gain", enh = "Enh", abs = "Sol")
+        band_info <- i18n_r()$t("Lower / upper 90%: empirical range of the absolute solubility from the selected engine's validation residuals (measured vs predicted pure-CO2 solubilities, compound-weighted quantiles). With a co-solvent the true uncertainty is larger; the enhancement ratio is usually more reliable than the absolute value.")
+        rng_hdr <- function(k) sprintf("<span title='%s'>%s (%s) <i class='fa fa-info-circle' style='color:#3c8dbc;'></i></span>",
+                                       gsub("'", "&#39;", band_info, fixed = TRUE), i18n_r()$t(k), u)
         DT::datatable(disp, escape = FALSE,
           colnames = c(i18n_r()$t("Co-Solvent"),
                        paste0(i18n_r()$t("Median gain"), " (Δ ", u, ")"),
                        i18n_r()$t("Median Enhancement (×)"),
                        paste0(i18n_r()$t("Median solubility"), " (", u, ")"),
+                       rng_hdr("Lower 90%"), rng_hdr("Upper 90%"),
                        i18n_r()$t("Sustainability"), i18n_r()$t("Notes")),
           caption = htmltools::tags$caption(style = "caption-side: bottom; font-size: 0.82em; color:#777;",
-            i18n_r()$t("Absolute-solubility scale in pure CO2 — extremely insoluble ~1e-7 mol/mol (~1e-4 g/kg, e.g. disperse dyes); typical ~1e-4 (~0.7 g/kg); highly soluble ~0.1 (~300 g/kg, e.g. naphthalene).")),
+            i18n_r()$t("Absolute-solubility scale in pure CO2 — extremely insoluble ~1e-7 mol/mol (~1e-4 g/kg, e.g. disperse dyes); typical ~1e-4 (~0.7 g/kg); highly soluble ~0.1 (~300 g/kg, e.g. naphthalene)."),
+            tags$br(), tags$i(class = "fa fa-info-circle", style = "color:#3c8dbc;"), " ", band_info),
           rownames = FALSE, extensions = "Buttons",
-          # Align headers WITH their column content: numeric cols (Gain/Enh/Sol) right, Sustainability centred;
-          # dt-right/-center classes apply to both <th> and <td>, so headers no longer sit left of the data.
+          # Align headers WITH their column content: numeric cols (Gain/Enh/Sol/bounds) right, Sustainability
+          # centred; dt-right/-center classes apply to both <th> and <td>, so headers line up with the data.
           options = list(scrollX = TRUE, paging = FALSE, language = tablang(), dom = "Bfrtip",
-                         columnDefs = list(list(className = "dt-right", targets = c(1, 2, 3)),
-                                           list(className = "dt-center", targets = 4)),
+                         columnDefs = list(list(className = "dt-right", targets = c(1, 2, 3, 4, 5)),
+                                           list(className = "dt-center", targets = 6)),
                          buttons = create_dt_export_buttons(i18n_r, "supercrit_cosolvent_solubility"))) %>%
           # No / negligible solubility boost (median enhancement <= 1.05x) flagged red bg + white text.
           DT::formatStyle("Enh",
@@ -1788,11 +1860,12 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
 
     # Input validation for pressure and temperature ranges
     req(input$pressure_min, input$pressure_max, input$temperature_min, input$temperature_max)
-    if (input$pressure_min >= input$pressure_max) {
+    g <- .grid_inputs(FALSE)   # internal bar / degC
+    if (g$p_min >= g$p_max) {
       showNotification(i18n$t("Minimum pressure must be less than maximum pressure."), type = "error")
       return(NULL)
     }
-    if (input$temperature_min >= input$temperature_max) {
+    if (g$t_min >= g$t_max) {
       showNotification(i18n$t("Minimum temperature must be less than maximum temperature."), type = "error")
       return(NULL)
     }
@@ -1842,19 +1915,19 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
       modfracs_param <- if (length(modfracs_list) > 0) modfracs_list else NA
 
       # Generate pressure and temperature sequences using step values
-      pres_step <- if (!is.null(input$pressure_step) && input$pressure_step > 0) input$pressure_step else 5
-      temps_step <- if (!is.null(input$temperature_step) && input$temperature_step > 0) input$temperature_step else 3
+      pres_step <- if (!is.null(g$p_step) && g$p_step > 0) g$p_step else 5
+      temps_step <- if (!is.null(g$t_step) && g$t_step > 0) g$t_step else 3
       
-      pres_seq <- seq(input$pressure_min, input$pressure_max, by = pres_step)
+      pres_seq <- seq(g$p_min, g$p_max, by = pres_step)
       # Ensure max value is included if not already
-      if (tail(pres_seq, 1) != input$pressure_max) {
-        pres_seq <- c(pres_seq, input$pressure_max)
+      if (tail(pres_seq, 1) != g$p_max) {
+        pres_seq <- c(pres_seq, g$p_max)
       }
       
-      temps_seq <- seq(input$temperature_min, input$temperature_max, by = temps_step)
+      temps_seq <- seq(g$t_min, g$t_max, by = temps_step)
       # Ensure max value is included if not already
-      if (tail(temps_seq, 1) != input$temperature_max) {
-        temps_seq <- c(temps_seq, input$temperature_max)
+      if (tail(temps_seq, 1) != g$t_max) {
+        temps_seq <- c(temps_seq, g$t_max)
       }
 
       vfrac_val <- input$vfrac_input / 100
@@ -2108,8 +2181,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
               }
 
               df <- as.data.frame(display_matrix, stringsAsFactors = FALSE)
-              colnames(df) <- paste0(temperatures, " °C")
-              rownames(df) <- paste0("<b>", pressures, " ", bar_label, "</b>")
+              colnames(df) <- .t_hdr(temperatures)
+              rownames(df) <- .p_hdr(pressures)
 
               table_options <- if (display_mode == "fit") {
                 list(
@@ -2137,8 +2210,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
               }
 
               translated_methods <- sapply(methods, translate_modifier, co2_prefix = FALSE)
-              colnames(df) <- paste0(colnames(df), " °C")
-              rownames(df) <- paste0("<b>", rownames(best_mod_matrix), " ", bar_label, "</b>")
+              colnames(df) <- .t_hdr(colnames(df))
+              rownames(df) <- .p_hdr(rownames(best_mod_matrix))
 
               table_options <- if (display_mode == "fit") {
                 list(
@@ -2206,8 +2279,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
                 }
               }
               df <- as.data.frame(me_matrix)
-              colnames(df) <- paste0(temperatures, " °C")
-              rownames(df) <- paste0("<b>", pressures, " ", bar_label, "</b>")
+              colnames(df) <- .t_hdr(temperatures)
+              rownames(df) <- .p_hdr(pressures)
 
               table_options <- if (display_mode == "fit") {
                 list(dom = "t", pageLength = nrow(df), paging = FALSE,
@@ -2233,8 +2306,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
                 nrow = length(pressures), ncol = length(temperatures)
               )
               df <- as.data.frame(single_mod_matrix)
-              colnames(df) <- paste0(temperatures, " °C")
-              rownames(df) <- paste0("<b>", pressures, " ", bar_label, "</b>")
+              colnames(df) <- .t_hdr(temperatures)
+              rownames(df) <- .p_hdr(pressures)
 
               table_options <- if (display_mode == "fit") {
                 list(dom = "t", pageLength = nrow(df), paging = FALSE,
@@ -2271,10 +2344,13 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
           # Create display copy with translated modifier names
           display_data <- rv$miscibility_results
           display_data$Modifier <- sapply(display_data$Modifier, translate_modifier)
+          # Pressure / temperature in the display units (the MPa and K columns are fixed-unit extras)
+          display_data$Pressure_bar <- .u_disp(display_data$Pressure_bar, "P")
+          display_data$Temperature_C <- .u_disp(display_data$Temperature_C, "T")
 
           add_prettynames <- c(
-            i18n_r()$t("Pressure (bar)"),
-            i18n_r()$t("Temperature (°C)"),
+            .u_relab(i18n_r()$t("Pressure (bar)")),
+            .u_relab(i18n_r()$t("Temperature (°C)")),
             i18n_r()$t("Miscibility Enhancement (%)"),
             i18n_r()$t("Modifier"),
             i18n_r()$t("Pressure (MPa)"),
@@ -2384,8 +2460,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
       m <- rv$sol_scan$scan$enhancement[[sel]]; req(!is.null(m))
       pressures <- as.numeric(rownames(m)); temperatures <- as.numeric(colnames(m))
       df <- as.data.frame(round(m, 2))
-      colnames(df) <- paste0(temperatures, " °C")
-      rownames(df) <- paste0("<b>", pressures, " ", bar_label, "</b>")
+      colnames(df) <- .t_hdr(temperatures)
+      rownames(df) <- .p_hdr(pressures)
       return(DT::datatable(df, extensions = "Buttons", rownames = TRUE, escape = FALSE,
         options = list(scrollX = TRUE, paging = FALSE, language = tablang(), dom = "Bfrtip",
           buttons = create_dt_export_buttons(i18n_r, "supercrit_solubility_enhancement"))) %>%
@@ -2418,8 +2494,8 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     }
 
     df <- as.data.frame(me_matrix)
-    colnames(df) <- paste0(temperatures, " °C")
-    rownames(df) <- paste0("<b>", pressures, " ", bar_label, "</b>")
+    colnames(df) <- .t_hdr(temperatures)
+    rownames(df) <- .p_hdr(pressures)
 
     DT::datatable(
       df,
@@ -2468,6 +2544,179 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
   # ---- Export the Co-Solvent Selection results as a branded PDF report (report_pdf.R / cosolv_export.R).
   # Assembles a plain, localised `export` list here (needs the module's GSK + name-translation helpers) and
   # hands it to the pure renderer. Covers Solubility (EoS/COSMO) mode fully + a compact HSP-miscibility PDF.
+  # Writes the Co-Solvent Selection PDF report to `file`; errors propagate to the caller. Shared by
+  # Export > PDF and the combined project report (register_report below). Reactive reads are isolated.
+  write_cosolv_pdf <- function(file) isolate({
+    tr <- tryCatch(i18n_r(), error = function(e) i18n)
+    tt <- function(x) tryCatch(tr$t(x), error = function(e) x)
+    logo   <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    plain_band <- function(gi) if (is.null(gi) || is.na(gi$gsk)) tt("not rated")
+                               else tryCatch(supeRcrit::lle_solvent_band(as.integer(gi$gsk))$label, error = function(e) tt("not rated"))
+    fg <- function(v, sig = 3) if (!isTRUE(is.finite(v))) "–" else formatC(signif(v, sig), format = "fg")
+    if (!is.null(rv$sol_scan)) {
+      # ---------- Solubility (EoS / COSMO) mode ----------
+      sr <- sol_ranked(); df <- sr$df; scan <- rv$sol_scan$scan
+      u  <- if (isTRUE(sr$gkg)) tt("g/kg") else tt("mol/mol")
+      gis <- lapply(df$Modifier, gsk_info)
+      ranking <- data.frame(
+        CoSolvent = vapply(df$Modifier, function(m) translate_modifier(m, co2_prefix = FALSE), character(1)),
+        Gain = vapply(df$Gain, fg, character(1)),
+        Enh  = vapply(df$Enh, function(v) if (!isTRUE(is.finite(v))) "–" else formatC(round(v, 2), format = "f", digits = 2), character(1)),
+        Sol  = vapply(df$Sol, fg, character(1)),
+        Range = mapply(function(a, b) if (isTRUE(is.finite(a)) && isTRUE(is.finite(b))) paste0(fg(a), " – ", fg(b)) else "–",
+                       df$SolLo %||% rep(NA_real_, nrow(df)), df$SolHi %||% rep(NA_real_, nrow(df))),
+        Sustainability = vapply(gis, plain_band, character(1)),
+        Notes = vapply(gis, gsk_notes, character(1)), stringsAsFactors = FALSE, check.names = FALSE)
+      colnames(ranking) <- c(tt("Co-Solvent"), paste0(tt("Median gain"), " (Δ ", u, ")"),
+        tt("Median Enhancement (×)"), paste0(tt("Median solubility"), " (", u, ")"),
+        paste0(tt("90% range"), " (", u, ")"), tt("Sustainability"), tt("Notes"))
+      v <- df[[sr$key]]; v <- v[is.finite(v)]
+      gain_range <- if (!length(v)) "—" else if (sr$metric == "enh")
+        paste0(round(min(v), 1), " – ", round(max(v), 1), "×")
+        else paste0(formatC(min(v), format = if (sr$gkg) "fg" else "e", digits = if (sr$gkg) 3 else 2),
+                    " – ", formatC(max(v), format = if (sr$gkg) "fg" else "e", digits = if (sr$gkg) 3 else 2))
+      blends <- NULL; br <- rv$sol_scan$blend_ranking
+      if (!is.null(br) && nrow(br)) {
+        sol_disp <- if (isTRUE(sr$gkg)) solub_gkg(br$MeanSol, sr$mw) else br$MeanSol
+        blends <- data.frame(
+          Blend = vapply(br$Modifier, function(m) translate_modifier(m, co2_prefix = FALSE), character(1)),
+          MeanEnh = formatC(round(br$MeanEnh, 2), format = "f", digits = 2),
+          MaxEnh  = formatC(round(br$MaxEnh, 2), format = "f", digits = 2),
+          MeanSol = vapply(sol_disp, fg, character(1)), stringsAsFactors = FALSE, check.names = FALSE)
+        colnames(blends) <- c(tt("Blend"), tt("Mean Enhancement (×)"), tt("Max Enhancement (×)"), paste0(tt("Mean Solubility"), " (", u, ")"))
+      }
+      eng <- rv$sol_scan$engine %||% input$sol_engine %||% "ocrsphi"
+      eng_disp <- switch(eng, makarov = "Makarov ML (TIML)", csp = "CSP-2021 (COSMO-SAC-Phi)", ocrsphi = "openCOSMO-RS-Phi", eng)
+      pv <- suppressWarnings(as.numeric(rownames(scan$pure))); tvv <- suppressWarnings(as.numeric(colnames(scan$pure)))
+      rng2 <- function(x) { x <- x[is.finite(x)]; if (!length(x)) c(NA, NA) else range(x) }
+      pr <- rng2(pv); tr2 <- rng2(tvv)
+      # Sustainability text colours (mirror the app's lle_solvent_band palette); Sustainability is column 6.
+      sust_col <- vapply(gis, function(gi) if (is.null(gi) || is.na(gi$gsk)) "#999999"
+                         else tryCatch(supeRcrit::lle_solvent_band(as.integer(gi$gsk))$colour, error = function(e) "#999999"), character(1))
+      rk_text_col <- matrix("#212529", nrow = nrow(ranking), ncol = ncol(ranking)); rk_text_col[, 6] <- sust_col
+      rk_col_frac <- c(0.15, 0.11, 0.11, 0.11, 0.15, 0.14, 0.23)   # widen Sustainability so "Recommended" fits
+      # ---- Best-co-solvent-by-condition grid heatmap (colour = best co-solvent; cell text = enhancement ×) ----
+      grid_plot <- tryCatch({
+        bm <- scan$best
+        if (nrow(bm) > 10) bm <- bm[round(seq(1, nrow(bm), length.out = 10)), , drop = FALSE]
+        if (ncol(bm) > 10) bm <- bm[, round(seq(1, ncol(bm), length.out = 10)), drop = FALSE]
+        # Colour the tiles by the RAW modifier name (so the fill matches the raw-keyed colour map), and
+        # relabel the legend with the translated solvent names. (Keying fill by the translated name while
+        # the map is keyed raw was the bug that made every tile fall to the grey na.value.)
+        cmap <- modifier_color_map()
+        clook <- if (!is.null(cmap)) stats::setNames(cmap$bg_colors, cmap$methods) else character(0)
+        clab  <- if (!is.null(cmap)) stats::setNames(vapply(cmap$methods, function(.m) translate_modifier(.m, co2_prefix = FALSE), character(1)), cmap$methods) else character(0)
+        prs <- as.numeric(rownames(bm)); tps <- as.numeric(colnames(bm)); pk <- sr$peak; gl <- list()
+        for (ri in seq_len(nrow(bm))) for (ci in seq_len(ncol(bm))) {
+          b <- bm[ri, ci]; rn <- rownames(bm)[ri]; cn <- colnames(bm)[ci]
+          nmv <- if (is.null(b) || is.na(b) || b == "CO2") NA_character_ else as.character(b)   # raw name; CO2/NA -> grey
+          val <- if (!is.na(b) && b != "CO2") { p2 <- sol_point_value(scan, b, rn, cn, sr$metric, sr$gkg, sr$mw); if (is.na(p2)) "" else p2 } else ""
+          is_pk <- !is.null(pk) && !is.na(b) && identical(as.character(b), pk$nm) && identical(rn, pk$r) && identical(cn, pk$c)
+          gl[[length(gl) + 1]] <- data.frame(P = prs[ri], Temp = tps[ci], best = nmv, val = val, peak = is_pk, stringsAsFactors = FALSE)
+        }
+        gdf <- do.call(rbind, gl)
+        gdf$P <- .u_disp(gdf$P, "P"); gdf$Temp <- .u_disp(gdf$Temp, "T")   # display units
+        gdf$P <- factor(gdf$P, levels = sort(unique(gdf$P))); gdf$Temp <- factor(gdf$Temp, levels = sort(unique(gdf$Temp)))
+        ggplot2::ggplot(gdf, ggplot2::aes(x = Temp, y = P)) +
+          ggplot2::geom_tile(ggplot2::aes(fill = best), colour = "white", linewidth = 0.4) +
+          ggplot2::geom_tile(data = gdf[gdf$peak, , drop = FALSE], fill = NA, colour = "#111", linewidth = 1.0) +
+          ggplot2::geom_text(ggplot2::aes(label = val), size = 2.8, colour = "#222") +
+          ggplot2::scale_fill_manual(values = clook, labels = clab, na.value = "#eeeeee", name = tt("Best co-solvent"), na.translate = FALSE) +
+          ggplot2::labs(x = .u_relab(tt("Temperature (°C)")), y = .u_relab(tt("Pressure (bar)"))) +
+          ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1, title.position = "left")) +
+          ggplot2::theme_minimal(base_size = 9) +
+          ggplot2::theme(panel.grid = ggplot2::element_blank(),
+            legend.position = "top", legend.direction = "horizontal", legend.box.just = "left",
+            legend.margin = ggplot2::margin(0, 0, 1, 0), legend.key.size = grid::unit(11, "pt"),
+            legend.text = ggplot2::element_text(size = 8.5), legend.title = ggplot2::element_text(size = 9),
+            axis.text = ggplot2::element_text(size = 8.5), axis.title = ggplot2::element_text(size = 9))
+      }, error = function(e) NULL)
+      export <- list(
+        identity = list(name = rv$sol_scan$name %||% "solute", cas = rv$sol_scan$cas %||% NA, smiles = rv$sol_scan$smiles %||% NA,
+                        mw = suppressWarnings(as.numeric(scan$mw)), Tm = .u_disp(suppressWarnings(as.numeric(scan$Tm)), "Tabs"),
+                        Tm_unit = if (.u_is_def("T")) "K" else .u_sym("Tabs")),
+        conditions = list(engine = eng_disp, p_lo = .u_disp(pr[1], "P"), p_hi = .u_disp(pr[2], "P"),
+                          t_lo = .u_disp(tr2[1], "T"), t_hi = .u_disp(tr2[2], "T"), p_unit = .u_sym("P"), t_unit = .u_sym("T"),
+                          x_pct = suppressWarnings(round(as.numeric(rv$sol_scan$x) * 100, 4))),
+        summary = list(best = translate_modifier(df$Modifier[1], co2_prefix = FALSE),
+                       gain_label = sol_metric_label(sr$metric, sr$unit, sr$mw), gain_range = gain_range,
+                       n_tested = nrow(rv$sol_scan$ranking)),
+        unit_label = u, ranking = ranking, ranking_col_frac = rk_col_frac, ranking_text_col = rk_text_col,
+        grid_plot = grid_plot, blends = blends,
+        scale_note = paste(tt("Absolute-solubility scale in pure CO2 — extremely insoluble ~1e-7 mol/mol (~1e-4 g/kg, e.g. disperse dyes); typical ~1e-4 (~0.7 g/kg); highly soluble ~0.1 (~300 g/kg, e.g. naphthalene)."),
+                           tt("Lower / upper 90%: empirical range of the absolute solubility from the selected engine's validation residuals (measured vs predicted pure-CO2 solubilities, compound-weighted quantiles). With a co-solvent the true uncertainty is larger; the enhancement ratio is usually more reliable than the absolute value.")))
+      build_cosolv_pdf_report(export, tr, file, company = appver, logo = logo)
+    } else if (!is.null(rv$miscibility_comparison_data)) {
+      # ---------- HSP miscibility mode ----------
+      cd <- rv$miscibility_comparison_data; gis <- lapply(cd$Co_solvent, gsk_info)
+      ranking <- data.frame(
+        CoSolvent = vapply(cd$Co_solvent, function(m) translate_modifier(m, co2_prefix = FALSE), character(1)),
+        Min = cd$Min, Max = cd$Max, Average = cd$Average, Occurrence = cd$Occurrence,
+        Sustainability = vapply(gis, plain_band, character(1)), Notes = cd$Notes, stringsAsFactors = FALSE, check.names = FALSE)
+      colnames(ranking) <- c(tt("Co-Solvent"), tt("Min"), tt("Max"), tt("Average"), tt("Occurrence (%)"), tt("Sustainability"), tt("Notes"))
+      # Sustainability text colours (Sustainability is column 6 in HSP mode).
+      sust_col <- vapply(gis, function(gi) if (is.null(gi) || is.na(gi$gsk)) "#999999"
+                         else tryCatch(supeRcrit::lle_solvent_band(as.integer(gi$gsk))$colour, error = function(e) "#999999"), character(1))
+      rk_text_col <- matrix("#212529", nrow = nrow(ranking), ncol = ncol(ranking)); rk_text_col[, 6] <- sust_col
+      rk_col_frac <- c(0.17, 0.09, 0.09, 0.10, 0.11, 0.14, 0.30)   # widen Sustainability
+      me <- rv$miscibility_results$ME_percent; ids <- if (!is.null(rv$sfe_mod_output)) rv$sfe_mod_output$solute_ids else NULL
+      # ---- Best-modifier-by-condition grid heatmap (colour = best co-solvent; cell text = ME %) ----
+      grid_plot <- tryCatch({
+        bm <- rv$sfe_mod_output$sfe$Best_Modifier
+        mel <- rv$sfe_mod_output$sfe$Miscib_Enhancement
+        if (is.null(bm) || !length(bm)) stop("no grid")
+        if (nrow(bm) > 10) bm <- bm[round(seq(1, nrow(bm), length.out = 10)), , drop = FALSE]
+        if (ncol(bm) > 10) bm <- bm[, round(seq(1, ncol(bm), length.out = 10)), drop = FALSE]
+        # Tiles coloured by the RAW modifier name (matches the raw-keyed colour map); legend relabelled
+        # with the translated solvent names. (Keying fill by the translated name = all-grey bug.)
+        cmap <- modifier_color_map()
+        clook <- if (!is.null(cmap)) stats::setNames(cmap$bg_colors, cmap$methods) else character(0)
+        clab  <- if (!is.null(cmap)) stats::setNames(vapply(cmap$methods, function(.m) translate_modifier(.m, co2_prefix = FALSE), character(1)), cmap$methods) else character(0)
+        prs <- as.numeric(rownames(bm)); tps <- as.numeric(colnames(bm)); gl <- list()
+        me_at <- function(b, rn, cn) {   # ME% for the winning modifier at this P/T cell
+          key <- paste0("CO2 with ", b); v <- NA_real_
+          md <- mel[[key]]
+          if (!is.null(md) && rn %in% rownames(md) && cn %in% colnames(md)) v <- md[rn, cn]
+          if (is.na(v)) for (nm in names(mel)) { md <- mel[[nm]]
+            if (rn %in% rownames(md) && cn %in% colnames(md)) { x <- md[rn, cn]
+              if (!is.na(x) && (is.na(v) || x > v)) v <- x } }
+          if (is.na(v)) "" else round(v, 1)
+        }
+        for (ri in seq_len(nrow(bm))) for (ci in seq_len(ncol(bm))) {
+          b <- bm[ri, ci]; rn <- rownames(bm)[ri]; cn <- colnames(bm)[ci]
+          nmv <- if (is.null(b) || is.na(b) || b == "CO2") NA_character_ else as.character(b)   # raw name; CO2/NA -> grey
+          val <- if (!is.null(b) && !is.na(b) && b != "CO2") me_at(b, rn, cn) else ""
+          gl[[length(gl) + 1]] <- data.frame(P = prs[ri], Temp = tps[ci], best = nmv, val = val, stringsAsFactors = FALSE)
+        }
+        gdf <- do.call(rbind, gl)
+        gdf$P <- .u_disp(gdf$P, "P"); gdf$Temp <- .u_disp(gdf$Temp, "T")   # display units
+        gdf$P <- factor(gdf$P, levels = sort(unique(gdf$P))); gdf$Temp <- factor(gdf$Temp, levels = sort(unique(gdf$Temp)))
+        ggplot2::ggplot(gdf, ggplot2::aes(x = Temp, y = P)) +
+          ggplot2::geom_tile(ggplot2::aes(fill = best), colour = "white", linewidth = 0.4) +
+          ggplot2::geom_text(ggplot2::aes(label = val), size = 2.8, colour = "#222") +
+          ggplot2::scale_fill_manual(values = clook, labels = clab, na.value = "#eeeeee", name = tt("Best co-solvent"), na.translate = FALSE) +
+          ggplot2::labs(x = .u_relab(tt("Temperature (°C)")), y = .u_relab(tt("Pressure (bar)"))) +
+          ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1, title.position = "left")) +
+          ggplot2::theme_minimal(base_size = 9) +
+          ggplot2::theme(panel.grid = ggplot2::element_blank(),
+            legend.position = "top", legend.direction = "horizontal", legend.box.just = "left",
+            legend.margin = ggplot2::margin(0, 0, 1, 0), legend.key.size = grid::unit(11, "pt"),
+            legend.text = ggplot2::element_text(size = 8.5), legend.title = ggplot2::element_text(size = 9),
+            axis.text = ggplot2::element_text(size = 8.5), axis.title = ggplot2::element_text(size = 9))
+      }, error = function(e) NULL)
+      export <- list(
+        identity = list(name = if (!is.null(ids)) unname(ids["Name"]) else (rv$loaded_name %||% "solute"),
+                        cas = if (!is.null(ids)) unname(ids["CAS"]) else NA, smiles = rv$loaded_smiles %||% NA, mw = NA_real_, Tm = NA_real_),
+        summary = list(best = ranking[[1]][1], gain_label = paste0(tt("ME Range"), " (%)"),
+                       gain_range = paste0(round(min(me, na.rm = TRUE), 1), " – ", round(max(me, na.rm = TRUE), 1), " %"),
+                       n_tested = length(unique(rv$miscibility_results$Modifier))),
+        unit_label = "%", ranking = ranking, ranking_col_frac = rk_col_frac, ranking_text_col = rk_text_col,
+        grid_plot = grid_plot, blends = NULL, scale_note = NULL)
+      build_cosolv_pdf_report(export, tr, file, company = appver, logo = logo)
+    } else stop(tt("Run a selection first."))
+  })
+
   output$export_pdf_report <- downloadHandler(
     filename = function() {
       nm <- (if (!is.null(rv$sol_scan)) rv$sol_scan$name else NULL) %||% rv$loaded_name %||% (if (!is.null(rv$sfe_mod_output)) unname(rv$sfe_mod_output$solute_ids["Name"]) else NULL) %||% "cosolvent"
@@ -2476,171 +2725,61 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
     content = function(file) {
       tr <- tryCatch(i18n_r(), error = function(e) i18n)
       tt <- function(x) tryCatch(tr$t(x), error = function(e) x)
-      logo   <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-      appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-      plain_band <- function(gi) if (is.null(gi) || is.na(gi$gsk)) tt("not rated")
-                                 else tryCatch(supeRcrit::lle_solvent_band(as.integer(gi$gsk))$label, error = function(e) tt("not rated"))
-      fg <- function(v, sig = 3) if (!isTRUE(is.finite(v))) "–" else formatC(signif(v, sig), format = "fg")
-      tryCatch({
-        if (!is.null(rv$sol_scan)) {
-          # ---------- Solubility (EoS / COSMO) mode ----------
-          sr <- sol_ranked(); df <- sr$df; scan <- rv$sol_scan$scan
-          u  <- if (isTRUE(sr$gkg)) tt("g/kg") else tt("mol/mol")
-          gis <- lapply(df$Modifier, gsk_info)
-          ranking <- data.frame(
-            CoSolvent = vapply(df$Modifier, function(m) translate_modifier(m, co2_prefix = FALSE), character(1)),
-            Gain = vapply(df$Gain, fg, character(1)),
-            Enh  = vapply(df$Enh, function(v) if (!isTRUE(is.finite(v))) "–" else formatC(round(v, 2), format = "f", digits = 2), character(1)),
-            Sol  = vapply(df$Sol, fg, character(1)),
-            Sustainability = vapply(gis, plain_band, character(1)),
-            Notes = vapply(gis, gsk_notes, character(1)), stringsAsFactors = FALSE, check.names = FALSE)
-          colnames(ranking) <- c(tt("Co-Solvent"), paste0(tt("Median gain"), " (Δ ", u, ")"),
-            tt("Median Enhancement (×)"), paste0(tt("Median solubility"), " (", u, ")"), tt("Sustainability"), tt("Notes"))
-          v <- df[[sr$key]]; v <- v[is.finite(v)]
-          gain_range <- if (!length(v)) "—" else if (sr$metric == "enh")
-            paste0(round(min(v), 1), " – ", round(max(v), 1), "×")
-            else paste0(formatC(min(v), format = if (sr$gkg) "fg" else "e", digits = if (sr$gkg) 3 else 2),
-                        " – ", formatC(max(v), format = if (sr$gkg) "fg" else "e", digits = if (sr$gkg) 3 else 2))
-          blends <- NULL; br <- rv$sol_scan$blend_ranking
-          if (!is.null(br) && nrow(br)) {
-            sol_disp <- if (isTRUE(sr$gkg)) solub_gkg(br$MeanSol, sr$mw) else br$MeanSol
-            blends <- data.frame(
-              Blend = vapply(br$Modifier, function(m) translate_modifier(m, co2_prefix = FALSE), character(1)),
-              MeanEnh = formatC(round(br$MeanEnh, 2), format = "f", digits = 2),
-              MaxEnh  = formatC(round(br$MaxEnh, 2), format = "f", digits = 2),
-              MeanSol = vapply(sol_disp, fg, character(1)), stringsAsFactors = FALSE, check.names = FALSE)
-            colnames(blends) <- c(tt("Blend"), tt("Mean Enhancement (×)"), tt("Max Enhancement (×)"), paste0(tt("Mean Solubility"), " (", u, ")"))
-          }
-          eng <- rv$sol_scan$engine %||% input$sol_engine %||% "ocrsphi"
-          eng_disp <- switch(eng, makarov = "Makarov ML (TIML)", csp = "CSP-2021 (COSMO-SAC-Phi)", ocrsphi = "openCOSMO-RS-Phi", eng)
-          pv <- suppressWarnings(as.numeric(rownames(scan$pure))); tvv <- suppressWarnings(as.numeric(colnames(scan$pure)))
-          rng2 <- function(x) { x <- x[is.finite(x)]; if (!length(x)) c(NA, NA) else range(x) }
-          pr <- rng2(pv); tr2 <- rng2(tvv)
-          # Sustainability text colours (mirror the app's lle_solvent_band palette); Sustainability is column 5.
-          sust_col <- vapply(gis, function(gi) if (is.null(gi) || is.na(gi$gsk)) "#999999"
-                             else tryCatch(supeRcrit::lle_solvent_band(as.integer(gi$gsk))$colour, error = function(e) "#999999"), character(1))
-          rk_text_col <- matrix("#212529", nrow = nrow(ranking), ncol = ncol(ranking)); rk_text_col[, 5] <- sust_col
-          rk_col_frac <- c(0.17, 0.12, 0.12, 0.13, 0.15, 0.31)   # widen Sustainability so "Recommended" fits
-          # ---- Best-co-solvent-by-condition grid heatmap (colour = best co-solvent; cell text = enhancement ×) ----
-          grid_plot <- tryCatch({
-            bm <- scan$best
-            if (nrow(bm) > 10) bm <- bm[round(seq(1, nrow(bm), length.out = 10)), , drop = FALSE]
-            if (ncol(bm) > 10) bm <- bm[, round(seq(1, ncol(bm), length.out = 10)), drop = FALSE]
-            # Colour the tiles by the RAW modifier name (so the fill matches the raw-keyed colour map), and
-            # relabel the legend with the translated solvent names. (Keying fill by the translated name while
-            # the map is keyed raw was the bug that made every tile fall to the grey na.value.)
-            cmap <- modifier_color_map()
-            clook <- if (!is.null(cmap)) stats::setNames(cmap$bg_colors, cmap$methods) else character(0)
-            clab  <- if (!is.null(cmap)) stats::setNames(vapply(cmap$methods, function(.m) translate_modifier(.m, co2_prefix = FALSE), character(1)), cmap$methods) else character(0)
-            prs <- as.numeric(rownames(bm)); tps <- as.numeric(colnames(bm)); pk <- sr$peak; gl <- list()
-            for (ri in seq_len(nrow(bm))) for (ci in seq_len(ncol(bm))) {
-              b <- bm[ri, ci]; rn <- rownames(bm)[ri]; cn <- colnames(bm)[ci]
-              nmv <- if (is.null(b) || is.na(b) || b == "CO2") NA_character_ else as.character(b)   # raw name; CO2/NA -> grey
-              val <- if (!is.na(b) && b != "CO2") { p2 <- sol_point_value(scan, b, rn, cn, sr$metric, sr$gkg, sr$mw); if (is.na(p2)) "" else p2 } else ""
-              is_pk <- !is.null(pk) && !is.na(b) && identical(as.character(b), pk$nm) && identical(rn, pk$r) && identical(cn, pk$c)
-              gl[[length(gl) + 1]] <- data.frame(P = prs[ri], Temp = tps[ci], best = nmv, val = val, peak = is_pk, stringsAsFactors = FALSE)
-            }
-            gdf <- do.call(rbind, gl)
-            gdf$P <- factor(gdf$P, levels = sort(unique(gdf$P))); gdf$Temp <- factor(gdf$Temp, levels = sort(unique(gdf$Temp)))
-            ggplot2::ggplot(gdf, ggplot2::aes(x = Temp, y = P)) +
-              ggplot2::geom_tile(ggplot2::aes(fill = best), colour = "white", linewidth = 0.4) +
-              ggplot2::geom_tile(data = gdf[gdf$peak, , drop = FALSE], fill = NA, colour = "#111", linewidth = 1.0) +
-              ggplot2::geom_text(ggplot2::aes(label = val), size = 2.8, colour = "#222") +
-              ggplot2::scale_fill_manual(values = clook, labels = clab, na.value = "#eeeeee", name = tt("Best co-solvent"), na.translate = FALSE) +
-              ggplot2::labs(x = tt("Temperature (°C)"), y = tt("Pressure (bar)")) +
-              ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1, title.position = "left")) +
-              ggplot2::theme_minimal(base_size = 9) +
-              ggplot2::theme(panel.grid = ggplot2::element_blank(),
-                legend.position = "top", legend.direction = "horizontal", legend.box.just = "left",
-                legend.margin = ggplot2::margin(0, 0, 1, 0), legend.key.size = grid::unit(11, "pt"),
-                legend.text = ggplot2::element_text(size = 8.5), legend.title = ggplot2::element_text(size = 9),
-                axis.text = ggplot2::element_text(size = 8.5), axis.title = ggplot2::element_text(size = 9))
-          }, error = function(e) NULL)
-          export <- list(
-            identity = list(name = rv$sol_scan$name %||% "solute", cas = rv$sol_scan$cas %||% NA, smiles = rv$sol_scan$smiles %||% NA,
-                            mw = suppressWarnings(as.numeric(scan$mw)), Tm = suppressWarnings(as.numeric(scan$Tm))),
-            conditions = list(engine = eng_disp, p_lo = pr[1], p_hi = pr[2], t_lo = tr2[1], t_hi = tr2[2],
-                              x_pct = suppressWarnings(round(as.numeric(rv$sol_scan$x) * 100, 4))),
-            summary = list(best = translate_modifier(df$Modifier[1], co2_prefix = FALSE),
-                           gain_label = sol_metric_label(sr$metric, sr$unit, sr$mw), gain_range = gain_range,
-                           n_tested = nrow(rv$sol_scan$ranking)),
-            unit_label = u, ranking = ranking, ranking_col_frac = rk_col_frac, ranking_text_col = rk_text_col,
-            grid_plot = grid_plot, blends = blends,
-            scale_note = tt("Absolute-solubility scale in pure CO2 — extremely insoluble ~1e-7 mol/mol (~1e-4 g/kg, e.g. disperse dyes); typical ~1e-4 (~0.7 g/kg); highly soluble ~0.1 (~300 g/kg, e.g. naphthalene)."))
-          build_cosolv_pdf_report(export, tr, file, company = appver, logo = logo)
-        } else if (!is.null(rv$miscibility_comparison_data)) {
-          # ---------- HSP miscibility mode ----------
-          cd <- rv$miscibility_comparison_data; gis <- lapply(cd$Co_solvent, gsk_info)
-          ranking <- data.frame(
-            CoSolvent = vapply(cd$Co_solvent, function(m) translate_modifier(m, co2_prefix = FALSE), character(1)),
-            Min = cd$Min, Max = cd$Max, Average = cd$Average, Occurrence = cd$Occurrence,
-            Sustainability = vapply(gis, plain_band, character(1)), Notes = cd$Notes, stringsAsFactors = FALSE, check.names = FALSE)
-          colnames(ranking) <- c(tt("Co-Solvent"), tt("Min"), tt("Max"), tt("Average"), tt("Occurrence (%)"), tt("Sustainability"), tt("Notes"))
-          # Sustainability text colours (Sustainability is column 6 in HSP mode).
-          sust_col <- vapply(gis, function(gi) if (is.null(gi) || is.na(gi$gsk)) "#999999"
-                             else tryCatch(supeRcrit::lle_solvent_band(as.integer(gi$gsk))$colour, error = function(e) "#999999"), character(1))
-          rk_text_col <- matrix("#212529", nrow = nrow(ranking), ncol = ncol(ranking)); rk_text_col[, 6] <- sust_col
-          rk_col_frac <- c(0.17, 0.09, 0.09, 0.10, 0.11, 0.14, 0.30)   # widen Sustainability
-          me <- rv$miscibility_results$ME_percent; ids <- if (!is.null(rv$sfe_mod_output)) rv$sfe_mod_output$solute_ids else NULL
-          # ---- Best-modifier-by-condition grid heatmap (colour = best co-solvent; cell text = ME %) ----
-          grid_plot <- tryCatch({
-            bm <- rv$sfe_mod_output$sfe$Best_Modifier
-            mel <- rv$sfe_mod_output$sfe$Miscib_Enhancement
-            if (is.null(bm) || !length(bm)) stop("no grid")
-            if (nrow(bm) > 10) bm <- bm[round(seq(1, nrow(bm), length.out = 10)), , drop = FALSE]
-            if (ncol(bm) > 10) bm <- bm[, round(seq(1, ncol(bm), length.out = 10)), drop = FALSE]
-            # Tiles coloured by the RAW modifier name (matches the raw-keyed colour map); legend relabelled
-            # with the translated solvent names. (Keying fill by the translated name = all-grey bug.)
-            cmap <- modifier_color_map()
-            clook <- if (!is.null(cmap)) stats::setNames(cmap$bg_colors, cmap$methods) else character(0)
-            clab  <- if (!is.null(cmap)) stats::setNames(vapply(cmap$methods, function(.m) translate_modifier(.m, co2_prefix = FALSE), character(1)), cmap$methods) else character(0)
-            prs <- as.numeric(rownames(bm)); tps <- as.numeric(colnames(bm)); gl <- list()
-            me_at <- function(b, rn, cn) {   # ME% for the winning modifier at this P/T cell
-              key <- paste0("CO2 with ", b); v <- NA_real_
-              md <- mel[[key]]
-              if (!is.null(md) && rn %in% rownames(md) && cn %in% colnames(md)) v <- md[rn, cn]
-              if (is.na(v)) for (nm in names(mel)) { md <- mel[[nm]]
-                if (rn %in% rownames(md) && cn %in% colnames(md)) { x <- md[rn, cn]
-                  if (!is.na(x) && (is.na(v) || x > v)) v <- x } }
-              if (is.na(v)) "" else round(v, 1)
-            }
-            for (ri in seq_len(nrow(bm))) for (ci in seq_len(ncol(bm))) {
-              b <- bm[ri, ci]; rn <- rownames(bm)[ri]; cn <- colnames(bm)[ci]
-              nmv <- if (is.null(b) || is.na(b) || b == "CO2") NA_character_ else as.character(b)   # raw name; CO2/NA -> grey
-              val <- if (!is.null(b) && !is.na(b) && b != "CO2") me_at(b, rn, cn) else ""
-              gl[[length(gl) + 1]] <- data.frame(P = prs[ri], Temp = tps[ci], best = nmv, val = val, stringsAsFactors = FALSE)
-            }
-            gdf <- do.call(rbind, gl)
-            gdf$P <- factor(gdf$P, levels = sort(unique(gdf$P))); gdf$Temp <- factor(gdf$Temp, levels = sort(unique(gdf$Temp)))
-            ggplot2::ggplot(gdf, ggplot2::aes(x = Temp, y = P)) +
-              ggplot2::geom_tile(ggplot2::aes(fill = best), colour = "white", linewidth = 0.4) +
-              ggplot2::geom_text(ggplot2::aes(label = val), size = 2.8, colour = "#222") +
-              ggplot2::scale_fill_manual(values = clook, labels = clab, na.value = "#eeeeee", name = tt("Best co-solvent"), na.translate = FALSE) +
-              ggplot2::labs(x = tt("Temperature (°C)"), y = tt("Pressure (bar)")) +
-              ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1, title.position = "left")) +
-              ggplot2::theme_minimal(base_size = 9) +
-              ggplot2::theme(panel.grid = ggplot2::element_blank(),
-                legend.position = "top", legend.direction = "horizontal", legend.box.just = "left",
-                legend.margin = ggplot2::margin(0, 0, 1, 0), legend.key.size = grid::unit(11, "pt"),
-                legend.text = ggplot2::element_text(size = 8.5), legend.title = ggplot2::element_text(size = 9),
-                axis.text = ggplot2::element_text(size = 8.5), axis.title = ggplot2::element_text(size = 9))
-          }, error = function(e) NULL)
-          export <- list(
-            identity = list(name = if (!is.null(ids)) unname(ids["Name"]) else (rv$loaded_name %||% "solute"),
-                            cas = if (!is.null(ids)) unname(ids["CAS"]) else NA, smiles = rv$loaded_smiles %||% NA, mw = NA_real_, Tm = NA_real_),
-            summary = list(best = ranking[[1]][1], gain_label = paste0(tt("ME Range"), " (%)"),
-                           gain_range = paste0(round(min(me, na.rm = TRUE), 1), " – ", round(max(me, na.rm = TRUE), 1), " %"),
-                           n_tested = length(unique(rv$miscibility_results$Modifier))),
-            unit_label = "%", ranking = ranking, ranking_col_frac = rk_col_frac, ranking_text_col = rk_text_col,
-            grid_plot = grid_plot, blends = NULL, scale_note = NULL)
-          build_cosolv_pdf_report(export, tr, file, company = appver, logo = logo)
-        } else stop(tt("Run a selection first."))
-      }, error = function(e) {
+      tryCatch(write_cosolv_pdf(file), error = function(e) {
         showNotification(sprintf(tt("PDF export failed: %s"), conditionMessage(e)), type = "error", duration = 8)
         grDevices::cairo_pdf(file); grid::grid.text(tt("Report generation failed.")); grDevices::dev.off()
       })
     }
   )
+
+  # Combined project report (Project menu): the same PDF as Export > PDF, once results exist
+  if (exists("register_report")) register_report(session, id = "miscibility_optimization",
+    title = i18n$t("Co-Solvent Selection"),
+    fn = function(file) write_cosolv_pdf(file),
+    available = function() isolate(NROW(rv$sol_scan$ranking) > 0 || !is.null(rv$miscibility_comparison_data)))
+
+  # CSV exports in display units: copies of the result structures whose P (rows) x T (columns) grids carry
+  # converted dimnames; identity in the default units.
+  .u_grid <- function(m) {
+    if (is.null(m) || is.null(dim(m))) return(m)
+    if (!is.null(rownames(m))) rownames(m) <- as.character(.u_disp(rownames(m), "P"))
+    if (!is.null(colnames(m))) colnames(m) <- as.character(.u_disp(colnames(m), "T"))
+    m
+  }
+  .u_tcols <- function(m) { if (!is.null(dim(m)) && !is.null(colnames(m))) colnames(m) <- as.character(.u_disp(colnames(m), "T")); m }
+  .u_scan_disp <- function(x) {
+    if (.u_is_def("P") && .u_is_def("T")) return(x)
+    sc <- x$scan
+    for (k in c("pure", "best", "domain")) if (!is.null(sc[[k]])) sc[[k]] <- .u_grid(sc[[k]])
+    for (k in c("solubility", "enhancement")) if (length(sc[[k]])) sc[[k]] <- lapply(sc[[k]], .u_grid)
+    if (!is.null(sc$temp_C)) sc$temp_C <- .u_disp(sc$temp_C, "T")
+    if (!is.null(sc$pres_bar)) sc$pres_bar <- .u_disp(sc$pres_bar, "P")
+    x$scan <- sc
+    x
+  }
+  .u_hsp_disp <- function(o) {
+    if (.u_is_def("P") && .u_is_def("T")) return(o)
+    f <- o$sfe
+    if (length(f$SoluteHSP_vs_Temp)) f$SoluteHSP_vs_Temp <- lapply(f$SoluteHSP_vs_Temp, .u_tcols)
+    if (length(f$SolventBlend_HSPs)) f$SolventBlend_HSPs <- lapply(f$SolventBlend_HSPs, function(l) lapply(l, .u_grid))
+    for (k in c("Ra", "Miscib_Enhancement")) if (length(f[[k]])) f[[k]] <- lapply(f[[k]], .u_grid)
+    if (!is.null(f$Best_Modifier)) f$Best_Modifier <- .u_grid(f$Best_Modifier)
+    o$sfe <- f
+    # GCM boiling point / critical temperature (K) and critical pressure (bar)
+    cr <- o$parameters$Critical
+    if (!is.null(cr) && !is.null(names(cr))) {
+      nm <- names(cr); is_list <- is.list(cr)
+      for (i in seq_along(cr)) {
+        q <- if (nm[i] %in% c("Tb", "Tc")) "Tabs" else if (nm[i] == "Pc") "P" else NA_character_
+        if (is.na(q) || .u_is_def(q)) next
+        v <- suppressWarnings(as.numeric(cr[[i]]))
+        if (is_list) cr[[i]] <- .u_disp(v, q) else cr[i] <- .u_disp(v, q)
+        nm[i] <- paste0(nm[i], " (", .u_sym(q), ")")
+      }
+      names(cr) <- nm; o$parameters$Critical <- cr
+    }
+    o
+  }
 
   output$export_results <- downloadHandler(
     filename = function() {
@@ -2673,10 +2812,10 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         solute <- c(Name = rv$sol_scan$name %||% "solute", SMILES = rv$sol_scan$smiles %||% "",
                     CAS = rv$sol_scan$cas %||% "",
                     MW = if (!is.null(sc$mw) && isTRUE(is.finite(sc$mw))) as.character(round(sc$mw, 2)) else "",
-                    Tm = if (!is.null(sc$Tm) && isTRUE(is.finite(sc$Tm))) as.character(round(sc$Tm, 2)) else "")
+                    Tm = if (!is.null(sc$Tm) && isTRUE(is.finite(sc$Tm))) as.character(round(.u_disp(sc$Tm, "Tabs"), 2)) else "")
         tdir <- file.path(tempdir(), paste0("sol_export_", format(Sys.time(), "%Y-%m-%d_%H-%M-%S")))
         dir.create(tdir, recursive = TRUE, showWarnings = FALSE)
-        tabfile <- solub_export(rv$sol_scan, solute = solute, engine = eng_disp,
+        tabfile <- solub_export(.u_scan_disp(rv$sol_scan), solute = solute, engine = eng_disp,
                                 cosolvent_labels = labels, expath = tdir, silent = TRUE)
         # Convert the single tab-delimited file to a single CSV (UTF-8 BOM); quote fields containing commas.
         raw_bytes <- readBin(tabfile, "raw", file.info(tabfile)$size)
@@ -2714,6 +2853,9 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
         # Applicability-domain cells: compact "In" / "Out" (kept short and language-neutral by request).
         content <- gsub("Out-of-domain", "Out", content, fixed = TRUE)
         content <- gsub("In-domain", "In", content, fixed = TRUE)
+        # Display units: unit text of the (already converted) grids; Tm is written in K by solub_export
+        if (!.u_is_def("T")) content <- sub("(Tm: [-0-9.]+) K", paste0("\\1 ", .u_sym("Tabs")), content)
+        content <- .u_retext(content)
 
         lines <- strsplit(content, "\n", fixed = TRUE)[[1]]
         csv_lines <- vapply(lines, function(line) {
@@ -2749,7 +2891,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
 
         # Call hsp_export function (writes .tab file with tab separator)
         hsp_export(
-          input = rv$sfe_mod_output,
+          input = .u_hsp_disp(rv$sfe_mod_output),   # P x T grids / Tc / Pc in the display units
           addres = NA,
           plotpars = "default",
           plot_format = "png",
@@ -2978,6 +3120,7 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
           for (en_text in names(data_translations)) {
             content <- gsub(en_text, data_translations[[en_text]], content, fixed = TRUE)
           }
+          content <- .u_retext(content)   # "bar" / "°C" unit text -> display units
 
           # Write as .csv with UTF-8 BOM
           csv_file <- sub("\\.tab$", ".csv", tab_file)
@@ -3068,14 +3211,14 @@ miscibility_optimization_server <- function(input, output, session, defaults, i1
 
     # Reset pressure, temperature, and vfrac inputs to defaults
     updateNumericInput(session, "vfrac_input", value = defaults$vfrac_input)
-    updateNumericInput(session, "pressure_min", value = defaults$pressure_min)
-    updateNumericInput(session, "pressure_max", value = defaults$pressure_max)
-    updateNumericInput(session, "pressure_step", value = defaults$pressure_step)
-    updateNumericInput(session, "pressure_step_eos", value = defaults$pressure_step_eos)
-    updateNumericInput(session, "temperature_min", value = defaults$temperature_min)
-    updateNumericInput(session, "temperature_max", value = defaults$temperature_max)
-    updateNumericInput(session, "temperature_step", value = defaults$temperature_step)
-    updateNumericInput(session, "temperature_step_eos", value = defaults$temperature_step_eos)
+    updateNumericInput(session, "pressure_min", value = .u_disp(defaults$pressure_min, "P"))
+    updateNumericInput(session, "pressure_max", value = .u_disp(defaults$pressure_max, "P"))
+    updateNumericInput(session, "pressure_step", value = .u_disp(defaults$pressure_step, "P"))
+    updateNumericInput(session, "pressure_step_eos", value = .u_disp(defaults$pressure_step_eos, "P"))
+    updateNumericInput(session, "temperature_min", value = .u_disp(defaults$temperature_min, "T"))
+    updateNumericInput(session, "temperature_max", value = .u_disp(defaults$temperature_max, "T"))
+    updateNumericInput(session, "temperature_step", value = .u_disp(defaults$temperature_step, "dT"))
+    updateNumericInput(session, "temperature_step_eos", value = .u_disp(defaults$temperature_step_eos, "dT"))
     updateRadioButtons(session, "table_display_mode", selected = defaults$table_display_mode)
 
     # Clear saved blends

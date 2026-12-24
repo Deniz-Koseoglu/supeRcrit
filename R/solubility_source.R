@@ -1,7 +1,7 @@
 #' @title Bundled supercritical-CO2 solubility source data
 #'
-#' @description Raw experimental supercritical-CO2 solubility measurements compiled from 69 primary
-#'   experimental papers — the source data underlying the Chrastil-Revisited correlations
+#' @description Raw experimental supercritical-CO2 solubility measurements compiled from 326 primary
+#'   experimental sources — the source data underlying the Chrastil-Revisited correlations
 #'   (\code{\link{chrastil_db}}) — with one row per measured point. Intended both as a reference
 #'   dataset (browsable via the app's "Solubility source data" viewer) and as a target for fitting
 #'   predictive models (openCOSMO-RS-Phi / CSP) directly to measurements rather than to a correlation.
@@ -27,7 +27,7 @@
 #'   duplicated source file were excluded during consolidation. Built by
 #'   \code{data-raw/solubility_src/consolidate.R} from the per-paper extraction JSONs.
 #'
-#' @return A \code{data.frame} of roughly 5000 measured scCO2 solubility points.
+#' @return A \code{data.frame} of about 46,500 measured scCO2 solubility points.
 #' @seealso \code{\link{chrastil_db}}, \code{\link{chrastil_solubility}}, \code{\link{ocrsphi_solubility}}
 #' @export
 solubility_source_data <- function() {

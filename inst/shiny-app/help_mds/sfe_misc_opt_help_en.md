@@ -23,6 +23,10 @@ Custom co-solvent blends (two or more solvents at specified proportions) can be 
 
 Both Solubility-mode engines (**CSP-2021** and **openCOSMO-RS-Phi**) are genuine *n*-component models, so blends are screened directly in either engine as well as in HSP (Miscibility) mode.
 
+### Uncertainty of the Absolute Solubility
+
+In Solubility mode the ranking table also lists the **lower / upper 90%** bounds of the median absolute solubility. They come from the selected engine's validation residuals (measured vs predicted pure-CO2 solubilities, log10 scale, compound-weighted 5% / 95% quantiles): for CSP-2021 the bundled source-data measurements, for openCOSMO-RS-Phi the held-out (raw-solubility-fitted solutes) or external (vapour-pressure-fitted solutes) validation points. The bands are typically one to two orders of magnitude wide, which is why the co-solvent **ranking** and the **enhancement ratio** (errors largely cancel between the pure-CO2 and co-solvent predictions) are more reliable than the absolute value. With a co-solvent the true uncertainty is larger than the pure-CO2 band. See *Auxiliary Tools → Model Validation*.
+
 ### References
 
 **Bell, Ian H., Wronski, Jorrit, Quoilin, Sylvain, Lemort, Vincent** (2014), 'Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp', *Industrial & Engineering Chemistry Research* **53** (6), pp. 2498-2508. [DOI](https://doi.org/10.1021/ie4033999)

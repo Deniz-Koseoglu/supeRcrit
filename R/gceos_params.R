@@ -186,7 +186,7 @@ gceos_params <- function(model = c("gceos", "gcaeos", "gceos-hmw", "gceos-fae", 
   # that was "n.a." in Fornari 2007 and which we had to placeholder - now sourced.
   base <- set(base, "CO2", "CH=CH", 0.948, 0, 0, 0)
   base$meta <- list(set = "gceos-fae",
-    source = "Espinosa 2002 (IECR 41:1516) esters + Espinosa 2000 (FPE 172:129, ref 37) CO2-paraffin + CO2-CH=CH=0.92 fit to Bharath VLE (both branches)",
+    source = "Espinosa 2002 (IECR 41:1516) esters + Espinosa 2000 (FPE 172:129, ref 37) CO2-paraffin + CO2-CH=CH = 0.948 (published GC-EOS CO2-olefin binary, = Diaz 2005)",
     note = paste("For CO2 + fatty-acid methyl/ethyl esters. Reproduces Espinosa 2002 Fig 2 (saturated)",
       "exactly. CO2-CH=CH=0.92 (unpublished; fit to balance liquid+vapor of EPA/DHA). dc per ester",
       "fitted to the binary VLE (Espinosa's method)."))

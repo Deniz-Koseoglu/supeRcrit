@@ -18,6 +18,10 @@ $$ME\ (\%) = \left(1 - \frac{R_{a,\ scCO_2 + cosolvent}}{R_{a,\ pure\ scCO_2}}\r
 
 A positive ME% indicates improved miscibility compared to pure CO₂.
 
+### Uncertainty Bands
+
+In Solubility mode each solubility curve can be drawn with a translucent **90% band** (toggle *Show 90% range* above the plots), and the data table and CSV export carry **Lower 90%** / **Upper 90%** columns. The band is the engine's empirical error range from its validation residuals (measured vs predicted pure-CO2 solubilities, log10 scale, compound-weighted 5% / 95% quantiles; for openCOSMO-RS-Phi it depends on how each solute was parameterised). It is typically one to two orders of magnitude wide: compare solutes and co-solvent fractions by the **shape and ranking** of the curves rather than by absolute values. With a co-solvent the true uncertainty is larger. See *Auxiliary Tools → Model Validation*.
+
 ### References
 
 **Bell, Ian H., Wronski, Jorrit, Quoilin, Sylvain, Lemort, Vincent** (2014), 'Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp', *Industrial & Engineering Chemistry Research* **53** (6), pp. 2498-2508. [DOI](https://doi.org/10.1021/ie4033999)

@@ -1514,6 +1514,31 @@
       "en": "Starting Values of",
       "tr": "Başlangıç Değerleri",
       "ru": "Начальные значения"
+    },
+    {
+      "en": "Send to Cost Analysis",
+      "ru": "Отправить в анализ затрат",
+      "tr": "Maliyet Analizine Gönder"
+    },
+    {
+      "en": "Send the fitted model curve (yield vs. time) to Cost Analysis to find the cost-optimal extraction time",
+      "ru": "Отправить кривую подобранной модели (выход от времени) в анализ затрат, чтобы найти экономически оптимальное время экстракции",
+      "tr": "Uydurulan model eğrisini (zamana karşı verim) maliyet açısından en uygun ekstraksiyon süresini bulmak için Maliyet Analizine gönderin"
+    },
+    {
+      "en": "Please calculate a model first.",
+      "ru": "Сначала рассчитайте модель.",
+      "tr": "Lütfen önce bir model hesaplayın."
+    },
+    {
+      "en": "Model curve sent to Cost Analysis.",
+      "ru": "Кривая модели отправлена в анализ затрат.",
+      "tr": "Model eğrisi Maliyet Analizine gönderildi."
+    },
+    {
+      "en": "Could not build the model curve:",
+      "ru": "Не удалось построить кривую модели:",
+      "tr": "Model eğrisi oluşturulamadı:"
     }
   ]
 }

@@ -76,7 +76,10 @@
 #' Cost of Raw Materials (\eqn{CRM}), and Fixed Manufacturing Costs (\eqn{FMC}). In the current implementation, the Cost of Waste Management
 #' (\eqn{CWT}) normally included in this method has been omitted since neither supercritical CO2 and subcritical water extraction
 #' do not produce significant amounts of waste.
-#' \deqn{COM = 0.304 \times FMC + 2.73 \times COL + 1.23 \times (CRM + CUT)}
+#' \deqn{COM = 0.304 \times FCI + 2.73 \times COL + 1.23 \times (CRM + CUT)}
+#' where \eqn{FCI} is the fixed capital investment (\code{fci[["capex"]]}). The formula is annual and its 0.304 coefficient
+#' already includes depreciation, maintenance and other capital-related charges, so in the monthly calculation the capital
+#' term is \eqn{0.304 \times FCI/12} and the \code{depr}, \code{maint} and \code{other} inputs are not added separately.
 #' Alternatively (and by default), COM is calculated as a simple sum of \strong{monthly} CUT, CRM, COL, and FMC.
 #' The various COM constituents are calculated as below.
 #'
@@ -139,7 +142,9 @@
 #'
 #' Finally, the Profit Margin (\eqn{MRG}, %) and Payback Period (\eqn{PBK}, yr) are obtained as follows:
 #' \deqn{MRG = NPr/SV \times 100}
-#' \deqn{PBK = CAPEX/(NPr \times 12)}
+#' \deqn{PBK = CAPEX/((NPr + DEP) \times 12)}
+#' where \eqn{DEP} is the monthly depreciation already contained in COM (\eqn{CAPEX \times depr/12} in the default
+#' mode; \eqn{0.1 \times CAPEX/12} in the Turton mode), added back so that payback is based on cash profit.
 #'
 #' @return A named \code{list} containing the input parameters (\code{$input}), the calculated output values (\code{$output})
 #' its simplified form (\code{$simple_output}), extra parameters including FMC and COL (\code{$extra}),
@@ -619,7 +624,10 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
   dlst[["crm"]] <- CRM <- unname(colSums(do.call(rbind.data.frame, dlst[c("raw_cost","msol_cost","csol_cost","aux_cost")]), na.rm = TRUE)) #Reduce("+", dlst[c("raw_cost","msol_cost","csol_cost","aux_cost")])
   dlst[["cut"]] <- CUT <- unname(colSums(do.call(rbind.data.frame, dlst[c("pwm_cost","pwa_cost")]), na.rm = TRUE))
   dlst[["com"]] <- COM <- if(use_coefs) {
-    1.23*(CUT+CRM) + 2.73*COL + 0.304*FCI
+    #Turton et al. (1998): COM = 0.304*FCI + 2.73*COL + 1.23*(CUT + CRM), an ANNUAL cost in which FCI is the fixed
+    #capital investment; 0.304*FCI already covers depreciation, maintenance and other capital-related charges.
+    #Monthly form: the capital term is 0.304*capex/12 (the separate 'depr', 'maint' and 'other' inputs are not added).
+    1.23*(CUT+CRM) + 2.73*COL + 0.304*fci[["capex"]]/12
   } else {
     coefs[["crm"]]*CRM + coefs[["cut"]]*CUT + coefs[["fci"]]*FCI + coefs[["col"]]*COL
   }
@@ -692,7 +700,11 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
   dlst[["mgp"]] <- total_svol - COM  # Gross profit = Total Revenue - Total Cost
   if(!is.na(taxrate)) dlst[["mnp"]] <- curpr <- dlst[["mgp"]] * (1-taxrate/100) else curpr <- dlst[["mgp"]]
   dlst[["pmargin"]] <- curpr/total_svol*100
-  dlst[["payback"]] <- fci[["capex"]]/(curpr*12)
+  #Simple payback = capex / annual CASH profit. COM already contains depreciation (capex x depr / 12 in the
+  #sum mode; 0.1 FCI per year inside Turton's 0.304 FCI term), so it is added back: otherwise the capital
+  #would be counted twice and the payback overstated.
+  dep_month <- if(use_coefs) 0.1*fci[["capex"]]/12 else if(!is.na(fci[["depr"]])) fci[["capex"]]*fci[["depr"]]/12 else 0
+  dlst[["payback"]] <- fci[["capex"]]/((curpr + dep_month)*12)
 
   #Store response details in final results
   finres[["response_details"]] <- response_details
@@ -1009,7 +1021,10 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
   }
 
   #Include additional parameters
-  finres[["extra"]] <- c(fci = FCI, col = COL)
+  #FMC and COL, plus the COM coefficients actually used (so downstream tools such as com_cashflow() can split COM)
+  finres[["extra"]] <- c(fci = FCI, col = COL, use_coefs = as.numeric(isTRUE(use_coefs)),
+                         coef_crm = unname(coefs[["crm"]]), coef_cut = unname(coefs[["cut"]]),
+                         coef_fci = unname(coefs[["fci"]]), coef_col = unname(coefs[["col"]]))
 
   #Save function call
   finres[["call"]] <- match.call()

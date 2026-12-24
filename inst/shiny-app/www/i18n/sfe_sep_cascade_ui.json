@@ -1151,9 +1151,9 @@
       "tr": "CO₂ fazındaki yardımcı çözücü mol kesri. Çözünürlük modelleri yaklaşık ≤%10 mol için kalibre edilmiştir; daha yüksek değerler ekstrapolasyondur."
     },
     {
-      "en": "The selected co-solvent is ignored by the Chrastil/experimental model (only Makarov and CSP-2021 account for it).",
-      "ru": "Выбранный со-растворитель игнорируется моделью Chrastil/эксперим. (его учитывают только Makarov и CSP-2021).",
-      "tr": "Seçilen yardımcı çözücü Chrastil/deneysel model tarafından yok sayılır (yalnızca Makarov ve CSP-2021 dikkate alır)."
+      "en": "The selected co-solvent is ignored by this model (only CSP-2021 and openCOSMO-RS-Phi account for it).",
+      "ru": "Выбранный сорастворитель не учитывается этой моделью (его учитывают только CSP-2021 и openCOSMO-RS-Phi).",
+      "tr": "Seçilen yardımcı çözücü bu model tarafından dikkate alınmaz (yalnızca CSP-2021 ve openCOSMO-RS-Phi hesaba katar)."
     },
     {
       "en": "Save Selected to Disk",

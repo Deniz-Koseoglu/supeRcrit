@@ -35,6 +35,44 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     i18n
   })
 
+  # ---- Display units (utils/units.R) ---------------------------------------------------------------------
+  # Calculations keep the package units: Tb / Tm / Tc in K, Pc in bar, the Chrastil reference state in °C / bar.
+  # Only the user boundary converts. Absolute temperatures (Tb / Tm / Tc) stay in K under the °C and K
+  # preferences (so the default view is unchanged) and follow the preference when °F is chosen.
+  if (!exists("u_out", mode = "function")) source(system.file("shiny-app", "utils", "units.R", package = "supeRcrit"), local = TRUE)
+  sc_internal <- c(P = "bar", T = "C", Tabs = "K")
+  sc_units <- function() { u <- units_pref(session); list(P = u$P, T = u$T, Tabs = if (identical(u$T, "F")) "F" else "K") }
+  sc_default <- function(du) all(vapply(names(sc_internal), function(q) identical(du[[q]], sc_internal[[q]]), logical(1)))
+  # internal -> display (sc_out) and display -> internal (sc_in); exact identity in the internal unit
+  sc_out <- function(x, q, du) { if (is.null(x) || identical(du[[q]], sc_internal[[q]])) return(x); u_out(x, q, unit = du[[q]]) }
+  # (6 significant digits: a converted display value such as 2900.75 psi reads back as 200 bar, not 199.99996)
+  sc_in  <- function(x, q, du) { if (is.null(x) || identical(du[[q]], sc_internal[[q]])) return(x); signif(u_in(x, q, unit = du[[q]]), 6) }
+  # Unit text for result cards / table labels (the translated unit in the internal unit, as before)
+  sc_ulab <- function(q, du) if (identical(du[[q]], sc_internal[[q]])) i18n_r()$t(c(P = "bar", T = "°C", Tabs = "K")[[q]]) else u_lab(q, unit = du[[q]])
+  # Rewrite the unit inside a (translated) label: "(bar)"/"(бар)", "(°C)" or "(K)" -> the display unit
+  sc_relabel <- function(s, q, du) {
+    un <- du[[q]]; if (identical(un, sc_internal[[q]])) return(s)
+    lab <- paste0("(", u_lab(q, unit = un), ")")
+    switch(q, P = gsub("\\((bar|\u0431\u0430\u0440)\\)", lab, s), T = gsub("(\u00B0C)", lab, s, fixed = TRUE),
+           Tabs = gsub("(K)", lab, s, fixed = TRUE))
+  }
+  # Replace the "°C" / "bar" unit words of a formatted (translated) sentence with the display units
+  sc_sub_units <- function(s, du) {
+    if (identical(du$P, "bar") && identical(du$T, "C")) return(s)
+    solchar_sub_units(s, plab = if (!identical(du$P, "bar")) u_lab("P", unit = du$P), tlab = if (!identical(du$T, "C")) u_lab("T", unit = du$T))
+  }
+  # Export-builder units (NULL = the internal/default units, i.e. no conversion)
+  sc_export_units <- function() { du <- isolate(sc_units()); if (sc_default(du)) NULL else du }
+  # The unit the P/T inputs are currently shown in (they are built in bar / °C / K, then follow the preference)
+  applied_units <- reactiveVal(isolate(sc_units()))
+  sc_uin <- c(tb_manual_input = "Tabs", tm_manual_input = "Tabs", tc_manual_input = "Tabs", pc_manual_input = "P",
+              sol_ref_temp = "T", sol_ref_pres = "P")
+  # Internal value of a unit-bearing input; display value of an internal value for that input
+  in_val <- function(id) { v <- suppressWarnings(as.numeric(input[[id]])); if (!length(v)) return(v)
+    sc_in(v, sc_uin[[id]], isolate(applied_units())) }
+  disp_val <- function(id, x, digits = 2) { if (is.null(x)) return(NULL)
+    round(sc_out(suppressWarnings(as.numeric(x)), sc_uin[[id]], isolate(applied_units())), digits) }
+
   # Value cell for the parameter cards: a voided (NA) estimate means the GCM produced a non-physical value
   # (out of applicability domain), so show a clear warning marker instead of a bare "NA"; otherwise the
   # rounded value + unit. (Called inside reactive renders, so i18n_r() is valid here.)
@@ -62,6 +100,28 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     !is.null(sfe_rv$gcm_results)
   })
   outputOptions(output, "has_results", suspendWhenHidden = FALSE)
+
+  # ---- Hand the characterised compound to another module (Process Simulation components / LLE) ----------
+  # Writes session$userData$xfer$compound (see app.R) and switches tab; the target module picks it up.
+  send_compound <- function(target, tab) {
+    gr <- sfe_rv$gcm_results
+    if (is.null(gr)) { showNotification(i18n_r()$t("Run a characterization first."), type = "warning"); return() }
+    ids <- gr$solute_data$IDs
+    idv <- function(k) { v <- suppressWarnings(unname(ids[k])); if (length(v) && !is.na(v[1]) && nzchar(as.character(v[1]))) as.character(v[1]) else NA_character_ }
+    crit <- gr$pares$Critical
+    num <- function(k) { v <- if (!is.null(crit) && k %in% names(crit)) suppressWarnings(as.numeric(crit[[k]])[1]) else NA_real_
+                         if (isTRUE(is.finite(v))) v else NA_real_ }
+    smi <- idv("SMILES")
+    if (is.na(smi)) { showNotification(i18n_r()$t("This compound has no SMILES to send."), type = "warning"); return() }
+    xf <- session$userData$xfer
+    if (is.null(xf)) return()
+    xf$compound <- list(name = idv("Name"), cas = idv("CAS"), smiles = smi, Tc = num("Tc"), Tb = num("Tb"),
+                        MW = suppressWarnings(as.numeric(idv("MW"))), target = target, source = "solute_characterization",
+                        stamp = Sys.time())
+    if (is.function(session$userData$goto_tab)) session$userData$goto_tab(tab)
+  }
+  observeEvent(input$send_to_eos, send_compound("eos", "eos_components"))
+  observeEvent(input$send_to_lle, send_compound("lle", "lle"))
 
   # Reactive output to check if GCM comparison results are available
   output$has_gcm_comparison <- reactive({
@@ -151,21 +211,54 @@ solute_characterization_server <- function(input, output, session, defaults, i18
       i18n_r()$t("Auto (retrieved from CAS)"))
   })
 
+  # Labels / limits of the P/T inputs in display unit `du` (shared by the renderUI calls and the unit observer)
+  sc_input_label <- list(
+    tb_manual_input = function(du) tags$span(sc_relabel(i18n_r()$t("Boiling Point (K):"), "Tabs", du),
+      input_help(i18n_r()$t("Normal boiling point of the solute in Kelvin. Provide this when the Boiling Point Method is set to Manual Input instead of a GCM estimation."),
+                 title = i18n_r()$t("Boiling Point"), buttonLabel = i18n_r()$t("OK"))),
+    tm_manual_input = function(du) tags$span(sc_relabel(i18n_r()$t("Melting Point (K):"), "Tabs", du),
+      input_help(i18n_r()$t("Melting point of the solute in Kelvin. Provide this when the Melting Point Method is set to Manual Input."),
+                 title = i18n_r()$t("Melting Point"), buttonLabel = i18n_r()$t("OK"))),
+    tc_manual_input = function(du) HTML(paste0("<i>T</i><sub>c</sub> (", u_lab("Tabs", unit = du$Tabs), ")")),
+    pc_manual_input = function(du) HTML(paste0("<i>P</i><sub>c</sub> (", u_lab("P", unit = du$P), ")")),
+    sol_ref_temp = function(du) sc_relabel(i18n_r()$t("Temperature (°C)"), "T", du),
+    sol_ref_pres = function(du) sc_relabel(i18n_r()$t("Pressure (bar)"), "P", du))
+  sc_input_lim <- list(tb_manual_input = c(50, 1000, 0.1), tm_manual_input = c(50, 1000, 0.1), tc_manual_input = c(50, 2000, 1),
+                       pc_manual_input = c(1, 2000, 0.1), sol_ref_temp = c(31, 100, 1), sol_ref_pres = c(80, 600, 5))
+  # c(min, max, step) in display unit `du` (pressure steps scale with the unit; temperature steps are kept)
+  sc_lim <- function(id, du) { l <- sc_input_lim[[id]]; q <- sc_uin[[id]]
+    st <- if (q == "P" && !identical(du$P, "bar")) signif(sc_out(l[3], "P", du), 1) else l[3]
+    c(round(sc_out(l[1:2], q, du), 2), st) }
+
+  # Units preference changed while the module is open: re-express every P/T input in the new unit
+  # (current display value -> internal -> new unit) and relabel it. No-op while the unit is unchanged.
+  if (is.function(session$userData$units)) observeEvent(session$userData$units(), {
+    new <- sc_units(); old <- applied_units()
+    if (identical(new, old)) return()
+    for (id in names(sc_uin)) {
+      q <- sc_uin[[id]]
+      v <- suppressWarnings(as.numeric(input[[id]]))
+      val <- if (length(v) == 1 && is.finite(v)) signif(sc_out(sc_in(v, q, old), q, new), 6) else NULL
+      l <- sc_lim(id, new)
+      updateNumericInput(session, id, label = sc_input_label[[id]](new), value = val, min = l[1], max = l[2], step = l[3])
+    }
+    applied_units(new)
+  }, ignoreInit = TRUE)
+
   output$tb_manual_input_ui <- renderUI({
-    numericInput(ns("tb_manual_input"),
-      tags$span(i18n_r()$t("Boiling Point (K):"),
-        input_help(i18n_r()$t("Normal boiling point of the solute in Kelvin. Provide this when the Boiling Point Method is set to Manual Input instead of a GCM estimation."),
-                   title = i18n_r()$t("Boiling Point"), buttonLabel = i18n_r()$t("OK"))),
-      value = isolate(input$tb_manual_input) %||% defaults$tb_manual_input, min = 50, max = 1000, step = 0.1)
+    du <- isolate(applied_units()); l <- sc_lim("tb_manual_input", du)
+    numericInput(ns("tb_manual_input"), sc_input_label$tb_manual_input(du),
+      value = isolate(input$tb_manual_input) %||% disp_val("tb_manual_input", defaults$tb_manual_input), min = l[1], max = l[2], step = l[3])
   })
 
   # Manual-input fields shown when the Critical / HSP method is "Manual Input" (3 fields each).
   output$crit_manual_input_ui <- renderUI({
+    du <- isolate(applied_units()); lt <- sc_lim("tc_manual_input", du); lp <- sc_lim("pc_manual_input", du)
     div(style = "display:flex; gap:8px;",
-      div(style = "flex:1;", numericInput(ns("tc_manual_input"), HTML("<i>T</i><sub>c</sub> (K)"),
-        value = isolate(input$tc_manual_input), min = 50, max = 2000, step = 1)),
-      div(style = "flex:1;", numericInput(ns("pc_manual_input"), HTML("<i>P</i><sub>c</sub> (bar)"),
-        value = isolate(input$pc_manual_input), min = 1, max = 2000, step = 0.1)),
+      div(style = "flex:1;", numericInput(ns("tc_manual_input"), sc_input_label$tc_manual_input(du),
+        value = isolate(input$tc_manual_input), min = lt[1], max = lt[2], step = lt[3])),
+      div(style = "flex:1;", numericInput(ns("pc_manual_input"), sc_input_label$pc_manual_input(du),
+        value = isolate(input$pc_manual_input), min = lp[1], max = lp[2], step = lp[3])),
       div(style = "flex:1;", numericInput(ns("vc_manual_input"), HTML("<i>V</i><sub>c</sub> (cm³/mol)"),
         value = isolate(input$vc_manual_input), min = 10, max = 5000, step = 1)))
   })
@@ -195,7 +288,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     clr <- function(ids) for (mid in ids) updateNumericInput(session, mid, value = NA)
     if (!has(row$Tb) && identical(input$gcm_tb, "manual")) {
       updateSelectInput(session, "gcm_tb", selected = defaults$gcm_tb %||% "manual")
-      updateNumericInput(session, "tb_manual_input", value = defaults$tb_manual_input %||% 298.15)
+      updateNumericInput(session, "tb_manual_input", value = disp_val("tb_manual_input", defaults$tb_manual_input %||% 298.15))
     }
     if (!has(row$Tc)) {
       if (identical(input$gcm_crit, "manual")) updateSelectInput(session, "gcm_crit", selected = defaults$gcm_crit %||% "none")
@@ -232,17 +325,17 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     if (!is.na(row$name)) { name_enabled(TRUE); updateTextInput(session, "name_input", value = row$name) }
     if (!is.na(row$smiles)) { smiles_enabled(TRUE); updateTextInput(session, "smiles_input", value = row$smiles) }
     clear_stale_manual(row)
-    if (is.finite(row$Tb)) { updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = round(row$Tb, 2)) }
+    if (is.finite(row$Tb)) { updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = disp_val("tb_manual_input", row$Tb)) }
     if (is.finite(row$Tc)) { updateSelectInput(session, "gcm_crit", selected = "manual")
-      updateNumericInput(session, "tc_manual_input", value = round(row$Tc, 2))
-      if (is.finite(row$Pc)) updateNumericInput(session, "pc_manual_input", value = round(row$Pc, 2))
+      updateNumericInput(session, "tc_manual_input", value = disp_val("tc_manual_input", row$Tc))
+      if (is.finite(row$Pc)) updateNumericInput(session, "pc_manual_input", value = disp_val("pc_manual_input", row$Pc))
       if (is.finite(row$Vc)) updateNumericInput(session, "vc_manual_input", value = round(row$Vc, 1)) }
     if (is.finite(row$dD)) { updateSelectInput(session, "gcm_hsp", selected = "manual")
       updateNumericInput(session, "dd_manual_input", value = round(row$dD, 2))
       updateNumericInput(session, "dp_manual_input", value = round(row$dP, 2))
       updateNumericInput(session, "dhb_manual_input", value = round(row$dHB, 2)) }
     if (!is.null(row$Tm) && is.finite(row$Tm)) { updateSelectInput(session, "gcm_tm", selected = "manual")
-      updateNumericInput(session, "tm_manual_input", value = round(row$Tm, 2)) }
+      updateNumericInput(session, "tm_manual_input", value = disp_val("tm_manual_input", row$Tm)) }
     if (!is.null(row$Hvap) && is.finite(row$Hvap)) { updateSelectInput(session, "gcm_hvap", selected = "manual")
       updateNumericInput(session, "hvap_manual_input", value = round(row$Hvap, 2)) }
     if (!is.null(row$Chr_k) && is.finite(row$Chr_k)) { updateSelectInput(session, "gcm_chrastil", selected = "manual")
@@ -368,12 +461,12 @@ solute_characterization_server <- function(input, output, session, defaults, i18
   })
 
   observeEvent(input$notify_load_tb, { r <- db_match(); req(r, is.finite(r$Tb))
-    updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = round(r$Tb, 2))
+    updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = disp_val("tb_manual_input", r$Tb))
     showNotification(i18n$t("Loaded experimental Tb."), type = "message", duration = 2) })
   observeEvent(input$notify_load_crit, { r <- db_match(); req(r, is.finite(r$Tc))
     updateSelectInput(session, "gcm_crit", selected = "manual")
-    updateNumericInput(session, "tc_manual_input", value = round(r$Tc, 2))
-    if (is.finite(r$Pc)) updateNumericInput(session, "pc_manual_input", value = round(r$Pc, 2))
+    updateNumericInput(session, "tc_manual_input", value = disp_val("tc_manual_input", r$Tc))
+    if (is.finite(r$Pc)) updateNumericInput(session, "pc_manual_input", value = disp_val("pc_manual_input", r$Pc))
     if (is.finite(r$Vc)) updateNumericInput(session, "vc_manual_input", value = round(r$Vc, 1))
     showNotification(i18n$t("Loaded experimental critical parameters."), type = "message", duration = 2) })
   observeEvent(input$notify_load_hsp, { r <- db_match(); req(r, is.finite(r$dD))
@@ -384,7 +477,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     showNotification(i18n$t("Loaded experimental HSP."), type = "message", duration = 2) })
   observeEvent(input$notify_load_tm, { r <- db_match(); req(r, !is.null(r$Tm), is.finite(r$Tm))
     updateSelectInput(session, "gcm_tm", selected = "manual")
-    updateNumericInput(session, "tm_manual_input", value = round(r$Tm, 2))
+    updateNumericInput(session, "tm_manual_input", value = disp_val("tm_manual_input", r$Tm))
     showNotification(i18n$t("Loaded experimental melting point."), type = "message", duration = 2) })
   observeEvent(input$notify_load_hvap, { r <- db_match(); req(r, !is.null(r$Hvap), is.finite(r$Hvap))
     updateSelectInput(session, "gcm_hvap", selected = "manual")
@@ -393,16 +486,16 @@ solute_characterization_server <- function(input, output, session, defaults, i18
   # Load every experimental property the matched compound has, in one click.
   observeEvent(input$notify_load_all, { r <- db_match(); req(r); fin <- function(x) !is.null(x) && is.finite(x)
     clear_stale_manual(r)
-    if (fin(r$Tb)) { updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = round(r$Tb, 2)) }
+    if (fin(r$Tb)) { updateSelectInput(session, "gcm_tb", selected = "manual"); updateNumericInput(session, "tb_manual_input", value = disp_val("tb_manual_input", r$Tb)) }
     if (fin(r$Tc)) { updateSelectInput(session, "gcm_crit", selected = "manual")
-      updateNumericInput(session, "tc_manual_input", value = round(r$Tc, 2))
-      if (fin(r$Pc)) updateNumericInput(session, "pc_manual_input", value = round(r$Pc, 2))
+      updateNumericInput(session, "tc_manual_input", value = disp_val("tc_manual_input", r$Tc))
+      if (fin(r$Pc)) updateNumericInput(session, "pc_manual_input", value = disp_val("pc_manual_input", r$Pc))
       if (fin(r$Vc)) updateNumericInput(session, "vc_manual_input", value = round(r$Vc, 1)) }
     if (fin(r$dD)) { updateSelectInput(session, "gcm_hsp", selected = "manual")
       updateNumericInput(session, "dd_manual_input", value = round(r$dD, 2))
       updateNumericInput(session, "dp_manual_input", value = round(r$dP, 2))
       updateNumericInput(session, "dhb_manual_input", value = round(r$dHB, 2)) }
-    if (fin(r$Tm)) { updateSelectInput(session, "gcm_tm", selected = "manual"); updateNumericInput(session, "tm_manual_input", value = round(r$Tm, 2)) }
+    if (fin(r$Tm)) { updateSelectInput(session, "gcm_tm", selected = "manual"); updateNumericInput(session, "tm_manual_input", value = disp_val("tm_manual_input", r$Tm)) }
     if (fin(r$Hvap)) { updateSelectInput(session, "gcm_hvap", selected = "manual"); updateNumericInput(session, "hvap_manual_input", value = round(r$Hvap, 2)) }
     if (fin(r$Chr_k)) { updateSelectInput(session, "gcm_chrastil", selected = "manual")
       updateNumericInput(session, "chrastil_k_manual", value = round(r$Chr_k, 4))
@@ -529,11 +622,9 @@ solute_characterization_server <- function(input, output, session, defaults, i18
   outputOptions(output, "gcm_hvap_ui", suspendWhenHidden = FALSE)
 
   output$tm_manual_input_ui <- renderUI({
-    numericInput(ns("tm_manual_input"),
-      tags$span(i18n_r()$t("Melting Point (K):"),
-        input_help(i18n_r()$t("Melting point of the solute in Kelvin. Provide this when the Melting Point Method is set to Manual Input."),
-                   title = i18n_r()$t("Melting Point"), buttonLabel = i18n_r()$t("OK"))),
-      value = isolate(input$tm_manual_input), min = 50, max = 1000, step = 0.1)
+    du <- isolate(applied_units()); l <- sc_lim("tm_manual_input", du)
+    numericInput(ns("tm_manual_input"), sc_input_label$tm_manual_input(du),
+      value = isolate(input$tm_manual_input), min = l[1], max = l[2], step = l[3])
   })
   outputOptions(output, "tm_manual_input_ui", suspendWhenHidden = FALSE)
 
@@ -576,19 +667,20 @@ solute_characterization_server <- function(input, output, session, defaults, i18
   # appears only from manually-entered/DB coefficients (the GCM estimate was removed), so the help text does
   # not imply it is estimated.
   output$additional_params_ui <- renderUI({
+    du <- isolate(applied_units()); lt <- sc_lim("sol_ref_temp", du); lp <- sc_lim("sol_ref_pres", du)
     tagList(
       helpText(i18n_r()$t("Reference temperature and pressure at which the displayed scCO₂ (Chrastil) solubility is evaluated, when experimental Chrastil coefficients are provided.")),
       fluidRow(
-        column(6, numericInput(ns("sol_ref_temp"), i18n_r()$t("Temperature (°C)"),
-          value = isolate(input$sol_ref_temp) %||% 40, min = 31, max = 100, step = 1)),
-        column(6, numericInput(ns("sol_ref_pres"), i18n_r()$t("Pressure (bar)"),
-          value = isolate(input$sol_ref_pres) %||% 200, min = 80, max = 600, step = 5))))
+        column(6, numericInput(ns("sol_ref_temp"), sc_input_label$sol_ref_temp(du),
+          value = isolate(input$sol_ref_temp) %||% disp_val("sol_ref_temp", 40), min = lt[1], max = lt[2], step = lt[3])),
+        column(6, numericInput(ns("sol_ref_pres"), sc_input_label$sol_ref_pres(du),
+          value = isolate(input$sol_ref_pres) %||% disp_val("sol_ref_pres", 200), min = lp[1], max = lp[2], step = lp[3]))))
   })
   outputOptions(output, "additional_params_ui", suspendWhenHidden = FALSE)
 
-  # Reference T (°C) / P (bar) for solubility, read live with sensible defaults.
-  ref_T <- function() { v <- suppressWarnings(as.numeric(input$sol_ref_temp)); if (length(v) == 1 && is.finite(v)) v else 40 }
-  ref_P <- function() { v <- suppressWarnings(as.numeric(input$sol_ref_pres)); if (length(v) == 1 && is.finite(v)) v else 200 }
+  # Reference T (°C) / P (bar) for solubility (internal units), read live with sensible defaults.
+  ref_T <- function() { v <- in_val("sol_ref_temp"); if (length(v) == 1 && is.finite(v)) v else 40 }
+  ref_P <- function() { v <- in_val("sol_ref_pres"); if (length(v) == 1 && is.finite(v)) v else 200 }
 
 
   # Maximum group order available per GCM method
@@ -1066,17 +1158,19 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     }, character(1))
 
     # Format parameter names with proper scientific notation (HTML) and explanatory text
+    du <- sc_units()
+    uT <- u_lab("Tabs", unit = du$Tabs); uP <- u_lab("P", unit = du$P)   # "K" / "bar" in the default units
     param_formatting <- c(
-      "Tb" = paste0("<i>T</i><sub><i>b</i></sub> (", i18n_r()$t("Boiling Point"), ", K)"),
-      "Tm" = paste0("<i>T</i><sub><i>m</i></sub> (", i18n_r()$t("Melting Point"), ", K)"),
+      "Tb" = paste0("<i>T</i><sub><i>b</i></sub> (", i18n_r()$t("Boiling Point"), ", ", uT, ")"),
+      "Tm" = paste0("<i>T</i><sub><i>m</i></sub> (", i18n_r()$t("Melting Point"), ", ", uT, ")"),
       "Hvap" = paste0("Δ<i>H</i><sub>vap</sub> (", i18n_r()$t("Heat of Vaporization"), ", kJ/mol)"),
       "Hfus" = paste0("Δ<i>H</i><sub>fus</sub> (", i18n_r()$t("Fusion Enthalpy"), ", kJ/mol)"),
       "dS_tpce" = paste0("Δ<i>S</i><sub>tpce</sub> (", i18n_r()$t("Total Phase Change Entropy"), ", J/mol·K)"),
       "Cp_l" = paste0("<i>C</i><sub>p,l</sub> (", i18n_r()$t("Liquid Heat Capacity"), ", J/mol·K)"),
       "Cp_s" = paste0("<i>C</i><sub>p,s</sub> (", i18n_r()$t("Solid Heat Capacity"), ", J/mol·K)"),
-      "Tb_corr" = paste0("<i>T</i><sub><i>b,corr</i></sub> (", i18n_r()$t("Corrected Boiling Point"), ", K)"),
-      "Tc" = paste0("<i>T</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Temperature"), ", K)"),
-      "Pc" = paste0("<i>P</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Pressure"), ", bar)"),
+      "Tb_corr" = paste0("<i>T</i><sub><i>b,corr</i></sub> (", i18n_r()$t("Corrected Boiling Point"), ", ", uT, ")"),
+      "Tc" = paste0("<i>T</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Temperature"), ", ", uT, ")"),
+      "Pc" = paste0("<i>P</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Pressure"), ", ", uP, ")"),
       "Vc" = paste0("<i>V</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Volume"), ", cm³/mol)"),
       "dD" = paste0("δ<sub>D</sub> (", i18n_r()$t("Dispersion"), ", √MPa)"),
       "dP" = paste0("δ<sub>P</sub> (", i18n_r()$t("Polarity"), ", √MPa)"),
@@ -1090,6 +1184,20 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     )
     parameters_df$Parameter <- my_mapvalues(parameters_df$Parameter, names(param_formatting), param_formatting, warn_missing = FALSE)
 
+    # Empirical 90% range of each predicted value, from the method's validation residuals (pred_interval).
+    # Uses the RAW parameter ids (captured above) and the numeric values (formatted below).
+    rng <- lapply(seq_along(raw_params), function(ix)
+      solchar_param_range(sfe_rv$gcm_results, raw_params[ix], parameters_df$Value[ix]))
+    # Display units: absolute temperatures (Tb/Tm/Tc) and Pc, with their 90% ranges (computed above internally)
+    if (!sc_default(du)) {
+      tq <- c(Tb = "Tabs", Tb_corr = "Tabs", Tm = "Tabs", Tc = "Tabs", Pc = "P")
+      for (ix in which(raw_params %in% names(tq))) {
+        q <- tq[[raw_params[ix]]]
+        parameters_df$Value[ix] <- sc_out(suppressWarnings(as.numeric(parameters_df$Value[ix])), q, du)
+        rng[[ix]] <- sc_out(rng[[ix]], q, du)
+      }
+    }
+
     # Translate category values
     category_translations <- c(
       "Phase-Transition Properties" = i18n_r()$t("Phase-Transition Properties"),
@@ -1102,14 +1210,16 @@ solute_characterization_server <- function(input, output, session, defaults, i18
 
     # Display formatting: scientific for very small/large magnitudes (e.g. mol/mol solubility ~1e-5),
     # fixed 2-dp otherwise. Done here (not via DT::formatRound) so tiny solubilities don't round to 0.00.
-    parameters_df$Value <- vapply(suppressWarnings(as.numeric(parameters_df$Value)), function(x) {
+    fmt_num <- function(x) {
       if (!is.finite(x)) return("–")
       ax <- abs(x)
       if (ax != 0 && (ax < 1e-2 || ax >= 1e6)) formatC(x, format = "e", digits = 3) else sprintf("%.2f", x)
-    }, character(1))
+    }
+    parameters_df$Value <- vapply(suppressWarnings(as.numeric(parameters_df$Value)), fmt_num, character(1))
+    parameters_df$Range <- vapply(rng, function(r) pu_fmt_range(r[1], r[2], fmt_num), character(1))
 
     # Move Category to the FIRST column — it drives the row grouping below (item 10).
-    parameters_df <- parameters_df[, c("Category", "Parameter", "Value", "Reliability")]
+    parameters_df <- parameters_df[, c("Category", "Parameter", "Value", "Range", "Reliability")]
 
     # Per-category colours (match the result-card palette), keyed by the TRANSLATED label so the
     # JS group renderer can look them up by the value DataTables passes it.
@@ -1124,10 +1234,12 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     color_map_json <- jsonlite::toJSON(as.list(cat_colors), auto_unbox = TRUE)
 
     # Create column headers with tooltips (Category first now)
+    range_info <- i18n_r()$t("90% range: the band that held 90% of the method's errors on its validation compounds (signed quantiles of measured minus predicted, so a biased method gets an off-centre band). It is an empirical error range, not a guarantee: compounds unlike the validation set can fall outside it. Not shown for experimental or user values, or where the method was not validated.")
     cols_short <- c(
       i18n_r()$t("Category"),
       i18n_r()$t("Parameter"),
       i18n_r()$t("Value"),
+      paste0(i18n_r()$t("90% range"), " <i class='fa fa-info-circle' style='color:#3c8dbc;'></i>"),
       i18n_r()$t("Reliability")
     )
 
@@ -1135,18 +1247,21 @@ solute_characterization_server <- function(input, output, session, defaults, i18
       i18n_r()$t("Parameter Category"),
       i18n_r()$t("Parameter Type"),
       i18n_r()$t("Numeric Value"),
+      range_info,
       i18n_r()$t("Whether all detected groups are calibrated for this parameter")
     )
 
     header_html <- sprintf(
       "<span title='%s'>%s</span>",
-      cols_full, cols_short
+      gsub("'", "&#39;", cols_full, fixed = TRUE), cols_short
     )
 
     DT::datatable(
       parameters_df,
       extensions = c("Buttons", "RowGroup"),
       colnames = header_html,
+      caption = htmltools::tags$caption(style = "caption-side: bottom; font-size: 0.82em; color:#777;",
+        htmltools::tags$i(class = "fa fa-info-circle", style = "color:#3c8dbc;"), " ", range_info),
       escape = FALSE,
       rownames = FALSE,
       options = list(
@@ -1165,7 +1280,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
                var colors = %s;
                var c = colors[group] || '#777777';
                return $('<tr/>').append(
-                 '<td colspan=\"3\" style=\"background-color:'+c+';color:#fff;font-weight:bold;padding:6px 10px;border:none;\">'+
+                 '<td colspan=\"4\" style=\"background-color:'+c+';color:#fff;font-weight:bold;padding:6px 10px;border:none;\">'+
                  group + ' <span style=\"opacity:0.85;font-weight:normal;\">(' + rows.count() + ')</span></td>'
                );
              }", color_map_json))
@@ -1187,6 +1302,10 @@ solute_characterization_server <- function(input, output, session, defaults, i18
 
     # Prepare data for translation
     dt_data <- sfe_rv$gcm_comparison
+    # Display units: Tb / Tc (internal K) and Pc (internal bar)
+    du <- sc_units()
+    for (cn in intersect(c("Tb", "Tc"), names(dt_data))) dt_data[[cn]] <- sc_out(dt_data[[cn]], "Tabs", du)
+    if ("Pc" %in% names(dt_data)) dt_data$Pc <- sc_out(dt_data$Pc, "P", du)
 
     # Translate parameter values
     param_translations <- c(
@@ -1239,9 +1358,9 @@ solute_characterization_server <- function(input, output, session, defaults, i18
       method     = list(s = i18n_r()$t("Method"),     f = i18n_r()$t("Estimation Method")),
       simplicity = list(s = i18n_r()$t("Simplicity"), f = i18n_r()$t("Fragmentation Simplicity Level")),
       order      = list(s = i18n_r()$t("Order"),      f = i18n_r()$t("Maximum Group Order")),
-      Tb     = list(s = "<i>T</i><sub><i>b</i></sub>", f = i18n_r()$t("Boiling Point (K)")),
-      Tc     = list(s = "<i>T</i><sub><i>c</i></sub>", f = i18n_r()$t("Critical Temperature (K)")),
-      Pc     = list(s = "<i>P</i><sub><i>c</i></sub>", f = i18n_r()$t("Critical Pressure (bar)")),
+      Tb     = list(s = "<i>T</i><sub><i>b</i></sub>", f = sc_relabel(i18n_r()$t("Boiling Point (K)"), "Tabs", du)),
+      Tc     = list(s = "<i>T</i><sub><i>c</i></sub>", f = sc_relabel(i18n_r()$t("Critical Temperature (K)"), "Tabs", du)),
+      Pc     = list(s = "<i>P</i><sub><i>c</i></sub>", f = sc_relabel(i18n_r()$t("Critical Pressure (bar)"), "P", du)),
       Vc     = list(s = "<i>V</i><sub><i>c</i></sub>", f = i18n_r()$t("Critical Volume (cm³/mol)")),
       dD     = list(s = "δ<sub>D</sub>",  f = i18n_r()$t("Dispersion Component (√MPa)")),
       dP     = list(s = "δ<sub>P</sub>",  f = i18n_r()$t("Polarity Component (√MPa)")),
@@ -1959,17 +2078,18 @@ solute_characterization_server <- function(input, output, session, defaults, i18
       HTML(sprintf(" <span title='%s' style='display:inline-block;background:#d35400;color:#fff;padding:0 6px;border-radius:8px;font-size:9px;font-weight:700;vertical-align:middle;margin-left:6px;'>%s</span>",
                    i18n_r()$t("Boiling point is below the melting point, so this compound sublimes at atmospheric pressure — the tabulated boiling point is a sublimation temperature."),
                    i18n_r()$t("SUBLIMES"))) else NULL
+    du <- sc_units()   # display units (Tb/Tm/Tc internal K, Pc internal bar, reference state °C / bar)
     phase_card <- if (tb_ok || tm_ok || hv_ok) prop_card("#d35400", "icicles", i18n_r()$t("Phase-Transition Properties"), tagList(
-      if (tb_ok) prow(paste0(dbb("Tb"), "<i>T</i><sub><i>b</i></sub> (", i18n_r()$t("Boiling Point"), "):"), list(ood_cell(pares$Critical["Tb"], i18n_r()$t("K")), subl_badge)),
-      if (tm_ok) prow(paste0(dbb("Tm"), "<i>T</i><sub><i>m</i></sub> (", i18n_r()$t("Melting Point"), "):"), list(round(ph$Tm, 2), " ", tags$em(class = "text-muted", i18n_r()$t("K")))),
+      if (tb_ok) prow(paste0(dbb("Tb"), "<i>T</i><sub><i>b</i></sub> (", i18n_r()$t("Boiling Point"), "):"), list(ood_cell(sc_out(pares$Critical["Tb"], "Tabs", du), sc_ulab("Tabs", du)), subl_badge)),
+      if (tm_ok) prow(paste0(dbb("Tm"), "<i>T</i><sub><i>m</i></sub> (", i18n_r()$t("Melting Point"), "):"), list(round(sc_out(ph$Tm, "Tabs", du), 2), " ", tags$em(class = "text-muted", sc_ulab("Tabs", du)))),
       if (hv_ok) prow(paste0(dbb("Hvap"), "Δ<i>H</i><sub>vap</sub>:"), list(round(ph$Hvap, 2), " ", tags$em(class = "text-muted", i18n_r()$t("kJ/mol"))))
     ), "#fdebd0",
     footer = if (sublimes) tags$small(class = "text-muted", style = "font-style:italic; display:block; margin-top:2px;",
       icon("snowflake"), " ", i18n_r()$t("Sublimes: the boiling point lies below the melting point (sublimation temperature at 1 atm).")) else NULL)
 
     crit_card <- if (crit_ok) prop_card("#f39c12", "temperature-high", i18n_r()$t("Critical Parameters"), tagList(
-      prow(paste0(dbb("Tc"), "<i>T</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Temperature"), "):"), ood_cell(pares$Critical["Tc"], i18n_r()$t("K"))),
-      prow(paste0(dbb("Pc"), "<i>P</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Pressure"), "):"), ood_cell(pares$Critical["Pc"], i18n_r()$t("bar"))),
+      prow(paste0(dbb("Tc"), "<i>T</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Temperature"), "):"), ood_cell(sc_out(pares$Critical["Tc"], "Tabs", du), sc_ulab("Tabs", du))),
+      prow(paste0(dbb("Pc"), "<i>P</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Pressure"), "):"), ood_cell(sc_out(pares$Critical["Pc"], "P", du), sc_ulab("P", du))),
       prow(paste0(dbb("Vc"), "<i>V</i><sub><i>c</i></sub> (", i18n_r()$t("Critical Volume"), "):"), ood_cell(pares$Critical["Vc"], i18n_r()$t("mL/mol")))
     ), "#fff3e0")
 
@@ -2005,8 +2125,10 @@ solute_characterization_server <- function(input, output, session, defaults, i18
       footer = tagList(
         tags$small(class = "text-muted", style = "font-style:italic;",
           HTML(paste0("<span style='color:#d9534f;'>*</span> ",
-          if (isTRUE(is.finite(chr$aard_pct))) sprintf(i18n_r()$t("mol/mol coefficients; solubility at %g °C, %g bar; AARD ~%d%%"), rT, rP, round(chr$aard_pct))
-          else sprintf(i18n_r()$t("mol/mol coefficients (user-provided); solubility shown at %g °C, %g bar."), rT, rP)))),
+          sc_sub_units(
+            if (isTRUE(is.finite(chr$aard_pct))) sprintf(i18n_r()$t("mol/mol coefficients; solubility at %g °C, %g bar; AARD ~%d%%"), sc_out(rT, "T", du), sc_out(rP, "P", du), round(chr$aard_pct))
+            else sprintf(i18n_r()$t("mol/mol coefficients (user-provided); solubility shown at %g °C, %g bar."), sc_out(rT, "T", du), sc_out(rP, "P", du)),
+            du)))),
         if (is.list(chr$domain) && isFALSE(chr$domain$in_domain))
           div(class = "alert alert-warning", style = "margin-top:10px; padding:8px 12px; font-size:0.9em;",
             icon("triangle-exclamation"), tags$strong(" ", i18n_r()$t("Out of applicability domain")), tags$br(),
@@ -2209,7 +2331,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
           if (!is.na(input$gcm_tb) && input$gcm_tb != "none" && input$gcm_tb != "") {
             if (input$gcm_tb == "manual") {
               # Use the manual input value (numeric)
-              params$tb <- as.numeric(input$tb_manual_input)
+              params$tb <- in_val("tb_manual_input")
             } else {
               params$tb <- input$gcm_tb
             }
@@ -2218,7 +2340,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
           hsp_manual  <- identical(input$gcm_hsp, "manual")
           if (!is.na(input$gcm_crit) && input$gcm_crit != "none" && input$gcm_crit != "") {
             # manual -> pass the numeric Tc so est_gcm builds pares$Critical (Pc/Vc injected below).
-            params$crit <- if (crit_manual) as.numeric(input$tc_manual_input) else input$gcm_crit
+            params$crit <- if (crit_manual) in_val("tc_manual_input") else input$gcm_crit
           }
           if (!is.na(input$gcm_hsp) && input$gcm_hsp != "none" && input$gcm_hsp != "" && !hsp_manual) {
             params$hsp <- input$gcm_hsp
@@ -2246,8 +2368,8 @@ solute_characterization_server <- function(input, output, session, defaults, i18
           if (crit_manual && !is.null(gcm_output$pares$Critical)) {
             tbv <- unname(gcm_output$pares$Critical[1])   # est_gcm puts Tb first (numeric crit -> c(Tb, Tc))
             gcm_output$pares$Critical <- c(Tb = tbv,
-              Tc = suppressWarnings(as.numeric(input$tc_manual_input)),
-              Pc = suppressWarnings(as.numeric(input$pc_manual_input)),
+              Tc = in_val("tc_manual_input"),
+              Pc = in_val("pc_manual_input"),
               Vc = suppressWarnings(as.numeric(input$vc_manual_input)))
           }
           if (hsp_manual) {
@@ -2267,7 +2389,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
           if (length(smi_for_ml) != 1 || is.na(smi_for_ml) || !nzchar(smi_for_ml)) smi_for_ml <- NA_character_
           ph <- list(Tm = NA_real_, Hvap = NA_real_, Tm_src = NA_character_, Hvap_src = NA_character_)
           if (identical(input$gcm_tm, "manual")) {
-            ph$Tm <- suppressWarnings(as.numeric(input$tm_manual_input)); ph$Tm_src <- "manual"
+            ph$Tm <- in_val("tm_manual_input"); ph$Tm_src <- "manual"
           } else if (identical(input$gcm_tm, "gcm_mp") && !is.na(smi_for_ml) && nzchar(smi_for_ml)) {
             ph$Tm <- suppressWarnings(tryCatch(unname(gcm_mp(smi_for_ml)[1]), error = function(e) NA_real_))
             ph$Tm_src <- "gcm_mp"
@@ -2305,12 +2427,13 @@ solute_characterization_server <- function(input, output, session, defaults, i18
             dbm <- tryCatch(db_match(), error = function(e) NULL)
             keys <- character(0)
             if (!is.null(dbm)) {
-              eq <- function(inp, dbv, prec) { iv <- suppressWarnings(as.numeric(inp))
-                !is.null(dbv) && isTRUE(is.finite(dbv)) && isTRUE(is.finite(iv)) && abs(iv - round(dbv, prec)) < 1e-6 }
-              if (identical(input$gcm_tb, "manual")   && eq(input$tb_manual_input,  dbm$Tb,  2)) keys <- c(keys, "Tb")
+              eq <- function(inp, dbv, prec, id = NULL) { iv <- suppressWarnings(as.numeric(inp))
+                !is.null(dbv) && isTRUE(is.finite(dbv)) && isTRUE(is.finite(iv)) &&
+                  abs(iv - (if (is.null(id)) round(dbv, prec) else disp_val(id, dbv, prec))) < 1e-6 }   # unit fields: as loaded (display unit)
+              if (identical(input$gcm_tb, "manual")   && eq(input$tb_manual_input,  dbm$Tb,  2, "tb_manual_input")) keys <- c(keys, "Tb")
               if (identical(input$gcm_crit, "manual")) {
-                if (eq(input$tc_manual_input, dbm$Tc, 2)) keys <- c(keys, "Tc")
-                if (eq(input$pc_manual_input, dbm$Pc, 2)) keys <- c(keys, "Pc")
+                if (eq(input$tc_manual_input, dbm$Tc, 2, "tc_manual_input")) keys <- c(keys, "Tc")
+                if (eq(input$pc_manual_input, dbm$Pc, 2, "pc_manual_input")) keys <- c(keys, "Pc")
                 if (eq(input$vc_manual_input, dbm$Vc, 1)) keys <- c(keys, "Vc")
               }
               if (identical(input$gcm_hsp, "manual")) {
@@ -2318,7 +2441,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
                 if (eq(input$dp_manual_input,  dbm$dP,  2)) keys <- c(keys, "dP")
                 if (eq(input$dhb_manual_input, dbm$dHB, 2)) keys <- c(keys, "dHB")
               }
-              if (identical(input$gcm_tm, "manual")   && eq(input$tm_manual_input,   dbm$Tm,   2)) keys <- c(keys, "Tm")
+              if (identical(input$gcm_tm, "manual")   && eq(input$tm_manual_input,   dbm$Tm,   2, "tm_manual_input")) keys <- c(keys, "Tm")
               if (identical(input$gcm_hvap, "manual") && eq(input$hvap_manual_input, dbm$Hvap, 2)) keys <- c(keys, "Hvap")
               if (identical(input$gcm_chrastil, "manual") && eq(input$chrastil_k_manual, dbm$Chr_k, 4)) keys <- c(keys, "Chr")
             }
@@ -2397,14 +2520,14 @@ solute_characterization_server <- function(input, output, session, defaults, i18
             smiles_input = smi_save,
             specify_smiles = nzchar(smi_save),   # saved-calc schema key kept for cross-module compatibility
             gcm_tb = if (!is.na(input$gcm_tb) && input$gcm_tb != "none") input$gcm_tb else "none",
-            tb_manual_input = if (input$gcm_tb == "manual") input$tb_manual_input else NA,
+            tb_manual_input = if (input$gcm_tb == "manual") in_val("tb_manual_input") else NA,
             gcm_crit = if (!is.na(input$gcm_crit) && input$gcm_crit != "none") input$gcm_crit else "none",
             gcm_hsp = if (!is.na(input$gcm_hsp) && input$gcm_hsp != "none") input$gcm_hsp else "none",
             # Persist manual critical-T and HSP VALUES so downstream modules (esp. Co-Solvent Optimization
             # HSP mode) apply them directly via the experimental-override path, instead of passing a
             # "manual" method string to the GCM engine (which crashes with "get1index").
             db_experimental = identical(input$gcm_crit, "manual") || identical(input$gcm_hsp, "manual"),
-            exp_crit_value = if (identical(input$gcm_crit, "manual")) suppressWarnings(as.numeric(input$tc_manual_input)) else NA_real_,
+            exp_crit_value = if (identical(input$gcm_crit, "manual")) in_val("tc_manual_input") else NA_real_,
             exp_hsp_values = if (identical(input$gcm_hsp, "manual")) suppressWarnings(as.numeric(c(input$dd_manual_input, input$dp_manual_input, input$dhb_manual_input))) else NA_real_,
             gcm_tb_gorder = if (!is.null(input$gcm_tb_gorder)) input$gcm_tb_gorder else 0,
             gcm_crit_gorder = if (!is.null(input$gcm_crit_gorder)) input$gcm_crit_gorder else 0,
@@ -2566,16 +2689,23 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     nm <- if (length(nm) == 1 && !is.na(nm) && nzchar(nm)) gsub("[^a-zA-Z0-9_.-]", "_", nm) else "solute"
     generate_filename_with_timestamp(paste0(nm, "_solute_char"))
   }
+  # The PDF report (Export > PDF and the combined project report); errors propagate to the caller.
+  .write_pdf_report <- function(file) {
+    tr <- tryCatch(isolate(i18n_r()), error = function(e) i18n)
+    export <- solchar_export_tables(isolate(sfe_rv$gcm_results), tr, units = sc_export_units())
+    if (is.null(export)) stop(tr$t("Run a characterization first."))
+    logo   <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
+    appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
+    build_solchar_pdf_report(export, tr, file, company = appver, logo = logo)
+  }
+  if (exists("register_report")) register_report(session, id = "solute_characterization", title = i18n$t("Solute Characterization"),
+    fn = function(file) .write_pdf_report(file), available = function() !is.null(isolate(sfe_rv$gcm_results)))
   output$export_pdf <- downloadHandler(
     filename = function() paste0(solchar_export_basename(), ".pdf"),
     content = function(file) {
       tr <- tryCatch(i18n_r(), error = function(e) i18n)
       tryCatch({
-        export <- solchar_export_tables(sfe_rv$gcm_results, tr)
-        if (is.null(export)) stop(tr$t("Run a characterization first."))
-        logo   <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
-        appver <- tryCatch(paste0("supeRcrit v", as.character(utils::packageVersion("supeRcrit"))), error = function(e) "supeRcrit")
-        build_solchar_pdf_report(export, tr, file, company = appver, logo = logo)
+        .write_pdf_report(file)
       }, error = function(e) {
         showNotification(sprintf(tr$t("PDF export failed: %s"), conditionMessage(e)), type = "error", duration = 8)
         grDevices::cairo_pdf(file); grid::grid.text(tr$t("Report generation failed.")); grDevices::dev.off()
@@ -2587,7 +2717,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
     content = function(file) {
       tr <- tryCatch(i18n_r(), error = function(e) i18n)
       tryCatch({
-        export <- solchar_export_tables(sfe_rv$gcm_results, tr)
+        export <- solchar_export_tables(sfe_rv$gcm_results, tr, units = sc_export_units())
         if (is.null(export)) stop(tr$t("Run a characterization first."))
         solchar_write_csv(export, tr, file)
       }, error = function(e) {
@@ -2782,7 +2912,7 @@ solute_characterization_server <- function(input, output, session, defaults, i18
 
     # Reset GCM method selection inputs
     updateSelectInput(session, "gcm_tb", selected = defaults$gcm_tb %||% "manual")
-    updateNumericInput(session, "tb_manual_input", value = 298.15)
+    updateNumericInput(session, "tb_manual_input", value = disp_val("tb_manual_input", 298.15))
     shinyjs::hide("tb_manual_div")
     updateSelectInput(session, "gcm_crit", selected = defaults$gcm_crit %||% "none")
     updateSelectInput(session, "gcm_hsp", selected = defaults$gcm_hsp %||% "none")

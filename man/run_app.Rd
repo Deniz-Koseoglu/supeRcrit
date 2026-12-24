@@ -7,30 +7,31 @@
 run_app(app_name = "com_analysis", ...)
 }
 \arguments{
-\item{app_name}{The name of the app to launch. Supported apps are "com_analysis", "doe_design", and "doe_analysis".}
+\item{app_name}{The module (sidebar tab) to open first. One of \code{"com_analysis"} (default),
+\code{"solute_characterization"}, \code{"miscibility_optimization"}, \code{"miscibility_comparison"}, \code{"lle"},
+\code{"auxiliary_tools"}, \code{"doe_design"}, \code{"doe_analysis"}, \code{"doe_desir"}, \code{"kinetic_tws"},
+\code{"kinetic_bic"}, \code{"kinetic_aux_tool"}, \code{"eos_components"}, \code{"eos_phase"}, \code{"run_db"}, \code{"kin_lib"},
+\code{"kin_scaleup"} or \code{"swe_window"}.}
 
-\item{...}{Additional arguments passed to \code{\link[shiny]{runApp}}.}
+\item{...}{Additional arguments passed to \code{\link[shiny]{runApp}} (e.g. \code{port}).}
 }
 \value{
-Runs the specified Shiny application.
+Runs the dashboard (called for its side effect).
 }
 \description{
-This function launches the Shiny dashboard for comprehensive analysis of supercritical CO2
-and subcritical water processes, including Cost of Manufacturing (COM) analysis,
-Design of Experiments (DOE) for process optimization, and experimental data analysis.
+Launches the interactive supeRcrit dashboard, which bundles all modules (Cost Analysis; Solubility & Fractionation;
+Design of Experiments; Kinetic Modeling; Process Simulation) into a single interface, optionally opening on a
+chosen module.
 }
 \examples{
 \dontrun{
-# Launch the Cost of Manufacturing analysis dashboard
-run_app("com_analysis")
+# Launch the dashboard on the Cost Analysis module
+run_app()
 
-# Launch the Design of Experiments design module
-run_app("doe_design")
-
-# Launch the Design of Experiments analysis module
+# Open on the Design of Experiments analysis module
 run_app("doe_analysis")
 
-# Launch with custom port
-run_app("com_analysis", port = 3838)
+# Open on Liquid-Liquid Extraction, on a fixed port
+run_app("lle", port = 3838)
 }
 }

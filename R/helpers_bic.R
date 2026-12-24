@@ -1145,9 +1145,13 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
   all_aards <- c()
   all_coefs <- list()
 
+  #C2 (in e = xu(1 - C1 exp(-C2 q))) is a rate per unit of q, so its plausible range is set by the data's q range
+  #(C2*max(q) between 1e-3 and 1e3), not only by the ksas start value: the old ksas0/20..ksas0*20 window could
+  #exclude the optimum entirely (e.g. best C2 = 0.19 with the default ksas0 = 1e-4)
+  qmax_dat <- max(q[is.finite(q)], na.rm = TRUE)
   for(ks in unique(ksas0)) {
-    optlims <- list(lower = c(c1 = r0/20, c2 = ks/20, c3 = if(est_cu) c3/20 else NULL),
-                    upper = c(c1 = r0*20, c2 = ks*20, c3 = if(est_cu) 1 else NULL))
+    optlims <- list(lower = c(c1 = r0/20, c2 = min(ks/20, 1e-3/qmax_dat), c3 = if(est_cu) c3/20 else NULL),
+                    upper = c(c1 = r0*20, c2 = max(ks*20, 1e3/qmax_dat), c3 = if(est_cu) 1 else NULL))
     for(i in seq_along(nlsm)) {
       optres <- try(robustbase::nlrob(sd_formula,
                                       data = optdata,
@@ -1347,11 +1351,8 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
   fer_pred <- fer_ct_eq(G, ti, t[prind[2]:m], cu, tprime) #[g/g] calculated yield of the FER
 
   #Calculate errors of the SIMPLIFIED MODEL BASED ON CHARACTERISTIC TIMES
-  err1 <- moderr(pred = cer_pred, act = yield[1:prind[1]])
-  err2 <- moderr(pred = fer_pred, act = yield[prind[2]:m])
-  resid <- setNames(c(sqrt(res_tm2^2 + res_tm1^2),
-                      sqrt(err1["rmse"]*err2["rmse"]),
-                      mean(c(err1["r2"], err2["r2"]), na.rm = TRUE)), c("aard", "rmse", "r2"))
+  #Whole-curve errors over every observed point (CER + FER predictions together)
+  resid <- moderr(pred = c(cer_pred, fer_pred), act = c(yield[1:prind[1]], yield[prind[2]:m]))
 
   #Compile output data
   cer_dt <- cbind.data.frame(model = rep("ct",length(xdt_cer)), period = rep("cer",length(xdt_cer)), x = xdt_cer, y = ydt_cer)
@@ -1455,7 +1456,28 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
   y1 <- yield[2:n]
 
   #APPROACHES FOR UNIVARIATE ROOT FINDING
-  kf <- suppressWarnings(pracma::newtonRaphson(cer_cmp_err, x0 = kf0, maxiter = 5000, tol = 1e-08, q1 = q1, y1 = y1, a0 = a0, gam = gam, porosity = porosity, qaver = qaver, Nm = Nm, ys = ys)[["root"]])
+  #kf is fitted by MINIMISING the CER error over log(kf) (a root search on the always-positive AARD, used before,
+  #simply stopped near the start value). Deterministic and independent of kf0: a log-grid over the physically
+  #plausible range 1e-8..1 m/s, then a local refinement. When the error surface is flat (kf too large to matter:
+  #external resistance negligible), the grid minimiser is kept (best fit, still deterministic) and a warning gives
+  #the smallest kf that reaches the minimum error, i.e. the value above which kf is not determined.
+  kf_err <- function(lk) { e <- cer_cmp_err(exp(lk), q1 = q1, y1 = y1, a0 = a0, gam = gam, porosity = porosity,
+                                             qaver = qaver, Nm = Nm, ys = ys); if (is.finite(e)) e else 1e10 }
+  lgrid <- seq(log(1e-8), log(1), length.out = 161)
+  egrid <- vapply(lgrid, kf_err, numeric(1))
+  emin <- min(egrid)
+  ok <- which(egrid <= emin + 0.02)
+  ib <- which.min(egrid)
+  flat <- length(ok) > 10 || ib == length(lgrid)              # a wide plateau, or the minimum at the upper edge
+  if (flat) {
+    kf <- exp(lgrid[ib])
+    warning("The fluid-phase mass-transfer coefficient kf is not determined by the constant-rate data (the fit is ",
+            "insensitive to kf above ", signif(exp(lgrid[min(ok)]), 3), " m/s, i.e. external mass-transfer resistance ",
+            "is negligible); the reported kf is only indicative.", call. = FALSE)
+  } else {
+    lo <- lgrid[max(1, ib - 1)]; hi <- lgrid[min(length(lgrid), ib + 1)]
+    kf <- exp(stats::optimize(kf_err, interval = c(lo, hi), tol = 1e-9)[["minimum"]])
+  }
   #kf2 <- pracma::halley(cer_cmp_err, x0 = iota0, maxiter = 5000, tol = 1e-08, q1 = q1, y1 = y1, a0 = a0, gam = gam, porosity = porosity, qaver = qaver, Nm = Nm, ys = ys)[["root"]]
   #kf <- mean(c(kf1,kf2), na.rm = TRUE) #[1/s] external MT coefficient
   kfa0 <- kf * a0
@@ -1521,12 +1543,7 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
   qn <- cmperr[["pars"]][["qn"]] #q at the end of the FER
 
   #Computation of prediction errors
-  err1 <- moderr(pred = cmperr[["y1"]], act = y1, m = length(y1)) #[-] yield of the CER
-  err2 <- moderr(pred = cmperr[["y2"]], act = y1, m = length(y1)) #[-] yield of the FER
-  err3 <- moderr(pred = cmperr[["y3"]], act = y2, m = length(y2)) #[-] yield of the DC
-  resid <- setNames(c(sqrt(err1["aard"]^2 + err3["aard"]^2),
-                      sqrt(err1["rmse"]*err3["rmse"]), #NOT SURE IF VALID
-                      mean(c(err1["r2"], err3["r2"]), na.rm = TRUE)), c("aard", "rmse", "r2"))
+  #Whole-curve errors are computed below from the per-point 3-period predictions (see 'resid')
 
   #Compile plot data for 3-period complete model
   #Creation of the vector of the horizontal axis
@@ -1584,6 +1601,9 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
 
     ordt <- data.frame(t = ort, x = q, y = yield, y_cmp3 = c(pred_cer1, pred_fer1, pred_dc1), y_cmp2 = c(pred_cer2, pred_dc2))
   } else ordt <- data.frame(x = q, y = yield, y_cmp3 = c(pred_cer1, pred_fer1, pred_dc1), y_cmp2 = c(pred_cer2, pred_dc2))
+
+  #Whole-curve errors of the 3-period model over all observed points after the origin
+  resid <- moderr(pred = ordt[["y_cmp3"]][-1], act = ordt[["y"]][-1])
 
   return(list(ordt = ordt,
               mdt = mod_dt,

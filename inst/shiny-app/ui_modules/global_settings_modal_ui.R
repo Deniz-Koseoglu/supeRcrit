@@ -188,6 +188,9 @@ global_settings_modal_ui <- function(id, i18n) {
       )
     ),
 
-    footer = tagList(modalButton(i18n$t("Cancel")))
+    footer = tagList(
+      div(style = "float: left; margin-top: -8px; display: flex; gap: 18px; align-items: center;",
+        uiOutput(ns("units_ui")), uiOutput(ns("remember_inputs_ui"))),
+      modalButton(i18n$t("Cancel")))
   )
 }

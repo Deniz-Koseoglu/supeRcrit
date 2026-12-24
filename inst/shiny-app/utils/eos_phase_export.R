@@ -10,6 +10,7 @@
 #   flash_df     = <data.frame or NULL>,              # phase compositions (localised headers)
 #   flash_title  = "<e.g. Two phases (vapour-liquid)>",
 #   plots        = list(list(plot=<ggplot>, title=, height=), ...)   # pxy + locus ggplot twins (binary only)
+#   extra_sections = list(list(title=, setup=, tables=list(list(df=, title=, digits=)), plots=))   # separator train
 # )
 # ======================================================================================================
 
@@ -35,6 +36,23 @@ build_eos_phase_pdf_report <- function(export, i18n, file, company = "supeRcrit"
     if (is.null(pl) || is.null(pl$plot)) next
     blocks <- c(blocks, list(rp_section_block(pl$title %||% ""),
       rp_plot_block(pl$plot, height = pl$height %||% 3.6, shrink = TRUE, min_height = 2.6)))
+  }
+
+  # Extra sections (e.g. the separator train): list(title=, setup=list(list(label=, value=)), tables=list(list(df=, title=, digits=)),
+  # plots=list(list(plot=, title=, height=)))
+  for (sec in (export$extra_sections %||% list())) {
+    blocks <- c(blocks, list(rp_section_block(rp_unhtml(sec$title %||% ""))))
+    if (length(sec$setup %||% list())) blocks <- c(blocks, list(rp_keyvals_block(prep_kv(sec$setup), size = 9)))
+    for (tb in (sec$tables %||% list())) {
+      if (!is.data.frame(tb$df) || !nrow(tb$df)) next
+      dg <- tb$digits %||% 4
+      fd <- rp_fmt_df(tb$df, dg); fd[] <- lapply(fd, function(c) if (is.character(c)) rp_unhtml(c) else c); names(fd) <- rp_unhtml(names(fd))
+      blocks <- c(blocks, list(rp_table_block(fd, title = rp_unhtml(tb$title %||% ""), digits = dg)))
+    }
+    for (pl in (sec$plots %||% list())) {
+      if (is.null(pl) || is.null(pl$plot)) next
+      blocks <- c(blocks, list(rp_plot_block(pl$plot, height = pl$height %||% 3.4, title = pl$title, shrink = TRUE, min_height = 2.4)))
+    }
   }
 
   if (length(blocks) <= 1)

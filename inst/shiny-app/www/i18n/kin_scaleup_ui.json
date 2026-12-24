@@ -1,0 +1,959 @@
+{
+  "translation": [
+    {
+      "en": "kin_scaleup_help_en",
+      "ru": "kin_scaleup_help_ru",
+      "tr": "kin_scaleup_help_tr"
+    },
+    {
+      "en": "%d points up to %s min.",
+      "ru": "%d точек до %s мин.",
+      "tr": "%2$s dakikaya kadar %1$d nokta."
+    },
+    {
+      "en": "%s: the required CO₂ flow (%s kg/h) exceeds the pump capacity.",
+      "ru": "%s: требуемый расход CO₂ (%s кг/ч) превышает производительность насоса.",
+      "tr": "%s: gereken CO₂ debisi (%s kg/sa) pompa kapasitesini aşıyor."
+    },
+    {
+      "en": "All criteria",
+      "ru": "Все критерии",
+      "tr": "Tüm kriterler"
+    },
+    {
+      "en": "Also fill the laboratory conditions (loaded mass, CO₂ flow, pressure, temperature, time) from this run?",
+      "ru": "Также заполнить лабораторные условия (загрузка, расход CO₂, давление, температура, время) из этого опыта?",
+      "tr": "Laboratuvar koşulları (yüklenen kütle, CO₂ debisi, basınç, sıcaklık, süre) da bu deneyden doldurulsun mu?"
+    },
+    {
+      "en": "Bed density (kg/m³)",
+      "ru": "Насыпная плотность слоя (кг/м³)",
+      "tr": "Yatak yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Bed H/D",
+      "ru": "H/D слоя",
+      "tr": "Yatak H/D"
+    },
+    {
+      "en": "Bed length (m)",
+      "ru": "Высота слоя (м)",
+      "tr": "Yatak uzunluğu (m)"
+    },
+    {
+      "en": "Bed porosity",
+      "ru": "Порозность слоя",
+      "tr": "Yatak gözenekliliği"
+    },
+    {
+      "en": "Bed porosity must lie between 0 and 1.",
+      "ru": "Порозность слоя должна быть в пределах от 0 до 1.",
+      "tr": "Yatak gözenekliliği 0 ile 1 arasında olmalıdır."
+    },
+    {
+      "en": "Browse",
+      "ru": "Обзор",
+      "tr": "Gözat"
+    },
+    {
+      "en": "Bulk density of the industrial bed. Leave empty to use the laboratory bed density.",
+      "ru": "Насыпная плотность промышленного слоя. Оставьте пустым, чтобы использовать лабораторную плотность слоя.",
+      "tr": "Endüstriyel yatağın yığın yoğunluğu. Laboratuvar yatak yoğunluğunu kullanmak için boş bırakın."
+    },
+    {
+      "en": "Bulk density of the packed bed. Leave empty if the vessel is completely filled (computed as mass / volume).",
+      "ru": "Насыпная плотность загруженного слоя. Оставьте пустым, если аппарат заполнен полностью (рассчитывается как масса / объём).",
+      "tr": "Dolgulu yatağın yığın yoğunluğu. Kap tamamen doluysa boş bırakın (kütle / hacim olarak hesaplanır)."
+    },
+    {
+      "en": "Calculate",
+      "ru": "Рассчитать",
+      "tr": "Hesapla"
+    },
+    {
+      "en": "Calculation failed:",
+      "ru": "Ошибка расчёта:",
+      "tr": "Hesaplama başarısız:"
+    },
+    {
+      "en": "Cancel",
+      "ru": "Отмена",
+      "tr": "İptal"
+    },
+    {
+      "en": "Chosen criterion",
+      "ru": "Выбранный критерий",
+      "tr": "Seçilen kriter"
+    },
+    {
+      "en": "Clear",
+      "ru": "Очистить",
+      "tr": "Temizle"
+    },
+    {
+      "en": "CO₂ density (kg/m³)",
+      "ru": "Плотность CO₂ (кг/м³)",
+      "tr": "CO₂ yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "CO₂ flow",
+      "ru": "Расход CO₂",
+      "tr": "CO₂ debisi"
+    },
+    {
+      "en": "CO₂ flow (kg/h)",
+      "ru": "Расход CO₂ (кг/ч)",
+      "tr": "CO₂ debisi (kg/sa)"
+    },
+    {
+      "en": "CO₂ flow per vessel (kg/h)",
+      "ru": "Расход CO₂ на аппарат (кг/ч)",
+      "tr": "Kap başına CO₂ debisi (kg/sa)"
+    },
+    {
+      "en": "Computing scale-up...",
+      "ru": "Расчёт масштабирования...",
+      "tr": "Ölçek büyütme hesaplanıyor..."
+    },
+    {
+      "en": "Constant residence time",
+      "ru": "Постоянное время пребывания",
+      "tr": "Sabit kalma süresi"
+    },
+    {
+      "en": "Constant S/F",
+      "ru": "Постоянное S/F",
+      "tr": "Sabit S/F"
+    },
+    {
+      "en": "Constant superficial velocity",
+      "ru": "Постоянная приведённая скорость",
+      "tr": "Sabit yüzeysel hız"
+    },
+    {
+      "en": "Correlation",
+      "ru": "Корреляция",
+      "tr": "Korelasyon"
+    },
+    {
+      "en": "Criterion and mass transfer",
+      "ru": "Критерий и массоперенос",
+      "tr": "Kriter ve kütle transferi"
+    },
+    {
+      "en": "Criterion used for the industrial curve and the headline results. All three criteria are always shown in the summary table.",
+      "ru": "Критерий для промышленной кривой и основных результатов. Все три критерия всегда показаны в сводной таблице.",
+      "tr": "Endüstriyel eğri ve ana sonuçlar için kullanılan kriter. Üç kriterin tümü her zaman özet tablosunda gösterilir."
+    },
+    {
+      "en": "Cumulative yield in % of the raw material as loaded versus extraction time in minutes. Paste into the table, upload a CSV file, or take the curve from the Two-Site / BIC modules.",
+      "ru": "Накопленный выход в % от загруженного сырья в зависимости от времени экстракции в минутах. Вставьте данные в таблицу, загрузите CSV-файл или возьмите кривую из модулей Two-Site / BIC.",
+      "tr": "Yüklenen hammaddenin %'si olarak kümülatif verim ile dakika cinsinden ekstraksiyon süresi. Tabloya yapıştırın, bir CSV dosyası yükleyin veya eğriyi İki Bölgeli / BIC modüllerinden alın."
+    },
+    {
+      "en": "default value",
+      "ru": "значение по умолчанию",
+      "tr": "varsayılan değer"
+    },
+    {
+      "en": "Diameter + height",
+      "ru": "Диаметр + высота",
+      "tr": "Çap + yükseklik"
+    },
+    {
+      "en": "Diffusivity D12 (m²/s)",
+      "ru": "Коэффициент диффузии D12 (м²/с)",
+      "tr": "Difüzyon katsayısı D12 (m²/s)"
+    },
+    {
+      "en": "Diffusivity estimate failed:",
+      "ru": "Не удалось оценить коэффициент диффузии:",
+      "tr": "Difüzyon katsayısı tahmini başarısız:"
+    },
+    {
+      "en": "Duration of the laboratory extraction at which the lab yield was reached.",
+      "ru": "Продолжительность лабораторной экстракции, за которую был достигнут лабораторный выход.",
+      "tr": "Laboratuvar veriminin elde edildiği laboratuvar ekstraksiyon süresi."
+    },
+    {
+      "en": "Enter the extraction pressure and temperature.",
+      "ru": "Введите давление и температуру экстракции.",
+      "tr": "Ekstraksiyon basıncını ve sıcaklığını girin."
+    },
+    {
+      "en": "Enter the height of the laboratory vessel.",
+      "ru": "Введите высоту лабораторного аппарата.",
+      "tr": "Laboratuvar kabının yüksekliğini girin."
+    },
+    {
+      "en": "Enter the inner diameter and height of the industrial vessel.",
+      "ru": "Введите внутренний диаметр и высоту промышленного аппарата.",
+      "tr": "Endüstriyel kabın iç çapını ve yüksekliğini girin."
+    },
+    {
+      "en": "Enter the inner diameter of the laboratory vessel.",
+      "ru": "Введите внутренний диаметр лабораторного аппарата.",
+      "tr": "Laboratuvar kabının iç çapını girin."
+    },
+    {
+      "en": "Enter the loaded mass of the laboratory run.",
+      "ru": "Введите массу загрузки лабораторного опыта.",
+      "tr": "Laboratuvar deneyinin yüklenen kütlesini girin."
+    },
+    {
+      "en": "Enter the volume of the industrial vessel.",
+      "ru": "Введите объём промышленного аппарата.",
+      "tr": "Endüstriyel kabın hacmini girin."
+    },
+    {
+      "en": "Enter the volume of the laboratory vessel.",
+      "ru": "Введите объём лабораторного аппарата.",
+      "tr": "Laboratuvar kabının hacmini girin."
+    },
+    {
+      "en": "Error loading file:",
+      "ru": "Ошибка загрузки файла:",
+      "tr": "Dosya yükleme hatası:"
+    },
+    {
+      "en": "Ethanol co-solvent (% w/w)",
+      "ru": "Сорастворитель этанол (% масс.)",
+      "tr": "Etanol yardımcı çözücü (% a/a)"
+    },
+    {
+      "en": "Ethanol flow, total (kg/h)",
+      "ru": "Расход этанола, всего (кг/ч)",
+      "tr": "Etanol debisi, toplam (kg/sa)"
+    },
+    {
+      "en": "Ethanol mass fraction",
+      "ru": "Массовая доля этанола",
+      "tr": "Etanol kütle kesri"
+    },
+    {
+      "en": "Ethanol mass fraction in the total solvent (0-50%). Affects the fluid density and viscosity; S/F ratios are on a CO₂ basis.",
+      "ru": "Массовая доля этанола в общем растворителе (0–50%). Влияет на плотность и вязкость флюида; отношения S/F рассчитываются по CO₂.",
+      "tr": "Toplam çözücüdeki etanol kütle kesri (%0-50). Akışkan yoğunluğunu ve viskozitesini etkiler; S/F oranları CO₂ bazındadır."
+    },
+    {
+      "en": "Example data loaded successfully!",
+      "ru": "Пример данных успешно загружен!",
+      "tr": "Örnek veriler başarıyla yüklendi!"
+    },
+    {
+      "en": "Export failed:",
+      "ru": "Ошибка экспорта:",
+      "tr": "Dışa aktarma başarısız:"
+    },
+    {
+      "en": "External mass transfer: laboratory vs plant",
+      "ru": "Внешний массоперенос: лаборатория и установка",
+      "tr": "Dış kütle transferi: laboratuvar ve tesis"
+    },
+    {
+      "en": "Extraction curve loaded.",
+      "ru": "Кривая экстракции загружена.",
+      "tr": "Ekstraksiyon eğrisi yüklendi."
+    },
+    {
+      "en": "Extraction pressure, identical at both scales.",
+      "ru": "Давление экстракции, одинаковое в обоих масштабах.",
+      "tr": "Ekstraksiyon basıncı, her iki ölçekte aynı."
+    },
+    {
+      "en": "Extraction temperature, identical at both scales.",
+      "ru": "Температура экстракции, одинаковая в обоих масштабах.",
+      "tr": "Ekstraksiyon sıcaklığı, her iki ölçekte aynı."
+    },
+    {
+      "en": "Extraction time (min)",
+      "ru": "Время экстракции (мин)",
+      "tr": "Ekstraksiyon süresi (dk)"
+    },
+    {
+      "en": "Flow unit",
+      "ru": "Единица расхода",
+      "tr": "Debi birimi"
+    },
+    {
+      "en": "Fluid & mass transfer",
+      "ru": "Флюид и массоперенос",
+      "tr": "Akışkan ve kütle transferi"
+    },
+    {
+      "en": "Give the inner diameter plus either the vessel volume or the vessel height.",
+      "ru": "Укажите внутренний диаметр и либо объём, либо высоту аппарата.",
+      "tr": "İç çapı ve kap hacmini ya da kap yüksekliğini girin."
+    },
+    {
+      "en": "Give the vessel volume (the laboratory H/D is kept unless an H/D ratio is given) or its inner diameter and height.",
+      "ru": "Укажите объём аппарата (сохраняется лабораторное H/D, если не задано отношение H/D) или его внутренний диаметр и высоту.",
+      "tr": "Kap hacmini (bir H/D oranı verilmedikçe laboratuvar H/D'si korunur) ya da iç çapını ve yüksekliğini girin."
+    },
+    {
+      "en": "H/D ratio",
+      "ru": "Отношение H/D",
+      "tr": "H/D oranı"
+    },
+    {
+      "en": "H/D ratio vs lab",
+      "ru": "Отношение H/D к лаборатории",
+      "tr": "Laboratuvara göre H/D oranı"
+    },
+    {
+      "en": "Height-to-diameter ratio of the industrial vessel. Leave empty to keep the laboratory H/D (geometric similarity).",
+      "ru": "Отношение высоты к диаметру промышленного аппарата. Оставьте пустым, чтобы сохранить лабораторное H/D (геометрическое подобие).",
+      "tr": "Endüstriyel kabın yükseklik/çap oranı. Laboratuvar H/D'sini korumak için boş bırakın (geometrik benzerlik)."
+    },
+    {
+      "en": "Industrial curve (as sent to Cost Analysis)",
+      "ru": "Промышленная кривая (как передана в анализ затрат)",
+      "tr": "Endüstriyel eğri (Maliyet Analizine gönderildiği şekliyle)"
+    },
+    {
+      "en": "Industrial curve sent to Cost Analysis.",
+      "ru": "Промышленная кривая передана в анализ затрат.",
+      "tr": "Endüstriyel eğri Maliyet Analizine gönderildi."
+    },
+    {
+      "en": "Industrial extraction time for the constant S/F criterion. Leave empty to use the laboratory time.",
+      "ru": "Время промышленной экстракции для критерия постоянного S/F. Оставьте пустым, чтобы использовать лабораторное время.",
+      "tr": "Sabit S/F kriteri için endüstriyel ekstraksiyon süresi. Laboratuvar süresini kullanmak için boş bırakın."
+    },
+    {
+      "en": "Industrial extractor",
+      "ru": "Промышленный экстрактор",
+      "tr": "Endüstriyel ekstraktör"
+    },
+    {
+      "en": "Inner diameter (m)",
+      "ru": "Внутренний диаметр (м)",
+      "tr": "İç çap (m)"
+    },
+    {
+      "en": "Inner diameter of one industrial extraction vessel in metres.",
+      "ru": "Внутренний диаметр одного промышленного экстракционного аппарата в метрах.",
+      "tr": "Bir endüstriyel ekstraksiyon kabının metre cinsinden iç çapı."
+    },
+    {
+      "en": "Inner diameter of the laboratory extraction vessel in metres.",
+      "ru": "Внутренний диаметр лабораторного экстракционного аппарата в метрах.",
+      "tr": "Laboratuvar ekstraksiyon kabının metre cinsinden iç çapı."
+    },
+    {
+      "en": "Inner height of one industrial extraction vessel in metres.",
+      "ru": "Внутренняя высота одного промышленного экстракционного аппарата в метрах.",
+      "tr": "Bir endüstriyel ekstraksiyon kabının metre cinsinden iç yüksekliği."
+    },
+    {
+      "en": "Inner height of the laboratory extraction vessel in metres.",
+      "ru": "Внутренняя высота лабораторного экстракционного аппарата в метрах.",
+      "tr": "Laboratuvar ekstraksiyon kabının metre cinsinden iç yüksekliği."
+    },
+    {
+      "en": "Inner volume of one industrial extraction vessel in litres.",
+      "ru": "Внутренний объём одного промышленного экстракционного аппарата в литрах.",
+      "tr": "Bir endüstriyel ekstraksiyon kabının litre cinsinden iç hacmi."
+    },
+    {
+      "en": "Inner volume of the laboratory extraction vessel in litres.",
+      "ru": "Внутренний объём лабораторного экстракционного аппарата в литрах.",
+      "tr": "Laboratuvar ekstraksiyon kabının litre cinsinden iç hacmi."
+    },
+    {
+      "en": "Inputs reset to defaults.",
+      "ru": "Входные данные сброшены к значениям по умолчанию.",
+      "tr": "Girdiler varsayılan değerlere sıfırlandı."
+    },
+    {
+      "en": "Inter-particle bed porosity (0-1). Optional: computed from the particle density if given, otherwise 0.4 is assumed.",
+      "ru": "Межчастичная порозность слоя (0–1). Необязательно: рассчитывается по плотности частиц, если она задана, иначе принимается 0,4.",
+      "tr": "Parçacıklar arası yatak gözenekliliği (0-1). İsteğe bağlı: verilmişse parçacık yoğunluğundan hesaplanır, aksi halde 0,4 varsayılır."
+    },
+    {
+      "en": "kf (m/s)",
+      "ru": "kf (м/с)",
+      "tr": "kf (m/s)"
+    },
+    {
+      "en": "kf correlation",
+      "ru": "Корреляция для kf",
+      "tr": "kf korelasyonu"
+    },
+    {
+      "en": "kf lab (m/s)",
+      "ru": "kf лаб. (м/с)",
+      "tr": "kf lab. (m/s)"
+    },
+    {
+      "en": "kf plant (m/s)",
+      "ru": "kf установка (м/с)",
+      "tr": "kf tesis (m/s)"
+    },
+    {
+      "en": "kf ratio",
+      "ru": "Отношение kf",
+      "tr": "kf oranı"
+    },
+    {
+      "en": "kf ratio vs lab",
+      "ru": "Отношение kf к лаборатории",
+      "tr": "Laboratuvara göre kf oranı"
+    },
+    {
+      "en": "Kinematic viscosity (m²/s)",
+      "ru": "Кинематическая вязкость (м²/с)",
+      "tr": "Kinematik viskozite (m²/s)"
+    },
+    {
+      "en": "kinetic model",
+      "ru": "кинетическая модель",
+      "tr": "kinetik model"
+    },
+    {
+      "en": "Lab time (min)",
+      "ru": "Лабораторное время (мин)",
+      "tr": "Laboratuvar süresi (dk)"
+    },
+    {
+      "en": "Laboratory",
+      "ru": "Лаборатория",
+      "tr": "Laboratuvar"
+    },
+    {
+      "en": "Laboratory-to-plant scale-up of a supercritical CO₂ extraction (%s).",
+      "ru": "Масштабирование сверхкритической CO₂-экстракции с лабораторной на промышленную установку (%s).",
+      "tr": "Süperkritik CO₂ ekstraksiyonunun laboratuvardan tesise ölçek büyütmesi (%s)."
+    },
+    {
+      "en": "Laboratory extraction curve (optional)",
+      "ru": "Лабораторная кривая экстракции (необязательно)",
+      "tr": "Laboratuvar ekstraksiyon eğrisi (isteğe bağlı)"
+    },
+    {
+      "en": "Laboratory run",
+      "ru": "Лабораторный опыт",
+      "tr": "Laboratuvar deneyi"
+    },
+    {
+      "en": "Load Example",
+      "ru": "Загрузить пример",
+      "tr": "Örnek Yükle"
+    },
+    {
+      "en": "Load per vessel (kg)",
+      "ru": "Загрузка на аппарат (кг)",
+      "tr": "Kap başına yük (kg)"
+    },
+    {
+      "en": "Loaded mass (kg)",
+      "ru": "Масса загрузки (кг)",
+      "tr": "Yüklenen kütle (kg)"
+    },
+    {
+      "en": "Mass-transfer correlations failed:",
+      "ru": "Ошибка расчёта корреляций массопереноса:",
+      "tr": "Kütle transferi korelasyonları başarısız:"
+    },
+    {
+      "en": "Mass flow rate of CO₂ through the laboratory vessel.",
+      "ru": "Массовый расход CO₂ через лабораторный аппарат.",
+      "tr": "Laboratuvar kabından geçen CO₂ kütle debisi."
+    },
+    {
+      "en": "Mass of raw material loaded into the laboratory vessel (kg, as loaded).",
+      "ru": "Масса сырья, загруженного в лабораторный аппарат (кг, в состоянии загрузки).",
+      "tr": "Laboratuvar kabına yüklenen hammadde kütlesi (kg, yüklendiği haliyle)."
+    },
+    {
+      "en": "Max. pump capacity (kg/h)",
+      "ru": "Макс. производительность насоса (кг/ч)",
+      "tr": "Maks. pompa kapasitesi (kg/sa)"
+    },
+    {
+      "en": "Maximum CO₂ flow of the plant pump, total for all parallel vessels. Optional.",
+      "ru": "Максимальный расход CO₂ насоса установки, суммарно для всех параллельных аппаратов. Необязательно.",
+      "tr": "Tesis pompasının tüm paralel kaplar için toplam maksimum CO₂ debisi. İsteğe bağlı."
+    },
+    {
+      "en": "Mean particle diameter of the ground raw material in millimetres.",
+      "ru": "Средний диаметр частиц измельчённого сырья в миллиметрах.",
+      "tr": "Öğütülmüş hammaddenin milimetre cinsinden ortalama parçacık çapı."
+    },
+    {
+      "en": "Molecular formula of a representative solute (e.g. C57H104O6 for triolein); its diffusivity is estimated with the Wilke-Chang correlation.",
+      "ru": "Молекулярная формула представительного растворённого вещества (например, C57H104O6 для триолеина); его коэффициент диффузии оценивается по корреляции Уилки–Чанга.",
+      "tr": "Temsili bir çözünenin molekül formülü (ör. triolein için C57H104O6); difüzyon katsayısı Wilke-Chang korelasyonu ile tahmin edilir."
+    },
+    {
+      "en": "No",
+      "ru": "Нет",
+      "tr": "Hayır"
+    },
+    {
+      "en": "No curve: only the scale-up quantities are computed.",
+      "ru": "Кривая не задана: рассчитываются только параметры масштабирования.",
+      "tr": "Eğri yok: yalnızca ölçek büyütme büyüklükleri hesaplanır."
+    },
+    {
+      "en": "No file selected",
+      "ru": "Файл не выбран",
+      "tr": "Dosya seçilmedi"
+    },
+    {
+      "en": "No industrial curve to send: add a laboratory curve and calculate first.",
+      "ru": "Нет промышленной кривой для передачи: сначала добавьте лабораторную кривую и выполните расчёт.",
+      "tr": "Gönderilecek endüstriyel eğri yok: önce bir laboratuvar eğrisi ekleyip hesaplayın."
+    },
+    {
+      "en": "No kinetic curve has been sent from the Two-Site or BIC module yet.",
+      "ru": "Кинетическая кривая ещё не передана из модуля Two-Site или BIC.",
+      "tr": "İki Bölgeli veya BIC modülünden henüz kinetik eğri gönderilmedi."
+    },
+    {
+      "en": "No laboratory curve was given: add one in the input panel to see the scaled curve.",
+      "ru": "Лабораторная кривая не задана: добавьте её на панели ввода, чтобы увидеть масштабированную кривую.",
+      "tr": "Laboratuvar eğrisi verilmedi: ölçeklenmiş eğriyi görmek için girdi panelinden bir eğri ekleyin."
+    },
+    {
+      "en": "No scale-up warnings for the chosen criterion.",
+      "ru": "Для выбранного критерия предупреждений нет.",
+      "tr": "Seçilen kriter için ölçek büyütme uyarısı yok."
+    },
+    {
+      "en": "Notes",
+      "ru": "Примечания",
+      "tr": "Notlar"
+    },
+    {
+      "en": "Number of identical vessels extracted simultaneously in parallel, sharing the CO₂ pump.",
+      "ru": "Число одинаковых аппаратов, работающих одновременно параллельно с общим насосом CO₂.",
+      "tr": "Ortak CO₂ pompasını paylaşarak aynı anda paralel çalışan özdeş kap sayısı."
+    },
+    {
+      "en": "Number of vessels",
+      "ru": "Число аппаратов",
+      "tr": "Kap sayısı"
+    },
+    {
+      "en": "OK",
+      "ru": "OK",
+      "tr": "Tamam"
+    },
+    {
+      "en": "Only curve",
+      "ru": "Только кривая",
+      "tr": "Yalnızca eğri"
+    },
+    {
+      "en": "Output data will appear here",
+      "ru": "Здесь появятся выходные данные",
+      "tr": "Çıktı verileri burada görünecek"
+    },
+    {
+      "en": "Parameter",
+      "ru": "Параметр",
+      "tr": "Parametre"
+    },
+    {
+      "en": "Particle density (kg/m³)",
+      "ru": "Плотность частиц (кг/м³)",
+      "tr": "Parçacık yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Particle size (mm)",
+      "ru": "Размер частиц (мм)",
+      "tr": "Parçacık boyutu (mm)"
+    },
+    {
+      "en": "Particle size, CO₂ flow and extraction time must be positive numbers.",
+      "ru": "Размер частиц, расход CO₂ и время экстракции должны быть положительными числами.",
+      "tr": "Parçacık boyutu, CO₂ debisi ve ekstraksiyon süresi pozitif sayılar olmalıdır."
+    },
+    {
+      "en": "Plant",
+      "ru": "Установка",
+      "tr": "Tesis"
+    },
+    {
+      "en": "Plant time at max. pump flow (min)",
+      "ru": "Время на установке при макс. расходе насоса (мин)",
+      "tr": "Maks. pompa debisinde tesis süresi (dk)"
+    },
+    {
+      "en": "Plant time, diffusion-controlled (min)",
+      "ru": "Время на установке, диффузионный контроль (мин)",
+      "tr": "Tesis süresi, difüzyon kontrollü (dk)"
+    },
+    {
+      "en": "Plant time, S/F-controlled (min)",
+      "ru": "Время на установке, контроль по S/F (мин)",
+      "tr": "Tesis süresi, S/F kontrollü (dk)"
+    },
+    {
+      "en": "Plant values for the chosen criterion (%s). The correlations often disagree by up to an order of magnitude: compare the kf ratios rather than absolute values.",
+      "ru": "Значения для установки по выбранному критерию (%s). Корреляции часто расходятся до порядка величины: сравнивайте отношения kf, а не абсолютные значения.",
+      "tr": "Seçilen kriter için tesis değerleri (%s). Korelasyonlar çoğu zaman bir mertebeye kadar farklılık gösterir: mutlak değerler yerine kf oranlarını karşılaştırın."
+    },
+    {
+      "en": "Plant: at max. pump flow",
+      "ru": "Установка: при макс. расходе насоса",
+      "tr": "Tesis: maks. pompa debisinde"
+    },
+    {
+      "en": "Plant: diffusion-controlled",
+      "ru": "Установка: диффузионный контроль",
+      "tr": "Tesis: difüzyon kontrollü"
+    },
+    {
+      "en": "Plant: S/F-controlled",
+      "ru": "Установка: контроль по S/F",
+      "tr": "Tesis: S/F kontrollü"
+    },
+    {
+      "en": "Preparing export...",
+      "ru": "Подготовка экспорта...",
+      "tr": "Dışa aktarma hazırlanıyor..."
+    },
+    {
+      "en": "Pressure (bar)",
+      "ru": "Давление (бар)",
+      "tr": "Basınç (bar)"
+    },
+    {
+      "en": "Property",
+      "ru": "Свойство",
+      "tr": "Özellik"
+    },
+    {
+      "en": "Pump sufficient",
+      "ru": "Насоса достаточно",
+      "tr": "Pompa yeterli"
+    },
+    {
+      "en": "Quantity",
+      "ru": "Величина",
+      "tr": "Büyüklük"
+    },
+    {
+      "en": "Raw material loaded per industrial vessel. Leave empty for a full vessel at the bed density.",
+      "ru": "Масса сырья, загружаемого в один промышленный аппарат. Оставьте пустым для полностью заполненного аппарата при заданной плотности слоя.",
+      "tr": "Endüstriyel kap başına yüklenen hammadde. Yatak yoğunluğunda tamamen dolu bir kap için boş bırakın."
+    },
+    {
+      "en": "Re in range (lab)",
+      "ru": "Re в диапазоне (лаб.)",
+      "tr": "Re aralıkta (lab.)"
+    },
+    {
+      "en": "Re in range (plant)",
+      "ru": "Re в диапазоне (установка)",
+      "tr": "Re aralıkta (tesis)"
+    },
+    {
+      "en": "Re lab",
+      "ru": "Re лаб.",
+      "tr": "Re lab."
+    },
+    {
+      "en": "Re plant",
+      "ru": "Re установка",
+      "tr": "Re tesis"
+    },
+    {
+      "en": "Real (particle) density of the raw material. Optional: used to compute the bed porosity when the porosity is not given.",
+      "ru": "Истинная плотность (частиц) сырья. Необязательно: используется для расчёта порозности слоя, если порозность не задана.",
+      "tr": "Hammaddenin gerçek (parçacık) yoğunluğu. İsteğe bağlı: gözeneklilik verilmediğinde yatak gözenekliliğini hesaplamak için kullanılır."
+    },
+    {
+      "en": "Reset",
+      "ru": "Сброс",
+      "tr": "Sıfırla"
+    },
+    {
+      "en": "Reynolds number",
+      "ru": "Число Рейнольдса",
+      "tr": "Reynolds sayısı"
+    },
+    {
+      "en": "S/F-controlled: same yield at the same solvent-to-feed ratio (solubility / external transfer control). Diffusion-controlled: same yield at the same time (internal diffusion control). The real plant curve lies between the two limits.",
+      "ru": "Контроль по S/F: одинаковый выход при одинаковом отношении растворитель/сырьё (контроль растворимостью / внешним массопереносом). Диффузионный контроль: одинаковый выход за одинаковое время (внутренняя диффузия). Реальная кривая установки лежит между этими пределами.",
+      "tr": "S/F kontrollü: aynı çözücü/besleme oranında aynı verim (çözünürlük / dış transfer kontrolü). Difüzyon kontrollü: aynı sürede aynı verim (iç difüzyon kontrolü). Gerçek tesis eğrisi bu iki sınır arasında yer alır."
+    },
+    {
+      "en": "S/F (kg/kg)",
+      "ru": "S/F (кг/кг)",
+      "tr": "S/F (kg/kg)"
+    },
+    {
+      "en": "S/F at lab time (kg/kg)",
+      "ru": "S/F за лабораторное время (кг/кг)",
+      "tr": "Laboratuvar süresinde S/F (kg/kg)"
+    },
+    {
+      "en": "S/F reached (kg/kg)",
+      "ru": "Достигнутое S/F (кг/кг)",
+      "tr": "Ulaşılan S/F (kg/kg)"
+    },
+    {
+      "en": "Scale-up (%s): %s bar / %s °C",
+      "ru": "Масштабирование (%s): %s бар / %s °C",
+      "tr": "Ölçek büyütme (%s): %s bar / %s °C"
+    },
+    {
+      "en": "Scale-up criterion",
+      "ru": "Критерий масштабирования",
+      "tr": "Ölçek büyütme kriteri"
+    },
+    {
+      "en": "Scale-up summary",
+      "ru": "Сводка масштабирования",
+      "tr": "Ölçek büyütme özeti"
+    },
+    {
+      "en": "Scaled curve",
+      "ru": "Масштабированная кривая",
+      "tr": "Ölçeklenmiş eğri"
+    },
+    {
+      "en": "Scaled extraction curve",
+      "ru": "Масштабированная кривая экстракции",
+      "tr": "Ölçeklenmiş ekstraksiyon eğrisi"
+    },
+    {
+      "en": "Scaled extraction curve (%s)",
+      "ru": "Масштабированная кривая экстракции (%s)",
+      "tr": "Ölçeklenmiş ekstraksiyon eğrisi (%s)"
+    },
+    {
+      "en": "Select the parameters and run the calculation to see results.",
+      "ru": "Выберите параметры и запустите расчёт, чтобы увидеть результаты.",
+      "tr": "Sonuçları görmek için parametreleri seçin ve hesaplamayı çalıştırın."
+    },
+    {
+      "en": "Send to Cost Analysis",
+      "ru": "Передать в анализ затрат",
+      "tr": "Maliyet Analizine Gönder"
+    },
+    {
+      "en": "Send the predicted industrial extraction curve to Cost Analysis",
+      "ru": "Передать прогнозируемую промышленную кривую экстракции в анализ затрат",
+      "tr": "Tahmin edilen endüstriyel ekstraksiyon eğrisini Maliyet Analizine gönder"
+    },
+    {
+      "en": "Setup",
+      "ru": "Настройки",
+      "tr": "Kurulum"
+    },
+    {
+      "en": "SFE Scale-up",
+      "ru": "Масштабирование СФЭ",
+      "tr": "SFE Ölçek Büyütme"
+    },
+    {
+      "en": "SFE Scale-up — Report",
+      "ru": "Масштабирование СФЭ — отчёт",
+      "tr": "SFE Ölçek Büyütme — Rapor"
+    },
+    {
+      "en": "Sh lab",
+      "ru": "Sh лаб.",
+      "tr": "Sh lab."
+    },
+    {
+      "en": "Sh plant",
+      "ru": "Sh установка",
+      "tr": "Sh tesis"
+    },
+    {
+      "en": "Sherwood-number correlation used for the external mass-transfer coefficient in the summary table.",
+      "ru": "Корреляция для числа Шервуда, используемая для коэффициента внешнего массопереноса в сводной таблице.",
+      "tr": "Özet tablosundaki dış kütle transfer katsayısı için kullanılan Sherwood sayısı korelasyonu."
+    },
+    {
+      "en": "Solubility (g/g)",
+      "ru": "Растворимость (г/г)",
+      "tr": "Çözünürlük (g/g)"
+    },
+    {
+      "en": "Solute diffusion coefficient in the solvent. Optional: overrides the estimate from the formula.",
+      "ru": "Коэффициент диффузии растворённого вещества в растворителе. Необязательно: заменяет оценку по формуле.",
+      "tr": "Çözünenin çözücüdeki difüzyon katsayısı. İsteğe bağlı: formülden yapılan tahminin yerine geçer."
+    },
+    {
+      "en": "Solute formula",
+      "ru": "Формула растворённого вещества",
+      "tr": "Çözünen formülü"
+    },
+    {
+      "en": "Solute solubility as a mass fraction in the solvent. Optional: enables the natural-convection (mixed) correlation.",
+      "ru": "Растворимость вещества как массовая доля в растворителе. Необязательно: включает корреляцию с естественной конвекцией (смешанную).",
+      "tr": "Çözünenin çözücüdeki kütle kesri olarak çözünürlüğü. İsteğe bağlı: doğal konveksiyonlu (karma) korelasyonu etkinleştirir."
+    },
+    {
+      "en": "Solvent density (kg/m³)",
+      "ru": "Плотность растворителя (кг/м³)",
+      "tr": "Çözücü yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Solvent properties",
+      "ru": "Свойства растворителя",
+      "tr": "Çözücü özellikleri"
+    },
+    {
+      "en": "Solvent residence time (min)",
+      "ru": "Время пребывания растворителя (мин)",
+      "tr": "Çözücü kalma süresi (dk)"
+    },
+    {
+      "en": "Solvent viscosity (µPa·s)",
+      "ru": "Вязкость растворителя (мкПа·с)",
+      "tr": "Çözücü viskozitesi (µPa·s)"
+    },
+    {
+      "en": "Specific solvent rate (kg/kg/h)",
+      "ru": "Удельный расход растворителя (кг/кг/ч)",
+      "tr": "Özgül çözücü debisi (kg/kg/sa)"
+    },
+    {
+      "en": "Summary",
+      "ru": "Сводка",
+      "tr": "Özet"
+    },
+    {
+      "en": "Superficial velocity (mm/s)",
+      "ru": "Приведённая скорость (мм/с)",
+      "tr": "Yüzeysel hız (mm/s)"
+    },
+    {
+      "en": "Target time for S/F (min)",
+      "ru": "Целевое время для S/F (мин)",
+      "tr": "S/F için hedef süre (dk)"
+    },
+    {
+      "en": "Temperature (°C)",
+      "ru": "Температура (°C)",
+      "tr": "Sıcaklık (°C)"
+    },
+    {
+      "en": "The ethanol fraction must lie between 0 and 50%.",
+      "ru": "Доля этанола должна быть в пределах от 0 до 50%.",
+      "tr": "Etanol oranı %0 ile %50 arasında olmalıdır."
+    },
+    {
+      "en": "Time (min)",
+      "ru": "Время (мин)",
+      "tr": "Süre (dk)"
+    },
+    {
+      "en": "Time at max. pump flow (min)",
+      "ru": "Время при макс. расходе насоса (мин)",
+      "tr": "Maks. pompa debisinde süre (dk)"
+    },
+    {
+      "en": "Time at pump max. (min)",
+      "ru": "Время при макс. насосе (мин)",
+      "tr": "Maks. pompada süre (dk)"
+    },
+    {
+      "en": "Time to reach lab S/F (min)",
+      "ru": "Время достижения лабораторного S/F (мин)",
+      "tr": "Laboratuvar S/F'sine ulaşma süresi (dk)"
+    },
+    {
+      "en": "Total CO₂ flow (kg/h)",
+      "ru": "Общий расход CO₂ (кг/ч)",
+      "tr": "Toplam CO₂ debisi (kg/sa)"
+    },
+    {
+      "en": "Total flow ratio vs lab",
+      "ru": "Отношение общего расхода к лаборатории",
+      "tr": "Laboratuvara göre toplam debi oranı"
+    },
+    {
+      "en": "u / u lab",
+      "ru": "u / u лаб.",
+      "tr": "u / u lab."
+    },
+    {
+      "en": "Use curve from Two-Site / BIC",
+      "ru": "Взять кривую из Two-Site / BIC",
+      "tr": "İki Bölgeli / BIC eğrisini kullan"
+    },
+    {
+      "en": "Use kinetic model curve",
+      "ru": "Использовать кривую кинетической модели",
+      "tr": "Kinetik model eğrisini kullan"
+    },
+    {
+      "en": "Use the model curve last sent from the Two-Site or Broken-and-Intact Cells module",
+      "ru": "Использовать кривую модели, последней переданную из модуля Two-Site или модуля разрушенных и целых клеток",
+      "tr": "İki Bölgeli veya Kırık ve Sağlam Hücreler modülünden en son gönderilen model eğrisini kullan"
+    },
+    {
+      "en": "user value",
+      "ru": "значение пользователя",
+      "tr": "kullanıcı değeri"
+    },
+    {
+      "en": "Value",
+      "ru": "Значение",
+      "tr": "Değer"
+    },
+    {
+      "en": "Velocity ratio vs lab",
+      "ru": "Отношение скорости к лаборатории",
+      "tr": "Laboratuvara göre hız oranı"
+    },
+    {
+      "en": "Vessel geometry",
+      "ru": "Геометрия аппарата",
+      "tr": "Kap geometrisi"
+    },
+    {
+      "en": "Vessel height (m)",
+      "ru": "Высота аппарата (м)",
+      "tr": "Kap yüksekliği (m)"
+    },
+    {
+      "en": "Vessel volume (L)",
+      "ru": "Объём аппарата (л)",
+      "tr": "Kap hacmi (L)"
+    },
+    {
+      "en": "Volume (+ H/D)",
+      "ru": "Объём (+ H/D)",
+      "tr": "Hacim (+ H/D)"
+    },
+    {
+      "en": "Volume + diameter",
+      "ru": "Объём + диаметр",
+      "tr": "Hacim + çap"
+    },
+    {
+      "en": "Warnings",
+      "ru": "Предупреждения",
+      "tr": "Uyarılar"
+    },
+    {
+      "en": "Warnings and notes",
+      "ru": "Предупреждения и примечания",
+      "tr": "Uyarılar ve notlar"
+    },
+    {
+      "en": "Wilke-Chang estimate for %s",
+      "ru": "Оценка по Уилки–Чангу для %s",
+      "tr": "%s için Wilke-Chang tahmini"
+    },
+    {
+      "en": "Yes",
+      "ru": "Да",
+      "tr": "Evet"
+    },
+    {
+      "en": "Yield (%)",
+      "ru": "Выход (%)",
+      "tr": "Verim (%)"
+    }
+  ]
+}

@@ -8,6 +8,70 @@
 
 # NA-aware fallbacks below use `%|NA|%` (report_pdf.R, sourced first); `%||%` is the app-wide plain NULL test.
 
+# ---- Empirical prediction intervals (supeRcrit::pred_interval) — shared by Solute Characterization and the
+# Co-Solvent Selection / Comparison modules (this file is sourced globally before the server modules). Resolved
+# from the namespace so the app keeps working before the package NAMESPACE exports are regenerated, and every
+# failure degrades to NA (no range shown) instead of breaking the table/plot.
+pu_level <- 0.9
+pu_interval_safe <- function(value, property, method, ...) {
+  f <- tryCatch(utils::getFromNamespace("pred_interval", "supeRcrit"), error = function(e) NULL)
+  if (is.null(f) || is.null(method) || !length(method) || is.na(method[1]) || !nzchar(method[1])) return(NULL)
+  r <- tryCatch(suppressWarnings(f(value, property, method[1], level = pu_level, quiet = TRUE, ...)),
+                error = function(e) NULL)
+  if (is.null(r) || !nrow(r) || all(r$n == 0)) NULL else r
+}
+# Solubility bounds (mole fraction) for an engine's predictions; one call per compound (the openCOSMO-RS-Phi
+# residual set depends on the compound's fitting route). Returns list(lo, hi) aligned with `y`, NA if unavailable.
+pu_solubility_bounds <- function(y, engine, compound = NULL) {
+  y <- suppressWarnings(as.numeric(y)); lo <- hi <- rep(NA_real_, length(y))
+  if (!length(y) || is.null(engine) || !nzchar(engine %||% "")) return(list(lo = lo, hi = hi))
+  grp <- if (is.null(compound)) rep("", length(y)) else as.character(rep_len(compound, length(y)))
+  for (g in unique(grp)) {
+    ix <- which(grp == g)
+    r <- pu_interval_safe(y[ix], "solubility", engine, compound = if (nzchar(g)) g else NULL)
+    if (!is.null(r)) { lo[ix] <- r$lower; hi[ix] <- r$upper }
+  }
+  list(lo = lo, hi = hi)
+}
+
+# Range of one predicted Solute-Characterization parameter `pn` (raw id: Tb, Tc, Pc, Vc, dD, dP, dHB, VDW, Tm,
+# Hvap, Hfus) with value `val`: c(lower, upper), or c(NA, NA) when the value is experimental / user-entered,
+# flagged outside the method's applicability domain, or the method has no validation residuals.
+solchar_param_range <- function(gcm_results, pn, val) {
+  na <- c(NA_real_, NA_real_)
+  val <- suppressWarnings(as.numeric(val)[1]); if (!isTRUE(is.finite(val)) || is.null(gcm_results)) return(na)
+  if (pn %in% c(gcm_results$exp_src, gcm_results$db_src)) return(na)
+  dom <- gcm_results$pares$Domain
+  if (!is.null(dom) && length(dom[[pn]])) return(na)                 # uncalibrated group -> residuals do not apply
+  meths <- gcm_results$pares$Methods; ph <- gcm_results$phase
+  mget <- function(k) { if (is.null(meths) || !k %in% names(meths)) return(NULL); m <- as.character(unname(meths[[k]]))[1]
+    if (is.na(m) || m %in% c("experimental", "manual", "none", "")) NULL else m }
+  prop <- pn; meth <- NULL; tier <- NULL
+  if (pn %in% c("Tb", "Tb_corr")) { prop <- "Tb"; meth <- mget("Tb") }
+  else if (pn %in% c("Tc", "Pc", "Vc")) meth <- mget("Critical")
+  else if (pn %in% c("dD", "dP", "dHB")) meth <- mget("HSP")
+  else if (pn == "VDW") meth <- mget("VDW")
+  else if (pn == "Tm" && identical(ph$Tm_src, "gcm_mp")) meth <- "gcm_mp"
+  else if (pn == "Hvap" && identical(ph$Hvap_src, "gcm_hvap")) meth <- "gcm_hvap"
+  else if (pn == "Hfus" && identical(ph$Hfus_src, "gcm_fusion")) { meth <- "CHICKOS_FUS"; tier <- ph$Hfus_tier }
+  if (is.null(meth)) return(na)
+  r <- if (is.null(tier)) pu_interval_safe(val, prop, meth) else pu_interval_safe(val, prop, meth, tier = tier)
+  if (is.null(r)) na else c(r$lower[1], r$upper[1])
+}
+# "lo – hi" display string with the module's value formatting; "–" when unavailable.
+pu_fmt_range <- function(lo, hi, fmt) {
+  if (!isTRUE(is.finite(lo)) || !isTRUE(is.finite(hi))) return("–")
+  paste0(fmt(lo), " – ", fmt(hi))
+}
+
+# Replace the "°C" / "bar" (ru "бар") unit words of a formatted, translated sentence with display-unit labels
+# (plab / tlab; NULL = keep). Used for the Chrastil reference-state notes.
+solchar_sub_units <- function(s, plab = NULL, tlab = NULL) {
+  if (!is.null(tlab)) s <- gsub("\u00B0C", tlab, s, fixed = TRUE)
+  if (!is.null(plab)) s <- gsub("(?<![A-Za-z\\x{0400}-\\x{04FF}])(bar|\u0431\u0430\u0440)(?![A-Za-z\\x{0400}-\\x{04FF}])", plab, s, perl = TRUE)
+  s
+}
+
 # ---- Group-highlight colour palette + per-(property, order) group-ID → colour map ---------------------
 # The 15-colour highlight palette, in the EXACT order plot_gcm()/jcol_vals assigns it, so a table swatch for
 # group ID g matches that group's highlight colour in the decomposition image (visres[[property]][[order]]).
@@ -61,9 +125,14 @@ solchar_row_color <- function(cm_prop, id, type) {
 # Value|Unit|Source>, groups=<named list of per-method contribution data.frames>). All text localised via
 # `i18n`. Value cells are display strings (scientific for very small/large magnitudes). Mirrors the
 # on-screen "Predicted Parameters" table assembly (phase -> critical -> HSP -> other -> Chrastil) but plain.
-solchar_export_tables <- function(gcm_results, i18n) {
+solchar_export_tables <- function(gcm_results, i18n, units = NULL) {
   t <- function(x) tryCatch(i18n$t(x), error = function(e) x)
   if (is.null(gcm_results)) return(NULL)
+  # Display units (utils/units.R): units = list(P =, T =, Tabs =) for Pc, the reference temperature and the
+  # absolute temperatures Tb / Tm / Tc (internal bar / degC / K). NULL = internal units, no conversion.
+  ucv <- function(x, q) { un <- units[[q]]
+    if (is.null(units) || is.null(un) || identical(un, c(P = "bar", T = "C", Tabs = "K")[[q]])) x else u_out(x, q, unit = un) }
+  uq  <- c(Tb = "Tabs", Tb_corr = "Tabs", Tm = "Tabs", Tc = "Tabs", Pc = "P")
   pares <- gcm_results$pares
   ph    <- gcm_results$phase
   ids   <- gcm_results$solute_data$IDs
@@ -117,10 +186,19 @@ solchar_export_tables <- function(gcm_results, i18n) {
     ax <- abs(x); if (ax != 0 && (ax < 1e-2 || ax >= 1e6)) formatC(x, format = "e", digits = 3) else sprintf("%.2f", x) }
 
   rows <- list()
-  add <- function(cat, pn, val) rows[[length(rows) + 1]] <<- data.frame(
-    Category = cat, Parameter = LAB[[pn]] %|NA|% pn, Value = fmt_val(val),
-    Unit = UNIT[[pn]] %|NA|% "", Source = source_of(pn, suppressWarnings(as.numeric(val)[1])),
-    stringsAsFactors = FALSE, check.names = FALSE)
+  add <- function(cat, pn, val) {
+    rg <- solchar_param_range(gcm_results, pn, val)       # empirical 90% range (validation residuals)
+    unit <- UNIT[[pn]] %|NA|% ""
+    if (!is.null(units) && pn %in% names(uq)) {             # display units (value + range; computed internally)
+      q <- uq[[pn]]; val <- ucv(suppressWarnings(as.numeric(val)[1]), q); rg <- ucv(rg, q)
+      if (!is.null(units[[q]])) unit <- u_lab(q, unit = units[[q]])
+    }
+    rows[[length(rows) + 1]] <<- data.frame(
+      Category = cat, Parameter = LAB[[pn]] %|NA|% pn, Value = fmt_val(val),
+      Range = pu_fmt_range(rg[1], rg[2], fmt_val),
+      Unit = unit, Source = source_of(pn, suppressWarnings(as.numeric(val)[1])),
+      stringsAsFactors = FALSE, check.names = FALSE)
+  }
 
   crit_all <- pares$Critical
   # Phase-Transition
@@ -174,7 +252,10 @@ solchar_export_tables <- function(gcm_results, i18n) {
   list(
     identity = list(name = id_get("Name"), cas = id_get("CAS"), smiles = id_get("SMILES"),
                     mw = if (isTRUE(is.finite(mw))) mw else NA_real_),
-    sol_ref  = list(T = rT, P = rP),
+    # reference state in the display units (+ their labels when converted; NULL = degC / bar)
+    sol_ref  = list(T = ucv(rT, "T"), P = ucv(rP, "P")),
+    unit_lab = if (!is.null(units)) list(T = if (!identical(units$T %||% "C", "C")) u_lab("T", unit = units$T),
+                                         P = if (!identical(units$P %||% "bar", "bar")) u_lab("P", unit = units$P)),
     params   = params,
     groups   = groups,
     colmaps  = colmaps,
@@ -278,9 +359,9 @@ build_solchar_pdf_report <- function(export, i18n, file, company = "supeRcrit", 
   # One table per property category, in card order
   if (!is.null(export$params) && nrow(export$params)) {
     cont <- t("continued")
-    hdr  <- c(t("Parameter"), t("Value"), t("Unit"), t("Source"))
+    hdr  <- c(t("Parameter"), t("Value"), t("90% range"), t("Unit"), t("Source"))
     for (cat in unique(export$params$Category)) {
-      sub <- export$params[export$params$Category == cat, c("Parameter", "Value", "Unit", "Source"), drop = FALSE]
+      sub <- export$params[export$params$Category == cat, c("Parameter", "Value", "Range", "Unit", "Source"), drop = FALSE]
       colnames(sub) <- hdr
       # bold rows whose value is an experimental DB measurement (the most trustworthy)
       bold <- export$params$Source[export$params$Category == cat] == t("experimental (DB)")
@@ -289,10 +370,14 @@ build_solchar_pdf_report <- function(export, i18n, file, company = "supeRcrit", 
     # reference-state note when a Chrastil solubility is present
     if (any(grepl("Chrastil", export$params$Category)))
       blocks <- c(blocks, list(rp_paragraph_block(
-        sprintf(t("Chrastil scCO₂ solubility is evaluated at %g °C and %g bar."), export$sol_ref$T, export$sol_ref$P),
+        solchar_sub_units(sprintf(t("Chrastil scCO₂ solubility is evaluated at %g °C and %g bar."), export$sol_ref$T, export$sol_ref$P),
+                          plab = export$unit_lab$P, tlab = export$unit_lab$T),
         size = 9, col = pal$muted, keep_prev = TRUE)))
     blocks <- c(blocks, list(rp_paragraph_block(
       t("Source legend: experimental (DB) = measured value from the database; GCM estimate = group-contribution prediction; ML estimate = machine-learning prediction; user value = entered manually; Rough = uses uncalibrated groups, treat with caution."),
+      size = 8, col = pal$muted, keep_prev = TRUE)),
+      list(rp_paragraph_block(
+      t("90% range: the band that held 90% of the method's errors on its validation compounds (signed quantiles of measured minus predicted, so a biased method gets an off-centre band). It is an empirical error range, not a guarantee: compounds unlike the validation set can fall outside it. Not shown for experimental or user values, or where the method was not validated."),
       size = 8, col = pal$muted, keep_prev = TRUE)))
   }
 
@@ -361,12 +446,13 @@ solchar_write_csv <- function(export, i18n, file) {
   wln(paste0(q(t("CAS")), ",", q(id$cas)))
   wln(paste0("SMILES,", q(id$smiles)))
   wln(paste0(q(t("Molecular weight")), ",", if (isTRUE(is.finite(id$mw))) formatC(id$mw, format = "f", digits = 2) else ""))
-  wln(paste0(q(t("Chrastil reference state")), ",", q(sprintf("%g °C / %g bar", export$sol_ref$T, export$sol_ref$P))))
+  wln(paste0(q(t("Chrastil reference state")), ",", q(sprintf("%g %s / %g %s", export$sol_ref$T, export$unit_lab$T %||% "°C", export$sol_ref$P, export$unit_lab$P %||% "bar"))))
   wln("")
   # predicted parameters
   if (!is.null(export$params) && nrow(export$params)) {
     df <- export$params
-    colnames(df) <- c(t("Category"), t("Parameter"), t("Value"), t("Unit"), t("Source"))
+    df <- df[, intersect(c("Category", "Parameter", "Value", "Range", "Unit", "Source"), names(df)), drop = FALSE]
+    colnames(df) <- c(t("Category"), t("Parameter"), t("Value"), if ("Range" %in% names(df)) t("90% range"), t("Unit"), t("Source"))
     wdf(df)
   }
   # group contributions (one section per method)

@@ -1694,6 +1694,11 @@
       "en": "Not in the openCOSMO-RS-Phi set (skipped): %s",
       "ru": "Отсутствуют в наборе openCOSMO-RS-Phi (пропущены): %s",
       "tr": "openCOSMO-RS-Phi setinde yok (atlandı): %s"
+    },
+    {
+      "en": "Added '%s' from Solute Characterization as the solute (COSMO-SAC, CHAOS database).",
+      "ru": "«%s» добавлено из характеризации растворенного вещества как растворяемое вещество (COSMO-SAC, база данных CHAOS).",
+      "tr": "'%s' Çözünen Madde Karakterizasyonundan çözünen madde olarak eklendi (COSMO-SAC, CHAOS veritabanı)."
     }
   ]
 }

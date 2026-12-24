@@ -388,8 +388,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // gceos_column_ns
-List gceos_column_ns(int N, NumericVector Tvec, double P, NumericMatrix f, NumericMatrix l_in, NumericMatrix v_in, NumericMatrix dmat, NumericVector q, NumericMatrix nu, List glist, List dglist, NumericMatrix alpha, double R, int sidx0, double reflux, int max_iter, double tol, double refl_damp);
-RcppExport SEXP _supeRcrit_gceos_column_ns(SEXP NSEXP, SEXP TvecSEXP, SEXP PSEXP, SEXP fSEXP, SEXP l_inSEXP, SEXP v_inSEXP, SEXP dmatSEXP, SEXP qSEXP, SEXP nuSEXP, SEXP glistSEXP, SEXP dglistSEXP, SEXP alphaSEXP, SEXP RSEXP, SEXP sidx0SEXP, SEXP refluxSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP refl_dampSEXP) {
+List gceos_column_ns(int N, NumericVector Tvec, double P, NumericMatrix f, NumericMatrix l_in, NumericMatrix v_in, NumericMatrix dmat, NumericVector q, NumericMatrix nu, List glist, List dglist, NumericMatrix alpha, double R, int sidx0, double reflux, int max_iter, double tol, double refl_damp, Nullable<NumericMatrix> numu, Nullable<List> Delta0list);
+RcppExport SEXP _supeRcrit_gceos_column_ns(SEXP NSEXP, SEXP TvecSEXP, SEXP PSEXP, SEXP fSEXP, SEXP l_inSEXP, SEXP v_inSEXP, SEXP dmatSEXP, SEXP qSEXP, SEXP nuSEXP, SEXP glistSEXP, SEXP dglistSEXP, SEXP alphaSEXP, SEXP RSEXP, SEXP sidx0SEXP, SEXP refluxSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP refl_dampSEXP, SEXP numuSEXP, SEXP Delta0listSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -411,7 +411,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< double >::type refl_damp(refl_dampSEXP);
-    rcpp_result_gen = Rcpp::wrap(gceos_column_ns(N, Tvec, P, f, l_in, v_in, dmat, q, nu, glist, dglist, alpha, R, sidx0, reflux, max_iter, tol, refl_damp));
+    Rcpp::traits::input_parameter< Nullable<NumericMatrix> >::type numu(numuSEXP);
+    Rcpp::traits::input_parameter< Nullable<List> >::type Delta0list(Delta0listSEXP);
+    rcpp_result_gen = Rcpp::wrap(gceos_column_ns(N, Tvec, P, f, l_in, v_in, dmat, q, nu, glist, dglist, alpha, R, sidx0, reflux, max_iter, tol, refl_damp, numu, Delta0list));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -568,7 +570,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_supeRcrit_gceos_flash_cpp", (DL_FUNC) &_supeRcrit_gceos_flash_cpp, 15},
     {"_supeRcrit_gceos_stage_flashK", (DL_FUNC) &_supeRcrit_gceos_stage_flashK, 15},
     {"_supeRcrit_gceos_flash3", (DL_FUNC) &_supeRcrit_gceos_flash3, 13},
-    {"_supeRcrit_gceos_column_ns", (DL_FUNC) &_supeRcrit_gceos_column_ns, 18},
+    {"_supeRcrit_gceos_column_ns", (DL_FUNC) &_supeRcrit_gceos_column_ns, 20},
     {"_supeRcrit_ocrsphi_export_profile_cpp", (DL_FUNC) &_supeRcrit_ocrsphi_export_profile_cpp, 2},
     {"_supeRcrit_ocrsphi_psat_cpp", (DL_FUNC) &_supeRcrit_ocrsphi_psat_cpp, 5},
     {"_supeRcrit_ocrsphi_psat_prof_cpp", (DL_FUNC) &_supeRcrit_ocrsphi_psat_prof_cpp, 5},

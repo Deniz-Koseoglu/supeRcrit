@@ -16,7 +16,10 @@ doe_desir(
   optmet = "nlopt",
   kmed = NA,
   export = "none",
-  silent = FALSE
+  silent = FALSE,
+  seed = NA,
+  importance = rep(1, length(mods)),
+  cost = NULL
 )
 }
 \arguments{
@@ -60,6 +63,23 @@ May be set to a specific integer, \code{"auto"} for automatic choice of appropri
 
 \item{silent}{A \code{logical} specifying whether useful updates in the console during processing should be suppressed.
 Defaults to \code{FALSE}.}
+
+\item{seed}{Optional integer seed for the random optimisation starting points, for reproducible results
+(the global random-number state is restored afterwards). Defaults to \code{NA} (not seeded).}
+
+\item{importance}{A positive \code{numeric} vector of response importances (Design-Expert style, usually 1 to 5),
+one per response in the same order as \code{dsrng} (or named by response), or a single value for all. The overall
+desirability becomes the weighted geometric mean \eqn{D = (\prod d_i^{w_i})^{1/\sum w_i}}. Defaults to equal
+importances (\code{rep(1, length(mods))}), which gives the unweighted geometric mean (unchanged results).}
+
+\item{cost}{Optional cost-of-manufacturing objective, added as one more desirability term: a \code{list} with
+\code{fun} (a function of the real factor values, usually from \code{\link{doe_cost_objective}}), \code{goal}
+(\code{"min"}, default), \code{limits} (\code{c(low, high)}: full desirability at or below \code{low}, none at or
+above \code{high}), optional \code{weights} (shape weight, 0.1-10; default 1), \code{importance} (default 1),
+\code{name} (default \code{"SC_per_kg"}) and \code{yield_response} (defaults to the function's attribute; when it
+names one of the responses, its predicted value is passed to \code{fun} as the yield). Design factors absent from
+every model are not optimised: for the cost they are held at the centre of their design range.
+Defaults to \code{NULL} (no cost term; results identical to a run without it).}
 }
 \value{
 A named \code{list} containing the following elements:
@@ -74,6 +94,17 @@ responses, as well as corresponding individual and overall desirability values.
 including individual and overall desirabilities.
 \item \strong{$unique_solutions}: A \code{data.frame} of statistically unique solutions derived from \code{$output_data}.
 \item \strong{$call}: The function call.
+\item \strong{$cost}: (\strong{only} when \code{cost} is given) the cost settings (\code{name}, \code{goal},
+\code{limits}, \code{weights}, \code{importance}, \code{yield_response}, \code{factor_map}, \code{method},
+\code{held}) and the cost function \code{fun}. The predicted cost and its desirability (\code{di_<name>}) are
+then also columns of \code{$orig_data}, \code{$output_data} and \code{$unique_solutions}, and the cost appears as
+the last row of \code{$response_lims}.
+\item \strong{$categorical}, \strong{$combination_summary}, \strong{$by_combination}: (\strong{only} with categorical
+factors) a \code{data.frame} of the categorical factors and their levels; the best solution of every level
+combination (levels, overall desirability \code{DO}, factor values, predicted responses, number of unique solutions
+and a \code{status} that is \code{"ok"} or the error message), ranked by \code{DO}; and the full numeric
+\code{doe_desir} result of each combination (named \code{"<factor>=<level>, ..."}, with its \code{$levels}). The
+level columns also appear in \code{$orig_data}, \code{$output_data} and \code{$unique_solutions}.
 }
 }
 \description{
@@ -120,7 +151,21 @@ The \strong{overall} desirability \eqn{OD} may then be calculated by taking the 
 
 \deqn{OD = (d_1 \times d_2 \times ... \times d_k)^{1/k}}
 
+When response \code{importance} values \eqn{w_i} are given, the weighted geometric mean of Derringer and Suich (1980)
+is used instead: \eqn{OD = (d_1^{w_1} \times ... \times d_k^{w_k})^{1/\sum w_i}}. Importance (how much a response
+matters relative to the others) is distinct from the shape weights \code{wts}, which change the curvature of each
+individual desirability function.
+
 Both individual and overall desirability may be optimized using \strong{non-linear techniques}.
+
+\strong{Categorical factors.} When any model in \code{mods} was fitted with categorical factors (see the
+\code{cat_facs} argument of \code{\link{doe_analyze}}), every combination of their levels is optimised separately:
+each model is conditioned on the combination with \code{\link{doe_cat_condition}} (a factor shared by several
+responses takes the same level in all of them) and the numeric optimisation above is run on the conditioned models
+(with the same \code{seed} for every combination). The solutions of all combinations are pooled and ranked by
+overall desirability; the categorical levels are added as extra columns named after the factors. Ranges in
+\code{frng} apply to the numeric factors only. Models without categorical factors give exactly the same results as
+before.
 }
 \examples{
 # Calculate overall desirability among 3 responses

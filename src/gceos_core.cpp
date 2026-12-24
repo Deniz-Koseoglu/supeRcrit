@@ -792,14 +792,18 @@ static bool gesv(int n, int k, std::vector<double>& A, std::vector<double>& B) {
 //' GC-EOS Naphtali-Sandholm column solver (isothermal, isobaric). Inputs are the
 //' external component feed flows f(j,i), the initial component flows l_in/v_in,
 //' the solvent index sidx0 (0-based, -1 if none) and reflux ratio. Returns the
-//' converged l, v, K matrices plus status/iters/residual.
+//' converged l, v, K matrices plus status/iters/residual. GCA-EOS association:
+//' numu (na x NC site counts, T-independent) and Delta0list (one na x na strength
+//' matrix per stage, since Delta0 depends on the stage temperature); both NULL
+//' for plain GC-EOS.
 //' @noRd
 // [[Rcpp::export]]
 List gceos_column_ns(int N, NumericVector Tvec, double P, NumericMatrix f,
     NumericMatrix l_in, NumericMatrix v_in,
     NumericMatrix dmat, NumericVector q, NumericMatrix nu, List glist,
     List dglist, NumericMatrix alpha, double R, int sidx0, double reflux,
-    int max_iter = 200, double tol = 1e-8, double refl_damp = 0.1) {
+    int max_iter = 200, double tol = 1e-8, double refl_damp = 0.1,
+    Nullable<NumericMatrix> numu = R_NilValue, Nullable<List> Delta0list = R_NilValue) {
   const int nc = f.ncol();
   const int m  = 2*nc;
   // state component flows
@@ -841,19 +845,25 @@ List gceos_column_ns(int N, NumericVector Tvec, double P, NumericMatrix f,
       NumericVector dj = dmat(j,_);
       NumericMatrix gj  = as<NumericMatrix>(glist[j]);
       NumericMatrix dgj = as<NumericMatrix>(dglist[j]);
+      // association inputs of this stage (none for plain GC-EOS)
+      Nullable<NumericMatrix> Dj = R_NilValue;
+      if (numu.isNotNull() && Delta0list.isNotNull()) {
+        List dl(Delta0list);
+        if (j < dl.size() && !Rf_isNull(dl[j])) Dj = Nullable<NumericMatrix>(static_cast<SEXP>(dl[j]));
+      }
       NumericVector xj(nc), yj(nc);
       for(int i=0;i<nc;i++){ xj[i]=l[j][i]/L[j]; yj[i]=v[j][i]/Vt[j]; }
       std::fill(dKL[j].begin(),dKL[j].end(),0.0);
       std::fill(dKV[j].begin(),dKV[j].end(),0.0);
-      double VL = gceos_vroot(Tj,P,xj,dj,q,nu,gj,dgj,alpha,R,0, R_NilValue,R_NilValue, VLc[j]);
-      double VV = gceos_vroot(Tj,P,yj,dj,q,nu,gj,dgj,alpha,R,1, R_NilValue,R_NilValue, VVc[j]);
+      double VL = gceos_vroot(Tj,P,xj,dj,q,nu,gj,dgj,alpha,R,0, numu,Dj, VLc[j]);
+      double VV = gceos_vroot(Tj,P,yj,dj,q,nu,gj,dgj,alpha,R,1, numu,Dj, VVc[j]);
       if(!NumericVector::is_na(VL)) VLc[j]=VL;
       if(!NumericVector::is_na(VV)) VVc[j]=VV;
       bool okroots = !NumericVector::is_na(VL) && !NumericVector::is_na(VV);
       bool triv = false;
       if (okroots) {
-        NumericVector lpL0 = gceos_lnphi(Tj,VL,xj,dj,q,nu,gj,dgj,alpha,R);
-        NumericVector lpV0 = gceos_lnphi(Tj,VV,yj,dj,q,nu,gj,dgj,alpha,R);
+        NumericVector lpL0 = gceos_lnphi(Tj,VL,xj,dj,q,nu,gj,dgj,alpha,R,numu,Dj);
+        NumericVector lpV0 = gceos_lnphi(Tj,VV,yj,dj,q,nu,gj,dgj,alpha,R,numu,Dj);
         double tr=0;
         for(int i=0;i<nc;i++){ double Ki=std::exp(lpL0[i]-lpV0[i]); if(std::isfinite(Ki)&&Ki>0) K[j][i]=Ki; tr+=std::fabs(lpL0[i]-lpV0[i]); }
         if (tr < 1e-2) triv = true;
@@ -863,8 +873,8 @@ List gceos_column_ns(int N, NumericVector Tvec, double P, NumericMatrix f,
           for(int i=0;i<nc;i++) xp[i]=l[j][i];
           xp[k]+=h; for(int i=0;i<nc;i++) Lp+=xp[i];
           for(int i=0;i<nc;i++) xp[i]/=Lp;
-          double VLp=gceos_vroot(Tj,P,xp,dj,q,nu,gj,dgj,alpha,R,0, R_NilValue,R_NilValue, VL);
-          if(!NumericVector::is_na(VLp)){ NumericVector lpp=gceos_lnphi(Tj,VLp,xp,dj,q,nu,gj,dgj,alpha,R);
+          double VLp=gceos_vroot(Tj,P,xp,dj,q,nu,gj,dgj,alpha,R,0, numu,Dj, VL);
+          if(!NumericVector::is_na(VLp)){ NumericVector lpp=gceos_lnphi(Tj,VLp,xp,dj,q,nu,gj,dgj,alpha,R,numu,Dj);
             for(int i=0;i<nc;i++) dKL[j][i*nc+k]=(lpp[i]-lpL0[i])/h; }
         }
         // d ln(phi^V_i)/d v_k  (perturb a vapor flow)
@@ -873,15 +883,15 @@ List gceos_column_ns(int N, NumericVector Tvec, double P, NumericMatrix f,
           for(int i=0;i<nc;i++) yp[i]=v[j][i];
           yp[k]+=h; for(int i=0;i<nc;i++) Vp+=yp[i];
           for(int i=0;i<nc;i++) yp[i]/=Vp;
-          double VVp=gceos_vroot(Tj,P,yp,dj,q,nu,gj,dgj,alpha,R,1, R_NilValue,R_NilValue, VV);
-          if(!NumericVector::is_na(VVp)){ NumericVector lpp=gceos_lnphi(Tj,VVp,yp,dj,q,nu,gj,dgj,alpha,R);
+          double VVp=gceos_vroot(Tj,P,yp,dj,q,nu,gj,dgj,alpha,R,1, numu,Dj, VV);
+          if(!NumericVector::is_na(VVp)){ NumericVector lpp=gceos_lnphi(Tj,VVp,yp,dj,q,nu,gj,dgj,alpha,R,numu,Dj);
             for(int i=0;i<nc;i++) dKV[j][i*nc+k]=(lpp[i]-lpV0[i])/h; }
         }
       }
       if (!okroots || triv) {                 // root failure / trivial -> robust flash, K frozen (dK=0)
         NumericVector zj(nc), Kprev(nc);
         for(int i=0;i<nc;i++){ zj[i]=l[j][i]+v[j][i]; Kprev[i]=K[j][i]; }
-        NumericVector Kfl = gceos_stage_flashK(Tj,P,zj,Kprev,dj,q,nu,gj,dgj,alpha,R,4,1e-4);
+        NumericVector Kfl = gceos_stage_flashK(Tj,P,zj,Kprev,dj,q,nu,gj,dgj,alpha,R,4,1e-4,numu,Dj);
         if (!NumericVector::is_na(Kfl[0])) for(int i=0;i<nc;i++) if(std::isfinite(Kfl[i])&&Kfl[i]>0) K[j][i]=Kfl[i];
         std::fill(dKL[j].begin(),dKL[j].end(),0.0);
         std::fill(dKV[j].begin(),dKV[j].end(),0.0);

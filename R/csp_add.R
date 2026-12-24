@@ -3,10 +3,10 @@
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Adds a compound to the CSP solid-solubility model (csp_solubility()) from a PROPER QM/COSMO sigma
 # profile, fitting the CSP EoS parameters from group-contribution critical properties. New compounds
-# persist to a per-user store (tools::R_user_dir) that csp_dataset() merges OVER the bundled 256-set.
+# persist to a per-user store (tools::R_user_dir) that csp_dataset() merges OVER the bundled set (978 compounds).
 #
 # SCALE CONSISTENCY (critical): the sigma profile MUST be computed on the SAME QM/COSMO level as the
-# bundled CO2 profile and the 256 LVPP compounds -- i.e. the JCOSMO "CSP(2019)" set. Generate it with
+# bundled CO2 profile and the bundled LVPP compounds -- i.e. the JCOSMO "CSP(2019)" set. Generate it with
 # JCOSMO / the open LVPP database (github.com/lvpp/sigma, NWChem-COSMO) and export via JCOSMO's
 # ExportProf, which csp_load_typed() parses. A profile from a different QM level (e.g. an ORCA
 # def2-TZVPD openCOSMO-RS profile) is on a different scale and mixing it with the bundled CO2 profile
@@ -93,7 +93,7 @@
 #' bundled set, so it is available to \code{csp_solubility()} by name in this and future sessions.
 #'
 #' @section Scale consistency: the profile MUST be on the same QM/COSMO level as the bundled CO2
-#'   profile and the 256 LVPP compounds (JCOSMO "CSP(2019)"). Generate it with JCOSMO / the open LVPP
+#'   profile and the bundled LVPP compounds (JCOSMO "CSP(2019)"). Generate it with JCOSMO / the open LVPP
 #'   database (\url{https://github.com/lvpp/sigma}, NWChem-COSMO) and export with JCOSMO's ExportProf.
 #'   A profile from a different level of theory is on a different scale and is not consistent with the
 #'   bundled CO2 profile.

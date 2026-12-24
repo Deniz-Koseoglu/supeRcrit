@@ -236,7 +236,7 @@ eos_column_server <- function(input, output, session, defaults, i18n, tablang, e
         list(name = cc$name %||% "component",
              data = list(name = cc$name, model = cc$model %||% "gceos", smiles = cc$smiles %||% "",
                          cas = cc$cas %||% "", groups = as.list(cc$groups), Tc = cc$Tc, Tb = cc$Tb %||% NA, dc = cc$dc,
-                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = "0.9.0")))
+                         metadata = list(created_date = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), app_version = as.character(utils::packageVersion("supeRcrit")))))
       })
     }))
 

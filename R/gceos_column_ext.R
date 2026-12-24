@@ -23,8 +23,10 @@
 #' @param N,T,P,comps,FL,zL,zV,feedL,feedV,solvent,model Column definition, as in
 #'   \code{\link{gceos_column_ns_solve}}.
 #' @param target Target value of the continuation variable.
-#' @param reflux Reflux ratio (the target reflux if \code{var = "reflux"}, otherwise
-#'   the fixed reflux).
+#' @param reflux Reflux ratio (the fixed reflux when \code{var = "SF"}; ignored when
+#'   \code{var = "reflux"}, where \code{target} is the reflux to reach).
+#' @param FV Solvent (vapour) feed held fixed while the reflux is ramped; required
+#'   when \code{var = "reflux"} (ignored for \code{var = "SF"}, where \code{target} is the S/F).
 #' @param var Continuation variable: \code{"SF"} (solvent-to-feed, i.e. \code{FV},
 #'   default) or \code{"reflux"}.
 #' @param from Starting value of the continuation variable (defaults: \code{SF} ->
@@ -41,19 +43,20 @@
 #' @seealso \code{\link{gceos_column_ns_solve}}
 gceos_column_continuation <- function(N, T, P, comps, FL, zL, zV,
                                       target, reflux = 0, var = c("SF", "reflux"),
-                                      from = NULL, feedL = 1, feedV = N,
+                                      FV = NULL, from = NULL, feedL = 1, feedV = N,
                                       solvent = "CO2", model = "gceos",
                                       n_steps = 12L, min_step = 1e-3,
                                       max_iter = 600L, tol = 1e-8, verbose = FALSE,
                                       init = NULL) {
   var <- match.arg(var)
+  if (var == "reflux" && (is.null(FV) || !is.finite(FV) || FV <= 0))
+    stop("When ramping the reflux (var = \"reflux\"), give the fixed solvent feed 'FV'.", call. = FALSE)
   if (is.null(from)) from <- if (var == "SF") min(20, target) else 0
   solve_at <- function(val, init) {
-    FV <- if (var == "SF") val else target            # when ramping reflux, FV is fixed at target? no:
-    sf <- if (var == "SF") val else target            # SF held at 'target' while reflux ramps
+    fv <- if (var == "SF") val else FV                # S/F ramp: FV is the ramped value; reflux ramp: fixed FV
     rf <- if (var == "reflux") val else reflux
     tryCatch(gceos_column_ns_solve(N, T, P, comps, FL = FL, zL = zL,
-               FV = if (var == "SF") val else target, zV = zV,
+               FV = fv, zV = zV,
                feedL = feedL, feedV = feedV, reflux = rf, solvent = solvent,
                model = model, max_iter = max_iter, tol = tol, init = init),
              error = function(e) NULL)
@@ -206,13 +209,19 @@ gceos_column_energy <- function(N, P, comps, FL, zL, FV, zV, T_init,
     CpLj <- vapply(seq_len(N), function(j) sum((x[j,]/sum(x[j,])) * cp_ig), numeric(1))
     CpVj <- vapply(seq_len(N), function(j) sum((y[j,]/sum(y[j,])) * cp_ig), numeric(1))
     hFL <- hL(feed_TL, zL); hFV <- hV(feed_TV, zV)
-    refl_frac <- reflux/(1 + reflux); Lrefl <- refl_frac * V[1]   # condensed top-vapour reflux
+    # External reflux as in gceos_column_ns_solve: R/(1+R) of the SOLVENT-FREE top condensate returns
+    # to stage 1 (the separator removes the solvent), entering at the top-stage temperature.
+    refl_frac <- reflux/(1 + reflux)
+    sidx_e <- match(solvent, names(comps))
+    yo <- y[1, ]; if (!is.na(sidx_e)) yo[sidx_e] <- 0; so <- sum(yo)
+    Lrefl <- if (reflux > 0 && is.finite(so) && so > 0) refl_frac * V[1] * so else 0
+    HLrefl <- if (Lrefl > 0) hL(Tprof[1], yo / so) else 0
     dTmax <- 0
     for (j in seq_len(N)) {
       # liquid entering from above (reflux at the top), vapour entering from below
       # (nothing below stage N; the solvent enters there as an external feed)
       Lin  <- if (j == 1) Lrefl else L[j-1]
-      HLin <- if (j == 1) HLj[1] else HLj[j-1]                    # reflux ~ top-stage liquid enthalpy
+      HLin <- if (j == 1) HLrefl else HLj[j-1]
       Vin  <- if (j == N) 0 else V[j+1]
       HVin <- if (j == N) 0 else HVj[j+1]
       ein  <- Lin*HLin + Vin*HVin +
@@ -522,9 +531,16 @@ gceos_column_vlle_check <- function(col, T, P, comps, model = "gceos") {
   }
   for (it in seq_len(max_iter)) {
     Xo <- X; Yo <- Y; Lo <- L; Vo <- V
+    # External reflux as in gceos_column_ns_solve: the separator removes the solvent from the top vapour
+    # and returns R/(1+R) of the SOLVENT-FREE condensate to stage 1 as liquid.
+    if (reflux > 0 && !is.na(sidx)) {
+      yo <- Y[1, ]; yo[sidx] <- 0; so <- sum(yo)
+      Lrefl <- if (is.finite(so) && so > 0) V[1] * so * reflux / (1 + reflux) else 0
+      xrefl <- if (is.finite(so) && so > 0) yo / so else Y[1, ]
+    } else { Lrefl <- 0; xrefl <- Y[1, ] }
     for (j in seq_len(N)) {
-      Lin <- if (j == 1) reflux * V[1] else L[j-1]
-      xin <- if (j == 1) Y[1, ] else X[j-1, ]
+      Lin <- if (j == 1) Lrefl else L[j-1]
+      xin <- if (j == 1) xrefl else X[j-1, ]
       Vin <- if (j == N) 0 else V[j+1]              # solvent enters at feedV as external feed f[]
       yin <- if (j == N) rep(0, nc) else Y[j+1, ]
       fin <- Lin*xin + Vin*yin + f[j, ]
@@ -674,10 +690,15 @@ gceos_column_vlle <- function(N, T, P, comps, FL, zL, FV, zV,
     warning("Column is predominantly single-phase (miscible) at these conditions: ",
             "no two-phase separation. Lower the solvent ratio or pressure (or revise d_c).",
             call. = FALSE)
-  refl_frac <- reflux/(1 + reflux); Eprod <- V[1]*(1 - refl_frac)
   yx <- Y[1, ]; yx[sidx] <- 0; ye <- if (is.finite(sum(yx)) && sum(yx) > 0) yx/sum(yx) else yx*NA
-  recovery <- if (is.finite(Eprod) && all(is.finite(Y[1, ])))
-                pmin((Eprod*Y[1, ]) / (Ftot + 1e-30), 1) else rep(NA_real_, nc)
+  if (reflux > 0) {                                 # solvent-free extract product, as in gceos_column_ns_solve
+    Eprod <- V[1]*sum(yx)/(1 + reflux)
+    recovery <- if (is.finite(Eprod) && all(is.finite(ye))) pmin((Eprod*ye) / (Ftot + 1e-30), 1) else rep(NA_real_, nc)
+  } else {
+    Eprod <- V[1]
+    recovery <- if (is.finite(Eprod) && all(is.finite(Y[1, ])))
+                  pmin((Eprod*Y[1, ]) / (Ftot + 1e-30), 1) else rep(NA_real_, nc)
+  }
   list(x = X, y = Y, L = L, V = V, nphase = res$npv, x2 = X2, beta_L2 = res$bL2,
        extract = list(comp = stats::setNames(ye, nms), E = Eprod, reflux = reflux),
        raffinate = list(x = stats::setNames(X[N, ], nms), L = L[N]),

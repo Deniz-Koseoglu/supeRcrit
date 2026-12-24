@@ -12,7 +12,9 @@ desir_opt(
   obj,
   eqtype = "coded",
   opt = "min",
-  optype = "single"
+  optype = "single",
+  imp = NULL,
+  cost = NULL
 )
 }
 \arguments{
@@ -34,11 +36,18 @@ and maximum limits for that response.}
 One of \code{"min"}, \code{"max"}, or \code{"none"} (default).}
 
 \item{optype}{A \strong{deprecated} character value (either the default \code{"single"} or \code{"multi"})}
+
+\item{imp}{Optional \code{numeric} vector of response importances for the weighted geometric mean
+\eqn{(\prod d_i^{w_i})^{1/\sum w_i}}; \code{NULL} (default) gives the unweighted geometric mean.}
+
+\item{cost}{Optional internal cost specification prepared by \code{\link{doe_desir}} (from its \code{cost}
+argument); adds the cost of manufacturing as one more desirability term. \code{NULL} (default): no cost term.}
 }
 \value{
 If \code{opt != "none"}, the final desirability is returned as a single \code{numeric} value.
 Otherwise, a \code{list} containing optimized responses (\code{$resp}), corresponding desirability function
 values (\code{$di}), and the overall desirability calculated via a geometric mean (\code{$do}) is returned.
+With a cost term, the predicted cost and its desirability are the last elements of \code{$resp} and \code{$di}.
 }
 \description{
 Part of the \code{\link{doe_desir}} workflow.

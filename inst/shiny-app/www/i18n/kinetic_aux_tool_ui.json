@@ -209,6 +209,236 @@
                   "en": "OK",
                   "ru": "OK",
                   "tr": "Tamam"
-            }
-      ]
+            },
+    {
+      "en": "Subcritical Water Properties",
+      "ru": "Свойства субкритической воды",
+      "tr": "Subkritik Su Özellikleri"
+    },
+    {
+      "en": "Set the temperature range and pressure, then click Calculate Properties.",
+      "ru": "Задайте диапазон температур и давление, затем нажмите «Рассчитать свойства».",
+      "tr": "Sıcaklık aralığını ve basıncı ayarlayın, ardından Özellikleri Hesapla'ya tıklayın."
+    },
+    {
+      "en": "Step (°C)",
+      "ru": "Шаг (°C)",
+      "tr": "Adım (°C)"
+    },
+    {
+      "en": "Saturation",
+      "ru": "Насыщение",
+      "tr": "Doyma"
+    },
+    {
+      "en": "Fixed",
+      "ru": "Фиксированное",
+      "tr": "Sabit"
+    },
+    {
+      "en": "Calculate Properties",
+      "ru": "Рассчитать свойства",
+      "tr": "Özellikleri Hesapla"
+    },
+    {
+      "en": "liquid",
+      "ru": "жидкость",
+      "tr": "sıvı"
+    },
+    {
+      "en": "not liquid (temperature)",
+      "ru": "не жидкость (температура)",
+      "tr": "sıvı değil (sıcaklık)"
+    },
+    {
+      "en": "above the critical pressure",
+      "ru": "выше критического давления",
+      "tr": "kritik basıncın üzerinde"
+    },
+    {
+      "en": "steam (below saturation pressure)",
+      "ru": "пар (ниже давления насыщения)",
+      "tr": "buhar (doyma basıncının altında)"
+    },
+    {
+      "en": "too close to the critical point",
+      "ru": "слишком близко к критической точке",
+      "tr": "kritik noktaya çok yakın"
+    },
+    {
+      "en": "Relative permittivity (dielectric constant)",
+      "ru": "Относительная диэлектрическая проницаемость",
+      "tr": "Bağıl geçirgenlik (dielektrik sabiti)"
+    },
+    {
+      "en": "Ionic product, pKw",
+      "ru": "Ионное произведение, pKw",
+      "tr": "İyonik çarpım, pKw"
+    },
+    {
+      "en": "Saturated liquid water",
+      "ru": "Насыщенная жидкая вода",
+      "tr": "Doymuş sıvı su"
+    },
+    {
+      "en": "Liquid water at",
+      "ru": "Жидкая вода при",
+      "tr": "Sıvı su:"
+    },
+    {
+      "en": "Permittivity: Uematsu & Franck (1980); pKw: Bandura & Lvov (2006), IAPWS",
+      "ru": "Проницаемость: Uematsu & Franck (1980); pKw: Bandura & Lvov (2006), IAPWS",
+      "tr": "Geçirgenlik: Uematsu & Franck (1980); pKw: Bandura & Lvov (2006), IAPWS"
+    },
+    {
+      "en": "Red points: organic solvents with the same room-temperature permittivity",
+      "ru": "Красные точки: органические растворители с такой же проницаемостью при комнатной температуре",
+      "tr": "Kırmızı noktalar: oda sıcaklığında aynı geçirgenliğe sahip organik çözücüler"
+    },
+    {
+      "en": "Enter 0 < T min < T max < 373.9 °C and a positive step.",
+      "ru": "Введите 0 < T мин. < T макс. < 373,9 °C и положительный шаг.",
+      "tr": "0 < T min < T maks. < 373,9 °C ve pozitif bir adım girin."
+    },
+    {
+      "en": "At most 200 temperatures: increase the step.",
+      "ru": "Не более 200 температур: увеличьте шаг.",
+      "tr": "En fazla 200 sıcaklık: adımı artırın."
+    },
+    {
+      "en": "Enter a pressure between 1 and 220 bar.",
+      "ru": "Введите давление от 1 до 220 бар.",
+      "tr": "1 ile 220 bar arasında bir basınç girin."
+    },
+    {
+      "en": "Calculating water properties...",
+      "ru": "Расчёт свойств воды...",
+      "tr": "Su özellikleri hesaplanıyor..."
+    },
+    {
+      "en": "Error calculating water properties:",
+      "ru": "Ошибка расчёта свойств воды:",
+      "tr": "Su özellikleri hesaplanırken hata:"
+    },
+    {
+      "en": "Water is not liquid at any of these states (check the pressure).",
+      "ru": "Ни в одном из этих состояний вода не является жидкостью (проверьте давление).",
+      "tr": "Su bu durumların hiçbirinde sıvı değil (basıncı kontrol edin)."
+    },
+    {
+      "en": "Hansen solubility parameters",
+      "ru": "Параметры растворимости Хансена",
+      "tr": "Hansen çözünürlük parametreleri"
+    },
+    {
+      "en": "Equivalent solvent: organic solvent with the closest room-temperature permittivity (polarity analogy only).",
+      "ru": "Эквивалентный растворитель: органический растворитель с ближайшей проницаемостью при комнатной температуре (только аналогия по полярности).",
+      "tr": "Eşdeğer çözücü: oda sıcaklığındaki geçirgenliği en yakın organik çözücü (yalnızca polarite benzetmesi)."
+    },
+    {
+      "en": "Water is not liquid over the requested temperature range at this pressure.",
+      "ru": "При этом давлении вода не является жидкостью в заданном диапазоне температур.",
+      "tr": "Bu basınçta su, istenen sıcaklık aralığında sıvı değil."
+    },
+    {
+      "en": "Fixed pressure for the whole temperature range (1-220 bar). The water must stay liquid: points below the saturation pressure are flagged.",
+      "ru": "Фиксированное давление для всего диапазона температур (1–220 бар). Вода должна оставаться жидкой: точки ниже давления насыщения помечаются.",
+      "tr": "Tüm sıcaklık aralığı için sabit basınç (1-220 bar). Su sıvı kalmalıdır: doyma basıncının altındaki noktalar işaretlenir."
+    },
+    {
+      "en": "Lowest temperature of the table (above 0 °C).",
+      "ru": "Нижняя температура таблицы (выше 0 °C).",
+      "tr": "Tablonun en düşük sıcaklığı (0 °C'nin üzerinde)."
+    },
+    {
+      "en": "Highest temperature of the table (below the critical temperature, 373.9 °C).",
+      "ru": "Верхняя температура таблицы (ниже критической температуры 373,9 °C).",
+      "tr": "Tablonun en yüksek sıcaklığı (kritik sıcaklık olan 373,9 °C'nin altında)."
+    },
+    {
+      "en": "Temperature step of the table.",
+      "ru": "Шаг температуры в таблице.",
+      "tr": "Tablonun sıcaklık adımı."
+    },
+    {
+      "en": "Saturation: the liquid at its own vapour pressure (at least 1 atm). Fixed: one pressure for all temperatures.",
+      "ru": "Насыщение: жидкость при собственном давлении паров (не менее 1 атм). Фиксированное: одно давление для всех температур.",
+      "tr": "Doyma: kendi buhar basıncındaki sıvı (en az 1 atm). Sabit: tüm sıcaklıklar için tek basınç."
+    },
+    {
+      "en": "Glycerol",
+      "ru": "Глицерин",
+      "tr": "Gliserol"
+    },
+    {
+      "en": "DMSO",
+      "ru": "ДМСО",
+      "tr": "DMSO"
+    },
+    {
+      "en": "Ethylene glycol",
+      "ru": "Этиленгликоль",
+      "tr": "Etilen glikol"
+    },
+    {
+      "en": "Acetonitrile",
+      "ru": "Ацетонитрил",
+      "tr": "Asetonitril"
+    },
+    {
+      "en": "1-Propanol",
+      "ru": "1-Пропанол",
+      "tr": "1-Propanol"
+    },
+    {
+      "en": "2-Propanol",
+      "ru": "2-Пропанол",
+      "tr": "2-Propanol"
+    },
+    {
+      "en": "1-Butanol",
+      "ru": "1-Бутанол",
+      "tr": "1-Bütanol"
+    },
+    {
+      "en": "Dichloromethane",
+      "ru": "Дихлорметан",
+      "tr": "Diklorometan"
+    },
+    {
+      "en": "Tetrahydrofuran",
+      "ru": "Тетрагидрофуран",
+      "tr": "Tetrahidrofuran"
+    },
+    {
+      "en": "Acetic acid",
+      "ru": "Уксусная кислота",
+      "tr": "Asetik asit"
+    },
+    {
+      "en": "Ethyl acetate",
+      "ru": "Этилацетат",
+      "tr": "Etil asetat"
+    },
+    {
+      "en": "Chloroform",
+      "ru": "Хлороформ",
+      "tr": "Kloroform"
+    },
+    {
+      "en": "Diethyl ether",
+      "ru": "Диэтиловый эфир",
+      "tr": "Dietil eter"
+    },
+    {
+      "en": "n-Hexane",
+      "ru": "н-Гексан",
+      "tr": "n-Hekzan"
+    },
+    {
+      "en": "kinetic_aux_tool_water_props_help_en",
+      "ru": "kinetic_aux_tool_water_props_help_ru",
+      "tr": "kinetic_aux_tool_water_props_help_tr"
+    }
+  ]
 }
