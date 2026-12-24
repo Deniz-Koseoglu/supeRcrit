@@ -5,7 +5,11 @@
 rdb_test_env <- function(with_modules = FALSE) {
   for (p in c("shiny", "jsonlite", "ggplot2", "plotly", "withr")) skip_if_not_installed(p)
   skip_if(shiny_app_dir == "", "Shiny app directory not found")
-  withr::local_envvar(R_USER_DATA_DIR = tempfile("rdb_user_"), .local_envir = parent.frame())
+  # Create the folder and store its normalized (long) path. On Windows, tempdir() can be an 8.3 short path
+  # (GitHub runners: C:\Users\RUNNER~1\...), and normalizePath() only expands short names for paths that
+  # exist, so a not-yet-created database file would otherwise not compare equal to its folder.
+  ud <- tempfile("rdb_user_"); dir.create(ud, recursive = TRUE)
+  withr::local_envvar(R_USER_DATA_DIR = normalizePath(ud), .local_envir = parent.frame())
   env <- new.env()
   files <- c("utils/general_helpers.R", "server_modules/run_db_server.R")
   if (with_modules) {
