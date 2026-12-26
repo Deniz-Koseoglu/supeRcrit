@@ -304,6 +304,51 @@
       "en": "Moisture Content was adjusted to the valid range (0\u2013100%).",
       "ru": "Влажность была скорректирована до допустимого диапазона (0\u2013100%).",
       "tr": "Nem İçeriği geçerli aralığa (0\u2013100%) ayarlandı."
+    },
+    {
+      "en": "Bed volume (mL)",
+      "ru": "Объём слоя (мл)",
+      "tr": "Yatak hacmi (mL)"
+    },
+    {
+      "en": "Optional: volume of the packed bed (the extraction cell volume if it is full). With the bed porosity it gives the residence time of water in the bed, which controls thermal degradation in flow-through SWE. Not used by the model fit.",
+      "ru": "Необязательно: объём неподвижного слоя (объём экстракционной ячейки, если она заполнена полностью). Вместе с порозностью слоя даёт время пребывания воды в слое, от которого зависит термическая деградация при проточной SWE. В подгонке модели не используется.",
+      "tr": "İsteğe bağlı: dolgu yatağının hacmi (tamamen doluysa ekstraksiyon hücresinin hacmi). Yatak gözenekliliği ile birlikte suyun yataktaki kalma süresini verir; bu süre sürekli akışlı SWE'de ısıl bozunmayı belirler. Model uydurmada kullanılmaz."
+    },
+    {
+      "en": "Optional inter-particle porosity of the bed (0-1) for the residence time. If empty, 0.4 is assumed.",
+      "ru": "Необязательная межчастичная порозность слоя (0–1) для расчёта времени пребывания. Если не задана, принимается 0,4.",
+      "tr": "Kalma süresi için isteğe bağlı parçacıklar arası yatak gözenekliliği (0-1). Boş bırakılırsa 0,4 kabul edilir."
+    },
+    {
+      "en": "The residence time needs the water density at the extraction conditions: enter the Solvent Density (Advanced Parameters).",
+      "ru": "Для времени пребывания нужна плотность воды при условиях экстракции: введите плотность растворителя (Расширенные параметры).",
+      "tr": "Kalma süresi için ekstraksiyon koşullarındaki su yoğunluğu gereklidir: Çözücü Yoğunluğunu girin (Gelişmiş Parametreler)."
+    },
+    {
+      "en": "Enter the bed volume (Process Parameters) to see the residence time of water in the bed.",
+      "ru": "Введите объём слоя (Параметры процесса), чтобы увидеть время пребывания воды в слое.",
+      "tr": "Suyun yataktaki kalma süresini görmek için yatak hacmini girin (İşlem Parametreleri)."
+    },
+    {
+      "en": "Water residence time in the bed",
+      "ru": "Время пребывания воды в слое",
+      "tr": "Suyun yataktaki kalma süresi"
+    },
+    {
+      "en": "assumed",
+      "ru": "принято",
+      "tr": "varsayılan"
+    },
+    {
+      "en": "Solutes released in the bed stay at the extraction temperature for about this time before they leave the vessel: keep it short compared with their degradation half-life.",
+      "ru": "Вещества, высвобождённые в слое, находятся при температуре экстракции примерно это время, прежде чем покинуть аппарат: оно должно быть малым по сравнению с периодом их полуразложения.",
+      "tr": "Yatakta açığa çıkan çözünenler kabı terk etmeden önce yaklaşık bu süre boyunca ekstraksiyon sıcaklığında kalır: bu süreyi bozunma yarı ömürlerine kıyasla kısa tutun."
+    },
+    {
+      "en": "Example: grape skins, Duba et al. (2015): 10 MPa, 2 mL/min, 2 g of skins in a 100 mL extractor filled with glass beads. Pressure and bed volume were set; the bed porosity is not reported (0.4 assumed).",
+      "ru": "Пример: кожица винограда, Duba et al. (2015): 10 МПа, 2 мл/мин, 2 г кожицы в экстракторе объёмом 100 мл, заполненном стеклянными шариками. Давление и объём слоя установлены; порозность слоя в источнике не указана (принято 0,4).",
+      "tr": "Örnek: üzüm kabuğu, Duba et al. (2015): 10 MPa, 2 mL/dk, cam boncuklarla doldurulmuş 100 mL'lik ekstraktörde 2 g kabuk. Basınç ve yatak hacmi ayarlandı; yatak gözenekliliği kaynakta verilmemiştir (0,4 kabul edildi)."
     }
   ]
 }

@@ -4174,6 +4174,431 @@
       "en": "Could not send the settings:",
       "ru": "Не удалось отправить настройки:",
       "tr": "Ayarlar gönderilemedi:"
+    },
+    {
+      "en": "Global sensitivity (Morris / Sobol)",
+      "ru": "Глобальная чувствительность (Моррис / Соболь)",
+      "tr": "Global duyarlılık (Morris / Sobol)"
+    },
+    {
+      "en": "All selected inputs vary together over their ranges, so interactions are captured. Morris screening ranks the inputs with few model runs; Sobol indices give the share of the output variance due to each input alone (S1) and including its interactions (ST).",
+      "ru": "Все выбранные параметры изменяются одновременно во всём своём диапазоне, поэтому учитываются и их взаимодействия. Скрининг Морриса ранжирует параметры при небольшом числе прогонов модели; индексы Соболя дают долю дисперсии результата, обусловленную каждым параметром отдельно (S1) и вместе с его взаимодействиями (ST).",
+      "tr": "Seçilen tüm girdiler aralıkları boyunca birlikte değiştiğinden etkileşimler de hesaba katılır. Morris taraması girdileri az sayıda model çalıştırmasıyla sıralar; Sobol indeksleri çıktı varyansının her girdinin tek başına (S1) ve etkileşimleriyle birlikte (ST) açıkladığı payı verir."
+    },
+    {
+      "en": "Sobol indices",
+      "ru": "Индексы Соболя",
+      "tr": "Sobol indeksleri"
+    },
+    {
+      "en": "Morris screening",
+      "ru": "Скрининг Морриса",
+      "tr": "Morris taraması"
+    },
+    {
+      "en": "Input ranges",
+      "ru": "Диапазоны параметров",
+      "tr": "Girdi aralıkları"
+    },
+    {
+      "en": "Uniform ±%",
+      "ru": "Равномерно ±%",
+      "tr": "Düzgün ±%"
+    },
+    {
+      "en": "Monte Carlo distributions",
+      "ru": "Распределения Монте-Карло",
+      "tr": "Monte Carlo dağılımları"
+    },
+    {
+      "en": "Base sample size N",
+      "ru": "Размер базовой выборки N",
+      "tr": "Temel örneklem büyüklüğü N"
+    },
+    {
+      "en": "Trajectories r",
+      "ru": "Траектории r",
+      "tr": "Yörünge sayısı r"
+    },
+    {
+      "en": "Grid levels p",
+      "ru": "Уровни сетки p",
+      "tr": "Izgara düzeyleri p"
+    },
+    {
+      "en": "Run global sensitivity",
+      "ru": "Запустить глобальный анализ чувствительности",
+      "tr": "Global duyarlılık analizini çalıştır"
+    },
+    {
+      "en": "Global sensitivity indices",
+      "ru": "Индексы глобальной чувствительности",
+      "tr": "Global duyarlılık indeksleri"
+    },
+    {
+      "en": "Bed porosity (void fraction)",
+      "ru": "Пористость слоя (доля пустот)",
+      "tr": "Yatak gözenekliliği (boşluk oranı)"
+    },
+    {
+      "en": "SWE energy & CO2 footprint",
+      "ru": "Энергопотребление и углеродный след SWE",
+      "tr": "SWE enerji ve CO2 ayak izi"
+    },
+    {
+      "en": "Energy balance of one batch of subcritical water extraction (IAPWS-95 water properties): high-pressure pump, water heater with feed-effluent heat recovery and extract cooler, then removal of the water of the aqueous extract by reverse osmosis, evaporation and drying, converted into electricity, fuel and CO2-equivalent emissions.",
+      "ru": "Энергобаланс одной загрузки экстракции субкритической водой (свойства воды по IAPWS-95): насос высокого давления, нагреватель воды с рекуперацией тепла между входящим и выходящим потоками и охладитель экстракта, затем удаление воды из водного экстракта обратным осмосом, выпариванием и сушкой, с пересчётом в электроэнергию, топливо и выбросы в CO2-эквиваленте.",
+      "tr": "Bir parti subkritik su ekstraksiyonunun enerji dengesi (IAPWS-95 su özellikleri): yüksek basınç pompası, besleme–çıkış ısı geri kazanımlı su ısıtıcısı ve ekstrakt soğutucusu, ardından sulu ekstraktın suyunun ters ozmoz, buharlaştırma ve kurutma ile uzaklaştırılması; elektrik, yakıt ve CO2 eşdeğeri emisyonlara dönüştürülür."
+    },
+    {
+      "en": "Water inlet temperature (°C)",
+      "ru": "Температура воды на входе (°C)",
+      "tr": "Su giriş sıcaklığı (°C)"
+    },
+    {
+      "en": "Water flow (kg/h)",
+      "ru": "Расход воды (кг/ч)",
+      "tr": "Su debisi (kg/sa)"
+    },
+    {
+      "en": "Heating and heat recovery",
+      "ru": "Нагрев и рекуперация тепла",
+      "tr": "Isıtma ve ısı geri kazanımı"
+    },
+    {
+      "en": "Heat recovery (exchanger effectiveness, %)",
+      "ru": "Рекуперация тепла (эффективность теплообменника, %)",
+      "tr": "Isı geri kazanımı (eşanjör etkinliği, %)"
+    },
+    {
+      "en": "Extract cooling temperature (°C)",
+      "ru": "Температура охлаждения экстракта (°C)",
+      "tr": "Ekstrakt soğutma sıcaklığı (°C)"
+    },
+    {
+      "en": "Water removal",
+      "ru": "Удаление воды",
+      "tr": "Su uzaklaştırma"
+    },
+    {
+      "en": "Specific energies are editable indicative values: RO 4–8 kWh/m³ permeate (Alfa Laval); steam economy 0.75–0.95 kg/kg per effect (Hackett 2018); MVR 10–15 kWh/t evaporated (Tetra Pak, GEA); spray drying 3–20 MJ/kg water, mean 4.87 (Baker & McKenzie 2005); freeze drying 2.5–6 kWh/kg water (Delaveau 2020).",
+      "ru": "Удельные энергозатраты — ориентировочные значения, которые можно изменить: обратный осмос 4–8 кВтч/м³ пермеата (Alfa Laval); паровая экономичность 0,75–0,95 кг/кг на корпус (Hackett 2018); МРП 10–15 кВтч/т выпаренной воды (Tetra Pak, GEA); распылительная сушка 3–20 МДж/кг воды, в среднем 4,87 (Baker & McKenzie 2005); сублимационная сушка 2,5–6 кВтч/кг воды (Delaveau 2020).",
+      "tr": "Özgül enerjiler düzenlenebilir gösterge değerlerdir: ters ozmoz 4–8 kWh/m³ permeat (Alfa Laval); etki başına buhar ekonomisi 0,75–0,95 kg/kg (Hackett 2018); MVR 10–15 kWh/t buharlaşan su (Tetra Pak, GEA); püskürtmeli kurutma 3–20 MJ/kg su, ortalama 4,87 (Baker & McKenzie 2005); dondurarak kurutma 2,5–6 kWh/kg su (Delaveau 2020)."
+    },
+    {
+      "en": "Reverse osmosis pre-concentration",
+      "ru": "Предварительное концентрирование обратным осмосом",
+      "tr": "Ters ozmozla ön konsantrasyon"
+    },
+    {
+      "en": "RO concentrate solids (%)",
+      "ru": "Сухие вещества в концентрате ОО (%)",
+      "tr": "TO konsantresi kuru maddesi (%)"
+    },
+    {
+      "en": "RO specific energy (kWh/m³ permeate)",
+      "ru": "Удельные энергозатраты ОО (кВтч/м³ пермеата)",
+      "tr": "TO özgül enerjisi (kWh/m³ permeat)"
+    },
+    {
+      "en": "Evaporation",
+      "ru": "Выпаривание",
+      "tr": "Buharlaştırma"
+    },
+    {
+      "en": "Single-effect",
+      "ru": "Однокорпусное",
+      "tr": "Tek etkili"
+    },
+    {
+      "en": "Multiple-effect",
+      "ru": "Многокорпусное",
+      "tr": "Çok etkili"
+    },
+    {
+      "en": "MVR",
+      "ru": "МРП",
+      "tr": "MVR"
+    },
+    {
+      "en": "Concentrate solids (%)",
+      "ru": "Сухие вещества в концентрате (%)",
+      "tr": "Konsantre kuru maddesi (%)"
+    },
+    {
+      "en": "Number of effects",
+      "ru": "Число корпусов",
+      "tr": "Etki sayısı"
+    },
+    {
+      "en": "Steam economy per effect (kg/kg)",
+      "ru": "Паровая экономичность корпуса (кг/кг)",
+      "tr": "Etki başına buhar ekonomisi (kg/kg)"
+    },
+    {
+      "en": "Heating steam temperature (°C)",
+      "ru": "Температура греющего пара (°C)",
+      "tr": "Isıtma buharı sıcaklığı (°C)"
+    },
+    {
+      "en": "MVR electricity (kWh/t evaporated)",
+      "ru": "Электроэнергия МРП (кВтч/т выпаренной воды)",
+      "tr": "MVR elektriği (kWh/t buharlaşan su)"
+    },
+    {
+      "en": "Drying",
+      "ru": "Сушка",
+      "tr": "Kurutma"
+    },
+    {
+      "en": "Spray dryer",
+      "ru": "Распылительная сушилка",
+      "tr": "Püskürtmeli kurutucu"
+    },
+    {
+      "en": "Freeze dryer",
+      "ru": "Сублимационная сушилка",
+      "tr": "Dondurarak kurutucu"
+    },
+    {
+      "en": "Product moisture (%)",
+      "ru": "Влажность продукта (%)",
+      "tr": "Ürün nemi (%)"
+    },
+    {
+      "en": "Spray dryer heat (MJ/kg water)",
+      "ru": "Тепло распылительной сушилки (МДж/кг воды)",
+      "tr": "Püskürtmeli kurutucu ısısı (MJ/kg su)"
+    },
+    {
+      "en": "Spray dryer electricity (kWh/kg water)",
+      "ru": "Электроэнергия распылительной сушилки (кВтч/кг воды)",
+      "tr": "Püskürtmeli kurutucu elektriği (kWh/kg su)"
+    },
+    {
+      "en": "Freeze dryer electricity (kWh/kg water)",
+      "ru": "Электроэнергия сублимационной сушилки (кВтч/кг воды)",
+      "tr": "Dondurarak kurutucu elektriği (kWh/kg su)"
+    },
+    {
+      "en": "Water removal mass balance",
+      "ru": "Материальный баланс удаления воды",
+      "tr": "Su uzaklaştırma kütle dengesi"
+    },
+    {
+      "en": "Each selected input varies uniformly between its base value minus and plus the variation, all at the same time. With Monte Carlo distributions, the inputs and distributions of the Monte Carlo panel are used instead.",
+      "ru": "Каждый выбранный параметр равномерно изменяется между базовым значением минус и плюс вариация, все одновременно. При выборе распределений Монте-Карло вместо этого используются параметры и распределения панели Монте-Карло.",
+      "tr": "Seçilen her girdi, temel değerinin değişim kadar altı ile üstü arasında düzgün dağılımla ve hepsi aynı anda değişir. Monte Carlo dağılımları seçildiğinde bunun yerine Monte Carlo panelindeki girdiler ve dağılımlar kullanılır."
+    },
+    {
+      "en": "Uniform ±%: each input is uniform between base × (1 − variation) and base × (1 + variation). Monte Carlo distributions: the uncertain inputs and the uniform, triangular or normal distributions set in the Monte Carlo panel.",
+      "ru": "Равномерно ±%: каждый параметр распределён равномерно между базой × (1 − вариация) и базой × (1 + вариация). Распределения Монте-Карло: неопределённые параметры и равномерные, треугольные или нормальные распределения, заданные в панели Монте-Карло.",
+      "tr": "Düzgün ±%: her girdi temel × (1 − değişim) ile temel × (1 + değişim) arasında düzgün dağılır. Monte Carlo dağılımları: Monte Carlo panelinde ayarlanan belirsiz girdiler ve düzgün, üçgen veya normal dağılımlar."
+    },
+    {
+      "en": "Sobol design size: the analysis needs N × (number of inputs + 2) model evaluations. 512 is usually enough for stable total-effect indices; larger N narrows the confidence intervals.",
+      "ru": "Размер плана Соболя: анализ требует N × (число параметров + 2) вычислений модели. Обычно 512 достаточно для устойчивых индексов полного эффекта; большее N сужает доверительные интервалы.",
+      "tr": "Sobol tasarım büyüklüğü: analiz N × (girdi sayısı + 2) model değerlendirmesi gerektirir. Kararlı toplam etki indeksleri için genellikle 512 yeterlidir; daha büyük N güven aralıklarını daraltır."
+    },
+    {
+      "en": "Number of Morris trajectories: r × (number of inputs + 1) model evaluations. 10–50 is typical for screening.",
+      "ru": "Число траекторий Морриса: r × (число параметров + 1) вычислений модели. Для скрининга обычно 10–50.",
+      "tr": "Morris yörünge sayısı: r × (girdi sayısı + 1) model değerlendirmesi. Tarama için tipik olarak 10–50."
+    },
+    {
+      "en": "Number of levels of the Morris grid; the step is p / (2 (p − 1)) of each input range. It must be even (4 to 8 is typical), because only then does the step land on the grid; an odd entry is rounded up.",
+      "ru": "Число уровней сетки Морриса; шаг равен p / (2 (p − 1)) диапазона каждого параметра. Число должно быть чётным (обычно от 4 до 8), так как только тогда шаг попадает на узлы сетки; нечётное значение округляется вверх.",
+      "tr": "Morris ızgarasının düzey sayısı; adım her girdi aralığının p / (2 (p − 1)) kadarıdır. Çift olmalıdır (tipik olarak 4 ile 8 arası), çünkü adım ancak o zaman ızgara noktalarına denk gelir; tek bir değer yukarı yuvarlanır."
+    },
+    {
+      "en": "Fraction of the extractor volume filled by the solvent (inter-particle voids), used only for the residence time. Typical packed beds of milled plant material: 0.3–0.5; estimate as 1 − bulk density / particle density.",
+      "ru": "Доля объёма экстрактора, заполненная растворителем (пустоты между частицами); используется только для времени пребывания. Типичные слои измельчённого растительного сырья: 0,3–0,5; оценка: 1 − насыпная плотность / плотность частиц.",
+      "tr": "Ekstraktör hacminin çözücüyle dolan kesri (tanecikler arası boşluklar); yalnızca kalış süresi için kullanılır. Öğütülmüş bitkisel materyalin tipik dolgu yatakları: 0,3–0,5; 1 − yığın yoğunluğu / tanecik yoğunluğu olarak tahmin edilir."
+    },
+    {
+      "en": "Mass flow of water through the extractor. Filled from the main solvent flow (volumetric flows are converted with the water density at the flow measurement conditions).",
+      "ru": "Массовый расход воды через экстрактор. Заполняется из расхода основного растворителя (объёмные расходы пересчитываются по плотности воды при условиях измерения расхода).",
+      "tr": "Ekstraktörden geçen suyun kütlesel debisi. Ana çözücü debisinden doldurulur (hacimsel debiler, debi ölçüm koşullarındaki su yoğunluğuyla dönüştürülür)."
+    },
+    {
+      "en": "Water flow",
+      "ru": "Расход воды",
+      "tr": "Su debisi"
+    },
+    {
+      "en": "Dry extract (dissolved solids) per batch, without any dilution factor. It sets the solids content of the aqueous extract and so the water to remove.",
+      "ru": "Сухой экстракт (растворённые сухие вещества) на загрузку, без коэффициента разбавления. Определяет содержание сухих веществ в водном экстракте и, следовательно, количество удаляемой воды.",
+      "tr": "Parti başına kuru ekstrakt (çözünmüş kuru madde), seyreltme faktörü olmadan. Sulu ekstraktın kuru madde içeriğini ve dolayısıyla uzaklaştırılacak suyu belirler."
+    },
+    {
+      "en": "Extract per batch",
+      "ru": "Экстракт на загрузку",
+      "tr": "Parti başına ekstrakt"
+    },
+    {
+      "en": "Share of the largest possible heat that the feed-effluent exchanger transfers from the hot extract to the fresh water. 0 = no heat recovery. Regenerative sections of dairy pasteurisers reach 90–95% (Tetra Pak Dairy Processing Handbook); the default 70% is a design option, conservative for a hot, pressurised and possibly fouling extract. The published SWE techno-economic study (Todd & Baroutian 2017) and pilot SWE plants have no heat recovery: enter 0 to compare with them (70% cuts the heater duty by 70%).",
+      "ru": "Доля максимально возможного тепла, которую теплообменник передаёт от горячего экстракта свежей воде. 0 — без рекуперации. Регенеративные секции молочных пастеризаторов достигают 90–95% (Tetra Pak Dairy Processing Handbook); значение по умолчанию 70% — проектный вариант, консервативный для горячего экстракта под давлением, склонного к загрязнению поверхностей. В опубликованном технико-экономическом исследовании SWE (Todd & Baroutian 2017) и на пилотных установках SWE рекуперации тепла нет: для сравнения с ними введите 0 (70% снижает нагрузку нагревателя на 70%).",
+      "tr": "Besleme–çıkış eşanjörünün sıcak ekstrakttan taze suya aktardığı, mümkün olan en büyük ısının payı. 0 = ısı geri kazanımı yok. Süt pastörizatörlerinin rejeneratif bölümleri %90–95'e ulaşır (Tetra Pak Dairy Processing Handbook); varsayılan %70 bir tasarım seçeneğidir ve sıcak, basınçlı ve kirlenme eğilimli bir ekstrakt için temkinlidir. Yayımlanmış SWE tekno-ekonomik çalışması (Todd & Baroutian 2017) ve pilot SWE tesislerinde ısı geri kazanımı yoktur: bunlarla karşılaştırmak için 0 girin (%70, ısıtıcı yükünü %70 azaltır)."
+    },
+    {
+      "en": "Heat recovery",
+      "ru": "Рекуперация тепла",
+      "tr": "Isı geri kazanımı"
+    },
+    {
+      "en": "Temperature to which the extract is cooled after the heat exchanger, before depressurisation and collection (cooling water, or the chiller below 30 °C).",
+      "ru": "Температура, до которой экстракт охлаждается после теплообменника перед сбросом давления и сбором (оборотная вода, ниже 30 °C — чиллер).",
+      "tr": "Ekstraktın ısı eşanjöründen sonra, basınç düşürme ve toplamadan önce soğutulduğu sıcaklık (soğutma suyu; 30 °C altında soğutma grubu)."
+    },
+    {
+      "en": "Extract cooling temperature",
+      "ru": "Температура охлаждения экстракта",
+      "tr": "Ekstrakt soğutma sıcaklığı"
+    },
+    {
+      "en": "Solids content reached by reverse osmosis. Osmotic pressure limits single-stage RO to about 25–30% soluble solids for fruit juices (Jiao et al. 2004).",
+      "ru": "Содержание сухих веществ, достигаемое обратным осмосом. Осмотическое давление ограничивает одноступенчатый обратный осмос примерно 25–30% растворимых сухих веществ для фруктовых соков (Jiao et al. 2004).",
+      "tr": "Ters ozmozla ulaşılan kuru madde içeriği. Ozmotik basınç, meyve suları için tek kademeli ters ozmozu yaklaşık %25–30 çözünür kuru maddeyle sınırlar (Jiao et al. 2004)."
+    },
+    {
+      "en": "RO concentrate solids",
+      "ru": "Сухие вещества в концентрате ОО",
+      "tr": "TO konsantresi kuru maddesi"
+    },
+    {
+      "en": "Water evaporated per kg of heating steam in one effect, typically 0.75–0.95 (Hackett 2018). The evaporator uses water evaporated / (economy × number of effects) of steam; a triple effect gives 2.4–2.8 kg/kg (Hackett 2018). With a thermocompressor choose Multiple-effect + TVR (triple effect with TVR: 4–8 kg/kg).",
+      "ru": "Количество воды, выпариваемой на кг греющего пара в одном корпусе, обычно 0,75–0,95 (Hackett 2018). Расход пара выпарной установки = выпаренная вода / (экономичность × число корпусов); трёхкорпусная установка даёт 2,4–2,8 кг/кг (Hackett 2018). При наличии термокомпрессора выберите «Многокорпусное + ТРП» (трёхкорпусная с ТРП: 4–8 кг/кг).",
+      "tr": "Bir etkide kg ısıtma buharı başına buharlaşan su, tipik olarak 0,75–0,95 (Hackett 2018). Evaporatörün buhar tüketimi = buharlaşan su / (ekonomi × etki sayısı); üç etkili bir evaporatör 2,4–2,8 kg/kg verir (Hackett 2018). Termokompresör varsa Çok etkili + TVR seçin (TVR'li üç etkili: 4–8 kg/kg)."
+    },
+    {
+      "en": "Steam economy",
+      "ru": "Паровая экономичность",
+      "tr": "Buhar ekonomisi"
+    },
+    {
+      "en": "Electricity of mechanical vapour recompression per tonne of water evaporated: about 10–12.5 kWh/t (Tetra Pak) to 15 kWh/t (GEA) for dairy liquids; more for liquids with a large boiling-point elevation.",
+      "ru": "Электроэнергия механической рекомпрессии пара (МРП) на тонну выпаренной воды: около 10–12,5 кВтч/т (Tetra Pak) – 15 кВтч/т (GEA) для молочных жидкостей; больше для жидкостей с большой температурной депрессией.",
+      "tr": "Mekanik buhar yeniden sıkıştırmanın (MVR) buharlaşan ton su başına elektriği: süt sıvıları için yaklaşık 10–12,5 kWh/t (Tetra Pak) ile 15 kWh/t (GEA) arası; kaynama noktası yükselmesi büyük sıvılarda daha fazla."
+    },
+    {
+      "en": "MVR electricity",
+      "ru": "Электроэнергия МРП",
+      "tr": "MVR elektriği"
+    },
+    {
+      "en": "Heat per kg of water evaporated. Industrial spray dryers use about 3–20 MJ/kg, mean 4.87 MJ/kg with a fuel-to-electricity ratio of about 27 (Baker & McKenzie 2005), giving 4.7 MJ/kg heat and 0.05 kWh/kg electricity. Pilot or small dryers need more, on average about 7 MJ/kg (range about 4–11 MJ/kg; thermal efficiency 28–73% on a pilot dryer; Bordón et al. 2021).",
+      "ru": "Тепло на кг испарённой воды. Промышленные распылительные сушилки расходуют около 3–20 МДж/кг, в среднем 4,87 МДж/кг при соотношении топливо/электроэнергия около 27 (Baker & McKenzie 2005), что даёт 4,7 МДж/кг тепла и 0,05 кВтч/кг электроэнергии. Пилотным или небольшим сушилкам требуется больше, в среднем около 7 МДж/кг (диапазон около 4–11 МДж/кг; тепловой КПД 28–73% на пилотной сушилке; Bordón et al. 2021).",
+      "tr": "Buharlaşan kg su başına ısı. Endüstriyel püskürtmeli kurutucular yaklaşık 3–20 MJ/kg kullanır; ortalama 4,87 MJ/kg ve yakıt/elektrik oranı yaklaşık 27'dir (Baker & McKenzie 2005); bu da 4,7 MJ/kg ısı ve 0,05 kWh/kg elektrik verir. Pilot veya küçük kurutucular daha fazlasına, ortalama yaklaşık 7 MJ/kg'a ihtiyaç duyar (aralık yaklaşık 4–11 MJ/kg; pilot kurutucuda ısıl verim %28–73; Bordón et al. 2021)."
+    },
+    {
+      "en": "Spray dryer heat",
+      "ru": "Тепло распылительной сушилки",
+      "tr": "Püskürtmeli kurutucu ısısı"
+    },
+    {
+      "en": "Electricity per kg of water removed (freezing, vacuum, condenser refrigeration, shelf heating): typically 2.5–6 kWh/kg for industrial freeze dryers (Delaveau 2020). Sublimation alone needs about 0.8 kWh/kg. The range is an order of magnitude from the background of a patent, which does not state whether it is electricity or primary energy.",
+      "ru": "Электроэнергия на кг удалённой воды (замораживание, вакуум, охлаждение конденсатора, нагрев полок): обычно 2,5–6 кВтч/кг для промышленных сублимационных сушилок (Delaveau 2020). Только на сублимацию требуется около 0,8 кВтч/кг. Диапазон — оценка порядка величины из раздела «Уровень техники» патента, где не указано, идёт ли речь об электроэнергии или первичной энергии.",
+      "tr": "Uzaklaştırılan kg su başına elektrik (dondurma, vakum, kondenser soğutması, raf ısıtması): endüstriyel dondurarak kurutucularda tipik olarak 2,5–6 kWh/kg (Delaveau 2020). Yalnızca süblimasyon yaklaşık 0,8 kWh/kg gerektirir. Aralık, bir patentin arka plan bölümünden alınmış bir büyüklük mertebesidir; elektrik mi yoksa birincil enerji mi olduğu belirtilmemiştir."
+    },
+    {
+      "en": "Freeze dryer electricity",
+      "ru": "Электроэнергия сублимационной сушилки",
+      "tr": "Dondurarak kurutucu elektriği"
+    },
+    {
+      "en": "Load SWE example",
+      "ru": "Загрузить пример SWE",
+      "tr": "SWE Örneği Yükle"
+    },
+    {
+      "en": "Subcritical water extraction plant of Todd & Baroutian (2017, J. Clean. Prod. 158:349): 100 t/y of grape-marc extract at 125 °C and 100 bar. Sets the process, cost and SWE energy inputs (single value, SWE).",
+      "ru": "Установка субкритической водной экстракции Todd & Baroutian (2017, J. Clean. Prod. 158:349): 100 т/год экстракта виноградных выжимок при 125 °C и 100 бар. Задаёт параметры процесса, затрат и энергобаланса SWE (одно значение, SWE).",
+      "tr": "Todd & Baroutian (2017, J. Clean. Prod. 158:349) kritik altı su ekstraksiyonu tesisi: 125 °C ve 100 bar'da yılda 100 t üzüm posası ekstraktı. İşlem, maliyet ve SWE enerji girdilerini ayarlar (tek değer, SWE)."
+    },
+    {
+      "en": "Heat pump efficiency (% of Carnot)",
+      "ru": "КПД теплового насоса (% от Карно)",
+      "tr": "Isı pompası verimi (Carnot'nun %'si)"
+    },
+    {
+      "en": "Second-law efficiency of the heat pump: its COP is this share of the Carnot COP T_sink / (T_sink − T_source) of each heating duty (sink = extraction temperature, heating-steam temperature or spray-dryer air temperature). Industrial high-temperature heat pumps reach 40–60% (COP 1.6–5.8 at lifts of 130–25 K; Arpagaus et al. 2018).",
+      "ru": "Эксергетический КПД (по второму закону термодинамики) теплового насоса: его COP равен этой доле COP цикла Карно T_sink / (T_sink − T_source) каждой тепловой нагрузки (сток тепла = температура экстракции, температура греющего пара или температура воздуха распылительной сушилки). Промышленные высокотемпературные тепловые насосы достигают 40–60% (COP 1,6–5,8 при подъёме температуры на 130–25 K; Arpagaus et al. 2018).",
+      "tr": "Isı pompasının ikinci yasa verimi: COP'si, her ısıtma yükünün Carnot COP'si T_sink / (T_sink − T_source) değerinin bu payıdır (ısı alıcı = ekstraksiyon sıcaklığı, ısıtma buharı sıcaklığı veya püskürtmeli kurutucu hava sıcaklığı). Endüstriyel yüksek sıcaklık ısı pompaları %40–60'a ulaşır (130–25 K sıcaklık artışında COP 1,6–5,8; Arpagaus et al. 2018)."
+    },
+    {
+      "en": "Heat pump efficiency",
+      "ru": "КПД теплового насоса",
+      "tr": "Isı pompası verimi"
+    },
+    {
+      "en": "Heat pump source temperature (°C)",
+      "ru": "Температура источника теплового насоса (°C)",
+      "tr": "Isı pompası kaynak sıcaklığı (°C)"
+    },
+    {
+      "en": "Temperature of the heat source of the heat pump: ambient air or cooling water (about 20 °C), or a waste-heat stream such as the effluent leaving the heat exchanger.",
+      "ru": "Температура источника тепла теплового насоса: окружающий воздух или оборотная вода (около 20 °C) либо поток сбросного тепла, например экстракт на выходе из теплообменника.",
+      "tr": "Isı pompasının ısı kaynağının sıcaklığı: ortam havası veya soğutma suyu (yaklaşık 20 °C) ya da ısı eşanjöründen çıkan atık akım gibi bir atık ısı akımı."
+    },
+    {
+      "en": "Heat pump source temperature",
+      "ru": "Температура источника теплового насоса",
+      "tr": "Isı pompası kaynak sıcaklığı"
+    },
+    {
+      "en": "Fixed heat pump COP (optional)",
+      "ru": "Фиксированный COP теплового насоса (необязательно)",
+      "tr": "Sabit ısı pompası COP'si (isteğe bağlı)"
+    },
+    {
+      "en": "Leave empty to compute the COP of each duty from its temperature. A value entered here is used for every heating duty (water heater, evaporator steam, spray dryer); a COP of 3 suits low-lift duties (up to about 60 K) but exceeds the Carnot limit above about 167 °C with a 20 °C source. Heat pumps supply at most about 160 °C (Arpagaus et al. 2018): with the computed COP, hotter duties are heated electrically; a fixed COP is applied to them with a warning.",
+      "ru": "Оставьте пустым, чтобы COP каждой нагрузки рассчитывался по её температуре. Введённое здесь значение используется для всех тепловых нагрузок (нагреватель воды, пар выпарной установки, распылительная сушилка); COP 3 подходит для небольшого подъёма температуры (до примерно 60 K), но при источнике 20 °C превышает предел Карно выше примерно 167 °C. Тепловые насосы выдают тепло не выше примерно 160 °C (Arpagaus et al. 2018): при расчётном COP более горячие нагрузки покрываются электронагревом; фиксированный COP применяется к ним с предупреждением.",
+      "tr": "Her yükün COP'sinin kendi sıcaklığından hesaplanması için boş bırakın. Buraya girilen değer tüm ısıtma yüklerinde kullanılır (su ısıtıcısı, evaporatör buharı, püskürtmeli kurutucu); COP 3 düşük sıcaklık artışlı yüklere (yaklaşık 60 K'ye kadar) uygundur, ancak 20 °C kaynakla yaklaşık 167 °C üzerinde Carnot sınırını aşar. Isı pompaları en fazla yaklaşık 160 °C'de ısı verir (Arpagaus et al. 2018): hesaplanan COP ile daha sıcak yükler elektrikle ısıtılır; sabit COP ise bunlara bir uyarıyla uygulanır."
+    },
+    {
+      "en": "Multiple-effect + TVR",
+      "ru": "Многокорпусное + ТРП",
+      "tr": "Çok etkili + TVR"
+    },
+    {
+      "en": "TVR economy gain (×)",
+      "ru": "Прирост экономичности ТРП (×)",
+      "tr": "TVR ekonomi kazancı (×)"
+    },
+    {
+      "en": "Factor by which the thermocompressor multiplies the steam economy: steam = water evaporated / (gain × economy × number of effects). 2 (default): a thermocompressor approximately doubles the economy of a three-effect evaporator (Hackett 2018; triple effect with TVR: steam economy 4–8). Lower bound (N + 1)/N: TVR worth one extra effect (Hackett 2018). Dairy falling-film evaporators with thermal recompression: 0.13 kg steam per kg water for three effects (Tetra Pak, Table 7.6.2), a gain of about 3.",
+      "ru": "Коэффициент, на который термокомпрессор увеличивает паровую экономичность: пар = выпаренная вода / (прирост × экономичность × число корпусов). 2 (по умолчанию): термокомпрессор примерно удваивает экономичность трёхкорпусной установки (Hackett 2018; трёхкорпусная с ТРП: паровая экономичность 4–8). Нижняя граница (N + 1)/N: ТРП равноценна одному дополнительному корпусу (Hackett 2018). Молочные плёночные выпарные установки с термической рекомпрессией: 0,13 кг пара на кг воды для трёх корпусов (Tetra Pak, табл. 7.6.2), т. е. прирост около 3.",
+      "tr": "Termokompresörün buhar ekonomisini çarptığı faktör: buhar = buharlaşan su / (kazanç × ekonomi × etki sayısı). 2 (varsayılan): bir termokompresör üç etkili bir evaporatörün ekonomisini yaklaşık iki katına çıkarır (Hackett 2018; TVR'li üç etkili: buhar ekonomisi 4–8). Alt sınır (N + 1)/N: TVR bir ek etkiye eşdeğerdir (Hackett 2018). Termal yeniden sıkıştırmalı süt düşen film evaporatörleri: üç etki için kg su başına 0,13 kg buhar (Tetra Pak, Tablo 7.6.2), yani yaklaşık 3 kazanç."
+    },
+    {
+      "en": "TVR economy gain",
+      "ru": "Прирост экономичности ТРП",
+      "tr": "TVR ekonomi kazancı"
+    },
+    {
+      "en": "Saturation temperature of the heating steam (with TVR, of the motive steam); vacuum evaporators are heated with vapour below 100 °C. Its latent heat is taken as the boiler heat per kg of steam, i.e. the condensate returns to the boiler; with fresh feed water at 20 °C the boiler heat is about 19% higher at 120 °C.",
+      "ru": "Температура насыщения греющего пара (при ТРП — рабочего пара); вакуумные выпарные установки обогреваются паром ниже 100 °C. Его теплота парообразования принимается за теплоту котла на кг пара, т. е. конденсат возвращается в котёл; при свежей питательной воде с температурой 20 °C теплота котла при 120 °C примерно на 19% выше.",
+      "tr": "Isıtma buharının doyma sıcaklığı (TVR'de tahrik buharının); vakum evaporatörleri 100 °C'nin altındaki buharla ısıtılır. Gizli ısısı, kg buhar başına kazan ısısı olarak alınır, yani kondensat kazana geri döner; 20 °C'deki taze besleme suyuyla kazan ısısı 120 °C'de yaklaşık %19 daha yüksektir."
+    },
+    {
+      "en": "Heating steam temperature",
+      "ru": "Температура греющего пара",
+      "tr": "Isıtma buharı sıcaklığı"
+    },
+    {
+      "en": "Spray dryer inlet air temperature (°C)",
+      "ru": "Температура воздуха на входе распылительной сушилки (°C)",
+      "tr": "Püskürtmeli kurutucu giriş havası sıcaklığı (°C)"
+    },
+    {
+      "en": "Inlet-air temperature of the spray dryer: the heat-sink temperature of a heat pump that heats the drying air. Above the heat-pump supply limit (about 160 °C) the air is heated electrically.",
+      "ru": "Температура воздуха на входе распылительной сушилки: температура стока тепла теплового насоса, нагревающего сушильный воздух. Выше предела подачи теплового насоса (около 160 °C) воздух нагревается электрически.",
+      "tr": "Püskürtmeli kurutucunun giriş havası sıcaklığı: kurutma havasını ısıtan bir ısı pompasının ısı alıcı sıcaklığı. Isı pompası besleme sınırının (yaklaşık 160 °C) üzerinde hava elektrikle ısıtılır."
+    },
+    {
+      "en": "Spray dryer inlet air temperature",
+      "ru": "Температура воздуха на входе распылительной сушилки",
+      "tr": "Püskürtmeli kurutucu giriş havası sıcaklığı"
     }
   ]
 }

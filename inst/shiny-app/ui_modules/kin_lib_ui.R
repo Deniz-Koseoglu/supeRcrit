@@ -11,9 +11,18 @@
     pkm            = c(name = "Parallel kinetic model", cite = "Patricelli et al., 1979"),
     spline         = c(name = "Three-line spline", cite = "Rodrigues et al., 2002"),
     hot_ball       = c(name = "Hot-ball diffusion", cite = "Bartle et al., 1990"),
-    shrinking_core = c(name = "Shrinking core", cite = "Roy/Goto et al., 1996")
+    shrinking_core = c(name = "Shrinking core", cite = "Roy/Goto et al., 1996"),
+    sovova_plug    = c(name = "Partition BIC, plug flow", cite = "Sovová, 2005"),
+    sovova_mix     = c(name = "Partition BIC, ideal mixing", cite = "Sovová, 2005"),
+    kubatova       = c(name = "Partition coefficient K_D", cite = "Kubátová et al., 2002")
   )
 }
+
+# Partition-regime models (need the specific solvent flow with a time abscissa)
+.klib_partition_models <- c("sovova_plug", "sovova_mix", "kubatova")
+# Bundled example curves: Compare tab (sfex, plus a real-data validation case of the K_D model) and Regime Test tab
+.klib_examples <- c("dimic", "rizza1", "rizza2", "rizza3", "kim120")
+.klib_reg_examples <- c("vasquez", "jamaludin2021")
 
 kin_lib_ui <- function(id, defaults, i18n) {
   ns <- NS(id)
@@ -51,13 +60,14 @@ kin_lib_ui <- function(id, defaults, i18n) {
             tags$p(tags$strong(i18n$t("1. Data Source")), style = "margin-top: 10px; margin-bottom: 8px; font-size: 14px; color: #333;"),
             div(style = "display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;",
               div(style = "flex: 1 1 180px;",
-                selectInput(ns("example"), lbl("Example Dataset", "Published SFE extraction curves bundled with the package (sfex). Load one to try the models."),
-                  choices = c("dimic", "rizza1", "rizza2", "rizza3"), selected = defaults$example %d% "dimic")),
+                selectInput(ns("example"), lbl("Example Dataset", "Published extraction curves bundled with the package: SFE curves (sfex) and kim120, a subcritical-water curve that validates the K_D model against a published value. Load one to try the models."),
+                  choices = .klib_examples, selected = defaults$example %d% "dimic")),
               div(style = "margin-bottom: 15px;",
                 actionButton(ns("load_example_data"), i18n$t("Load Example"), icon = icon("flask"), class = "btn btn-info btn-sm")),
               div(style = "margin-bottom: 15px;",
                 actionButton(ns("clear_data"), i18n$t("Clear"), icon = icon("eraser"), class = "btn btn-default btn-sm"))
             ),
+            uiOutput(ns("example_desc")),
             fileInput(ns("file_upload"), lbl("Upload CSV/Excel File", "A table with a header row: time (min) and/or specific solvent amount q (kg/kg) and the cumulative yield. Comma, semicolon or tab separated text, or the first sheet of an .xlsx file."),
               accept = c(".csv", ".txt", ".tsv", ".xlsx", ".xls")),
             tags$p(tags$strong(i18n$t("2. Data (paste or edit)")), style = "margin-top: 5px; margin-bottom: 8px; font-size: 14px; color: #333;"),
@@ -111,6 +121,33 @@ kin_lib_ui <- function(id, defaults, i18n) {
                 column(6, num("sc_ys", "Solubility (g/g CO₂)", "Solubility of the extract in the solvent at the extraction conditions (g solute per g solvent).", defaults$sc_ys %d% 0.005, step = 0.0005, min = 0)),
                 column(6, num("sc_x0", "Extractable fraction x0 (g/g)", "Initial extractable solute content of the raw material (g solute per g feed).", defaults$sc_x0 %d% 0.06, step = 0.005, min = 0)),
                 column(6, num("sc_eps", "Bed porosity", "Inter-particle void fraction of the bed (0-1).", defaults$sc_eps %d% 0.5, step = 0.05, min = 0.01, max = 0.99))
+              )
+            ),
+            conditionalPanel(
+              condition = local({
+                js <- paste0("['", paste(.klib_partition_models, collapse = "','"), "']")
+                sprintf("(input.models && %s.some(function(m) { return input.models.indexOf(m) > -1; })) || %s.indexOf(input.glob_model) > -1 || %s.indexOf(input.pt_model) > -1",
+                        js, js, js)
+              }), ns = ns,
+              tags$p(tags$strong(i18n$t("Partition models (Sovová 2005, K_D)")), style = "margin-top: 5px; color: #333;"),
+              tags$p(class = "text-muted", style = "font-size: 12.5px;",
+                i18n$t("With a time abscissa the solvent-to-feed ratio is q = flow × time / loaded mass; with the q abscissa the flow and mass are not used.")),
+              fluidRow(
+                column(6, num("part_flow", "Solvent flow (g/min)", "Solvent mass flow rate of the run. For subcritical water enter the mass flow, volume flow (mL/min) × water density at the extraction temperature and pressure (g/mL), so that K_D is on the mass basis of the literature; a volume flow gives q and K_D in mL/g.", defaults$part_flow %d% 6.67, min = 0)),
+                column(6, num("part_mass", "Loaded mass (g)", "Mass of raw material loaded in the extractor.", defaults$part_mass %d% 130, min = 0)),
+                column(6, num("part_gamma", "Solvent held in the bed γ (kg/kg)", "Mass of solvent in the bed voids per unit mass of feed (Sovová models). 0 neglects the fluid hold-up.", defaults$part_gamma %d% 0, step = 0.05, min = 0)),
+                column(6, num("part_ys", "Solubility limit ys", "Optional solubility of the broken-cell extract, in yield units per unit of q (e.g. 0.5 for 0.005 g/g with the yield in %). Give it for seed oils (solubility-limited, Sovová 2005 Type A), e.g. from the initial slope. Blank = no solubility limit (pure partition, Type D, e.g. essential oils).", defaults$part_ys %d% NA, min = 0))
+              ),
+              conditionalPanel(
+                condition = "(input.models && input.models.indexOf('kubatova') > -1) || input.glob_model == 'kubatova' || input.pt_model == 'kubatova'", ns = ns,
+                fluidRow(
+                  column(12, radioButtons(ns("part_kd_form"), lbl("K_D model form", "Stepwise (default): the published form of Kubátová et al. (2002), in which each collected fraction equilibrates with the sample; the fraction boundaries are the data points unless given below. Every published K_D was fitted with it. Continuous: e = S0 (1 - exp(-q/K_D)), the limit for very small fractions, for curves whose points are not collected fractions; its K_D is larger than the published value by about half a fraction (Δq/2)."),
+                    choiceNames = list(i18n$t("Stepwise (per fraction)"), i18n$t("Continuous")),
+                    choiceValues = c("stepwise", "continuous"), selected = defaults$part_kd_form %d% "stepwise", inline = TRUE)),
+                  column(6, textInput(ns("part_fractions"), lbl("Fraction boundaries (optional)", "Abscissa values (in the unit of the abscissa) at which the extract fractions were collected, separated by commas or spaces, e.g. 2.5, 5, 7.5. Blank = the data points. Used by the stepwise K_D model."),
+                    value = defaults$part_fractions %d% "")),
+                  column(6, num("part_s0", "S0 known (fix, K_D model)", "Measured total content of the analyte in the sample (extract plus exhaustive extraction of the residue), in yield units. Published K_D values are fitted with S0 fixed at this value (Kubátová et al. 2002). Blank = S0 is fitted; the K_D is then not comparable with published values.", defaults$part_s0 %d% NA, min = 0))
+                )
               )
             )
           ),
@@ -221,6 +258,45 @@ kin_lib_ui <- function(id, defaults, i18n) {
             box(title = i18n$t("Shared vs Separate Fits (F-test)"), width = NULL, status = "primary", solidHeader = TRUE,
               uiOutput(ns("glob_ftest_verdict")),
               DT::dataTableOutput(ns("glob_ftest_table")))
+          )
+        ),
+        tabPanel(
+          title = i18n$t("Regime Test"), value = "regime",
+          box(title = i18n$t("Runs at Different Flow Rates"), width = NULL, status = "success", solidHeader = TRUE, collapsible = TRUE,
+            tags$p(class = "text-muted", style = "font-size: 12.5px;",
+              i18n$t("Uses the curves of the Global Fit tab: the same material extracted at two or more solvent flow rates. Enter the flow rate and the loaded mass of each run, in the same units for all runs.")),
+            div(style = "display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;",
+              div(style = "flex: 1 1 180px;",
+                selectInput(ns("reg_example"), lbl("Example Dataset", "Multi-flow-rate example. vasquez: measured curves of Barrera Vázquez et al. (2015). jamaludin2021: curves regenerated from the published fit parameters of Jamaludin et al. (2021), not measured points. Loading replaces the curves of the Global Fit tab."),
+                  choices = .klib_reg_examples, selected = defaults$reg_example %d% "vasquez")),
+              div(style = "margin-bottom: 15px;",
+                actionButton(ns("reg_load_example"), i18n$t("Load Example (3 flow rates)"), icon = icon("flask"), class = "btn btn-info btn-sm"))
+            ),
+            uiOutput(ns("reg_example_desc")),
+            rhandsontable::rHandsontableOutput(ns("reg_table"))
+          ),
+          box(title = i18n$t("Regime Test Settings"), width = NULL, status = "success", solidHeader = TRUE, collapsible = TRUE,
+            fluidRow(
+              column(6, uiOutput(ns("reg_model_ui"))),
+              column(6, num("reg_alpha", "Significance level", "Level of the F-tests of superposition (common curve vs separate fits of each run).", defaults$reg_alpha %d% 0.05, step = 0.01, min = 0.001, max = 0.5)),
+              column(4, num("reg_ratio_min", "Preference ratio", "Ratio of the residual sums of squares of the two common fits (time / S/F) regarded as a clear preference for one abscissa.", defaults$reg_ratio_min %d% 2, step = 0.5, min = 1)),
+              column(4, num("reg_ratio_strong", "Decisive ratio", "Ratio regarded as decisive when the F-test rejects the superposition on both abscissas (deviations small compared with the difference between the abscissas).", defaults$reg_ratio_strong %d% 10, step = 1, min = 1)),
+              column(4, num("reg_initial_frac", "Initial period (fraction)", "Fraction of the final yield that delimits the initial period used for the initial slopes de/dq.", defaults$reg_initial_frac %d% 0.4, step = 0.05, min = 0.05, max = 0.9)),
+              column(6, num("reg_dead_volume", "Dead volume", "Void volume between the extraction cell and the collection vessel, in the volume (or mass) unit of the flow rates. Each curve's time axis is shifted by dead volume / flow rate (Kubátová et al. 2002 shifted their curves by 5 min at 0.25 mL/min for a 1.25 mL void volume). An uncorrected dead volume biases the verdict towards partition. 0 = no correction.", defaults$reg_dead_volume %d% 0, step = 0.1, min = 0))
+            ),
+            actionButton(ns("run_regime"), i18n$t("Run Regime Test"), icon = icon("play"), class = "btn btn-primary", style = "color: white;")
+          ),
+          conditionalPanel(condition = "output.has_regime", ns = ns,
+            uiOutput(ns("reg_verdict")),
+            plotlyOutput(ns("reg_plot"), height = "400px"),
+            br(),
+            box(title = i18n$t("Superposition Statistics"), width = NULL, status = "primary", solidHeader = TRUE,
+              DT::dataTableOutput(ns("reg_stats_table"))),
+            box(title = i18n$t("Initial Slopes"), width = NULL, status = "primary", solidHeader = TRUE,
+              uiOutput(ns("reg_init_note")),
+              DT::dataTableOutput(ns("reg_init_table"))),
+            div(style = "margin-bottom: 15px;",
+              downloadButton(ns("reg_csv"), i18n$t("Download CSV"), class = "btn btn-default btn-sm"))
           )
         ),
         tabPanel(

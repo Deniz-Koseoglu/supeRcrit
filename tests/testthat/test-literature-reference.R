@@ -76,7 +76,7 @@ test_that("Dimic (2021) kfa0/ksas are per-hour; package equations reproduce tau_
   expect_equal(out[["qn"]], p[["qn"]], tolerance = 0.005)            # ours 39.67 vs 39.709
 })
 
-test_that("BIC characteristic-times fit reproduces Dimic (2021) G, ti and t' (physical asymptote)", {
+test_that("KNOWN DISCREPANCY: BIC characteristic-times fit vs Dimic (2021) G, ti and t' (physical asymptote)", {
   # The published G = 0.433, ti = 89.561 min, t' = 43.441 min describe the measured curve almost exactly
   # (AARD < 1 %) when the asymptote of the CT model, e = cu*(1 - (1 - G)*exp(-(t - t')/ti)), is the PHYSICAL
   # extractable yield (~0.064 g/g dry solid) - not the cu = 0.855 printed in Table 5 (an 85.5 % oil content
@@ -91,11 +91,19 @@ test_that("BIC characteristic-times fit reproduces Dimic (2021) G, ti and t' (ph
   expect_lt(100 * mean(abs(ctf(A)[fer] - es[fer]) / es[fer]), 1)     # published CT curve: AARD 0.81 %
 
   ct <- dimic_fit(cu = A, modtype = "ct")$ct
-  # Tolerances: ti 1 % (ours 89.64 vs 89.561), G 2 % (0.437 vs 0.433; printed to 3 d.p.), t' 5 % (44.74 vs
-  # 43.441; t' depends on the CER slope ys, for which the package and the paper differ, see below).
-  expect_equal(ct$mod_pars[["ti"]], p[["ti"]], tolerance = 0.01)
-  expect_equal(ct$mod_pars[["G"]], p[["G"]], tolerance = 0.02)
-  expect_equal(ct$mod_pars[["tprime"]], p[["tprime"]], tolerance = 0.05)
+  # Since 2026-12 bic_ct() ties t' to G as in Sovova (2012), Eq. 16 (t' = G*cu/(ys*(1 - exp(-1/thetaf))*q')), in the
+  # fit as well as in the predictions. Dimic et al. used Rizza's (2014) code, which fixes t' at the observed t[n] =
+  # 45 min while G and ti are fitted; with that procedure the package gave ti = 89.64 min, G = 0.437, t' = 44.74 min
+  # (published 89.561 / 0.433 / 43.441). The consistent fit gives ti = 92.53 min (+3.3 %), G = 0.4676 (+8.0 %),
+  # t' = 47.86 min (+10.2 %) and describes the FER points better than the published set (AARD 0.62 % vs 0.81 % over
+  # t >= t'_pub). Current values asserted (1 %), plus the distance to the paper:
+  expect_equal(ct$mod_pars[["ti"]], 92.53, tolerance = 0.01)
+  expect_equal(ct$mod_pars[["G"]], 0.4676, tolerance = 0.01)
+  expect_equal(ct$mod_pars[["tprime"]], 47.86, tolerance = 0.01)
+  expect_equal(ct$mod_pars[["ti"]], p[["ti"]], tolerance = 0.05)
+  expect_equal(ct$mod_pars[["G"]], p[["G"]], tolerance = 0.10)
+  expect_equal(ct$mod_pars[["tprime"]], p[["tprime"]], tolerance = 0.12)
+  expect_lt(100 * mean(abs(ct$ordt$mod_y[fer] - es[fer]) / es[fer]), 100 * mean(abs(ctf(A)[fer] - es[fer]) / es[fer]))
   expect_lt(ct$resid[["aard"]], 2)
 })
 
@@ -105,8 +113,8 @@ test_that("BIC fit quality on Dimic (2021) run 16 is comparable to the paper (Ta
   # Fitted with the paper's own cu = 0.855. Tolerance: <= 1.25 x the published AARD (AARD basis/points differ:
   # the package's simplified-model AARD covers only the FER points).
   res <- dimic_fit(cu = sfex$dimic$adj_pars[["cu"]])
-  expect_lt(res$cmp$resid[["aard"]], 1.25 * 4.0)                      # ours 3.56 %
-  expect_lt(res$sim$resid[["aard"]], 1.25 * 12.0)                     # ours 14.36 %
+  expect_lt(res$cmp$resid[["aard"]], 1.25 * 4.0)                      # ours 3.10 % (3.56 % before 2026-12)
+  expect_lt(res$sim$resid[["aard"]], 1.25 * 12.0)                     # ours 6.59 % (14.36 % before 2026-12)
   expect_gt(res$cmp$resid[["r2"]], 0.98)
 })
 
@@ -115,8 +123,9 @@ test_that("KNOWN DISCREPANCY: Dimic (2021) complete-model parameter set is inter
   # (and r*xu*tau_e/qm = 0.0703), but the measured CER slope is 1.12 g oil / 100 g CO2 = 0.0111 g/g (the
   # package's ys from the first n = 4 points). With the package's q basis (kg CO2 / kg insoluble solid) the
   # published r, ksas, kfa0 then give AARD 44 % (data ys) or 650 % (paper ys), i.e. the published parameters
-  # cannot be reproduced from the published data + inputs. Consequently the fitted r/ksas differ widely
-  # (package r = 0.034, ksas = 1.95e-6 1/s vs published r = 0.363, ksas = 0.108 1/h = 3.0e-5 1/s).
+  # cannot be reproduced from the published data + inputs. Consequently the fitted r/ks*a0 differ widely
+  # (package r = 0.042, ksa0 = 1.41e-6 1/s (0.034 / 1.95e-6 before 2026-12) vs published r = 0.363,
+  # "ksas" = 0.108 1/h = 3.0e-5 1/s).
   p <- sfex$dimic$adj_pars
   res <- dimic_fit(cu = p[["cu"]])
   inp <- res$input; q <- res$data$q; e <- res$data$e
@@ -159,23 +168,29 @@ rizza_fit <- function(opt_est = "default") {
                mass_flow = FALSE, draw = FALSE, units = c(flow = "none", resp = "g"), silent = TRUE))
 }
 
-test_that("BIC complete model reproduces Rizza (2014) r and ksas for S. obliquus", {
+test_that("KNOWN DISCREPANCY: Rizza (2014) r and ks*a0 for S. obliquus come from a DC-only fit of Sovova (2005) Eq. 58", {
   res <- rizza_fit()
   ip <- sfex$rizza1$input_pars
   # bed quantities equal the thesis values stored with the dataset (machine precision)
   expect_equal(res$input[["porosity"]], ip[["porosity"]], tolerance = 1e-6)
   expect_equal(res$input[["da"]], ip[["da"]], tolerance = 1e-6)
   expect_equal(res$input[["a0"]], ip[["a0"]], tolerance = 1e-6)
-  # Published (adj_pars): r = 0.44, ksas = 5.4e-5 1/s (SI flow, so no unit conversion here).
-  # Tolerance 5 %: published values have 2 significant figures (+-1.1 % / +-0.9 %) and were obtained with a
-  # different optimiser (Matlab) - ours: r = 0.4316 (-1.9 %), ksas = 5.30e-5 (-1.8 %).
+  # Published (adj_pars): r = 0.44, "ksas" = 5.4e-5 1/s (SI flow, so no unit conversion here). The complete-model
+  # solid-phase parameter is ks*a0 of Sovova (1994) (Sovova 2005, Eq. 58 with ks*a0 in Eq. 54), reported by bicmod()
+  # as "ksa0" since 2026-12 ("ksas_equiv" = ksa0*(1 - r) is its ks*as equivalent). Rizza's MATLAB code fitted only
+  # the DC expression of Eq. 58 to the points after the CER, although point n = 2 lies in the FER period; the
+  # package reproduced that until 2026-12 (r = 0.4316, ks*a0 = 5.30e-5 1/s, AARD 1.05 %). bicmod() now fits the whole
+  # piecewise Eq. 58 (Sovova 2005, p. 48): r = 0.4840 (+10 %), ks*a0 = 5.014e-5 1/s (-7 %), AARD 0.58 %.
   pub <- sfex$rizza1$adj_pars
-  expect_equal(res$cmp$mod_pars[["r"]], pub[["r"]], tolerance = 0.05)
-  expect_equal(res$cmp$mod_pars[["ksas"]], pub[["ksas"]], tolerance = 0.05)
-  expect_lt(res$cmp$resid[["aard"]], 2)                                # ours 1.07 %
+  expect_equal(res$cmp$mod_pars[["r"]], 0.4840, tolerance = 0.01)
+  expect_equal(res$cmp$mod_pars[["ksa0"]], 5.014e-5, tolerance = 0.02)
+  expect_equal(res$cmp$mod_pars[["ksas_equiv"]], res$cmp$mod_pars[["ksa0"]] * (1 - res$cmp$mod_pars[["r"]]))
+  expect_equal(res$cmp$mod_pars[["r"]], pub[["r"]], tolerance = 0.12)
+  expect_equal(res$cmp$mod_pars[["ksa0"]], pub[["ksas"]], tolerance = 0.10)
+  expect_lt(res$cmp$resid[["aard"]], 0.8)                              # ours 0.58 %
 })
 
-test_that("Rizza (2014) published parameter set reproduces the data as well as the package fit", {
+test_that("Rizza (2014) published parameter set reproduces the data; the package fit is at least as good", {
   res <- rizza_fit(); I <- res$input; q <- res$data$q; e <- res$data$e
   pred <- function(r, ksas, kfa0) {
     pr <- fer_cmp_eq(r, ksas, q, kfa0 / I[["a0"]], I[["xu"]], I[["ys"]], I[["porosity"]], I[["flow"]],
@@ -184,11 +199,12 @@ test_that("Rizza (2014) published parameter set reproduces the data as well as t
   }
   pub <- sfex$rizza1$adj_pars; mp <- res$cmp$mod_pars
   y_pub <- pred(pub[["r"]], pub[["ksas"]], pub[["kfa0"]])
-  y_fit <- pred(mp[["r"]], mp[["ksas"]], mp[["kfa0"]])
-  # published-parameter curve: AARD 1.05 % ; package fit 1.07 % (same fit quality within 0.25 points)
-  expect_lt(abs(moderr(e[-1], y_pub[-1])[["aard"]] - moderr(e[-1], y_fit[-1])[["aard"]]), 0.25)
+  y_fit <- pred(mp[["r"]], mp[["ksa0"]], mp[["kfa0"]])
+  # published-parameter curve: AARD 1.05 %; package fit (whole piecewise Eq. 58, since 2026-12) 0.58 %
+  expect_lt(moderr(e[-1], y_pub[-1])[["aard"]], 1.2)
+  expect_lt(moderr(e[-1], y_fit[-1])[["aard"]], moderr(e[-1], y_pub[-1])[["aard"]])
   # kfa0 differs from the published 1.96 (kf is not identifiable: tau_e << 1), but the curve barely depends on it:
-  y_kf <- pred(mp[["r"]], mp[["ksas"]], pub[["kfa0"]])
+  y_kf <- pred(mp[["r"]], mp[["ksa0"]], pub[["kfa0"]])
   expect_lt(max(abs(y_kf[-1] - y_fit[-1]) / y_fit[-1]), 0.02)
 })
 
@@ -199,7 +215,7 @@ test_that("FIXED (2026-12): complete-model kf no longer depends on the start val
   r0 <- rizza_fit()
   r1 <- rizza_fit(opt_est = c(kf = 1e-2))
   expect_equal(r1$cmp$mod_pars[["kfa0"]], r0$cmp$mod_pars[["kfa0"]], tolerance = 1e-8)
-  expect_equal(r1$cmp$mod_pars[["r"]], sfex$rizza1$adj_pars[["r"]], tolerance = 0.05)
+  expect_equal(r1$cmp$mod_pars[["r"]], r0$cmp$mod_pars[["r"]], tolerance = 1e-8)
 })
 
 # ======================================================================================================
@@ -228,14 +244,17 @@ test_that("two-site equation with Jamaludin (2021) alizarin parameters needs the
   d <- swex$jamaludin1; op <- d$output_pars; t <- d$data$Time_min
   # Section 3.3 of [J21]: for alizarin "the maximum cumulative yield in the SW extract at 140 C collected for
   # 30 min was used as C0" (glycoside hydrolysis makes yields exceed the raw content of 23.4 ug/g).
-  # Table 1 (140 C, 2 mL/min): 78.3 ug/g. swex$jamaludin1 stored c0 = 23.4 (raw content) until 2026-12, with
-  # which the published parameters missed the data by ~70 % AARD; the dataset now stores the paper's C0.
-  expect_equal(d$input_pars[["c0"]], 78.3)
-  rmse_pub <- c(0.99, 1.45)                                           # Table S2, 100 and 120 C, 2 mL/min
-  for (j in 1:2) {
-    cc <- d$data[[op$response[j]]] / 78.3
+  # Table 1 gives the 20-min yield at 140 C, 2 mL/min (78.3 ug/g), which is below the 30-min maximum; the paper does
+  # not print C0, but its Fig. 5(b) normalises all nine runs by 84.5-86.2 ug/g, so swex stores C0 = 85 since 2026-12
+  # (23.4, the raw content, until 2026-12; 78.3 briefly). With 85 the published two-site parameters give RMSE x 100
+  # of 1.8 / 1.7 / 6.0 at 100 / 120 / 140 C (Table S2: 0.99 / 1.45 / 2.35; the 140 C set also misses the paper's own
+  # Fig. 5(b-3)).
+  expect_equal(d$input_pars[["c0"]], 85)
+  rmse_pub <- c(0.99, 1.45, 2.35)                                     # Table S2, 2 mL/min
+  for (j in 1:3) {
+    cc <- d$data[[op$response[j]]] / d$input_pars[["c0"]]
     p <- tws_eq(t, op$k1[j], op$k2[j], op$f[j])
-    expect_lt(100 * sqrt(mean((cc[-1] - p[-1])^2)), 1.5 * rmse_pub[j])   # ours 0.49, 0.97
+    expect_lt(100 * sqrt(mean((cc[-1] - p[-1])^2)), 3 * rmse_pub[j])     # ours 1.8, 1.7, 6.0
   }
 })
 

@@ -27,6 +27,11 @@ process conditions which they are valid for).
 Predicts responses from new temporal data using BIC (Broken-and-Intact Cells) models
 built via \code{\link{bicmod}}.
 }
+\details{
+Complete-model (3-period) predictions evaluate the same piecewise Sovova (2005) Eq. 58 that \code{\link{bic_cmp}}
+fits. The solid-phase parameter is read from \code{mod_pars["ksa0"]}; results of \code{\link{bicmod}} created before
+this parameter was renamed (where the same quantity was stored as \code{"ksas"}) are still accepted.
+}
 \seealso{
 \code{\link{bicmod}}
 }

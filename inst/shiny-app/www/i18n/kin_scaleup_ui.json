@@ -366,9 +366,9 @@
       "tr": "Girdiler varsayılan değerlere sıfırlandı."
     },
     {
-      "en": "Inter-particle bed porosity (0-1). Optional: computed from the particle density if given, otherwise 0.4 is assumed.",
-      "ru": "Межчастичная порозность слоя (0–1). Необязательно: рассчитывается по плотности частиц, если она задана, иначе принимается 0,4.",
-      "tr": "Parçacıklar arası yatak gözenekliliği (0-1). İsteğe bağlı: verilmişse parçacık yoğunluğundan hesaplanır, aksi halde 0,4 varsayılır."
+      "en": "Inter-particle bed porosity (0-1), as used by the Ergun pressure drop. Optional: computed from the particle (envelope) density if given; otherwise the total porosity from the solid density is used (an upper limit, so the pressure drop is then a lower bound); otherwise 0.4 is assumed.",
+      "ru": "Межчастичная порозность слоя (0–1), используемая в уравнении Эргуна для перепада давления. Необязательно: рассчитывается по плотности частиц (кажущейся), если она задана; иначе используется общая порозность по истинной плотности (верхняя граница, поэтому перепад давления получается нижней оценкой); иначе принимается 0,4.",
+      "tr": "Ergun basınç düşüşünde kullanılan parçacıklar arası yatak gözenekliliği (0-1). İsteğe bağlı: verilmişse parçacık (zarf) yoğunluğundan hesaplanır; aksi halde gerçek yoğunluktan toplam gözeneklilik kullanılır (üst sınırdır, bu nedenle basınç düşüşü alt sınır olur); aksi halde 0,4 varsayılır."
     },
     {
       "en": "kf (m/s)",
@@ -661,9 +661,9 @@
       "tr": "Re tesis"
     },
     {
-      "en": "Real (particle) density of the raw material. Optional: used to compute the bed porosity when the porosity is not given.",
-      "ru": "Истинная плотность (частиц) сырья. Необязательно: используется для расчёта порозности слоя, если порозность не задана.",
-      "tr": "Hammaddenin gerçek (parçacık) yoğunluğu. İsteğe bağlı: gözeneklilik verilmediğinde yatak gözenekliliğini hesaplamak için kullanılır."
+      "en": "Particle (envelope) density: dry particle mass per particle volume including the internal pores. Optional: gives the inter-particle porosity when the porosity is not entered. Do not enter the helium-pycnometer true density here (use Solid density): with it, 1 - bed density / density is the total porosity and the Ergun pressure drop would be too low.",
+      "ru": "Плотность частиц (кажущаяся): масса сухой частицы, делённая на её объём с учётом внутренних пор. Необязательно: даёт межчастичную порозность, если порозность не задана. Не вводите сюда истинную плотность, измеренную гелиевым пикнометром (для неё есть поле «Истинная плотность»): с ней 1 - насыпная плотность / плотность даёт общую порозность, и перепад давления по Эргуну получится заниженным.",
+      "tr": "Parçacık (zarf) yoğunluğu: iç gözenekler dahil parçacık hacmi başına kuru parçacık kütlesi. İsteğe bağlı: gözeneklilik girilmediğinde parçacıklar arası gözenekliliği verir. Helyum piknometresiyle ölçülen gerçek yoğunluğu buraya girmeyin (Gerçek yoğunluk alanını kullanın): onunla 1 - yatak yoğunluğu / yoğunluk toplam gözenekliliği verir ve Ergun basınç düşüşü çok düşük çıkar."
     },
     {
       "en": "Reset",
@@ -954,6 +954,121 @@
       "en": "Yield (%)",
       "ru": "Выход (%)",
       "tr": "Verim (%)"
+    },
+    {
+      "en": "Bed hydraulics",
+      "ru": "Гидравлика слоя",
+      "tr": "Yatak hidroliği"
+    },
+    {
+      "en": "Ergun pressure drop, density drop across the bed (hydrostatic head included) and bed-lift check for every row of the summary. The bed weight uses the solid density if given, otherwise the particle (envelope) density or its estimate from the bed density and porosity.",
+      "ru": "Перепад давления по Эргуну, снижение плотности по слою (с учётом гидростатического напора) и проверка подъёма слоя для каждой строки сводки. Вес слоя рассчитывается по истинной плотности, если она задана, иначе по плотности частиц (кажущейся) или её оценке по насыпной плотности и порозности.",
+      "tr": "Özetin her satırı için Ergun basınç düşüşü, yatak boyunca yoğunluk düşüşü (hidrostatik basınç dahil) ve yatak kalkması kontrolü. Yatak ağırlığı için verilmişse gerçek yoğunluk, aksi halde parçacık (zarf) yoğunluğu veya yatak yoğunluğu ile gözeneklilikten tahmini kullanılır."
+    },
+    {
+      "en": "Particle sphericity",
+      "ru": "Сферичность частиц",
+      "tr": "Parçacık küreselliği"
+    },
+    {
+      "en": "Sphericity of the particles (0-1]: 1 for spheres. Values for milled plant material are not tabulated in the SFE literature, so values below 1 are an estimate; 1 gives the lowest pressure drop. Use 1 if the particle size is a Sauter (surface-volume) mean diameter. The Ergun equation uses sphericity x particle size.",
+      "ru": "Сферичность частиц (0–1]: 1 для сфер. Для измельчённого растительного сырья значения в литературе по СФЭ не приводятся, поэтому значения меньше 1 являются оценкой; 1 даёт наименьший перепад давления. Если размер частиц — средний заутеровский (поверхностно-объёмный) диаметр, используйте 1. В уравнении Эргуна используется произведение сферичности на размер частиц.",
+      "tr": "Parçacıkların küreselliği (0-1]: küreler için 1. Öğütülmüş bitkisel materyal için değerler SFE literatüründe tablolanmamıştır, bu nedenle 1'in altındaki değerler tahmindir; 1 en düşük basınç düşüşünü verir. Parçacık boyutu Sauter (yüzey-hacim) ortalama çapı ise 1 kullanın. Ergun denklemi küresellik × parçacık boyutunu kullanır."
+    },
+    {
+      "en": "Flow direction",
+      "ru": "Направление потока",
+      "tr": "Akış yönü"
+    },
+    {
+      "en": "Downflow (usual in laboratory extractors): the drag presses the bed down (compaction check). Upflow (frequent in industrial extractors, with a top frit or basket): the drag can lift (fluidise) the bed when it exceeds the buoyant bed weight.",
+      "ru": "Нисходящий поток (обычен в лабораторных экстракторах): сила сопротивления прижимает слой вниз (проверка уплотнения). Восходящий поток (часто в промышленных экстракторах, с верхним фильтром или корзиной): сила сопротивления может поднять (псевдоожижить) слой, если превышает его вес за вычетом выталкивающей силы.",
+      "tr": "Aşağı akış (laboratuvar ekstraktörlerinde yaygın): sürükleme kuvveti yatağı aşağı bastırır (sıkışma kontrolü). Yukarı akış (endüstriyel ekstraktörlerde sık, üst frit veya sepetle): sürükleme kuvveti, yatağın kaldırma kuvveti düşülmüş ağırlığını aştığında yatağı kaldırabilir (akışkanlaştırabilir)."
+    },
+    {
+      "en": "Downflow",
+      "ru": "Нисходящий поток",
+      "tr": "Aşağı akış"
+    },
+    {
+      "en": "Upflow",
+      "ru": "Восходящий поток",
+      "tr": "Yukarı akış"
+    },
+    {
+      "en": "The particle sphericity must lie between 0 and 1.",
+      "ru": "Сферичность частиц должна быть в пределах от 0 до 1.",
+      "tr": "Parçacık küreselliği 0 ile 1 arasında olmalıdır."
+    },
+    {
+      "en": "Pressure drop (bar)",
+      "ru": "Перепад давления (бар)",
+      "tr": "Basınç düşüşü (bar)"
+    },
+    {
+      "en": "Pressure gradient (bar/m)",
+      "ru": "Градиент давления (бар/м)",
+      "tr": "Basınç gradyanı (bar/m)"
+    },
+    {
+      "en": "Pressure gradient",
+      "ru": "Градиент давления",
+      "tr": "Basınç gradyanı"
+    },
+    {
+      "en": "Density drop across the bed (%)",
+      "ru": "Снижение плотности по слою (%)",
+      "tr": "Yatak boyunca yoğunluk düşüşü (%)"
+    },
+    {
+      "en": "Drag / bed weight (lift at 1)",
+      "ru": "Сопротивление / вес слоя (подъём при 1)",
+      "tr": "Sürükleme / yatak ağırlığı (1'de kalkma)"
+    },
+    {
+      "en": "Drag / bed weight (compaction load)",
+      "ru": "Сопротивление / вес слоя (нагрузка уплотнения)",
+      "tr": "Sürükleme / yatak ağırlığı (sıkışma yükü)"
+    },
+    {
+      "en": "Bed-lift flow per vessel (kg/h)",
+      "ru": "Расход подъёма слоя на аппарат (кг/ч)",
+      "tr": "Kap başına yatak kalkma debisi (kg/sa)"
+    },
+    {
+      "en": "Solid density (kg/m³)",
+      "ru": "Истинная плотность (кг/м³)",
+      "tr": "Gerçek (katı) yoğunluk (kg/m³)"
+    },
+    {
+      "en": "Solid (true, skeletal) density of the raw material, e.g. by helium pycnometry as reported in SFE scale-up studies. Optional: with the bed density it gives the total porosity (bed + particle pores), used for the solvent residence time and for the bed weight of the lift check (open pores filled with solvent).",
+      "ru": "Истинная (скелетная) плотность сырья, например измеренная гелиевым пикнометром, как в работах по масштабированию СФЭ. Необязательно: вместе с насыпной плотностью даёт общую порозность (слой + поры частиц), которая используется для времени пребывания растворителя и для веса слоя при проверке подъёма (открытые поры заполнены растворителем).",
+      "tr": "Hammaddenin gerçek (iskelet) yoğunluğu, örneğin SFE ölçek büyütme çalışmalarında olduğu gibi helyum piknometresiyle ölçülür. İsteğe bağlı: yatak yoğunluğuyla birlikte toplam gözenekliliği (yatak + parçacık gözenekleri) verir; bu değer çözücü kalma süresi ve kalkma kontrolündeki yatak ağırlığı için kullanılır (açık gözenekler çözücüyle dolu)."
+    },
+    {
+      "en": "Total porosity (bed + particle pores)",
+      "ru": "Общая порозность (слой + поры частиц)",
+      "tr": "Toplam gözeneklilik (yatak + parçacık gözenekleri)"
+    },
+    {
+      "en": "Dimic et al. (2021): cherry seed, 0.13 L → 2 × 100 L",
+      "ru": "Dimic et al. (2021): семена вишни, 0,13 л → 2 × 100 л",
+      "tr": "Dimic et al. (2021): kiraz çekirdeği, 0,13 L → 2 × 100 L"
+    },
+    {
+      "en": "Prado et al. (2012): grape seed, 290 mL → 5.15 L (validated)",
+      "ru": "Prado et al. (2012): семена винограда, 290 мл → 5,15 л (проверено по статье)",
+      "tr": "Prado et al. (2012): üzüm çekirdeği, 290 mL → 5,15 L (doğrulanmış)"
+    },
+    {
+      "en": "Example: grape-seed scale-up of Prado et al. (2012), Table 1, from a 290 mL laboratory vessel to a 5.15 L pilot vessel at 35 MPa and 40 °C. With the constant S/F criterion the plant CO₂ flow should match the published 7.70 kg/h. The paper gives no tabulated extraction curve.",
+      "ru": "Пример: масштабирование экстракции семян винограда по Prado et al. (2012), табл. 1: из лабораторного сосуда 290 мл в пилотный сосуд 5,15 л при 35 МПа и 40 °C. При критерии постоянного S/F расход CO₂ на установке должен совпасть с опубликованным значением 7,70 кг/ч. Кривая экстракции в статье в виде таблицы не приведена.",
+      "tr": "Örnek: Prado et al. (2012), Tablo 1'deki üzüm çekirdeği ölçek büyütmesi: 35 MPa ve 40 °C'de 290 mL laboratuvar kabından 5,15 L pilot kaba. Sabit S/F kriteriyle tesis CO₂ debisi yayımlanan 7,70 kg/sa değerine uymalıdır. Makalede ekstraksiyon eğrisi tablo olarak verilmemiştir."
+    },
+    {
+      "en": "Particle (envelope) density (kg/m³)",
+      "ru": "Плотность частиц (кажущаяся) (кг/м³)",
+      "tr": "Parçacık (zarf) yoğunluğu (kg/m³)"
     }
   ]
 }

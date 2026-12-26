@@ -231,6 +231,10 @@ kinetic_bic_ui <- function(id, defaults, i18n) {
                 DT::dataTableOutput(ns("model_comparison_table"))
               ))
             ),
+            # Solvent residence time in the bed (from the vessel D x L, bed porosity and mean flow of the fit)
+            fluidRow(
+              column(12, uiOutput(ns("residence_ui")))
+            ),
             # Model selector + x-axis toggle inline
             div(
               style = "display: flex; align-items: flex-start; gap: 0; margin-bottom: 10px;",

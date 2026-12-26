@@ -1,0 +1,22 @@
+# REGENERATED FROM PUBLISHED FIT PARAMETERS - NOT MEASURED POINTS.
+# Subcritical water extraction of scopoletin from freeze-dried noni fruit (Morinda citrifolia) at 140 C and 5 MPa,
+# 2 g of sample, water flow rates 1, 2 and 3 mL/min, fractions every 2.5 min for 20 min (Jamaludin et al. 2021, Sec. 2.3).
+# Cumulative yields (ug scopoletin per g dry sample) computed from the two-site kinetic model
+# S_t/S0 = 1 - f*exp(-k1*t) - (1 - f)*exp(-k2*t) with the published parameters of Table S1 (supplementary material):
+#   1 mL/min: f = 0.5382, k1 = 0.0704, k2 = 0.0734 1/min; 2 mL/min: f = 0.9011, k1 = 0.1519, k2 = 0.0606 1/min;
+#   3 mL/min: f = 0.9925, k1 = 0.2220, k2 = 0.0279 1/min; S0 = 533.4 ug/g (scopoletin content of the raw sample, p.4).
+# 20-min recoveries 76.2 / 92.7 / 98.4 % (published measured yields: 78.0 / 92.4 / 99.4 %, Sec. 3.2, Fig. 3).
+# The published curves overlap when plotted against the water volume (Fig. 3b); K_D (Table 2) = 7.2 / 7.5 / 7.7.
+# Regime test: flow as mass flow = mL/min x water density at 140 C and 50 bar (h2o_dens: 0.9286 g/mL), mass = 2 g.
+# Source: Jamaludin, R., Kim, D.-S., Salleh, L.M., Lim, S.-B. (2021), 'Kinetic study of subcritical water extraction of
+# scopoletin, alizarin, and rutin from Morinda citrifolia', Foods 10 (10), article 2260, doi:10.3390/foods10102260.
+Time_min,Yield_1mL,Yield_2mL,Yield_3mL
+0,0,0,0
+2.5,87.6,159.3,225.8
+5,160.8,269.5,355.5
+7.5,222,346.1,430
+10,273.2,399.4,472.9
+12.5,315.9,436.7,497.6
+15,351.6,462.9,511.8
+17.5,381.5,481.5,520.1
+20,406.4,494.7,524.9

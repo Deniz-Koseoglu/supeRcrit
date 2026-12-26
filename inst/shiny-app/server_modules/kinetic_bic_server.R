@@ -82,7 +82,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
   output$aggreg_ui <- renderUI({
     selectInput(ns("aggreg"),
       tags$span(i18n_r()$t("Optimization Aggregation"),
-        input_help(i18n_r()$t("How to select the best result from multiple optimization runs. AARD picks the result with the lowest Average Absolute Relative Deviation (recommended). Mean takes the arithmetic average of all results."),
+        input_help(i18n_r()$t("How to select the result from multiple optimization runs. AARD picks the result with the lowest Average Absolute Relative Deviation (recommended). Mean takes the arithmetic average of the results that fit (AARD at most twice the lowest AARD, or the lowest AARD plus 1 percentage point if that is larger); degenerate robust estimates are excluded."),
                    title = i18n_r()$t("Aggregation"), buttonLabel = i18n_r()$t("OK"))),
       choices = setNames(c("aard", "mean"), i18n_r()$t(c("AARD", "Mean"))),
       selected = defaults$aggreg
@@ -1880,6 +1880,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
           kinetic_results$flowpar_snapshot <- c(if (is.null(input$flowpar_pres)) NA else .bic_pt("flowpar_pres"),
                                                 if (is.null(input$flowpar_temp)) NA else .bic_pt("flowpar_temp"))   # bar / degC
           kinetic_results$solvent_mode_snapshot <- solvent_selected()
+          # For the residence-time display: CO2 density override and EoS used by this fit
+          kinetic_results$ro_co2_snapshot <- if (ro_co2_enabled()) suppressWarnings(as.numeric(get_input_or_default("ro_co2"))[1]) else NA_real_
+          kinetic_results$eos_snapshot <- input$eos %||% "bender"
 
 
           # Determine available models based on fixed plot names
@@ -2045,12 +2048,16 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     ct  = list(r = kinetic_results$ct_result,  nm = i18n_r()$t("Characteristic Times")),
     cmp = list(r = kinetic_results$cmp_result, nm = i18n_r()$t("Complete")))
   # Proper-notation parameter symbols (plain names -> β₁, θf, tᵢ, c₁, t′ ...) for CSV / verbatim display.
+  # ksa0 = ks·a0 of the Complete model (Sovova 1994 / Sovova 2005 Eq. 58); ksas_equiv = ksa0·(1 − r), its ks·as
+  # equivalent (Sovova 2005, p. 47) for comparison with ksas of the Simplified model (Eq. 57).
   .bic_sym <- c(beta1 = "β₁", beta = "β", G0 = "G₀", G = "G", kf = "kf", kfa0 = "kfa₀", ksas = "ksas",
+    ksa0 = "ksa₀", ksas_equiv = "ksas,eq",
     qm = "qm", qn = "qn", qs = "qs", r = "r", ti = "tᵢ", thetaf = "θf", thetae = "θe",
     c1 = "c₁", c2 = "c₂", tprime = "t′", eprime = "e′")
   # Plotmath (true math notation) variants for the PDF Parameter column — italic variables, real subscripts,
   # Greek letters, primes.
   .bic_sym_pm <- c(beta1 = "beta[1]", beta = "beta", G0 = "italic(G)[0]", G = "italic(G)", kf = "italic(k)[f]",
+    ksa0 = "italic(k)[s]*italic(a)[0]", ksas_equiv = "(italic(k)[s]*italic(a)[s])[eq]",
     kfa0 = "italic(k)[f]*italic(a)[0]", ksas = "italic(k)[s]*italic(a)[s]", qm = "italic(q)[m]", qn = "italic(q)[n]",
     qs = "italic(q)[s]", r = "italic(r)", ti = "italic(t)[i]", thetaf = "theta[f]", thetae = "theta[e]",
     c1 = "italic(c)[1]", c2 = "italic(c)[2]", tprime = "italic(t)*minute", eprime = "italic(e)*minute")
@@ -2084,13 +2091,20 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     mp <- result$mod_pars; pn <- names(mp); fit_pars <- result$fit_pars %||% character(0)
     desc_map <- c(c1 = "Constant", c2 = "Constant", qm = "Solvent at end of CER", r = "Grinding efficiency",
       ksas = "Solid-phase MT coefficient × area", G = "Initial fraction of solute in broken cells",
+      ksa0 = "Solid-phase MT coefficient × particle area (ks·a₀)", ksas_equiv = "Equivalent ks·as = ks·a₀ × (1 − r)",
       G0 = "Initial fraction at CER start", kf = "Fluid-phase MT coefficient", kfa0 = "Fluid-phase MT coefficient × area",
       thetaf = "External MT resistance", thetae = "External MT resistance", ti = "FER duration",
       qn = "Solvent at end of FER", qs = "Solvent at end of CER (2-period model)", beta = "Grouped kinetic coefficient (β)",
       beta1 = "Extraction rate parameter", tprime = "Time at end of CER", eprime = "Yield at end of CER")
     sym <- if (pm) .bic_sym_pm else .bic_sym
     param <- ifelse(pn %in% names(sym), sym[pn], if (pm) vapply(pn, rp_pm_quote, character(1)) else pn)
-    out <- data.frame(Parameter = param, Value = as.numeric(mp),
+    # PDF: the table formatter rounds to a few decimals, which printed ks·as / ks·a0 / kf (~1e-5) as "0" -> pass the
+    # values as text, small ones in scientific notation (CSV keeps the full numeric values)
+    vals <- as.numeric(mp)
+    if (pm) vals <- vapply(vals, function(v) if (!is.finite(v)) NA_character_ else if (v != 0 && abs(v) < 1e-3)
+      formatC(v, format = "e", digits = 3) else format(signif(v, 5), scientific = FALSE, drop0trailing = TRUE, trim = TRUE),
+      character(1))
+    out <- data.frame(Parameter = param, Value = vals,
       Fitted = ifelse(pn %in% fit_pars, i18n_r()$t("Yes"), ""),
       Description = vapply(pn, function(p) if (p %in% names(desc_map)) i18n_r()$t(desc_map[[p]]) else "", character(1)),
       check.names = FALSE, stringsAsFactors = FALSE)
@@ -2481,6 +2495,49 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
   # ============================================================
   # Unified Model Parameters table (with Fitted column)
   # ============================================================
+  # ============================================================
+  # Solvent residence time in the bed (informational)
+  # tau = porosity x bed volume / volumetric solvent flow at extraction conditions. bicmod() already returns the
+  # vessel D and L (m), the bed porosity (from apparent and real density) and the mean CO2 mass flow (kg/s).
+  # Without co-solvent the CO2 density is the one the model used (gamma = rho * eps / (dr * (1 - eps))); with
+  # co-solvent the co-solvent volume is added (volume fraction, or EtOH flow in mL/min, as bicmod() does).
+  # ============================================================
+  bic_residence <- reactive({
+    ip <- kinetic_results$input_params
+    if (is.null(ip) || !all(c("D", "L", "porosity", "flow", "pres", "temp") %in% names(ip))) return(NULL)
+    g <- function(k) if (k %in% names(ip)) suppressWarnings(as.numeric(ip[[k]])) else NA_real_
+    D <- g("D"); L <- g("L"); eps <- g("porosity"); Q <- g("flow"); etoh <- g("etoh")
+    if (!all(is.finite(c(D, L, eps, Q))) || D <= 0 || L <= 0 || eps <= 0 || eps >= 1 || Q <= 0) return(NULL)
+    efrac <- suppressWarnings(as.numeric(kinetic_results$etoh_frac_snapshot %||% 0)[1]); if (!is.finite(efrac)) efrac <- 0
+    cosolv <- efrac > 0 || isTRUE(etoh > 0)
+    rho <- if (!cosolv) g("gamma") * g("dr") * (1 - eps) / eps else {
+      ro <- kinetic_results$ro_co2_snapshot
+      if (isTRUE(ro > 0)) ro else tryCatch(supeRcrit::co2dens(g("pres"), g("temp"), eos = kinetic_results$eos_snapshot %||% "bender")[["rho"]],
+                                           error = function(e) NA_real_)
+    }
+    if (!isTRUE(rho > 0)) return(NULL)
+    A <- pi * D^2 / 4
+    Qv_co2 <- Q / rho                                            # m3/s at extraction conditions
+    co2_frac <- if (efrac > 0) 1 - efrac else if (isTRUE(etoh > 0)) { vf <- Qv_co2 * 6e7; vf / (vf + etoh) } else 1
+    Qv <- Qv_co2 / co2_frac
+    list(tau = eps * A * L / Qv / 60, eps = eps, V_mL = A * L * 1e6, rho = rho, Q_g_min = Q * 6e4,
+         Qv_mL_min = Qv * 6e7, u_mm_s = Qv / A * 1000, cosolv = cosolv, co2_frac = co2_frac)
+  })
+  output$residence_ui <- renderUI({
+    rt <- bic_residence(); req(rt)
+    t <- function(x) i18n_r()$t(x)
+    fmt <- function(x, d = 4) format(signif(x, d), trim = TRUE, drop0trailing = TRUE)
+    div(class = "alert alert-info", style = "padding: 8px 12px;",
+      tags$strong(icon("clock"), " ", t("Solvent residence time in the bed"), ": ",
+                  HTML(paste0("&tau; = &epsilon;&middot;V/Q<sub>v</sub> = ", fmt(rt$tau), " ")), t("min")),
+      tags$div(style = "font-size: 12px; margin-top: 4px;",
+        paste0("ε = ", fmt(rt$eps, 3), " (", t("from apparent and real density"), "); V = ", fmt(rt$V_mL), " mL (D × L); ",
+               "ρ(CO₂) = ", fmt(rt$rho), " kg/m³; ", t("mean CO₂ flow"), " = ", fmt(rt$Q_g_min), " g/min; ",
+               "Qv = ", fmt(rt$Qv_mL_min), " ", t("mL/min at extraction conditions"),
+               if (rt$cosolv) paste0(" (", t("incl. co-solvent, CO₂ volume fraction"), " ", fmt(rt$co2_frac, 3), ")") else "",
+               "; u = ", fmt(rt$u_mm_s), " mm/s")))
+  })
+
   output$unified_mod_pars_table <- DT::renderDataTable({
     sel <- input$selected_model_detail
     req(sel)
@@ -2501,6 +2558,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       "G0" = "%%G_0%%", "G" = "%%G%%",
       "kf" = "%%k_f%%", "kfa0" = "%%k_fa_0%%",
       "ksas" = "%%k_sa_s%%", "qm" = "%%q_m%%",
+      "ksa0" = "%%k_sa_0%%", "ksas_equiv" = "%%(k_sa_s)_{eq}%%",
       "qn" = "%%q_n%%", "qs" = "%%q_s%%",
       "r" = "%%r%%", "ti" = "%%t_i%%",
       "thetaf" = "%%\\theta_f%%", "thetae" = "%%\\theta_e%%",
@@ -2513,6 +2571,8 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       "qm" = i18n_r()$t("Solvent at end of CER"),
       "r" = i18n_r()$t("Grinding efficiency"),
       "ksas" = i18n_r()$t("Solid-phase MT coefficient \u00D7 area"),
+      "ksa0" = i18n_r()$t("Solid-phase MT coefficient \u00D7 particle area (ks\u00B7a\u2080)"),
+      "ksas_equiv" = i18n_r()$t("Equivalent ks\u00B7as = ks\u00B7a\u2080 \u00D7 (1 \u2212 r)"),
       "G" = i18n_r()$t("Initial fraction of solute in broken cells"),
       "G0" = i18n_r()$t("Initial fraction at CER start"),
       "kf" = i18n_r()$t("Fluid-phase MT coefficient"),
@@ -2528,12 +2588,13 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       "eprime" = i18n_r()$t("Yield at end of CER")
     )
     
+    # Units after Sovova (2005), Tables 3-5 and p. 48: kf in m/s; kf*a0, ks*as and ks*a0 in 1/s
     unit_map <- c(
       "c1" = "\u2014", "c2" = "\u2014",
       "qm" = "kg/kg", "r" = "\u2014",
-      "ksas" = "m\u207B\u00B9 s\u207B\u00B9",
+      "ksas" = "s\u207B\u00B9", "ksa0" = "s\u207B\u00B9", "ksas_equiv" = "s\u207B\u00B9",
       "G" = "\u2014", "G0" = "\u2014",
-      "kf" = "s\u207B\u00B9", "kfa0" = "s\u207B\u00B9",
+      "kf" = "m s\u207B\u00B9", "kfa0" = "s\u207B\u00B9",
       "thetaf" = "\u2014", "thetae" = "\u2014",
       "ti" = i18n$t("min"), "qn" = "kg/kg", "qs" = "kg/kg",
       "beta" = "\u2014", "beta1" = "\u2014",
@@ -2548,8 +2609,11 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       if (p %in% fit_pars) i18n_r()$t("Yes") else ""
     }, character(1), USE.NAMES = FALSE)
     
+    # Small coefficients (ks·as, ks·a0 ~ 1e-5 1/s) are shown in scientific notation instead of "0.000050"
+    pv <- as.numeric(mod_pars)
     dt_data <- data.frame(
-      Parameter = display_names, Value = sprintf("%.6f", as.numeric(mod_pars)),
+      Parameter = display_names,
+      Value = ifelse(is.finite(pv) & pv != 0 & abs(pv) < 1e-3, formatC(pv, format = "e", digits = 4), sprintf("%.6f", pv)),
       Fitted = fitted_col, Unit = units, Description = descriptions,
       stringsAsFactors = FALSE
     )
@@ -2723,7 +2787,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       "c2" = i18n_r()$t("Constant C₂"),
       "qm" = i18n_r()$t("Relative amount of expended solvent at end of CER (kg/kg)"),
       "r" = i18n_r()$t("Grinding efficiency (fraction of broken cells)"),
-      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × area (1/m/s)"),
+      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × area (1/s)"),
       "G" = i18n_r()$t("Initial fraction of solute in broken cells")
     )
 
@@ -2792,7 +2856,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     # Description translations
     description_translations <- c(
       "r" = i18n_r()$t("Grinding efficiency (fraction of broken cells)"),
-      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × specific area (1/m/s)"),
+      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × specific area (1/s)"),
       "qc" = i18n_r()$t("Relative amount of solvent expended at end of CER"),
       "thetaf" = i18n_r()$t("External mass transfer coefficient"),
       "ti" = i18n_r()$t("Extraction duration of FER (min)"),
@@ -3209,7 +3273,9 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       "qn" = "%%q_n%%",
       "qs" = "%%q_s%%",
       "r" = "%%r%%",
-      "thetae" = "%%\\theta_e%%"
+      "thetae" = "%%\\theta_e%%",
+      "ksa0" = "%%k_sa_0%%",
+      "ksas_equiv" = "%%(k_sa_s)_{eq}%%"
     )
 
     param_names <- names(kinetic_results$cmp_result$mod_pars)
@@ -3217,15 +3283,17 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     # Description translations
     description_translations <- c(
       "thetae" = i18n_r()$t("External mass transfer resistance"),
-      "kfa0" = i18n_r()$t("Fluid phase mass transfer coefficient × area (1/m/s)"),
+      "kfa0" = i18n_r()$t("Fluid phase mass transfer coefficient × area (1/s)"),
       "qm" = i18n_r()$t("Relative amount of expended solvent at end of CER (kg/kg)"),
       "qn" = i18n_r()$t("FER for 3-period model"),
       "qs" = i18n_r()$t("DC for 2-period model"),
       "beta" = i18n_r()$t("Coefficient β"),
       "G" = i18n_r()$t("Initial fraction of solute in broken cells"),
-      "kf" = i18n_r()$t("Fluid mass transfer coefficient (1/s)"),
+      "kf" = i18n_r()$t("Fluid mass transfer coefficient (m/s)"),
       "r" = i18n_r()$t("Grinding efficiency (fraction of broken cells)"),
-      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × area (1/m/s)")
+      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × area (1/s)"),
+      "ksa0" = i18n_r()$t("Solid-phase MT coefficient × particle area (ks·a₀)"),
+      "ksas_equiv" = i18n_r()$t("Equivalent ks·as = ks·a₀ × (1 − r)")
     )
 
     # Eşleşen KaTeX formatlarını bul
@@ -3296,21 +3364,23 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
       "qm" = "%%q_m%%",
       "qn" = "%%q_n%%",
       "qs" = "%%q_s%%",
-      "kfa0" = "%%k_fa_0%%"
+      "kfa0" = "%%k_fa_0%%",
+      "ksa0" = "%%k_sa_0%%"
     )
 
     # Description translations
     description_translations <- c(
       "r" = i18n_r()$t("Grinding efficiency (fraction of broken cells)"),
-      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × specific area (1/m/s)"),
-      "kf" = i18n_r()$t("Fluid phase mass transfer coefficient (1/s)"),
+      "ksas" = i18n_r()$t("Solid phase mass transfer coefficient × specific area (1/s)"),
+      "kf" = i18n_r()$t("Fluid phase mass transfer coefficient (m/s)"),
       "thetae" = i18n_r()$t("External mass transfer resistance"),
       "beta" = i18n_r()$t("Coefficient β"),
       "G" = i18n_r()$t("Initial fraction of solute in broken cells"),
       "qm" = i18n_r()$t("Relative amount of expended solvent at end of CER (kg/kg)"),
       "qn" = i18n_r()$t("Solvent consumption at end of FER for 3-period model"),
       "qs" = i18n_r()$t("Solvent consumption for 2-period DC model"),
-      "kfa0" = i18n_r()$t("Fluid phase mass transfer coefficient × area (1/m/s)")
+      "kfa0" = i18n_r()$t("Fluid phase mass transfer coefficient × area (1/s)"),
+      "ksa0" = i18n_r()$t("Solid-phase MT coefficient × particle area (ks·a₀)")
     )
 
     # Get KaTeX formatted names
@@ -3587,6 +3657,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         "Asymptotic extraction yield at infinite time" = i18n_r()$t("Asymptotic extraction yield at infinite time"),
         "Period corresponding to the end of the CER" = i18n_r()$t("Period corresponding to the end of the CER"),
         "Mass of insoluble material (g)" = i18n_r()$t("Mass of insoluble material (g)"),
+        "Mass of insoluble material (kg)" = i18n_r()$t("Mass of insoluble material (kg)"),
         "Ratio (concentration) of solute to insoluble material (kg/kg)" = i18n_r()$t("Ratio (concentration) of solute to insoluble material (kg/kg)"),
         "CO₂/insoluble solid ratio in the extraction bed" = i18n_r()$t("CO₂/insoluble solid ratio in the extraction bed"),
         "Apparent solubility in the CER (fraction)" = i18n_r()$t("Apparent solubility in the CER (fraction)"),
@@ -3600,6 +3671,13 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
         "Solid phase mass transfer coefficient (1/s)" = i18n_r()$t("Solid phase mass transfer coefficient (1/s)"),
         "Specific area between intact and broken cells (1/m)" = i18n_r()$t("Specific area between intact and broken cells (1/m)"),
         "Product of ks and as (1/m/s)" = i18n_r()$t("Product of ks and as (1/m/s)"),
+        # show_pars("bic") units/descriptions after Sovova (2005, Tables 3-5; Eq. 57) and the ksa0 naming
+        "Fluid phase mass transfer coefficient (m/s)" = i18n_r()$t("Fluid phase mass transfer coefficient (m/s)"),
+        "Product of kf and a0 (1/s)" = i18n_r()$t("Product of kf and a0 (1/s)"),
+        "Solid phase mass transfer coefficient (m/s)" = i18n_r()$t("Solid phase mass transfer coefficient (m/s)"),
+        "Product of ks and as (1/s; simplified model, Sovova 2005 Eq. 57)" = i18n_r()$t("Product of ks and as (1/s; simplified model, Sovova 2005 Eq. 57)"),
+        "Product of ks and a0 (1/s; complete model = Sovova 1994, Sovova 2005 Eq. 58)" = i18n_r()$t("Product of ks and a0 (1/s; complete model = Sovova 1994, Sovova 2005 Eq. 58)"),
+        "ksa0 x (1 - r): complete-model equivalent of ks*as (1/s)" = i18n_r()$t("ksa0 x (1 - r): complete-model equivalent of ks*as (1/s)"),
         "Solvent passed at the end of the CER (kg/kg of insolubles)" = i18n_r()$t("Solvent passed at the end of the CER (kg/kg of insolubles)"),
         "Internal material (mass) transport resistance" = i18n_r()$t("Internal material (mass) transport resistance"),
         "Coefficient" = i18n_r()$t("Coefficient"),
@@ -4779,7 +4857,7 @@ kinetic_bic_server <- function(input, output, session, defaults, i18n, tablang) 
     cur <- isolate(input$ksas_est) %||% defaults$ksas_est
     # Ensure cur is a character vector
     if (is.null(cur) || length(cur) == 0) cur <- c("1e-06", "1e-05", "1e-04", "1e-03")
-    tooltip <- i18n_r()$t("Product of solid-phase mass transfer coefficient and specific interfacial area. Multiple starting values enable multi-start optimization for better convergence.")
+    tooltip <- i18n_r()$t("Starting value(s) of ks·as (1/s), the product of the solid-phase mass transfer coefficient and the specific area between intact and broken cells. For the Complete model they are converted to ks·a₀ = ks·as/(1 − r). Multiple starting values enable multi-start optimization for better convergence.")
     tags$div(
       tags$label(
         class = "control-label",

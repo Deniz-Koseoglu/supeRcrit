@@ -1292,6 +1292,161 @@
       "tr": "Geçerli aralık: %s – %s %s"
     },
     {
+      "en": "Select the uncertain inputs in the Monte Carlo panel above.",
+      "ru": "Выберите неопределённые параметры в панели Монте-Карло выше.",
+      "tr": "Yukarıdaki Monte Carlo panelinde belirsiz girdileri seçin."
+    },
+    {
+      "en": "Select the inputs to vary.",
+      "ru": "Выберите изменяемые параметры.",
+      "tr": "Değiştirilecek girdileri seçin."
+    },
+    {
+      "en": "%s model evaluations (%s method); estimated run time about %s s.",
+      "ru": "%s вычислений модели (метод: %s); ожидаемое время расчёта около %s с.",
+      "tr": "%s model değerlendirmesi (%s yöntem); tahmini çalışma süresi yaklaşık %s s."
+    },
+    {
+      "en": "Several products or CC-SFE: each evaluation re-runs the full cost model (about %s s for %s evaluations).",
+      "ru": "Несколько продуктов или CC-SFE: каждое вычисление заново выполняет полную модель затрат (около %s с на %s вычислений).",
+      "tr": "Birden çok ürün veya CC-SFE: her değerlendirme tam maliyet modelini yeniden çalıştırır (yaklaşık %s s / %s değerlendirme)."
+    },
+    {
+      "en": "Running global sensitivity analysis...",
+      "ru": "Выполняется глобальный анализ чувствительности...",
+      "tr": "Global duyarlılık analizi çalışıyor..."
+    },
+    {
+      "en": "Global sensitivity analysis failed:",
+      "ru": "Ошибка глобального анализа чувствительности:",
+      "tr": "Global duyarlılık analizi başarısız oldu:"
+    },
+    {
+      "en": "%s model evaluations (%s method) in %s s.",
+      "ru": "%s вычислений модели (метод: %s) за %s с.",
+      "tr": "%s model değerlendirmesi (%s yöntem) %s s içinde."
+    },
+    {
+      "en": "This output does not depend on the selected inputs.",
+      "ru": "Этот результат не зависит от выбранных параметров.",
+      "tr": "Bu çıktı seçilen girdilere bağlı değildir."
+    },
+    {
+      "en": "Sum of first-order indices: %s (1 = additive model; the rest, %s, comes from interactions).",
+      "ru": "Сумма индексов первого порядка: %s (1 — аддитивная модель; остаток, %s, приходится на взаимодействия).",
+      "tr": "Birinci derece indekslerin toplamı: %s (1 = toplamsal model; kalan %s etkileşimlerden gelir)."
+    },
+    {
+      "en": "Inputs far to the right matter most; a large σ relative to μ* (points above the dotted line) signals non-linear effects or interactions.",
+      "ru": "Наиболее важны параметры, расположенные правее; большое σ относительно μ* (точки выше пунктирной линии) указывает на нелинейность или взаимодействия.",
+      "tr": "En sağdaki girdiler en önemlidir; μ*'a göre büyük σ (noktalı çizginin üstündeki noktalar) doğrusal olmayan etkilere veya etkileşimlere işaret eder."
+    },
+    {
+      "en": "Inputs follow the Monte Carlo distributions.",
+      "ru": "Параметры следуют распределениям Монте-Карло.",
+      "tr": "Girdiler Monte Carlo dağılımlarını izler."
+    },
+    {
+      "en": "Each input varies uniformly by ±%s%% around its base value.",
+      "ru": "Каждый параметр равномерно изменяется на ±%s%% вокруг базового значения.",
+      "tr": "Her girdi temel değeri etrafında ±%s%% düzgün olarak değişir."
+    },
+    {
+      "en": "S1: share of the output variance due to the input alone; ST: including all its interactions. Intervals: bootstrap percentiles.",
+      "ru": "S1: доля дисперсии результата, обусловленная только данным параметром; ST: с учётом всех его взаимодействий. Интервалы: бутстреп-процентили.",
+      "tr": "S1: çıktı varyansının yalnızca girdiden kaynaklanan payı; ST: tüm etkileşimleri dahil. Aralıklar: bootstrap yüzdelikleri."
+    },
+    {
+      "en": "μ*: mean absolute elementary effect over the input range; μ: mean effect (sign); σ: spread of the effects (non-linearity or interactions).",
+      "ru": "μ*: средний абсолютный элементарный эффект на диапазоне параметра; μ: средний эффект (знак); σ: разброс эффектов (нелинейность или взаимодействия).",
+      "tr": "μ*: girdi aralığı üzerinde ortalama mutlak temel etki; μ: ortalama etki (işaret); σ: etkilerin yayılımı (doğrusal olmama veya etkileşimler)."
+    },
+    {
+      "en": "CO2 residence time in the extractor: %s min (τ = ε·V·ρ/Q, CO2 density %s kg/m³).",
+      "ru": "Время пребывания CO2 в экстракторе: %s мин (τ = ε·V·ρ/Q, плотность CO2 %s кг/м³).",
+      "tr": "CO2'nin ekstraktörde kalış süresi: %s dk (τ = ε·V·ρ/Q, CO2 yoğunluğu %s kg/m³)."
+    },
+    {
+      "en": "Water residence time in the extractor: %s min (τ = ε·V·ρ/Q, water density %s kg/m³).",
+      "ru": "Время пребывания воды в экстракторе: %s мин (τ = ε·V·ρ/Q, плотность воды %s кг/м³).",
+      "tr": "Suyun ekstraktörde kalış süresi: %s dk (τ = ε·V·ρ/Q, su yoğunluğu %s kg/m³)."
+    },
+    {
+      "en": "Water is not liquid at this temperature and pressure: raise the pressure above the saturation pressure.",
+      "ru": "При этих температуре и давлении вода не жидкая: повысьте давление выше давления насыщения.",
+      "tr": "Bu sıcaklık ve basınçta su sıvı değildir: basıncı doyma basıncının üzerine çıkarın."
+    },
+    {
+      "en": "Enter the water flow and the extraction time (or use Fill from process inputs).",
+      "ru": "Введите расход воды и время экстракции (или используйте «Заполнить из параметров процесса»).",
+      "tr": "Su debisini ve ekstraksiyon süresini girin (veya Proses girdilerinden doldur seçeneğini kullanın)."
+    },
+    {
+      "en": "of the energy for water removal",
+      "ru": "доля энергии на удаление воды",
+      "tr": "enerjinin su uzaklaştırma payı"
+    },
+    {
+      "en": "%s kg water per batch; %s kWh recovered",
+      "ru": "%s кг воды на загрузку; рекуперировано %s кВтч",
+      "tr": "Parti başına %s kg su; %s kWh geri kazanıldı"
+    },
+    {
+      "en": "Main power covers the water pump, heater, extract cooler and base load per on-stream hour; evaporation power covers the whole water removal (reverse osmosis, evaporation and drying) per kg of water used, with a capacity of 1 kg/h. Fuel is converted to electricity-equivalent kWh at the fuel and electricity prices.",
+      "ru": "Основная мощность включает водяной насос, нагреватель, охладитель экстракта и базовую нагрузку на час работы; мощность испарения — всё удаление воды (обратный осмос, выпаривание и сушку) на кг использованной воды при производительности 1 кг/ч. Топливо пересчитывается в эквивалентные кВтч электроэнергии по ценам топлива и электроэнергии.",
+      "tr": "Ana güç, çalışma saati başına su pompasını, ısıtıcıyı, ekstrakt soğutucusunu ve temel yükü kapsar; buharlaşma gücü, kullanılan kg su başına tüm su uzaklaştırmayı (ters ozmoz, buharlaştırma ve kurutma) 1 kg/sa kapasiteyle kapsar. Yakıt, yakıt ve elektrik fiyatlarına göre elektrik eşdeğeri kWh'ye dönüştürülür."
+    },
+    {
+      "en": "SWE example loaded (Todd & Baroutian 2017, NZ$). Press Calculate to run the cost analysis; the SWE energy balance is on the Energy & CO2 tab.",
+      "ru": "Пример SWE загружен (Todd & Baroutian 2017, NZ$). Нажмите «Рассчитать», чтобы выполнить анализ затрат; энергобаланс SWE — на вкладке «Энергия и CO2».",
+      "tr": "SWE örneği yüklendi (Todd & Baroutian 2017, NZ$). Maliyet analizini çalıştırmak için Hesapla'ya basın; SWE enerji dengesi Enerji ve CO2 sekmesindedir."
+    },
+    {
+      "en": "Volume, bed size and inlet water temperature are assumed (not in the paper).",
+      "ru": "Объём, размеры слоя и температура входящей воды приняты (в статье не указаны).",
+      "tr": "Hacim, yatak boyutları ve giriş suyu sıcaklığı varsayımdır (makalede yok)."
+    },
+    {
+      "en": "Subcritical water extraction is calculated up to 220 bar: the pressure was set to %s and the temperature to %s. Check the process conditions.",
+      "ru": "Субкритическая водная экстракция рассчитывается до 220 бар: давление установлено на %s, температура — на %s. Проверьте условия процесса.",
+      "tr": "Kritik altı su ekstraksiyonu 220 bar'a kadar hesaplanır: basınç %s, sıcaklık %s olarak ayarlandı. İşlem koşullarını kontrol edin."
+    },
+    {
+      "en": "Subcritical water extraction normally runs between %s and %s; the temperature is %s.",
+      "ru": "Субкритическая водная экстракция обычно проводится в диапазоне от %s до %s; температура составляет %s.",
+      "tr": "Kritik altı su ekstraksiyonu normalde %s ile %s arasında yürütülür; sıcaklık %s."
+    },
+    {
+      "en": "Water heater at %s: Carnot COP %s; fixed COP %s.",
+      "ru": "Нагреватель воды при %s: COP Карно %s; фиксированный COP %s.",
+      "tr": "Su ısıtıcısı (%s): Carnot COP %s; sabit COP %s."
+    },
+    {
+      "en": "Water heater at %s: Carnot COP %s; COP used %s (%s%% of Carnot).",
+      "ru": "Нагреватель воды при %s: COP Карно %s; используемый COP %s (%s%% от Карно).",
+      "tr": "Su ısıtıcısı (%s): Carnot COP %s; kullanılan COP %s (Carnot'nun %%%s'i)."
+    },
+    {
+      "en": "Above %s the water is heated electrically (heat-pump supply limit).",
+      "ru": "Выше %s вода нагревается электрически (предел подачи теплового насоса).",
+      "tr": "%s üzerinde su elektrikle ısıtılır (ısı pompası besleme sınırı)."
+    },
+    {
+      "en": "The fixed COP is at or above the Carnot limit, which no heat pump can reach.",
+      "ru": "Фиксированный COP равен пределу Карно или превышает его, что недостижимо для теплового насоса.",
+      "tr": "Sabit COP, hiçbir ısı pompasının ulaşamayacağı Carnot sınırına eşit veya üzerindedir."
+    },
+    {
+      "en": "The heat pump COP %s exceeds the Carnot limit %s at %s.",
+      "ru": "COP теплового насоса %s превышает предел Карно %s при %s.",
+      "tr": "Isı pompası COP'si %s, Carnot sınırı %s değerini aşıyor (%s)."
+    },
+    {
+      "en": "The number of Morris grid levels must be even: %s was changed to %s.",
+      "ru": "Число уровней сетки Морриса должно быть чётным: %s заменено на %s.",
+      "tr": "Morris ızgara düzeyi sayısı çift olmalıdır: %s, %s olarak değiştirildi."
+    },
+    {
       "en": "CO2 Density Equation of State",
       "ru": "Уравнение состояния для плотности CO2",
       "tr": "CO2 Yoğunluğu Durum Denklemi"
@@ -5280,6 +5435,431 @@
       "en": "Could not send the settings:",
       "ru": "Не удалось отправить настройки:",
       "tr": "Ayarlar gönderilemedi:"
+    },
+    {
+      "en": "Global sensitivity (Morris / Sobol)",
+      "ru": "Глобальная чувствительность (Моррис / Соболь)",
+      "tr": "Global duyarlılık (Morris / Sobol)"
+    },
+    {
+      "en": "All selected inputs vary together over their ranges, so interactions are captured. Morris screening ranks the inputs with few model runs; Sobol indices give the share of the output variance due to each input alone (S1) and including its interactions (ST).",
+      "ru": "Все выбранные параметры изменяются одновременно во всём своём диапазоне, поэтому учитываются и их взаимодействия. Скрининг Морриса ранжирует параметры при небольшом числе прогонов модели; индексы Соболя дают долю дисперсии результата, обусловленную каждым параметром отдельно (S1) и вместе с его взаимодействиями (ST).",
+      "tr": "Seçilen tüm girdiler aralıkları boyunca birlikte değiştiğinden etkileşimler de hesaba katılır. Morris taraması girdileri az sayıda model çalıştırmasıyla sıralar; Sobol indeksleri çıktı varyansının her girdinin tek başına (S1) ve etkileşimleriyle birlikte (ST) açıkladığı payı verir."
+    },
+    {
+      "en": "Sobol indices",
+      "ru": "Индексы Соболя",
+      "tr": "Sobol indeksleri"
+    },
+    {
+      "en": "Morris screening",
+      "ru": "Скрининг Морриса",
+      "tr": "Morris taraması"
+    },
+    {
+      "en": "Input ranges",
+      "ru": "Диапазоны параметров",
+      "tr": "Girdi aralıkları"
+    },
+    {
+      "en": "Uniform ±%",
+      "ru": "Равномерно ±%",
+      "tr": "Düzgün ±%"
+    },
+    {
+      "en": "Monte Carlo distributions",
+      "ru": "Распределения Монте-Карло",
+      "tr": "Monte Carlo dağılımları"
+    },
+    {
+      "en": "Base sample size N",
+      "ru": "Размер базовой выборки N",
+      "tr": "Temel örneklem büyüklüğü N"
+    },
+    {
+      "en": "Trajectories r",
+      "ru": "Траектории r",
+      "tr": "Yörünge sayısı r"
+    },
+    {
+      "en": "Grid levels p",
+      "ru": "Уровни сетки p",
+      "tr": "Izgara düzeyleri p"
+    },
+    {
+      "en": "Run global sensitivity",
+      "ru": "Запустить глобальный анализ чувствительности",
+      "tr": "Global duyarlılık analizini çalıştır"
+    },
+    {
+      "en": "Global sensitivity indices",
+      "ru": "Индексы глобальной чувствительности",
+      "tr": "Global duyarlılık indeksleri"
+    },
+    {
+      "en": "Bed porosity (void fraction)",
+      "ru": "Пористость слоя (доля пустот)",
+      "tr": "Yatak gözenekliliği (boşluk oranı)"
+    },
+    {
+      "en": "SWE energy & CO2 footprint",
+      "ru": "Энергопотребление и углеродный след SWE",
+      "tr": "SWE enerji ve CO2 ayak izi"
+    },
+    {
+      "en": "Energy balance of one batch of subcritical water extraction (IAPWS-95 water properties): high-pressure pump, water heater with feed-effluent heat recovery and extract cooler, then removal of the water of the aqueous extract by reverse osmosis, evaporation and drying, converted into electricity, fuel and CO2-equivalent emissions.",
+      "ru": "Энергобаланс одной загрузки экстракции субкритической водой (свойства воды по IAPWS-95): насос высокого давления, нагреватель воды с рекуперацией тепла между входящим и выходящим потоками и охладитель экстракта, затем удаление воды из водного экстракта обратным осмосом, выпариванием и сушкой, с пересчётом в электроэнергию, топливо и выбросы в CO2-эквиваленте.",
+      "tr": "Bir parti subkritik su ekstraksiyonunun enerji dengesi (IAPWS-95 su özellikleri): yüksek basınç pompası, besleme–çıkış ısı geri kazanımlı su ısıtıcısı ve ekstrakt soğutucusu, ardından sulu ekstraktın suyunun ters ozmoz, buharlaştırma ve kurutma ile uzaklaştırılması; elektrik, yakıt ve CO2 eşdeğeri emisyonlara dönüştürülür."
+    },
+    {
+      "en": "Water inlet temperature (°C)",
+      "ru": "Температура воды на входе (°C)",
+      "tr": "Su giriş sıcaklığı (°C)"
+    },
+    {
+      "en": "Water flow (kg/h)",
+      "ru": "Расход воды (кг/ч)",
+      "tr": "Su debisi (kg/sa)"
+    },
+    {
+      "en": "Heating and heat recovery",
+      "ru": "Нагрев и рекуперация тепла",
+      "tr": "Isıtma ve ısı geri kazanımı"
+    },
+    {
+      "en": "Heat recovery (exchanger effectiveness, %)",
+      "ru": "Рекуперация тепла (эффективность теплообменника, %)",
+      "tr": "Isı geri kazanımı (eşanjör etkinliği, %)"
+    },
+    {
+      "en": "Extract cooling temperature (°C)",
+      "ru": "Температура охлаждения экстракта (°C)",
+      "tr": "Ekstrakt soğutma sıcaklığı (°C)"
+    },
+    {
+      "en": "Water removal",
+      "ru": "Удаление воды",
+      "tr": "Su uzaklaştırma"
+    },
+    {
+      "en": "Specific energies are editable indicative values: RO 4–8 kWh/m³ permeate (Alfa Laval); steam economy 0.75–0.95 kg/kg per effect (Hackett 2018); MVR 10–15 kWh/t evaporated (Tetra Pak, GEA); spray drying 3–20 MJ/kg water, mean 4.87 (Baker & McKenzie 2005); freeze drying 2.5–6 kWh/kg water (Delaveau 2020).",
+      "ru": "Удельные энергозатраты — ориентировочные значения, которые можно изменить: обратный осмос 4–8 кВтч/м³ пермеата (Alfa Laval); паровая экономичность 0,75–0,95 кг/кг на корпус (Hackett 2018); МРП 10–15 кВтч/т выпаренной воды (Tetra Pak, GEA); распылительная сушка 3–20 МДж/кг воды, в среднем 4,87 (Baker & McKenzie 2005); сублимационная сушка 2,5–6 кВтч/кг воды (Delaveau 2020).",
+      "tr": "Özgül enerjiler düzenlenebilir gösterge değerlerdir: ters ozmoz 4–8 kWh/m³ permeat (Alfa Laval); etki başına buhar ekonomisi 0,75–0,95 kg/kg (Hackett 2018); MVR 10–15 kWh/t buharlaşan su (Tetra Pak, GEA); püskürtmeli kurutma 3–20 MJ/kg su, ortalama 4,87 (Baker & McKenzie 2005); dondurarak kurutma 2,5–6 kWh/kg su (Delaveau 2020)."
+    },
+    {
+      "en": "Reverse osmosis pre-concentration",
+      "ru": "Предварительное концентрирование обратным осмосом",
+      "tr": "Ters ozmozla ön konsantrasyon"
+    },
+    {
+      "en": "RO concentrate solids (%)",
+      "ru": "Сухие вещества в концентрате ОО (%)",
+      "tr": "TO konsantresi kuru maddesi (%)"
+    },
+    {
+      "en": "RO specific energy (kWh/m³ permeate)",
+      "ru": "Удельные энергозатраты ОО (кВтч/м³ пермеата)",
+      "tr": "TO özgül enerjisi (kWh/m³ permeat)"
+    },
+    {
+      "en": "Evaporation",
+      "ru": "Выпаривание",
+      "tr": "Buharlaştırma"
+    },
+    {
+      "en": "Single-effect",
+      "ru": "Однокорпусное",
+      "tr": "Tek etkili"
+    },
+    {
+      "en": "Multiple-effect",
+      "ru": "Многокорпусное",
+      "tr": "Çok etkili"
+    },
+    {
+      "en": "MVR",
+      "ru": "МРП",
+      "tr": "MVR"
+    },
+    {
+      "en": "Concentrate solids (%)",
+      "ru": "Сухие вещества в концентрате (%)",
+      "tr": "Konsantre kuru maddesi (%)"
+    },
+    {
+      "en": "Number of effects",
+      "ru": "Число корпусов",
+      "tr": "Etki sayısı"
+    },
+    {
+      "en": "Steam economy per effect (kg/kg)",
+      "ru": "Паровая экономичность корпуса (кг/кг)",
+      "tr": "Etki başına buhar ekonomisi (kg/kg)"
+    },
+    {
+      "en": "Heating steam temperature (°C)",
+      "ru": "Температура греющего пара (°C)",
+      "tr": "Isıtma buharı sıcaklığı (°C)"
+    },
+    {
+      "en": "MVR electricity (kWh/t evaporated)",
+      "ru": "Электроэнергия МРП (кВтч/т выпаренной воды)",
+      "tr": "MVR elektriği (kWh/t buharlaşan su)"
+    },
+    {
+      "en": "Drying",
+      "ru": "Сушка",
+      "tr": "Kurutma"
+    },
+    {
+      "en": "Spray dryer",
+      "ru": "Распылительная сушилка",
+      "tr": "Püskürtmeli kurutucu"
+    },
+    {
+      "en": "Freeze dryer",
+      "ru": "Сублимационная сушилка",
+      "tr": "Dondurarak kurutucu"
+    },
+    {
+      "en": "Product moisture (%)",
+      "ru": "Влажность продукта (%)",
+      "tr": "Ürün nemi (%)"
+    },
+    {
+      "en": "Spray dryer heat (MJ/kg water)",
+      "ru": "Тепло распылительной сушилки (МДж/кг воды)",
+      "tr": "Püskürtmeli kurutucu ısısı (MJ/kg su)"
+    },
+    {
+      "en": "Spray dryer electricity (kWh/kg water)",
+      "ru": "Электроэнергия распылительной сушилки (кВтч/кг воды)",
+      "tr": "Püskürtmeli kurutucu elektriği (kWh/kg su)"
+    },
+    {
+      "en": "Freeze dryer electricity (kWh/kg water)",
+      "ru": "Электроэнергия сублимационной сушилки (кВтч/кг воды)",
+      "tr": "Dondurarak kurutucu elektriği (kWh/kg su)"
+    },
+    {
+      "en": "Water removal mass balance",
+      "ru": "Материальный баланс удаления воды",
+      "tr": "Su uzaklaştırma kütle dengesi"
+    },
+    {
+      "en": "Each selected input varies uniformly between its base value minus and plus the variation, all at the same time. With Monte Carlo distributions, the inputs and distributions of the Monte Carlo panel are used instead.",
+      "ru": "Каждый выбранный параметр равномерно изменяется между базовым значением минус и плюс вариация, все одновременно. При выборе распределений Монте-Карло вместо этого используются параметры и распределения панели Монте-Карло.",
+      "tr": "Seçilen her girdi, temel değerinin değişim kadar altı ile üstü arasında düzgün dağılımla ve hepsi aynı anda değişir. Monte Carlo dağılımları seçildiğinde bunun yerine Monte Carlo panelindeki girdiler ve dağılımlar kullanılır."
+    },
+    {
+      "en": "Uniform ±%: each input is uniform between base × (1 − variation) and base × (1 + variation). Monte Carlo distributions: the uncertain inputs and the uniform, triangular or normal distributions set in the Monte Carlo panel.",
+      "ru": "Равномерно ±%: каждый параметр распределён равномерно между базой × (1 − вариация) и базой × (1 + вариация). Распределения Монте-Карло: неопределённые параметры и равномерные, треугольные или нормальные распределения, заданные в панели Монте-Карло.",
+      "tr": "Düzgün ±%: her girdi temel × (1 − değişim) ile temel × (1 + değişim) arasında düzgün dağılır. Monte Carlo dağılımları: Monte Carlo panelinde ayarlanan belirsiz girdiler ve düzgün, üçgen veya normal dağılımlar."
+    },
+    {
+      "en": "Sobol design size: the analysis needs N × (number of inputs + 2) model evaluations. 512 is usually enough for stable total-effect indices; larger N narrows the confidence intervals.",
+      "ru": "Размер плана Соболя: анализ требует N × (число параметров + 2) вычислений модели. Обычно 512 достаточно для устойчивых индексов полного эффекта; большее N сужает доверительные интервалы.",
+      "tr": "Sobol tasarım büyüklüğü: analiz N × (girdi sayısı + 2) model değerlendirmesi gerektirir. Kararlı toplam etki indeksleri için genellikle 512 yeterlidir; daha büyük N güven aralıklarını daraltır."
+    },
+    {
+      "en": "Number of Morris trajectories: r × (number of inputs + 1) model evaluations. 10–50 is typical for screening.",
+      "ru": "Число траекторий Морриса: r × (число параметров + 1) вычислений модели. Для скрининга обычно 10–50.",
+      "tr": "Morris yörünge sayısı: r × (girdi sayısı + 1) model değerlendirmesi. Tarama için tipik olarak 10–50."
+    },
+    {
+      "en": "Number of levels of the Morris grid; the step is p / (2 (p − 1)) of each input range. It must be even (4 to 8 is typical), because only then does the step land on the grid; an odd entry is rounded up.",
+      "ru": "Число уровней сетки Морриса; шаг равен p / (2 (p − 1)) диапазона каждого параметра. Число должно быть чётным (обычно от 4 до 8), так как только тогда шаг попадает на узлы сетки; нечётное значение округляется вверх.",
+      "tr": "Morris ızgarasının düzey sayısı; adım her girdi aralığının p / (2 (p − 1)) kadarıdır. Çift olmalıdır (tipik olarak 4 ile 8 arası), çünkü adım ancak o zaman ızgara noktalarına denk gelir; tek bir değer yukarı yuvarlanır."
+    },
+    {
+      "en": "Fraction of the extractor volume filled by the solvent (inter-particle voids), used only for the residence time. Typical packed beds of milled plant material: 0.3–0.5; estimate as 1 − bulk density / particle density.",
+      "ru": "Доля объёма экстрактора, заполненная растворителем (пустоты между частицами); используется только для времени пребывания. Типичные слои измельчённого растительного сырья: 0,3–0,5; оценка: 1 − насыпная плотность / плотность частиц.",
+      "tr": "Ekstraktör hacminin çözücüyle dolan kesri (tanecikler arası boşluklar); yalnızca kalış süresi için kullanılır. Öğütülmüş bitkisel materyalin tipik dolgu yatakları: 0,3–0,5; 1 − yığın yoğunluğu / tanecik yoğunluğu olarak tahmin edilir."
+    },
+    {
+      "en": "Mass flow of water through the extractor. Filled from the main solvent flow (volumetric flows are converted with the water density at the flow measurement conditions).",
+      "ru": "Массовый расход воды через экстрактор. Заполняется из расхода основного растворителя (объёмные расходы пересчитываются по плотности воды при условиях измерения расхода).",
+      "tr": "Ekstraktörden geçen suyun kütlesel debisi. Ana çözücü debisinden doldurulur (hacimsel debiler, debi ölçüm koşullarındaki su yoğunluğuyla dönüştürülür)."
+    },
+    {
+      "en": "Water flow",
+      "ru": "Расход воды",
+      "tr": "Su debisi"
+    },
+    {
+      "en": "Dry extract (dissolved solids) per batch, without any dilution factor. It sets the solids content of the aqueous extract and so the water to remove.",
+      "ru": "Сухой экстракт (растворённые сухие вещества) на загрузку, без коэффициента разбавления. Определяет содержание сухих веществ в водном экстракте и, следовательно, количество удаляемой воды.",
+      "tr": "Parti başına kuru ekstrakt (çözünmüş kuru madde), seyreltme faktörü olmadan. Sulu ekstraktın kuru madde içeriğini ve dolayısıyla uzaklaştırılacak suyu belirler."
+    },
+    {
+      "en": "Extract per batch",
+      "ru": "Экстракт на загрузку",
+      "tr": "Parti başına ekstrakt"
+    },
+    {
+      "en": "Share of the largest possible heat that the feed-effluent exchanger transfers from the hot extract to the fresh water. 0 = no heat recovery. Regenerative sections of dairy pasteurisers reach 90–95% (Tetra Pak Dairy Processing Handbook); the default 70% is a design option, conservative for a hot, pressurised and possibly fouling extract. The published SWE techno-economic study (Todd & Baroutian 2017) and pilot SWE plants have no heat recovery: enter 0 to compare with them (70% cuts the heater duty by 70%).",
+      "ru": "Доля максимально возможного тепла, которую теплообменник передаёт от горячего экстракта свежей воде. 0 — без рекуперации. Регенеративные секции молочных пастеризаторов достигают 90–95% (Tetra Pak Dairy Processing Handbook); значение по умолчанию 70% — проектный вариант, консервативный для горячего экстракта под давлением, склонного к загрязнению поверхностей. В опубликованном технико-экономическом исследовании SWE (Todd & Baroutian 2017) и на пилотных установках SWE рекуперации тепла нет: для сравнения с ними введите 0 (70% снижает нагрузку нагревателя на 70%).",
+      "tr": "Besleme–çıkış eşanjörünün sıcak ekstrakttan taze suya aktardığı, mümkün olan en büyük ısının payı. 0 = ısı geri kazanımı yok. Süt pastörizatörlerinin rejeneratif bölümleri %90–95'e ulaşır (Tetra Pak Dairy Processing Handbook); varsayılan %70 bir tasarım seçeneğidir ve sıcak, basınçlı ve kirlenme eğilimli bir ekstrakt için temkinlidir. Yayımlanmış SWE tekno-ekonomik çalışması (Todd & Baroutian 2017) ve pilot SWE tesislerinde ısı geri kazanımı yoktur: bunlarla karşılaştırmak için 0 girin (%70, ısıtıcı yükünü %70 azaltır)."
+    },
+    {
+      "en": "Heat recovery",
+      "ru": "Рекуперация тепла",
+      "tr": "Isı geri kazanımı"
+    },
+    {
+      "en": "Temperature to which the extract is cooled after the heat exchanger, before depressurisation and collection (cooling water, or the chiller below 30 °C).",
+      "ru": "Температура, до которой экстракт охлаждается после теплообменника перед сбросом давления и сбором (оборотная вода, ниже 30 °C — чиллер).",
+      "tr": "Ekstraktın ısı eşanjöründen sonra, basınç düşürme ve toplamadan önce soğutulduğu sıcaklık (soğutma suyu; 30 °C altında soğutma grubu)."
+    },
+    {
+      "en": "Extract cooling temperature",
+      "ru": "Температура охлаждения экстракта",
+      "tr": "Ekstrakt soğutma sıcaklığı"
+    },
+    {
+      "en": "Solids content reached by reverse osmosis. Osmotic pressure limits single-stage RO to about 25–30% soluble solids for fruit juices (Jiao et al. 2004).",
+      "ru": "Содержание сухих веществ, достигаемое обратным осмосом. Осмотическое давление ограничивает одноступенчатый обратный осмос примерно 25–30% растворимых сухих веществ для фруктовых соков (Jiao et al. 2004).",
+      "tr": "Ters ozmozla ulaşılan kuru madde içeriği. Ozmotik basınç, meyve suları için tek kademeli ters ozmozu yaklaşık %25–30 çözünür kuru maddeyle sınırlar (Jiao et al. 2004)."
+    },
+    {
+      "en": "RO concentrate solids",
+      "ru": "Сухие вещества в концентрате ОО",
+      "tr": "TO konsantresi kuru maddesi"
+    },
+    {
+      "en": "Water evaporated per kg of heating steam in one effect, typically 0.75–0.95 (Hackett 2018). The evaporator uses water evaporated / (economy × number of effects) of steam; a triple effect gives 2.4–2.8 kg/kg (Hackett 2018). With a thermocompressor choose Multiple-effect + TVR (triple effect with TVR: 4–8 kg/kg).",
+      "ru": "Количество воды, выпариваемой на кг греющего пара в одном корпусе, обычно 0,75–0,95 (Hackett 2018). Расход пара выпарной установки = выпаренная вода / (экономичность × число корпусов); трёхкорпусная установка даёт 2,4–2,8 кг/кг (Hackett 2018). При наличии термокомпрессора выберите «Многокорпусное + ТРП» (трёхкорпусная с ТРП: 4–8 кг/кг).",
+      "tr": "Bir etkide kg ısıtma buharı başına buharlaşan su, tipik olarak 0,75–0,95 (Hackett 2018). Evaporatörün buhar tüketimi = buharlaşan su / (ekonomi × etki sayısı); üç etkili bir evaporatör 2,4–2,8 kg/kg verir (Hackett 2018). Termokompresör varsa Çok etkili + TVR seçin (TVR'li üç etkili: 4–8 kg/kg)."
+    },
+    {
+      "en": "Steam economy",
+      "ru": "Паровая экономичность",
+      "tr": "Buhar ekonomisi"
+    },
+    {
+      "en": "Electricity of mechanical vapour recompression per tonne of water evaporated: about 10–12.5 kWh/t (Tetra Pak) to 15 kWh/t (GEA) for dairy liquids; more for liquids with a large boiling-point elevation.",
+      "ru": "Электроэнергия механической рекомпрессии пара (МРП) на тонну выпаренной воды: около 10–12,5 кВтч/т (Tetra Pak) – 15 кВтч/т (GEA) для молочных жидкостей; больше для жидкостей с большой температурной депрессией.",
+      "tr": "Mekanik buhar yeniden sıkıştırmanın (MVR) buharlaşan ton su başına elektriği: süt sıvıları için yaklaşık 10–12,5 kWh/t (Tetra Pak) ile 15 kWh/t (GEA) arası; kaynama noktası yükselmesi büyük sıvılarda daha fazla."
+    },
+    {
+      "en": "MVR electricity",
+      "ru": "Электроэнергия МРП",
+      "tr": "MVR elektriği"
+    },
+    {
+      "en": "Heat per kg of water evaporated. Industrial spray dryers use about 3–20 MJ/kg, mean 4.87 MJ/kg with a fuel-to-electricity ratio of about 27 (Baker & McKenzie 2005), giving 4.7 MJ/kg heat and 0.05 kWh/kg electricity. Pilot or small dryers need more, on average about 7 MJ/kg (range about 4–11 MJ/kg; thermal efficiency 28–73% on a pilot dryer; Bordón et al. 2021).",
+      "ru": "Тепло на кг испарённой воды. Промышленные распылительные сушилки расходуют около 3–20 МДж/кг, в среднем 4,87 МДж/кг при соотношении топливо/электроэнергия около 27 (Baker & McKenzie 2005), что даёт 4,7 МДж/кг тепла и 0,05 кВтч/кг электроэнергии. Пилотным или небольшим сушилкам требуется больше, в среднем около 7 МДж/кг (диапазон около 4–11 МДж/кг; тепловой КПД 28–73% на пилотной сушилке; Bordón et al. 2021).",
+      "tr": "Buharlaşan kg su başına ısı. Endüstriyel püskürtmeli kurutucular yaklaşık 3–20 MJ/kg kullanır; ortalama 4,87 MJ/kg ve yakıt/elektrik oranı yaklaşık 27'dir (Baker & McKenzie 2005); bu da 4,7 MJ/kg ısı ve 0,05 kWh/kg elektrik verir. Pilot veya küçük kurutucular daha fazlasına, ortalama yaklaşık 7 MJ/kg'a ihtiyaç duyar (aralık yaklaşık 4–11 MJ/kg; pilot kurutucuda ısıl verim %28–73; Bordón et al. 2021)."
+    },
+    {
+      "en": "Spray dryer heat",
+      "ru": "Тепло распылительной сушилки",
+      "tr": "Püskürtmeli kurutucu ısısı"
+    },
+    {
+      "en": "Electricity per kg of water removed (freezing, vacuum, condenser refrigeration, shelf heating): typically 2.5–6 kWh/kg for industrial freeze dryers (Delaveau 2020). Sublimation alone needs about 0.8 kWh/kg. The range is an order of magnitude from the background of a patent, which does not state whether it is electricity or primary energy.",
+      "ru": "Электроэнергия на кг удалённой воды (замораживание, вакуум, охлаждение конденсатора, нагрев полок): обычно 2,5–6 кВтч/кг для промышленных сублимационных сушилок (Delaveau 2020). Только на сублимацию требуется около 0,8 кВтч/кг. Диапазон — оценка порядка величины из раздела «Уровень техники» патента, где не указано, идёт ли речь об электроэнергии или первичной энергии.",
+      "tr": "Uzaklaştırılan kg su başına elektrik (dondurma, vakum, kondenser soğutması, raf ısıtması): endüstriyel dondurarak kurutucularda tipik olarak 2,5–6 kWh/kg (Delaveau 2020). Yalnızca süblimasyon yaklaşık 0,8 kWh/kg gerektirir. Aralık, bir patentin arka plan bölümünden alınmış bir büyüklük mertebesidir; elektrik mi yoksa birincil enerji mi olduğu belirtilmemiştir."
+    },
+    {
+      "en": "Freeze dryer electricity",
+      "ru": "Электроэнергия сублимационной сушилки",
+      "tr": "Dondurarak kurutucu elektriği"
+    },
+    {
+      "en": "Load SWE example",
+      "ru": "Загрузить пример SWE",
+      "tr": "SWE Örneği Yükle"
+    },
+    {
+      "en": "Subcritical water extraction plant of Todd & Baroutian (2017, J. Clean. Prod. 158:349): 100 t/y of grape-marc extract at 125 °C and 100 bar. Sets the process, cost and SWE energy inputs (single value, SWE).",
+      "ru": "Установка субкритической водной экстракции Todd & Baroutian (2017, J. Clean. Prod. 158:349): 100 т/год экстракта виноградных выжимок при 125 °C и 100 бар. Задаёт параметры процесса, затрат и энергобаланса SWE (одно значение, SWE).",
+      "tr": "Todd & Baroutian (2017, J. Clean. Prod. 158:349) kritik altı su ekstraksiyonu tesisi: 125 °C ve 100 bar'da yılda 100 t üzüm posası ekstraktı. İşlem, maliyet ve SWE enerji girdilerini ayarlar (tek değer, SWE)."
+    },
+    {
+      "en": "Heat pump efficiency (% of Carnot)",
+      "ru": "КПД теплового насоса (% от Карно)",
+      "tr": "Isı pompası verimi (Carnot'nun %'si)"
+    },
+    {
+      "en": "Second-law efficiency of the heat pump: its COP is this share of the Carnot COP T_sink / (T_sink − T_source) of each heating duty (sink = extraction temperature, heating-steam temperature or spray-dryer air temperature). Industrial high-temperature heat pumps reach 40–60% (COP 1.6–5.8 at lifts of 130–25 K; Arpagaus et al. 2018).",
+      "ru": "Эксергетический КПД (по второму закону термодинамики) теплового насоса: его COP равен этой доле COP цикла Карно T_sink / (T_sink − T_source) каждой тепловой нагрузки (сток тепла = температура экстракции, температура греющего пара или температура воздуха распылительной сушилки). Промышленные высокотемпературные тепловые насосы достигают 40–60% (COP 1,6–5,8 при подъёме температуры на 130–25 K; Arpagaus et al. 2018).",
+      "tr": "Isı pompasının ikinci yasa verimi: COP'si, her ısıtma yükünün Carnot COP'si T_sink / (T_sink − T_source) değerinin bu payıdır (ısı alıcı = ekstraksiyon sıcaklığı, ısıtma buharı sıcaklığı veya püskürtmeli kurutucu hava sıcaklığı). Endüstriyel yüksek sıcaklık ısı pompaları %40–60'a ulaşır (130–25 K sıcaklık artışında COP 1,6–5,8; Arpagaus et al. 2018)."
+    },
+    {
+      "en": "Heat pump efficiency",
+      "ru": "КПД теплового насоса",
+      "tr": "Isı pompası verimi"
+    },
+    {
+      "en": "Heat pump source temperature (°C)",
+      "ru": "Температура источника теплового насоса (°C)",
+      "tr": "Isı pompası kaynak sıcaklığı (°C)"
+    },
+    {
+      "en": "Temperature of the heat source of the heat pump: ambient air or cooling water (about 20 °C), or a waste-heat stream such as the effluent leaving the heat exchanger.",
+      "ru": "Температура источника тепла теплового насоса: окружающий воздух или оборотная вода (около 20 °C) либо поток сбросного тепла, например экстракт на выходе из теплообменника.",
+      "tr": "Isı pompasının ısı kaynağının sıcaklığı: ortam havası veya soğutma suyu (yaklaşık 20 °C) ya da ısı eşanjöründen çıkan atık akım gibi bir atık ısı akımı."
+    },
+    {
+      "en": "Heat pump source temperature",
+      "ru": "Температура источника теплового насоса",
+      "tr": "Isı pompası kaynak sıcaklığı"
+    },
+    {
+      "en": "Fixed heat pump COP (optional)",
+      "ru": "Фиксированный COP теплового насоса (необязательно)",
+      "tr": "Sabit ısı pompası COP'si (isteğe bağlı)"
+    },
+    {
+      "en": "Leave empty to compute the COP of each duty from its temperature. A value entered here is used for every heating duty (water heater, evaporator steam, spray dryer); a COP of 3 suits low-lift duties (up to about 60 K) but exceeds the Carnot limit above about 167 °C with a 20 °C source. Heat pumps supply at most about 160 °C (Arpagaus et al. 2018): with the computed COP, hotter duties are heated electrically; a fixed COP is applied to them with a warning.",
+      "ru": "Оставьте пустым, чтобы COP каждой нагрузки рассчитывался по её температуре. Введённое здесь значение используется для всех тепловых нагрузок (нагреватель воды, пар выпарной установки, распылительная сушилка); COP 3 подходит для небольшого подъёма температуры (до примерно 60 K), но при источнике 20 °C превышает предел Карно выше примерно 167 °C. Тепловые насосы выдают тепло не выше примерно 160 °C (Arpagaus et al. 2018): при расчётном COP более горячие нагрузки покрываются электронагревом; фиксированный COP применяется к ним с предупреждением.",
+      "tr": "Her yükün COP'sinin kendi sıcaklığından hesaplanması için boş bırakın. Buraya girilen değer tüm ısıtma yüklerinde kullanılır (su ısıtıcısı, evaporatör buharı, püskürtmeli kurutucu); COP 3 düşük sıcaklık artışlı yüklere (yaklaşık 60 K'ye kadar) uygundur, ancak 20 °C kaynakla yaklaşık 167 °C üzerinde Carnot sınırını aşar. Isı pompaları en fazla yaklaşık 160 °C'de ısı verir (Arpagaus et al. 2018): hesaplanan COP ile daha sıcak yükler elektrikle ısıtılır; sabit COP ise bunlara bir uyarıyla uygulanır."
+    },
+    {
+      "en": "Multiple-effect + TVR",
+      "ru": "Многокорпусное + ТРП",
+      "tr": "Çok etkili + TVR"
+    },
+    {
+      "en": "TVR economy gain (×)",
+      "ru": "Прирост экономичности ТРП (×)",
+      "tr": "TVR ekonomi kazancı (×)"
+    },
+    {
+      "en": "Factor by which the thermocompressor multiplies the steam economy: steam = water evaporated / (gain × economy × number of effects). 2 (default): a thermocompressor approximately doubles the economy of a three-effect evaporator (Hackett 2018; triple effect with TVR: steam economy 4–8). Lower bound (N + 1)/N: TVR worth one extra effect (Hackett 2018). Dairy falling-film evaporators with thermal recompression: 0.13 kg steam per kg water for three effects (Tetra Pak, Table 7.6.2), a gain of about 3.",
+      "ru": "Коэффициент, на который термокомпрессор увеличивает паровую экономичность: пар = выпаренная вода / (прирост × экономичность × число корпусов). 2 (по умолчанию): термокомпрессор примерно удваивает экономичность трёхкорпусной установки (Hackett 2018; трёхкорпусная с ТРП: паровая экономичность 4–8). Нижняя граница (N + 1)/N: ТРП равноценна одному дополнительному корпусу (Hackett 2018). Молочные плёночные выпарные установки с термической рекомпрессией: 0,13 кг пара на кг воды для трёх корпусов (Tetra Pak, табл. 7.6.2), т. е. прирост около 3.",
+      "tr": "Termokompresörün buhar ekonomisini çarptığı faktör: buhar = buharlaşan su / (kazanç × ekonomi × etki sayısı). 2 (varsayılan): bir termokompresör üç etkili bir evaporatörün ekonomisini yaklaşık iki katına çıkarır (Hackett 2018; TVR'li üç etkili: buhar ekonomisi 4–8). Alt sınır (N + 1)/N: TVR bir ek etkiye eşdeğerdir (Hackett 2018). Termal yeniden sıkıştırmalı süt düşen film evaporatörleri: üç etki için kg su başına 0,13 kg buhar (Tetra Pak, Tablo 7.6.2), yani yaklaşık 3 kazanç."
+    },
+    {
+      "en": "TVR economy gain",
+      "ru": "Прирост экономичности ТРП",
+      "tr": "TVR ekonomi kazancı"
+    },
+    {
+      "en": "Saturation temperature of the heating steam (with TVR, of the motive steam); vacuum evaporators are heated with vapour below 100 °C. Its latent heat is taken as the boiler heat per kg of steam, i.e. the condensate returns to the boiler; with fresh feed water at 20 °C the boiler heat is about 19% higher at 120 °C.",
+      "ru": "Температура насыщения греющего пара (при ТРП — рабочего пара); вакуумные выпарные установки обогреваются паром ниже 100 °C. Его теплота парообразования принимается за теплоту котла на кг пара, т. е. конденсат возвращается в котёл; при свежей питательной воде с температурой 20 °C теплота котла при 120 °C примерно на 19% выше.",
+      "tr": "Isıtma buharının doyma sıcaklığı (TVR'de tahrik buharının); vakum evaporatörleri 100 °C'nin altındaki buharla ısıtılır. Gizli ısısı, kg buhar başına kazan ısısı olarak alınır, yani kondensat kazana geri döner; 20 °C'deki taze besleme suyuyla kazan ısısı 120 °C'de yaklaşık %19 daha yüksektir."
+    },
+    {
+      "en": "Heating steam temperature",
+      "ru": "Температура греющего пара",
+      "tr": "Isıtma buharı sıcaklığı"
+    },
+    {
+      "en": "Spray dryer inlet air temperature (°C)",
+      "ru": "Температура воздуха на входе распылительной сушилки (°C)",
+      "tr": "Püskürtmeli kurutucu giriş havası sıcaklığı (°C)"
+    },
+    {
+      "en": "Inlet-air temperature of the spray dryer: the heat-sink temperature of a heat pump that heats the drying air. Above the heat-pump supply limit (about 160 °C) the air is heated electrically.",
+      "ru": "Температура воздуха на входе распылительной сушилки: температура стока тепла теплового насоса, нагревающего сушильный воздух. Выше предела подачи теплового насоса (около 160 °C) воздух нагревается электрически.",
+      "tr": "Püskürtmeli kurutucunun giriş havası sıcaklığı: kurutma havasını ısıtan bir ısı pompasının ısı alıcı sıcaklığı. Isı pompası besleme sınırının (yaklaşık 160 °C) üzerinde hava elektrikle ısıtılır."
+    },
+    {
+      "en": "Spray dryer inlet air temperature",
+      "ru": "Температура воздуха на входе распылительной сушилки",
+      "tr": "Püskürtmeli kurutucu giriş havası sıcaklığı"
     },
     {
       "en": "Text input must have exactly two columns (time, yield).",
@@ -14177,6 +14757,486 @@
       "tr": "Dışa aktarma hatası:"
     },
     {
+      "en": "Partition models (Sovová 2005, K_D)",
+      "ru": "Модели распределения (Sovová 2005, K_D)",
+      "tr": "Dağılım modelleri (Sovová 2005, K_D)"
+    },
+    {
+      "en": "With a time abscissa the solvent-to-feed ratio is q = flow × time / loaded mass; with the q abscissa the flow and mass are not used.",
+      "ru": "При абсциссе «время» отношение растворитель/сырьё равно q = расход × время / загруженная масса; при абсциссе q расход и масса не используются.",
+      "tr": "Zaman apsisinde çözücü-besleme oranı q = akış × süre / yüklenen kütle olarak hesaplanır; q apsisinde akış ve kütle kullanılmaz."
+    },
+    {
+      "en": "Continuous",
+      "ru": "Непрерывная",
+      "tr": "Sürekli"
+    },
+    {
+      "en": "Stepwise (per fraction)",
+      "ru": "Ступенчатая (по фракциям)",
+      "tr": "Kademeli (fraksiyon bazında)"
+    },
+    {
+      "en": "Curves",
+      "ru": "Кривые",
+      "tr": "Eğriler"
+    },
+    {
+      "en": "Regime Test",
+      "ru": "Тест режима",
+      "tr": "Rejim Testi"
+    },
+    {
+      "en": "Runs at Different Flow Rates",
+      "ru": "Опыты при разных расходах",
+      "tr": "Farklı Akış Hızlarındaki Deneyler"
+    },
+    {
+      "en": "Uses the curves of the Global Fit tab: the same material extracted at two or more solvent flow rates. Enter the flow rate and the loaded mass of each run, in the same units for all runs.",
+      "ru": "Используются кривые вкладки «Глобальная подгонка»: один и тот же материал, экстрагированный при двух или более расходах растворителя. Введите расход и загруженную массу для каждого опыта в одних и тех же единицах для всех опытов.",
+      "tr": "Global Uydurma sekmesindeki eğriler kullanılır: aynı malzemenin iki veya daha fazla çözücü akış hızında ekstraksiyonu. Her deneyin akış hızını ve yüklenen kütlesini, tüm deneyler için aynı birimlerle girin."
+    },
+    {
+      "en": "Load Example (3 flow rates)",
+      "ru": "Загрузить пример (3 расхода)",
+      "tr": "Örnek Yükle (3 akış hızı)"
+    },
+    {
+      "en": "Subcritical water extraction of anthraquinones from Heterophyllaea pustulata at 3, 5 and 7 mL/min with 1 g of plant (swex: vasquez). Replaces the curves of the Global Fit tab.",
+      "ru": "Экстракция антрахинонов из Heterophyllaea pustulata субкритической водой при 3, 5 и 7 мл/мин с 1 г растительного сырья (swex: vasquez). Заменяет кривые вкладки «Глобальная подгонка».",
+      "tr": "Heterophyllaea pustulata bitkisinden antrakinonların 3, 5 ve 7 mL/dk akışta, 1 g bitki ile subkritik su ekstraksiyonu (swex: vasquez). Global Uydurma sekmesindeki eğrilerin yerini alır."
+    },
+    {
+      "en": "Regime Test Settings",
+      "ru": "Настройки теста режима",
+      "tr": "Rejim Testi Ayarları"
+    },
+    {
+      "en": "Run Regime Test",
+      "ru": "Выполнить тест режима",
+      "tr": "Rejim Testini Çalıştır"
+    },
+    {
+      "en": "Superposition Statistics",
+      "ru": "Статистика совмещения кривых",
+      "tr": "Çakışma İstatistikleri"
+    },
+    {
+      "en": "Initial Slopes",
+      "ru": "Начальные наклоны",
+      "tr": "Başlangıç Eğimleri"
+    },
+    {
+      "en": "Download CSV",
+      "ru": "Скачать CSV",
+      "tr": "CSV İndir"
+    },
+    {
+      "en": "K_D model form",
+      "ru": "Форма модели K_D",
+      "tr": "K_D modeli biçimi"
+    },
+    {
+      "en": "Continuous: e = S0 (1 - exp(-q/K_D)). Stepwise: the published form of Kubátová et al. (2002), in which each collected fraction equilibrates with the sample; the fraction boundaries are the data points.",
+      "ru": "Непрерывная: e = S0 (1 - exp(-q/K_D)). Ступенчатая: опубликованная форма Kubátová et al. (2002), в которой каждая собранная фракция приходит в равновесие с образцом; границы фракций — точки данных.",
+      "tr": "Sürekli: e = S0 (1 - exp(-q/K_D)). Kademeli: Kubátová et al. (2002) tarafından yayımlanan biçim; toplanan her fraksiyon numuneyle dengeye gelir, fraksiyon sınırları veri noktalarıdır."
+    },
+    {
+      "en": "Solvent flow (g/min)",
+      "ru": "Расход растворителя (г/мин)",
+      "tr": "Çözücü akışı (g/dk)"
+    },
+    {
+      "en": "Solvent mass flow rate of the run (for subcritical water a volume flow in mL/min gives q in mL/g).",
+      "ru": "Массовый расход растворителя в опыте (для субкритической воды объёмный расход в мл/мин даёт q в мл/г).",
+      "tr": "Deneydeki çözücünün kütlesel akış hızı (subkritik su için mL/dk cinsinden hacimsel akış, q değerini mL/g olarak verir)."
+    },
+    {
+      "en": "Solvent held in the bed γ (kg/kg)",
+      "ru": "Растворитель в слое γ (кг/кг)",
+      "tr": "Yatakta tutulan çözücü γ (kg/kg)"
+    },
+    {
+      "en": "Mass of solvent in the bed voids per unit mass of feed (Sovová models). 0 neglects the fluid hold-up.",
+      "ru": "Масса растворителя в пустотах слоя на единицу массы сырья (модели Sovová). 0 — удерживание жидкости не учитывается.",
+      "tr": "Besleme kütlesi başına yatak boşluklarındaki çözücü kütlesi (Sovová modelleri). 0, akışkan tutulmasını ihmal eder."
+    },
+    {
+      "en": "Solubility limit ys",
+      "ru": "Предел растворимости ys",
+      "tr": "Çözünürlük sınırı ys"
+    },
+    {
+      "en": "Optional solubility of the broken-cell extract, in yield units per unit of q (e.g. 0.5 for 0.005 g/g with the yield in %). Blank = no solubility limit (pure partition).",
+      "ru": "Необязательная растворимость экстракта разрушенных клеток в единицах выхода на единицу q (например, 0,5 для 0,005 г/г при выходе в %). Пусто — без ограничения растворимостью (чистое распределение).",
+      "tr": "Kırık hücre ekstraktının isteğe bağlı çözünürlüğü, q birimi başına verim birimi cinsinden (ör. verim % olarak verildiğinde 0,005 g/g için 0,5). Boş = çözünürlük sınırı yok (yalnızca dağılım)."
+    },
+    {
+      "en": "Significance level",
+      "ru": "Уровень значимости",
+      "tr": "Anlamlılık düzeyi"
+    },
+    {
+      "en": "Level of the F-tests of superposition (common curve vs separate fits of each run).",
+      "ru": "Уровень F-тестов совмещения (общая кривая против раздельных подгонок каждого опыта).",
+      "tr": "Çakışma F-testlerinin düzeyi (ortak eğriye karşı her deneyin ayrı uydurması)."
+    },
+    {
+      "en": "Preference ratio",
+      "ru": "Отношение предпочтения",
+      "tr": "Tercih oranı"
+    },
+    {
+      "en": "Ratio of the residual sums of squares of the two common fits (time / S/F) regarded as a clear preference for one abscissa.",
+      "ru": "Отношение остаточных сумм квадратов двух общих подгонок (время / S/F), считающееся явным предпочтением одной абсциссы.",
+      "tr": "İki ortak uydurmanın artık kareler toplamları oranı (zaman / S/F); bu değer bir apsisin açıkça tercih edildiğini gösterir."
+    },
+    {
+      "en": "Decisive ratio",
+      "ru": "Решающее отношение",
+      "tr": "Belirleyici oran"
+    },
+    {
+      "en": "Ratio regarded as decisive when the F-test rejects the superposition on both abscissas (deviations small compared with the difference between the abscissas).",
+      "ru": "Отношение, считающееся решающим, когда F-тест отвергает совмещение по обеим абсциссам (отклонения малы по сравнению с различием между абсциссами).",
+      "tr": "F-testi her iki apsiste de çakışmayı reddettiğinde belirleyici kabul edilen oran (sapmalar apsisler arasındaki farka göre küçüktür)."
+    },
+    {
+      "en": "Initial period (fraction)",
+      "ru": "Начальный период (доля)",
+      "tr": "Başlangıç dönemi (kesir)"
+    },
+    {
+      "en": "Fraction of the final yield that delimits the initial period used for the initial slopes de/dq.",
+      "ru": "Доля конечного выхода, ограничивающая начальный период, по которому вычисляются начальные наклоны de/dq.",
+      "tr": "Başlangıç eğimleri de/dq için kullanılan başlangıç dönemini sınırlayan nihai verim kesri."
+    },
+    {
+      "en": "Partition BIC, plug flow",
+      "ru": "BIC с распределением, идеальное вытеснение",
+      "tr": "Dağılımlı BIC, piston akış"
+    },
+    {
+      "en": "Partition BIC, ideal mixing",
+      "ru": "BIC с распределением, идеальное смешение",
+      "tr": "Dağılımlı BIC, ideal karışım"
+    },
+    {
+      "en": "Partition coefficient K_D",
+      "ru": "Коэффициент распределения K_D",
+      "tr": "Dağılım katsayısı K_D"
+    },
+    {
+      "en": "Enter the solvent flow and the loaded mass (Model Constants) for the partition models with a time abscissa.",
+      "ru": "Введите расход растворителя и загруженную массу (Константы моделей) для моделей распределения при абсциссе «время».",
+      "tr": "Zaman apsisiyle dağılım modelleri için çözücü akışını ve yüklenen kütleyi (Model Sabitleri) girin."
+    },
+    {
+      "en": "Loaded mass",
+      "ru": "Загруженная масса",
+      "tr": "Yüklenen kütle"
+    },
+    {
+      "en": "Common-curve model",
+      "ru": "Модель общей кривой",
+      "tr": "Ortak eğri modeli"
+    },
+    {
+      "en": "Empirical model fitted to all runs together (common curve) and to each run separately, on each abscissa. Automatic: the parallel kinetic model with at least 7 points per curve, otherwise the single exponential.",
+      "ru": "Эмпирическая модель, подгоняемая ко всем опытам вместе (общая кривая) и к каждому опыту отдельно, по каждой абсциссе. Автоматически: параллельная кинетическая модель при не менее чем 7 точках на кривую, иначе одноэкспоненциальная.",
+      "tr": "Her apsiste tüm deneylere birlikte (ortak eğri) ve her deneye ayrı ayrı uydurulan ampirik model. Otomatik: eğri başına en az 7 nokta varsa paralel kinetik model, aksi halde tek üstel model."
+    },
+    {
+      "en": "Enter a positive flow rate and loaded mass for every curve.",
+      "ru": "Введите положительные расход и загруженную массу для каждой кривой.",
+      "tr": "Her eğri için pozitif bir akış hızı ve yüklenen kütle girin."
+    },
+    {
+      "en": "Running the regime test...",
+      "ru": "Выполняется тест режима...",
+      "tr": "Rejim testi çalıştırılıyor..."
+    },
+    {
+      "en": "Partition / solubility controlled (S/F)",
+      "ru": "Контроль распределением / растворимостью (S/F)",
+      "tr": "Dağılım / çözünürlük kontrollü (S/F)"
+    },
+    {
+      "en": "Kinetically controlled (time)",
+      "ru": "Кинетический контроль (время)",
+      "tr": "Kinetik kontrollü (zaman)"
+    },
+    {
+      "en": "Mixed regime",
+      "ru": "Смешанный режим",
+      "tr": "Karma rejim"
+    },
+    {
+      "en": "Inconclusive",
+      "ru": "Неопределённый результат",
+      "tr": "Sonuçsuz"
+    },
+    {
+      "en": "The curves superimpose against the solvent-to-feed ratio but not against time: extraction is controlled by partition (thermodynamic elution) or by the solubility. Scale up at constant S/F (Scale-up module of the Kinetic Modeling menu, criterion 'Constant S/F'); a higher flow rate shortens the extraction proportionally.",
+      "ru": "Кривые совпадают при построении в зависимости от отношения растворитель/сырьё, но не от времени: экстракция контролируется распределением (термодинамическим элюированием) или растворимостью. Масштабируйте при постоянном S/F (модуль «Масштабирование» в меню «Кинетическое моделирование», критерий «Постоянное S/F»); более высокий расход пропорционально сокращает экстракцию.",
+      "tr": "Eğriler çözücü-besleme oranına karşı çakışıyor ancak zamana karşı çakışmıyor: ekstraksiyon dağılım (termodinamik elüsyon) veya çözünürlük kontrollüdür. Sabit S/F ile ölçek büyütün (Kinetik Modelleme menüsündeki Ölçek Büyütme modülü, 'Sabit S/F' kriteri); daha yüksek akış hızı ekstraksiyonu orantılı olarak kısaltır."
+    },
+    {
+      "en": "The curves superimpose against time but not against the solvent-to-feed ratio: extraction is controlled by internal diffusion or desorption kinetics. Scale up at constant residence (extraction) time with the same particle size (Scale-up module of the Kinetic Modeling menu, criterion 'Constant residence time'); a higher flow rate mostly wastes solvent.",
+      "ru": "Кривые совпадают в зависимости от времени, но не от отношения растворитель/сырьё: экстракция контролируется внутренней диффузией или кинетикой десорбции. Масштабируйте при постоянном времени пребывания (экстракции) и том же размере частиц (модуль «Масштабирование» в меню «Кинетическое моделирование», критерий «Постоянное время пребывания»); более высокий расход в основном расходует растворитель впустую.",
+      "tr": "Eğriler zamana karşı çakışıyor ancak çözücü-besleme oranına karşı çakışmıyor: ekstraksiyon iç difüzyon veya desorpsiyon kinetiği kontrollüdür. Aynı parçacık boyutuyla sabit kalma (ekstraksiyon) süresinde ölçek büyütün (Kinetik Modelleme menüsündeki Ölçek Büyütme modülü, 'Sabit kalma süresi' kriteri); daha yüksek akış hızı çoğunlukla çözücüyü boşa harcar."
+    },
+    {
+      "en": "The curves superimpose on neither abscissa: the regime is mixed (e.g. a solubility-limited first period followed by diffusion from intact cells). Neither scale-up criterion is exact: fit a partition model (Sovová) to the runs, or scale up on S/F for the fast period and on time for the slow period.",
+      "ru": "Кривые не совпадают ни по одной абсциссе: режим смешанный (например, первый период, ограниченный растворимостью, за которым следует диффузия из неразрушенных клеток). Ни один критерий масштабирования не точен: подгоните модель распределения (Sovová) к опытам или масштабируйте по S/F для быстрого периода и по времени для медленного.",
+      "tr": "Eğriler hiçbir apsiste çakışmıyor: rejim karmadır (ör. çözünürlükle sınırlı bir ilk dönemi sağlam hücrelerden difüzyon izler). Hiçbir ölçek büyütme kriteri tam doğru değildir: deneylere bir dağılım modeli (Sovová) uydurun ya da hızlı dönem için S/F'ye, yavaş dönem için zamana göre ölçek büyütün."
+    },
+    {
+      "en": "The test cannot discriminate the regimes: the curves superimpose equally well on both abscissas, or the flow rates are too similar. Use flow rates differing by a factor of 2 or more and more points per curve.",
+      "ru": "Тест не позволяет различить режимы: кривые одинаково хорошо совпадают по обеим абсциссам, или расходы слишком близки. Используйте расходы, различающиеся в 2 раза и более, и больше точек на кривую.",
+      "tr": "Test rejimleri ayırt edemiyor: eğriler her iki apsiste de eşit derecede iyi çakışıyor veya akış hızları birbirine çok yakın. En az 2 kat farklı akış hızları ve eğri başına daha fazla nokta kullanın."
+    },
+    {
+      "en": "S/F superimposes better than time.",
+      "ru": "По S/F кривые совпадают лучше, чем по времени.",
+      "tr": "S/F'ye karşı çakışma zamana göre daha iyidir."
+    },
+    {
+      "en": "Time superimposes better than S/F.",
+      "ru": "По времени кривые совпадают лучше, чем по S/F.",
+      "tr": "Zamana karşı çakışma S/F'ye göre daha iyidir."
+    },
+    {
+      "en": "Solvent-to-feed ratio S/F",
+      "ru": "Отношение растворитель/сырьё S/F",
+      "tr": "Çözücü-besleme oranı S/F"
+    },
+    {
+      "en": "Common fit",
+      "ru": "Общая подгонка",
+      "tr": "Ortak uydurma"
+    },
+    {
+      "en": "Two-flow-rate regime test",
+      "ru": "Тест режима по двум расходам",
+      "tr": "İki akış hızlı rejim testi"
+    },
+    {
+      "en": "SSE (common)",
+      "ru": "SSE (общая)",
+      "tr": "SSE (ortak)"
+    },
+    {
+      "en": "AICc (common)",
+      "ru": "AICc (общая)",
+      "tr": "AICc (ortak)"
+    },
+    {
+      "en": "R² (common)",
+      "ru": "R² (общая)",
+      "tr": "R² (ortak)"
+    },
+    {
+      "en": "Overlap RMS (% of max. yield)",
+      "ru": "СКО расхождения (% от макс. выхода)",
+      "tr": "Çakışma RMS (maks. verimin %'si)"
+    },
+    {
+      "en": "Superimposes",
+      "ru": "Совпадают",
+      "tr": "Çakışıyor"
+    },
+    {
+      "en": "Specific flow q'",
+      "ru": "Удельный расход q'",
+      "tr": "Özgül akış q'"
+    },
+    {
+      "en": "Initial slope de/d(S/F)",
+      "ru": "Начальный наклон de/d(S/F)",
+      "tr": "Başlangıç eğimi de/d(S/F)"
+    },
+    {
+      "en": "Initial slope de/dt",
+      "ru": "Начальный наклон de/dt",
+      "tr": "Başlangıç eğimi de/dt"
+    },
+    {
+      "en": "Verdict",
+      "ru": "Заключение",
+      "tr": "Sonuç"
+    },
+    {
+      "en": "Initial-slope exponent n",
+      "ru": "Показатель начального наклона n",
+      "tr": "Başlangıç eğimi üssü n"
+    },
+    {
+      "en": "Solubility extrapolated to zero flow",
+      "ru": "Растворимость, экстраполированная к нулевому расходу",
+      "tr": "Sıfır akışa ekstrapole edilmiş çözünürlük"
+    },
+    {
+      "en": "The initial slopes could not be compared.",
+      "ru": "Начальные наклоны сравнить не удалось.",
+      "tr": "Başlangıç eğimleri karşılaştırılamadı."
+    },
+    {
+      "en": "The initial slopes de/d(S/F) are nearly equal (n = %.2f): the first extract leaves the bed saturated (equilibrium-limited first period) and the slope is the apparent solubility.",
+      "ru": "Начальные наклоны de/d(S/F) почти равны (n = %.2f): первый экстракт выходит из слоя насыщенным (первый период ограничен равновесием), а наклон равен кажущейся растворимости.",
+      "tr": "Başlangıç eğimleri de/d(S/F) neredeyse eşittir (n = %.2f): ilk ekstrakt yataktan doymuş olarak çıkar (dengeyle sınırlı ilk dönem) ve eğim görünür çözünürlüktür."
+    },
+    {
+      "en": "The initial slopes de/dt are nearly equal (n = %.2f): the first period is rate (time) controlled.",
+      "ru": "Начальные наклоны de/dt почти равны (n = %.2f): первый период контролируется скоростью (временем).",
+      "tr": "Başlangıç eğimleri de/dt neredeyse eşittir (n = %.2f): ilk dönem hız (zaman) kontrollüdür."
+    },
+    {
+      "en": "Intermediate exponent (n = %.2f): the first period is partly limited by mass transfer.",
+      "ru": "Промежуточный показатель (n = %.2f): первый период частично ограничен массопереносом.",
+      "tr": "Ara değerde üs (n = %.2f): ilk dönem kısmen kütle transferiyle sınırlıdır."
+    },
+    {
+      "en": "Solubility extrapolated to zero flow (ideal mixing): %s yield units per unit of S/F.",
+      "ru": "Растворимость, экстраполированная к нулевому расходу (идеальное смешение): %s единиц выхода на единицу S/F.",
+      "tr": "Sıfır akışa ekstrapole edilmiş çözünürlük (ideal karışım): S/F birimi başına %s verim birimi."
+    },
+    {
+      "en": "Regime test data",
+      "ru": "Данные теста режима",
+      "tr": "Rejim testi verileri"
+    },
+    {
+      "en": "Published extraction curves bundled with the package: SFE curves (sfex) and kim120, a subcritical-water curve that validates the K_D model against a published value. Load one to try the models.",
+      "ru": "Опубликованные кривые экстракции, входящие в пакет: кривые СФЭ (sfex) и kim120 — кривая экстракции субкритической водой, проверяющая модель K_D по опубликованному значению. Загрузите одну из них, чтобы опробовать модели.",
+      "tr": "Paketle birlikte gelen yayımlanmış ekstraksiyon eğrileri: SFE eğrileri (sfex) ve K_D modelini yayımlanmış bir değerle doğrulayan subkritik su eğrisi kim120. Modelleri denemek için birini yükleyin."
+    },
+    {
+      "en": "Solvent mass flow rate of the run. For subcritical water enter the mass flow, volume flow (mL/min) × water density at the extraction temperature and pressure (g/mL), so that K_D is on the mass basis of the literature; a volume flow gives q and K_D in mL/g.",
+      "ru": "Массовый расход растворителя в опыте. Для субкритической воды вводите массовый расход — объёмный расход (мл/мин) × плотность воды при температуре и давлении экстракции (г/мл), чтобы K_D был на массовой основе, как в литературе; объёмный расход даёт q и K_D в мл/г.",
+      "tr": "Deneyin çözücü kütle akış hızı. Subkritik su için kütle akışını girin: hacimsel akış (mL/dk) × ekstraksiyon sıcaklığı ve basıncındaki su yoğunluğu (g/mL); böylece K_D literatürdeki gibi kütle bazında olur. Hacimsel akış, q ve K_D değerlerini mL/g cinsinden verir."
+    },
+    {
+      "en": "Optional solubility of the broken-cell extract, in yield units per unit of q (e.g. 0.5 for 0.005 g/g with the yield in %). Give it for seed oils (solubility-limited, Sovová 2005 Type A), e.g. from the initial slope. Blank = no solubility limit (pure partition, Type D, e.g. essential oils).",
+      "ru": "Необязательная растворимость экстракта разрушенных клеток в единицах выхода на единицу q (например, 0,5 для 0,005 г/г при выходе в %). Задавайте её для масел семян (ограничение растворимостью, тип A по Sovová 2005), например по начальному наклону. Пусто = без ограничения растворимостью (чистое распределение, тип D, например эфирные масла).",
+      "tr": "Kırık hücre ekstraktının isteğe bağlı çözünürlüğü, q birimi başına verim birimi cinsinden (örn. verim % olarak verildiğinde 0,005 g/g için 0,5). Tohum yağları için verin (çözünürlükle sınırlı, Sovová 2005 Tip A), örneğin başlangıç eğiminden. Boş = çözünürlük sınırı yok (saf dağılım, Tip D, örn. uçucu yağlar)."
+    },
+    {
+      "en": "Stepwise (default): the published form of Kubátová et al. (2002), in which each collected fraction equilibrates with the sample; the fraction boundaries are the data points unless given below. Every published K_D was fitted with it. Continuous: e = S0 (1 - exp(-q/K_D)), the limit for very small fractions, for curves whose points are not collected fractions; its K_D is larger than the published value by about half a fraction (Δq/2).",
+      "ru": "Ступенчатая (по умолчанию): опубликованная форма Kubátová et al. (2002), в которой каждая собранная фракция приходит в равновесие с образцом; границы фракций — точки данных, если они не заданы ниже. Все опубликованные значения K_D получены по этой форме. Непрерывная: e = S0 (1 - exp(-q/K_D)), предел для очень малых фракций, для кривых, точки которых не являются собранными фракциями; её K_D больше опубликованного примерно на половину фракции (Δq/2).",
+      "tr": "Kademeli (varsayılan): Kubátová ve ark. (2002) tarafından yayımlanan biçim; toplanan her fraksiyon numuneyle dengeye gelir; aşağıda verilmedikçe fraksiyon sınırları veri noktalarıdır. Yayımlanmış tüm K_D değerleri bu biçimle uydurulmuştur. Sürekli: e = S0 (1 - exp(-q/K_D)), çok küçük fraksiyonlar için limit; noktaları toplanan fraksiyonlar olmayan eğriler içindir; K_D değeri yayımlanmış değerden yaklaşık yarım fraksiyon (Δq/2) büyüktür."
+    },
+    {
+      "en": "Fraction boundaries (optional)",
+      "ru": "Границы фракций (необязательно)",
+      "tr": "Fraksiyon sınırları (isteğe bağlı)"
+    },
+    {
+      "en": "Abscissa values (in the unit of the abscissa) at which the extract fractions were collected, separated by commas or spaces, e.g. 2.5, 5, 7.5. Blank = the data points. Used by the stepwise K_D model.",
+      "ru": "Значения абсциссы (в её единицах), при которых собирались фракции экстракта, через запятую или пробел, например 2.5, 5, 7.5. Пусто = точки данных. Используется ступенчатой моделью K_D.",
+      "tr": "Ekstrakt fraksiyonlarının toplandığı apsis değerleri (apsis biriminde), virgül veya boşlukla ayrılmış, örn. 2.5, 5, 7.5. Boş = veri noktaları. Kademeli K_D modeli tarafından kullanılır."
+    },
+    {
+      "en": "S0 known (fix, K_D model)",
+      "ru": "Известное S0 (фиксировать, модель K_D)",
+      "tr": "Bilinen S0 (sabitle, K_D modeli)"
+    },
+    {
+      "en": "Measured total content of the analyte in the sample (extract plus exhaustive extraction of the residue), in yield units. Published K_D values are fitted with S0 fixed at this value (Kubátová et al. 2002). Blank = S0 is fitted; the K_D is then not comparable with published values.",
+      "ru": "Измеренное общее содержание аналита в образце (экстракт плюс исчерпывающая экстракция остатка) в единицах выхода. Опубликованные значения K_D получены при S0, зафиксированном на этом значении (Kubátová et al. 2002). Пусто = S0 подбирается; тогда K_D несопоставим с опубликованными значениями.",
+      "tr": "Numunedeki analitin ölçülen toplam içeriği (ekstrakt artı kalıntının tüketici ekstraksiyonu), verim birimi cinsinden. Yayımlanmış K_D değerleri S0 bu değere sabitlenerek uydurulmuştur (Kubátová ve ark. 2002). Boş = S0 uydurulur; bu durumda K_D yayımlanmış değerlerle karşılaştırılamaz."
+    },
+    {
+      "en": "Multi-flow-rate example. vasquez: measured curves of Barrera Vázquez et al. (2015). jamaludin2021: curves regenerated from the published fit parameters of Jamaludin et al. (2021), not measured points. Loading replaces the curves of the Global Fit tab.",
+      "ru": "Пример с несколькими расходами. vasquez: измеренные кривые Barrera Vázquez et al. (2015). jamaludin2021: кривые, восстановленные по опубликованным параметрам подгонки Jamaludin et al. (2021), а не измеренные точки. Загрузка заменяет кривые вкладки «Глобальная подгонка».",
+      "tr": "Çoklu akış hızı örneği. vasquez: Barrera Vázquez ve ark. (2015) ölçülmüş eğrileri. jamaludin2021: Jamaludin ve ark. (2021) yayımlanmış uydurma parametrelerinden yeniden üretilmiş eğriler, ölçülmüş noktalar değil. Yükleme, Global Uydurma sekmesindeki eğrilerin yerini alır."
+    },
+    {
+      "en": "Dead volume",
+      "ru": "Мёртвый объём",
+      "tr": "Ölü hacim"
+    },
+    {
+      "en": "Void volume between the extraction cell and the collection vessel, in the volume (or mass) unit of the flow rates. Each curve's time axis is shifted by dead volume / flow rate (Kubátová et al. 2002 shifted their curves by 5 min at 0.25 mL/min for a 1.25 mL void volume). An uncorrected dead volume biases the verdict towards partition. 0 = no correction.",
+      "ru": "Свободный объём между экстракционной ячейкой и сборником в единицах объёма (или массы) расходов. Ось времени каждой кривой сдвигается на мёртвый объём / расход (Kubátová et al. 2002 сдвигали свои кривые на 5 мин при 0,25 мл/мин для свободного объёма 1,25 мл). Неучтённый мёртвый объём смещает вывод в сторону распределения. 0 = без поправки.",
+      "tr": "Ekstraksiyon hücresi ile toplama kabı arasındaki boşluk hacmi, akış hızlarının hacim (veya kütle) biriminde. Her eğrinin zaman ekseni ölü hacim / akış hızı kadar kaydırılır (Kubátová ve ark. 2002, 1,25 mL boşluk hacmi için eğrilerini 0,25 mL/dk'da 5 dk kaydırmıştır). Düzeltilmemiş ölü hacim, kararı dağılım yönünde saptırır. 0 = düzeltme yok."
+    },
+    {
+      "en": "Cherry seed oil, SFE at 350 bar, 70 °C and 0.4 kg/h CO₂ (6.67 g/min), 130 g (Dimić et al. 2021). A seed oil is solubility limited (Sovová 2005, Type A): loading sets the solubility limit ys of the partition models from the initial slope (about 1.12 % per kg/kg).",
+      "ru": "Масло косточек вишни, СФЭ при 350 бар, 70 °C и 0,4 кг/ч CO₂ (6,67 г/мин), 130 г (Dimić et al. 2021). Масло семян ограничено растворимостью (Sovová 2005, тип A): при загрузке предел растворимости ys моделей распределения задаётся по начальному наклону (около 1,12 % на кг/кг).",
+      "tr": "Kiraz çekirdeği yağı, 350 bar, 70 °C ve 0,4 kg/sa CO₂ (6,67 g/dk) ile SFE, 130 g (Dimić ve ark. 2021). Tohum yağı çözünürlükle sınırlıdır (Sovová 2005, Tip A): yükleme, dağılım modellerinin ys çözünürlük sınırını başlangıç eğiminden ayarlar (kg/kg başına yaklaşık %1,12)."
+    },
+    {
+      "en": "Validation of the K_D model with real data: hesperidin from citrus peel (Kim 2020; swex: kim), 120 °C, 50 bar, 1.5 mL/min water entered as a mass flow (1.5 × 0.9455 = 1.418 g/min), 1.0 g, stepwise form, S0 fixed at the measured content (50 027 µg/g). Expected K_D ≈ 62.6; published 62.2 ± 2.6 (Kim and Lim 2020, Sep. Purif. Technol. 250, 117259, Table 1).",
+      "ru": "Проверка модели K_D на реальных данных: гесперидин из кожуры цитрусовых (Kim 2020; swex: kim), 120 °C, 50 бар, 1,5 мл/мин воды, введённые как массовый расход (1,5 × 0,9455 = 1,418 г/мин), 1,0 г, ступенчатая форма, S0 зафиксировано на измеренном содержании (50 027 мкг/г). Ожидаемое K_D ≈ 62,6; опубликовано 62,2 ± 2,6 (Kim and Lim 2020, Sep. Purif. Technol. 250, 117259, табл. 1).",
+      "tr": "K_D modelinin gerçek verilerle doğrulanması: turunçgil kabuğundan hesperidin (Kim 2020; swex: kim), 120 °C, 50 bar, kütle akışı olarak girilen 1,5 mL/dk su (1,5 × 0,9455 = 1,418 g/dk), 1,0 g, kademeli biçim, S0 ölçülen içeriğe sabitlendi (50 027 µg/g). Beklenen K_D ≈ 62,6; yayımlanan 62,2 ± 2,6 (Kim ve Lim 2020, Sep. Purif. Technol. 250, 117259, Tablo 1)."
+    },
+    {
+      "en": "Lipids from microalgae, SFE at 300 bar and 45 °C with CO₂ + ethanol at a variable volumetric flow, 0.5125 g (Rizza 2014); per-interval yields. The partition models need a constant specific flow: enter the solvent flow and the loaded mass under Model Constants, or use the q abscissa.",
+      "ru": "Липиды из микроводорослей, СФЭ при 300 бар и 45 °C смесью CO₂ + этанол с переменным объёмным расходом, 0,5125 г (Rizza 2014); выходы по интервалам. Моделям распределения нужен постоянный удельный расход: введите расход растворителя и загруженную массу в разделе «Константы моделей» или используйте абсциссу q.",
+      "tr": "Mikroalglerden lipitler, 300 bar ve 45 °C'de değişken hacimsel akışlı CO₂ + etanol ile SFE, 0,5125 g (Rizza 2014); aralık başına verimler. Dağılım modelleri sabit bir özgül akış gerektirir: Model Sabitleri altında çözücü akışını ve yüklenen kütleyi girin ya da q apsisini kullanın."
+    },
+    {
+      "en": "The partition models need a constant specific flow: enter the solvent flow and the loaded mass (Model Constants), or use the q abscissa.",
+      "ru": "Моделям распределения нужен постоянный удельный расход: введите расход растворителя и загруженную массу («Константы моделей») или используйте абсциссу q.",
+      "tr": "Dağılım modelleri sabit bir özgül akış gerektirir: çözücü akışını ve yüklenen kütleyi girin (Model Sabitleri) ya da q apsisini kullanın."
+    },
+    {
+      "en": "K_D model: S0 was fitted. Published K_D values are fitted with S0 fixed at the measured content of the analyte; enter 'S0 known' (Model Constants) to reproduce them.",
+      "ru": "Модель K_D: S0 подбиралось. Опубликованные значения K_D получены при S0, зафиксированном на измеренном содержании аналита; чтобы их воспроизвести, введите «Известное S0» («Константы моделей»).",
+      "tr": "K_D modeli: S0 uyduruldu. Yayımlanmış K_D değerleri, S0 analitin ölçülen içeriğine sabitlenerek uydurulmuştur; bunları yeniden üretmek için 'Bilinen S0' değerini girin (Model Sabitleri)."
+    },
+    {
+      "en": "This example comes from a batch (static) reactor without solvent flow: the flow-through partition models (Sovová, K_D) do not apply to it.",
+      "ru": "Этот пример получен в периодическом (статическом) реакторе без потока растворителя: проточные модели распределения (Sovová, K_D) к нему неприменимы.",
+      "tr": "Bu örnek çözücü akışı olmayan kesikli (statik) bir reaktörden gelmektedir: akışlı dağılım modelleri (Sovová, K_D) buna uygulanamaz."
+    },
+    {
+      "en": "Example file not found.",
+      "ru": "Файл примера не найден.",
+      "tr": "Örnek dosyası bulunamadı."
+    },
+    {
+      "en": "regenerated",
+      "ru": "восстановлено",
+      "tr": "yeniden üretilmiş"
+    },
+    {
+      "en": "Regenerated from published fit parameters, not measured points: scopoletin from 2 g of noni fruit at 140 °C, 50 bar and 1, 2 and 3 mL/min, computed from the two-site parameters of Jamaludin et al. (2021, Foods 10, 2260, Table S1). The measured curves overlap against the water volume (Fig. 3b). Flows entered as mass flows (mL/min × 0.929 g/mL). Expected verdict: partition.",
+      "ru": "Восстановлено по опубликованным параметрам подгонки, а не измеренные точки: скополетин из 2 г плодов нони при 140 °C, 50 бар и 1, 2 и 3 мл/мин, рассчитано по параметрам двухцентровой модели Jamaludin et al. (2021, Foods 10, 2260, табл. S1). Измеренные кривые совпадают при построении от объёма воды (рис. 3b). Расходы введены как массовые (мл/мин × 0,929 г/мл). Ожидаемый вывод: контроль распределением.",
+      "tr": "Ölçülmüş noktalar değil, yayımlanmış uydurma parametrelerinden yeniden üretilmiştir: 140 °C, 50 bar ve 1, 2 ve 3 mL/dk'da 2 g noni meyvesinden skopoletin, Jamaludin ve ark. (2021, Foods 10, 2260, Tablo S1) iki bölgeli model parametrelerinden hesaplanmıştır. Ölçülen eğriler su hacmine karşı çakışır (Şekil 3b). Akışlar kütle akışı olarak girilmiştir (mL/dk × 0,929 g/mL). Beklenen karar: dağılım kontrollü."
+    },
+    {
+      "en": "Measured curves: subcritical water extraction of anthraquinones from 1 g of Heterophyllaea pustulata stems (Barrera Vázquez et al. 2015, J. Supercrit. Fluids 101, 170-175; the 1 g charge is stated on p.171) at 170 °C, 60 bar and 3, 5 and 7 mL/min (swex: vasquez). Flows entered as mass flows (mL/min × 0.900 g/mL). Expected verdict: mixed (the curves do not overlap against the water volume, Fig. 5b).",
+      "ru": "Измеренные кривые: экстракция антрахинонов субкритической водой из 1 г стеблей Heterophyllaea pustulata (Barrera Vázquez et al. 2015, J. Supercrit. Fluids 101, 170-175; загрузка 1 г указана на с. 171) при 170 °C, 60 бар и 3, 5 и 7 мл/мин (swex: vasquez). Расходы введены как массовые (мл/мин × 0,900 г/мл). Ожидаемый вывод: смешанный режим (кривые не совпадают при построении от объёма воды, рис. 5b).",
+      "tr": "Ölçülmüş eğriler: 1 g Heterophyllaea pustulata gövdesinden subkritik su ile antrakinon ekstraksiyonu (Barrera Vázquez ve ark. 2015, J. Supercrit. Fluids 101, 170-175; 1 g yükleme s. 171'de belirtilmiştir), 170 °C, 60 bar ve 3, 5 ve 7 mL/dk (swex: vasquez). Akışlar kütle akışı olarak girilmiştir (mL/dk × 0,900 g/mL). Beklenen karar: karma rejim (eğriler su hacmine karşı çakışmaz, Şekil 5b)."
+    },
+    {
+      "en": "Example loaded: curves regenerated from published fit parameters (not measured points).",
+      "ru": "Пример загружен: кривые восстановлены по опубликованным параметрам подгонки (не измеренные точки).",
+      "tr": "Örnek yüklendi: eğriler yayımlanmış uydurma parametrelerinden yeniden üretildi (ölçülmüş noktalar değil)."
+    },
+    {
+      "en": "The curves have different sampling points: the fraction boundaries of the first curve were used for the predicted K_D curve.",
+      "ru": "Кривые имеют разные точки отбора: для прогнозируемой кривой K_D использованы границы фракций первой кривой.",
+      "tr": "Eğrilerin örnekleme noktaları farklıdır: tahmin edilen K_D eğrisi için ilk eğrinin fraksiyon sınırları kullanıldı."
+    },
+    {
+      "en": "No stored curves and no fraction boundaries: the predicted K_D curve uses the continuous form. Published (stepwise) K_D values then predict too fast an extraction; enter the fraction boundaries under Model Constants.",
+      "ru": "Нет сохранённых кривых и границ фракций: прогнозируемая кривая K_D использует непрерывную форму. Опубликованные (ступенчатые) значения K_D тогда предсказывают слишком быструю экстракцию; введите границы фракций в разделе «Константы моделей».",
+      "tr": "Saklanan eğri ve fraksiyon sınırı yok: tahmin edilen K_D eğrisi sürekli biçimi kullanır. Yayımlanmış (kademeli) K_D değerleri bu durumda gereğinden hızlı bir ekstraksiyon öngörür; fraksiyon sınırlarını Model Sabitleri altında girin."
+    },
+    {
+      "en": "K_D model: S0 fixed at %s (S0 known).",
+      "ru": "Модель K_D: S0 зафиксировано на %s («Известное S0»).",
+      "tr": "K_D modeli: S0, %s değerine sabitlendi (Bilinen S0)."
+    },
+    {
+      "en": "K_D model: fraction boundaries from 'Fraction boundaries' (%s), not the data points.",
+      "ru": "Модель K_D: границы фракций взяты из поля «Границы фракций» (%s), а не из точек данных.",
+      "tr": "K_D modeli: fraksiyon sınırları veri noktalarından değil, 'Fraksiyon sınırları' alanından alındı (%s)."
+    },
+    {
       "en": "kin_scaleup_help_en",
       "ru": "kin_scaleup_help_ru",
       "tr": "kin_scaleup_help_tr"
@@ -14497,9 +15557,9 @@
       "tr": "Girdiler varsayılan değerlere sıfırlandı."
     },
     {
-      "en": "Inter-particle bed porosity (0-1). Optional: computed from the particle density if given, otherwise 0.4 is assumed.",
-      "ru": "Межчастичная порозность слоя (0–1). Необязательно: рассчитывается по плотности частиц, если она задана, иначе принимается 0,4.",
-      "tr": "Parçacıklar arası yatak gözenekliliği (0-1). İsteğe bağlı: verilmişse parçacık yoğunluğundan hesaplanır, aksi halde 0,4 varsayılır."
+      "en": "Inter-particle bed porosity (0-1), as used by the Ergun pressure drop. Optional: computed from the particle (envelope) density if given; otherwise the total porosity from the solid density is used (an upper limit, so the pressure drop is then a lower bound); otherwise 0.4 is assumed.",
+      "ru": "Межчастичная порозность слоя (0–1), используемая в уравнении Эргуна для перепада давления. Необязательно: рассчитывается по плотности частиц (кажущейся), если она задана; иначе используется общая порозность по истинной плотности (верхняя граница, поэтому перепад давления получается нижней оценкой); иначе принимается 0,4.",
+      "tr": "Ergun basınç düşüşünde kullanılan parçacıklar arası yatak gözenekliliği (0-1). İsteğe bağlı: verilmişse parçacık (zarf) yoğunluğundan hesaplanır; aksi halde gerçek yoğunluktan toplam gözeneklilik kullanılır (üst sınırdır, bu nedenle basınç düşüşü alt sınır olur); aksi halde 0,4 varsayılır."
     },
     {
       "en": "kf (m/s)",
@@ -14737,9 +15797,9 @@
       "tr": "Re tesis"
     },
     {
-      "en": "Real (particle) density of the raw material. Optional: used to compute the bed porosity when the porosity is not given.",
-      "ru": "Истинная плотность (частиц) сырья. Необязательно: используется для расчёта порозности слоя, если порозность не задана.",
-      "tr": "Hammaddenin gerçek (parçacık) yoğunluğu. İsteğe bağlı: gözeneklilik verilmediğinde yatak gözenekliliğini hesaplamak için kullanılır."
+      "en": "Particle (envelope) density: dry particle mass per particle volume including the internal pores. Optional: gives the inter-particle porosity when the porosity is not entered. Do not enter the helium-pycnometer true density here (use Solid density): with it, 1 - bed density / density is the total porosity and the Ergun pressure drop would be too low.",
+      "ru": "Плотность частиц (кажущаяся): масса сухой частицы, делённая на её объём с учётом внутренних пор. Необязательно: даёт межчастичную порозность, если порозность не задана. Не вводите сюда истинную плотность, измеренную гелиевым пикнометром (для неё есть поле «Истинная плотность»): с ней 1 - насыпная плотность / плотность даёт общую порозность, и перепад давления по Эргуну получится заниженным.",
+      "tr": "Parçacık (zarf) yoğunluğu: iç gözenekler dahil parçacık hacmi başına kuru parçacık kütlesi. İsteğe bağlı: gözeneklilik girilmediğinde parçacıklar arası gözenekliliği verir. Helyum piknometresiyle ölçülen gerçek yoğunluğu buraya girmeyin (Gerçek yoğunluk alanını kullanın): onunla 1 - yatak yoğunluğu / yoğunluk toplam gözenekliliği verir ve Ergun basınç düşüşü çok düşük çıkar."
     },
     {
       "en": "Reynolds number",
@@ -14985,6 +16045,121 @@
       "en": "Wilke-Chang estimate for %s",
       "ru": "Оценка по Уилки–Чангу для %s",
       "tr": "%s için Wilke-Chang tahmini"
+    },
+    {
+      "en": "Bed hydraulics",
+      "ru": "Гидравлика слоя",
+      "tr": "Yatak hidroliği"
+    },
+    {
+      "en": "Ergun pressure drop, density drop across the bed (hydrostatic head included) and bed-lift check for every row of the summary. The bed weight uses the solid density if given, otherwise the particle (envelope) density or its estimate from the bed density and porosity.",
+      "ru": "Перепад давления по Эргуну, снижение плотности по слою (с учётом гидростатического напора) и проверка подъёма слоя для каждой строки сводки. Вес слоя рассчитывается по истинной плотности, если она задана, иначе по плотности частиц (кажущейся) или её оценке по насыпной плотности и порозности.",
+      "tr": "Özetin her satırı için Ergun basınç düşüşü, yatak boyunca yoğunluk düşüşü (hidrostatik basınç dahil) ve yatak kalkması kontrolü. Yatak ağırlığı için verilmişse gerçek yoğunluk, aksi halde parçacık (zarf) yoğunluğu veya yatak yoğunluğu ile gözeneklilikten tahmini kullanılır."
+    },
+    {
+      "en": "Particle sphericity",
+      "ru": "Сферичность частиц",
+      "tr": "Parçacık küreselliği"
+    },
+    {
+      "en": "Sphericity of the particles (0-1]: 1 for spheres. Values for milled plant material are not tabulated in the SFE literature, so values below 1 are an estimate; 1 gives the lowest pressure drop. Use 1 if the particle size is a Sauter (surface-volume) mean diameter. The Ergun equation uses sphericity x particle size.",
+      "ru": "Сферичность частиц (0–1]: 1 для сфер. Для измельчённого растительного сырья значения в литературе по СФЭ не приводятся, поэтому значения меньше 1 являются оценкой; 1 даёт наименьший перепад давления. Если размер частиц — средний заутеровский (поверхностно-объёмный) диаметр, используйте 1. В уравнении Эргуна используется произведение сферичности на размер частиц.",
+      "tr": "Parçacıkların küreselliği (0-1]: küreler için 1. Öğütülmüş bitkisel materyal için değerler SFE literatüründe tablolanmamıştır, bu nedenle 1'in altındaki değerler tahmindir; 1 en düşük basınç düşüşünü verir. Parçacık boyutu Sauter (yüzey-hacim) ortalama çapı ise 1 kullanın. Ergun denklemi küresellik × parçacık boyutunu kullanır."
+    },
+    {
+      "en": "Flow direction",
+      "ru": "Направление потока",
+      "tr": "Akış yönü"
+    },
+    {
+      "en": "Downflow (usual in laboratory extractors): the drag presses the bed down (compaction check). Upflow (frequent in industrial extractors, with a top frit or basket): the drag can lift (fluidise) the bed when it exceeds the buoyant bed weight.",
+      "ru": "Нисходящий поток (обычен в лабораторных экстракторах): сила сопротивления прижимает слой вниз (проверка уплотнения). Восходящий поток (часто в промышленных экстракторах, с верхним фильтром или корзиной): сила сопротивления может поднять (псевдоожижить) слой, если превышает его вес за вычетом выталкивающей силы.",
+      "tr": "Aşağı akış (laboratuvar ekstraktörlerinde yaygın): sürükleme kuvveti yatağı aşağı bastırır (sıkışma kontrolü). Yukarı akış (endüstriyel ekstraktörlerde sık, üst frit veya sepetle): sürükleme kuvveti, yatağın kaldırma kuvveti düşülmüş ağırlığını aştığında yatağı kaldırabilir (akışkanlaştırabilir)."
+    },
+    {
+      "en": "Downflow",
+      "ru": "Нисходящий поток",
+      "tr": "Aşağı akış"
+    },
+    {
+      "en": "Upflow",
+      "ru": "Восходящий поток",
+      "tr": "Yukarı akış"
+    },
+    {
+      "en": "The particle sphericity must lie between 0 and 1.",
+      "ru": "Сферичность частиц должна быть в пределах от 0 до 1.",
+      "tr": "Parçacık küreselliği 0 ile 1 arasında olmalıdır."
+    },
+    {
+      "en": "Pressure drop (bar)",
+      "ru": "Перепад давления (бар)",
+      "tr": "Basınç düşüşü (bar)"
+    },
+    {
+      "en": "Pressure gradient (bar/m)",
+      "ru": "Градиент давления (бар/м)",
+      "tr": "Basınç gradyanı (bar/m)"
+    },
+    {
+      "en": "Pressure gradient",
+      "ru": "Градиент давления",
+      "tr": "Basınç gradyanı"
+    },
+    {
+      "en": "Density drop across the bed (%)",
+      "ru": "Снижение плотности по слою (%)",
+      "tr": "Yatak boyunca yoğunluk düşüşü (%)"
+    },
+    {
+      "en": "Drag / bed weight (lift at 1)",
+      "ru": "Сопротивление / вес слоя (подъём при 1)",
+      "tr": "Sürükleme / yatak ağırlığı (1'de kalkma)"
+    },
+    {
+      "en": "Drag / bed weight (compaction load)",
+      "ru": "Сопротивление / вес слоя (нагрузка уплотнения)",
+      "tr": "Sürükleme / yatak ağırlığı (sıkışma yükü)"
+    },
+    {
+      "en": "Bed-lift flow per vessel (kg/h)",
+      "ru": "Расход подъёма слоя на аппарат (кг/ч)",
+      "tr": "Kap başına yatak kalkma debisi (kg/sa)"
+    },
+    {
+      "en": "Solid density (kg/m³)",
+      "ru": "Истинная плотность (кг/м³)",
+      "tr": "Gerçek (katı) yoğunluk (kg/m³)"
+    },
+    {
+      "en": "Solid (true, skeletal) density of the raw material, e.g. by helium pycnometry as reported in SFE scale-up studies. Optional: with the bed density it gives the total porosity (bed + particle pores), used for the solvent residence time and for the bed weight of the lift check (open pores filled with solvent).",
+      "ru": "Истинная (скелетная) плотность сырья, например измеренная гелиевым пикнометром, как в работах по масштабированию СФЭ. Необязательно: вместе с насыпной плотностью даёт общую порозность (слой + поры частиц), которая используется для времени пребывания растворителя и для веса слоя при проверке подъёма (открытые поры заполнены растворителем).",
+      "tr": "Hammaddenin gerçek (iskelet) yoğunluğu, örneğin SFE ölçek büyütme çalışmalarında olduğu gibi helyum piknometresiyle ölçülür. İsteğe bağlı: yatak yoğunluğuyla birlikte toplam gözenekliliği (yatak + parçacık gözenekleri) verir; bu değer çözücü kalma süresi ve kalkma kontrolündeki yatak ağırlığı için kullanılır (açık gözenekler çözücüyle dolu)."
+    },
+    {
+      "en": "Total porosity (bed + particle pores)",
+      "ru": "Общая порозность (слой + поры частиц)",
+      "tr": "Toplam gözeneklilik (yatak + parçacık gözenekleri)"
+    },
+    {
+      "en": "Dimic et al. (2021): cherry seed, 0.13 L → 2 × 100 L",
+      "ru": "Dimic et al. (2021): семена вишни, 0,13 л → 2 × 100 л",
+      "tr": "Dimic et al. (2021): kiraz çekirdeği, 0,13 L → 2 × 100 L"
+    },
+    {
+      "en": "Prado et al. (2012): grape seed, 290 mL → 5.15 L (validated)",
+      "ru": "Prado et al. (2012): семена винограда, 290 мл → 5,15 л (проверено по статье)",
+      "tr": "Prado et al. (2012): üzüm çekirdeği, 290 mL → 5,15 L (doğrulanmış)"
+    },
+    {
+      "en": "Example: grape-seed scale-up of Prado et al. (2012), Table 1, from a 290 mL laboratory vessel to a 5.15 L pilot vessel at 35 MPa and 40 °C. With the constant S/F criterion the plant CO₂ flow should match the published 7.70 kg/h. The paper gives no tabulated extraction curve.",
+      "ru": "Пример: масштабирование экстракции семян винограда по Prado et al. (2012), табл. 1: из лабораторного сосуда 290 мл в пилотный сосуд 5,15 л при 35 МПа и 40 °C. При критерии постоянного S/F расход CO₂ на установке должен совпасть с опубликованным значением 7,70 кг/ч. Кривая экстракции в статье в виде таблицы не приведена.",
+      "tr": "Örnek: Prado et al. (2012), Tablo 1'deki üzüm çekirdeği ölçek büyütmesi: 35 MPa ve 40 °C'de 290 mL laboratuvar kabından 5,15 L pilot kaba. Sabit S/F kriteriyle tesis CO₂ debisi yayımlanan 7,70 kg/sa değerine uymalıdır. Makalede ekstraksiyon eğrisi tablo olarak verilmemiştir."
+    },
+    {
+      "en": "Particle (envelope) density (kg/m³)",
+      "ru": "Плотность частиц (кажущаяся) (кг/м³)",
+      "tr": "Parçacık (zarf) yoğunluğu (kg/m³)"
     },
     {
       "en": "Error calculating CO₂ density:",
@@ -15397,6 +16572,366 @@
       "tr": "kinetic_aux_tool_water_props_help_tr"
     },
     {
+      "en": "kinetic_aux_tool_bed_hydraulics_help_en",
+      "ru": "kinetic_aux_tool_bed_hydraulics_help_ru",
+      "tr": "kinetic_aux_tool_bed_hydraulics_help_tr"
+    },
+    {
+      "en": "Bed Hydraulics",
+      "ru": "Гидравлика слоя",
+      "tr": "Yatak Hidroliği"
+    },
+    {
+      "en": "Describe the fluid, the bed and the flow, then click Calculate Hydraulics.",
+      "ru": "Задайте флюид, слой и расход, затем нажмите «Рассчитать гидравлику».",
+      "tr": "Akışkanı, yatağı ve debiyi tanımlayın, ardından Hidroliği Hesapla'ya tıklayın."
+    },
+    {
+      "en": "Calculate Hydraulics",
+      "ru": "Рассчитать гидравлику",
+      "tr": "Hidroliği Hesapla"
+    },
+    {
+      "en": "Ethanol mass fraction in the total solvent (0-50%). The ethanol flow is added to the CO₂ flow.",
+      "ru": "Массовая доля этанола в общем растворителе (0–50%). Расход этанола добавляется к расходу CO₂.",
+      "tr": "Toplam çözücüdeki etanol kütle oranı (%0-50). Etanol debisi CO₂ debisine eklenir."
+    },
+    {
+      "en": "Fluid",
+      "ru": "Флюид",
+      "tr": "Akışkan"
+    },
+    {
+      "en": "Solvent flowing through the bed: CO₂ (Span-Wagner density, Fenghour viscosity), CO₂ + ethanol (mixing rules), or liquid water (IAPWS-95 density, IAPWS 2008 viscosity).",
+      "ru": "Растворитель, проходящий через слой: CO₂ (плотность Span-Wagner, вязкость Fenghour), CO₂ + этанол (правила смешения) или жидкая вода (плотность IAPWS-95, вязкость IAPWS 2008).",
+      "tr": "Yataktan geçen çözücü: CO₂ (Span-Wagner yoğunluğu, Fenghour viskozitesi), CO₂ + etanol (karışım kuralları) veya sıvı su (IAPWS-95 yoğunluğu, IAPWS 2008 viskozitesi)."
+    },
+    {
+      "en": "CO₂ + ethanol",
+      "ru": "CO₂ + этанол",
+      "tr": "CO₂ + etanol"
+    },
+    {
+      "en": "Inlet pressure (bar)",
+      "ru": "Давление на входе (бар)",
+      "tr": "Giriş basıncı (bar)"
+    },
+    {
+      "en": "Pressure at the bed inlet. For water it must keep the water liquid (above the saturation pressure, at most 220 bar).",
+      "ru": "Давление на входе в слой. Для воды оно должно сохранять воду жидкой (выше давления насыщения, не более 220 бар).",
+      "tr": "Yatak girişindeki basınç. Su için suyu sıvı halde tutmalıdır (doyma basıncının üzerinde, en fazla 220 bar)."
+    },
+    {
+      "en": "Temperature of the bed (isothermal).",
+      "ru": "Температура слоя (изотермический режим).",
+      "tr": "Yatak sıcaklığı (izotermal)."
+    },
+    {
+      "en": "Mass flow",
+      "ru": "Массовый расход",
+      "tr": "Kütle debisi"
+    },
+    {
+      "en": "Mass flow of CO₂ (or water) through one bed. With a co-solvent, the ethanol is added on top.",
+      "ru": "Массовый расход CO₂ (или воды) через один слой. При использовании сорастворителя этанол добавляется сверх него.",
+      "tr": "Tek bir yataktan geçen CO₂ (veya su) kütle debisi. Yardımcı çözücü kullanıldığında etanol buna eklenir."
+    },
+    {
+      "en": "Bed geometry",
+      "ru": "Геометрия слоя",
+      "tr": "Yatak geometrisi"
+    },
+    {
+      "en": "How the bed is described: inner diameter and bed length; bed volume and length-to-diameter ratio; or charge mass, inner diameter and bed density.",
+      "ru": "Способ задания слоя: внутренний диаметр и длина слоя; объём слоя и отношение длины к диаметру; или масса загрузки, внутренний диаметр и насыпная плотность слоя.",
+      "tr": "Yatağın tanımlanma şekli: iç çap ve yatak uzunluğu; yatak hacmi ve uzunluk/çap oranı; veya şarj kütlesi, iç çap ve yatak yoğunluğu."
+    },
+    {
+      "en": "Diameter + bed length",
+      "ru": "Диаметр + длина слоя",
+      "tr": "Çap + yatak uzunluğu"
+    },
+    {
+      "en": "Bed volume + L/D",
+      "ru": "Объём слоя + L/D",
+      "tr": "Yatak hacmi + L/D"
+    },
+    {
+      "en": "Charge mass + diameter",
+      "ru": "Масса загрузки + диаметр",
+      "tr": "Şarj kütlesi + çap"
+    },
+    {
+      "en": "Inner diameter of the extraction vessel (or basket) in metres.",
+      "ru": "Внутренний диаметр экстракционного аппарата (или корзины) в метрах.",
+      "tr": "Ekstraksiyon kabının (veya sepetin) metre cinsinden iç çapı."
+    },
+    {
+      "en": "Bed volume (L)",
+      "ru": "Объём слоя (л)",
+      "tr": "Yatak hacmi (L)"
+    },
+    {
+      "en": "Volume occupied by the packed bed, in litres.",
+      "ru": "Объём, занимаемый неподвижным слоем, в литрах.",
+      "tr": "Dolgu yatağının kapladığı hacim, litre cinsinden."
+    },
+    {
+      "en": "Height of the packed bed (not of the vessel) in metres.",
+      "ru": "Высота неподвижного слоя (не аппарата) в метрах.",
+      "tr": "Dolgu yatağının (kabın değil) metre cinsinden yüksekliği."
+    },
+    {
+      "en": "Bed L/D ratio",
+      "ru": "Отношение L/D слоя",
+      "tr": "Yatak L/D oranı"
+    },
+    {
+      "en": "Bed length divided by the inner diameter.",
+      "ru": "Длина слоя, делённая на внутренний диаметр.",
+      "tr": "Yatak uzunluğunun iç çapa bölümü."
+    },
+    {
+      "en": "Charge mass (kg)",
+      "ru": "Масса загрузки (кг)",
+      "tr": "Şarj kütlesi (kg)"
+    },
+    {
+      "en": "Mass of raw material in the bed (as loaded).",
+      "ru": "Масса сырья в слое (в загруженном виде).",
+      "tr": "Yataktaki hammadde kütlesi (yüklendiği haliyle)."
+    },
+    {
+      "en": "Bulk density of the packed bed (as loaded). Required with the charge-mass geometry; otherwise optional: with the particle density it gives the porosity, with the solid density the total porosity, and with the porosity alone it estimates the particle density for the lift check.",
+      "ru": "Насыпная плотность слоя (в загруженном виде). Обязательна при задании через массу загрузки; иначе необязательна: вместе с плотностью частиц даёт порозность, с истинной плотностью — общую порозность, а только с порозностью — оценку плотности частиц для проверки подъёма.",
+      "tr": "Dolgu yatağının yığın yoğunluğu (yüklendiği haliyle). Şarj kütlesi geometrisinde zorunludur; aksi halde isteğe bağlıdır: parçacık yoğunluğuyla gözenekliliği, gerçek yoğunlukla toplam gözenekliliği, yalnızca gözeneklilikle ise kalkma kontrolü için parçacık yoğunluğu tahminini verir."
+    },
+    {
+      "en": "Inter-particle bed porosity (0-1), as used by the Ergun equation. Leave empty to compute it from the bed density and the particle (envelope) density; with only the solid density the total porosity is used instead (an upper limit: the pressure drop is then a lower bound). The pressure drop is very sensitive to it.",
+      "ru": "Межчастичная порозность слоя (0–1), используемая в уравнении Эргуна. Оставьте пустым, чтобы рассчитать её по насыпной плотности и плотности частиц (кажущейся); если задана только истинная плотность, вместо неё используется общая порозность (верхняя граница: перепад давления тогда — нижняя оценка). Перепад давления очень чувствителен к ней.",
+      "tr": "Ergun denkleminde kullanılan parçacıklar arası yatak gözenekliliği (0-1). Yatak yoğunluğu ve parçacık (zarf) yoğunluğundan hesaplanması için boş bırakın; yalnızca gerçek yoğunluk verilmişse yerine toplam gözeneklilik kullanılır (üst sınır: basınç düşüşü bu durumda alt sınırdır). Basınç düşüşü buna çok duyarlıdır."
+    },
+    {
+      "en": "Particle (envelope) density: dry particle mass per particle volume including the internal pores. Leave empty to estimate it from the bed density and porosity. Do not enter the helium-pycnometer true density here: use Solid density.",
+      "ru": "Плотность частиц (кажущаяся): масса сухой частицы, делённая на её объём с учётом внутренних пор. Оставьте пустым, чтобы оценить её по насыпной плотности и порозности. Не вводите сюда истинную плотность, измеренную гелиевым пикнометром: для неё есть поле «Истинная плотность».",
+      "tr": "Parçacık (zarf) yoğunluğu: iç gözenekler dahil parçacık hacmi başına kuru parçacık kütlesi. Yatak yoğunluğu ve gözeneklilikten tahmin edilmesi için boş bırakın. Helyum piknometresiyle ölçülen gerçek yoğunluğu buraya girmeyin: Gerçek yoğunluk alanını kullanın."
+    },
+    {
+      "en": "Mean (volume-equivalent or sieve) particle diameter in millimetres. For a Sauter (surface-volume) mean diameter use sphericity 1, as it already contains the particle shape.",
+      "ru": "Средний (эквивалентный по объёму или ситовой) диаметр частиц в миллиметрах. Для среднего заутеровского (поверхностно-объёмного) диаметра используйте сферичность 1: он уже учитывает форму частиц.",
+      "tr": "Ortalama (hacim eşdeğeri veya elek) parçacık çapı, milimetre cinsinden. Sauter (yüzey-hacim) ortalama çapı için küreselliği 1 alın; bu çap parçacık şeklini zaten içerir."
+    },
+    {
+      "en": "Enter the inlet pressure and the temperature.",
+      "ru": "Введите давление на входе и температуру.",
+      "tr": "Giriş basıncını ve sıcaklığı girin."
+    },
+    {
+      "en": "Enter a positive mass flow.",
+      "ru": "Введите положительный массовый расход.",
+      "tr": "Pozitif bir kütle debisi girin."
+    },
+    {
+      "en": "Enter the particle size.",
+      "ru": "Введите размер частиц.",
+      "tr": "Parçacık boyutunu girin."
+    },
+    {
+      "en": "Enter the inner diameter and the bed length.",
+      "ru": "Введите внутренний диаметр и длину слоя.",
+      "tr": "İç çapı ve yatak uzunluğunu girin."
+    },
+    {
+      "en": "Enter the bed volume and the L/D ratio.",
+      "ru": "Введите объём слоя и отношение L/D.",
+      "tr": "Yatak hacmini ve L/D oranını girin."
+    },
+    {
+      "en": "Enter the charge mass, the inner diameter and the bed density.",
+      "ru": "Введите массу загрузки, внутренний диаметр и насыпную плотность слоя.",
+      "tr": "Şarj kütlesini, iç çapı ve yatak yoğunluğunu girin."
+    },
+    {
+      "en": "Enter the bed porosity, or the bed density with the particle density or the solid density.",
+      "ru": "Введите порозность слоя или насыпную плотность вместе с плотностью частиц или истинной плотностью.",
+      "tr": "Yatak gözenekliliğini veya yatak yoğunluğunu parçacık yoğunluğu ya da gerçek yoğunlukla birlikte girin."
+    },
+    {
+      "en": "Calculating bed hydraulics...",
+      "ru": "Расчёт гидравлики слоя...",
+      "tr": "Yatak hidroliği hesaplanıyor..."
+    },
+    {
+      "en": "Error calculating bed hydraulics:",
+      "ru": "Ошибка расчёта гидравлики слоя:",
+      "tr": "Yatak hidroliği hesaplanırken hata:"
+    },
+    {
+      "en": "The particles (%s kg/m³) are not denser than the solvent (%s kg/m³): buoyancy lifts the bed unless a top frit or basket lid restrains it.",
+      "ru": "Частицы (%s кг/м³) не плотнее растворителя (%s кг/м³): выталкивающая сила поднимает слой, если его не удерживает верхний фильтр или крышка корзины.",
+      "tr": "Parçacıklar (%s kg/m³) çözücüden (%s kg/m³) daha yoğun değildir: üst frit veya sepet kapağı tutmadıkça kaldırma kuvveti yatağı kaldırır."
+    },
+    {
+      "en": "Upflow: the drag exceeds the buoyant bed weight (ratio %s): the bed lifts / fluidises or is pressed against the top frit. Keep the flow below %s %s (Ergun estimate; compressible or agglomerating plant beds can lift at a lower flow, Lack & Seidlitz 1993) or use downflow.",
+      "ru": "Восходящий поток: сила сопротивления превышает вес слоя за вычетом выталкивающей силы (отношение %s): слой поднимается / псевдоожижается или прижимается к верхнему фильтру. Держите расход ниже %s %s (оценка по Эргуну; сжимаемые или слёживающиеся растительные слои могут подниматься при меньшем расходе, Lack & Seidlitz 1993) или используйте нисходящий поток.",
+      "tr": "Yukarı akış: sürükleme kuvveti yatağın kaldırma kuvveti düşülmüş ağırlığını aşıyor (oran %s): yatak kalkar / akışkanlaşır veya üst frite bastırılır. Debiyi %s %s altında tutun (Ergun tahmini; sıkışabilir veya topaklanan bitkisel yataklar daha düşük debide kalkabilir, Lack & Seidlitz 1993) veya aşağı akış kullanın."
+    },
+    {
+      "en": "Upflow: the drag carries %s%% of the buoyant bed weight; the bed lifts at %s %s (Ergun estimate; compressible or agglomerating plant beds can lift at a lower flow, Lack & Seidlitz 1993).",
+      "ru": "Восходящий поток: сила сопротивления несёт %s%% веса слоя за вычетом выталкивающей силы; слой поднимется при %s %s (оценка по Эргуну; сжимаемые или слёживающиеся растительные слои могут подниматься при меньшем расходе, Lack & Seidlitz 1993).",
+      "tr": "Yukarı akış: sürükleme kuvveti, yatağın kaldırma kuvveti düşülmüş ağırlığının yüzde %s kadarını taşıyor; yatak %s %s değerinde kalkar (Ergun tahmini; sıkışabilir veya topaklanan bitkisel yataklar daha düşük debide kalkabilir, Lack & Seidlitz 1993)."
+    },
+    {
+      "en": "Downflow: the drag exceeds the buoyant bed weight; the bottom of the bed carries %s times its own weight, so compressible plant beds may compact (heuristic threshold, not a validated criterion).",
+      "ru": "Нисходящий поток: сила сопротивления превышает вес слоя за вычетом выталкивающей силы; нижняя часть слоя несёт нагрузку, в %s раза превышающую его собственный вес, поэтому сжимаемые растительные слои могут уплотняться (эвристический порог, а не проверенный критерий).",
+      "tr": "Aşağı akış: sürükleme kuvveti yatağın kaldırma kuvveti düşülmüş ağırlığını aşıyor; yatağın alt kısmı kendi ağırlığının %s katını taşır, bu nedenle sıkışabilir bitkisel yataklar sıkışabilir (sezgisel eşik, doğrulanmış bir kriter değildir)."
+    },
+    {
+      "en": "The outlet pressure is below the saturation pressure of water: the water would flash to steam. Raise the back-pressure.",
+      "ru": "Давление на выходе ниже давления насыщения воды: вода вскипит с образованием пара. Повысьте противодавление.",
+      "tr": "Çıkış basıncı suyun doyma basıncının altında: su ani olarak buhara dönüşür. Karşı basıncı artırın."
+    },
+    {
+      "en": "The outlet pressure (inlet pressure minus the pressure drop, with the hydrostatic head) is not positive: this flow is not feasible.",
+      "ru": "Давление на выходе (давление на входе минус перепад давления, с учётом гидростатического напора) не положительно: такой расход неосуществим.",
+      "tr": "Çıkış basıncı (giriş basıncı eksi basınç düşüşü, hidrostatik basınç dahil) pozitif değil: bu debi uygulanamaz."
+    },
+    {
+      "en": "The pressure drop is %s%% of the inlet pressure.",
+      "ru": "Перепад давления составляет %s%% давления на входе.",
+      "tr": "Basınç düşüşü, giriş basıncının yüzde %s kadarıdır."
+    },
+    {
+      "en": "The solvent density falls by %s%% across the bed: solubility falls more steeply than density, so tall beds at low pressure extract more slowly (del Valle et al. 2019).",
+      "ru": "Плотность растворителя снижается на %s%% по слою: растворимость падает круче плотности, поэтому высокие слои при низком давлении экстрагируются медленнее (del Valle et al. 2019).",
+      "tr": "Çözücü yoğunluğu yatak boyunca yüzde %s düşüyor: çözünürlük yoğunluktan daha dik düşer, bu nedenle düşük basınçta yüksek yataklar daha yavaş ekstrakte edilir (del Valle et al. 2019)."
+    },
+    {
+      "en": "The Ergun Reynolds number (%s) exceeds 1000: Ergun's constants are uncertain in this range.",
+      "ru": "Число Рейнольдса Эргуна (%s) превышает 1000: в этой области константы Эргуна ненадёжны.",
+      "tr": "Ergun Reynolds sayısı (%s) 1000'i aşıyor: bu aralıkta Ergun sabitleri belirsizdir."
+    },
+    {
+      "en": "No hydraulic warnings.",
+      "ru": "Гидравлических предупреждений нет.",
+      "tr": "Hidrolik uyarı yok."
+    },
+    {
+      "en": "Bed-lift limit (buoyant bed weight)",
+      "ru": "Предел подъёма слоя (вес слоя за вычетом выталкивающей силы)",
+      "tr": "Yatak kalkma sınırı (kaldırma kuvveti düşülmüş yatak ağırlığı)"
+    },
+    {
+      "en": "Drag = buoyant bed weight",
+      "ru": "Сопротивление = вес слоя за вычетом выталкивающей силы",
+      "tr": "Sürükleme = kaldırma kuvveti düşülmüş yatak ağırlığı"
+    },
+    {
+      "en": "Pressure drop versus flow",
+      "ru": "Перепад давления в зависимости от расхода",
+      "tr": "Debiye karşı basınç düşüşü"
+    },
+    {
+      "en": "Ergun equation",
+      "ru": "Уравнение Эргуна",
+      "tr": "Ergun denklemi"
+    },
+    {
+      "en": "operating point in orange",
+      "ru": "рабочая точка — оранжевая",
+      "tr": "çalışma noktası turuncu"
+    },
+    {
+      "en": "Frictional pressure drop of the packed bed (Ergun, inlet properties). Dashed line: the pressure drop at which the drag equals the buoyant weight of the bed; in upflow the bed lifts above it, in downflow the drag doubles the load on the bottom of the bed.",
+      "ru": "Перепад давления на трение в неподвижном слое (Эргун, свойства на входе). Пунктир: перепад давления, при котором сила сопротивления равна весу слоя за вычетом выталкивающей силы; в восходящем потоке выше него слой поднимается, в нисходящем — сопротивление удваивает нагрузку на нижнюю часть слоя.",
+      "tr": "Dolgu yatağının sürtünme basınç düşüşü (Ergun, giriş özellikleri). Kesikli çizgi: sürükleme kuvvetinin yatağın kaldırma kuvveti düşülmüş ağırlığına eşit olduğu basınç düşüşü; yukarı akışta bunun üzerinde yatak kalkar, aşağı akışta sürükleme yatağın alt kısmındaki yükü iki katına çıkarır."
+    },
+    {
+      "en": "Example: 3.6 m industrial citrus-peel bed at 10 MPa and 50 °C in upflow (del Valle et al. 2019), per 1 m² of cross-section at the published incipient-fluidisation flux of 4.54 kg/(s·m²). The particle density (1625 kg/m³) is not given in the paper: it is back-calculated so that this flux is the minimum-fluidisation flux. The pressure drop is this tool's Ergun value, not a published one.",
+      "ru": "Пример: промышленный слой цитрусовой кожуры высотой 3,6 м при 10 МПа и 50 °C в восходящем потоке (del Valle et al. 2019), на 1 м² сечения при опубликованной плотности потока начала псевдоожижения 4,54 кг/(с·м²). Плотность частиц (1625 кг/м³) в статье не приведена: она рассчитана обратным счётом так, чтобы этот поток был потоком начала псевдоожижения. Перепад давления — значение этого инструмента по Эргуну, а не опубликованное.",
+      "tr": "Örnek: del Valle et al. (2019)'daki 10 MPa ve 50 °C'de yukarı akışta 3,6 m endüstriyel narenciye kabuğu yatağı, yayımlanan akışkanlaşma başlangıcı akısı 4,54 kg/(s·m²) ile 1 m² kesit başına. Parçacık yoğunluğu (1625 kg/m³) makalede verilmemiştir: bu akı minimum akışkanlaşma akısı olacak şekilde geriye doğru hesaplanmıştır. Basınç düşüşü yayımlanmış bir değer değil, bu aracın Ergun değeridir."
+    },
+    {
+      "en": "Solid (true, skeletal) density, e.g. by helium pycnometry. Optional. Open pores (as in milled plant material) fill with solvent, so the buoyant bed weight is bed density x (1 - fluid density / solid density) x g; with the bed density it also gives the total porosity used for the residence time.",
+      "ru": "Истинная (скелетная) плотность, например измеренная гелиевым пикнометром. Необязательно. Открытые поры (как в измельчённом растительном сырье) заполняются растворителем, поэтому вес слоя за вычетом выталкивающей силы равен насыпная плотность × (1 - плотность флюида / истинная плотность) × g; вместе с насыпной плотностью она также даёт общую порозность для расчёта времени пребывания.",
+      "tr": "Gerçek (iskelet) yoğunluk, örneğin helyum piknometresiyle. İsteğe bağlı. Açık gözenekler (öğütülmüş bitkisel materyalde olduğu gibi) çözücüyle dolar, bu nedenle yatağın kaldırma kuvveti düşülmüş ağırlığı yatak yoğunluğu × (1 - akışkan yoğunluğu / gerçek yoğunluk) × g olur; yatak yoğunluğuyla birlikte kalma süresi için kullanılan toplam gözenekliliği de verir."
+    },
+    {
+      "en": "The outlet pressure is below the vapour pressure of liquid CO₂: the CO₂ would boil in the bed. Raise the back-pressure.",
+      "ru": "Давление на выходе ниже давления насыщенных паров жидкого CO₂: CO₂ вскипит в слое. Повысьте противодавление.",
+      "tr": "Çıkış basıncı sıvı CO₂'nin buhar basıncının altında: CO₂ yatakta kaynar. Karşı basıncı artırın."
+    },
+    {
+      "en": "Inter-particle porosity not given: the total porosity from the bed and solid densities is used in the Ergun equation. It is an upper limit of the inter-particle porosity, so the pressure drop and the drag / bed weight ratio are lower bounds and the bed-lift flow is an upper bound.",
+      "ru": "Межчастичная порозность не задана: в уравнении Эргуна используется общая порозность по насыпной и истинной плотности. Это верхняя граница межчастичной порозности, поэтому перепад давления и отношение сопротивление / вес слоя — нижние оценки, а расход подъёма слоя — верхняя.",
+      "tr": "Parçacıklar arası gözeneklilik verilmedi: Ergun denkleminde yatak ve gerçek yoğunluktan toplam gözeneklilik kullanılır. Bu, parçacıklar arası gözenekliliğin üst sınırıdır; bu nedenle basınç düşüşü ve sürükleme / yatak ağırlığı oranı alt sınır, yatak kalkma debisi ise üst sınırdır."
+    },
+    {
+      "en": "Bed weight from the particle (envelope) density with empty pores. Open pores fill with solvent, so the real buoyant weight is higher and the drag / bed weight ratio is an upper bound; enter the solid density for the exact value.",
+      "ru": "Вес слоя рассчитан по плотности частиц (кажущейся) с пустыми порами. Открытые поры заполняются растворителем, поэтому действительный вес за вычетом выталкивающей силы больше, а отношение сопротивление / вес слоя — верхняя оценка; для точного значения введите истинную плотность.",
+      "tr": "Yatak ağırlığı boş gözenekli parçacık (zarf) yoğunluğundan hesaplandı. Açık gözenekler çözücüyle dolar, bu nedenle gerçek kaldırma kuvveti düşülmüş ağırlık daha yüksektir ve sürükleme / yatak ağırlığı oranı üst sınırdır; kesin değer için gerçek yoğunluğu girin."
+    },
+    {
+      "en": "The particle (envelope) density is not above the solvent density. With open pores the bed still sinks if the solid (true) density is higher than the solvent density: enter the solid density to compute the bed weight and the lift check.",
+      "ru": "Плотность частиц (кажущаяся) не выше плотности растворителя. При открытых порах слой всё равно тонет, если истинная плотность больше плотности растворителя: введите истинную плотность, чтобы рассчитать вес слоя и проверку подъёма.",
+      "tr": "Parçacık (zarf) yoğunluğu çözücü yoğunluğundan yüksek değil. Açık gözeneklerde gerçek yoğunluk çözücü yoğunluğundan yüksekse yatak yine de batar: yatak ağırlığını ve kalkma kontrolünü hesaplamak için gerçek yoğunluğu girin."
+    },
+    {
+      "en": "Residence time from the total porosity (solvent in the open particle pores included).",
+      "ru": "Время пребывания рассчитано по общей порозности (с учётом растворителя в открытых порах частиц).",
+      "tr": "Kalma süresi toplam gözeneklilikten hesaplandı (açık parçacık gözeneklerindeki çözücü dahil)."
+    },
+    {
+      "en": "Outlet pressure and density include the hydrostatic head (outlet at the top in upflow: lower pressure; at the bottom in downflow: higher pressure). The pressure drop and the lift check are frictional only.",
+      "ru": "Давление и плотность на выходе учитывают гидростатический напор (в восходящем потоке выход вверху — давление ниже; в нисходящем выход внизу — давление выше). Перепад давления и проверка подъёма учитывают только трение.",
+      "tr": "Çıkış basıncı ve yoğunluğu hidrostatik basıncı içerir (yukarı akışta çıkış üsttedir: basınç daha düşük; aşağı akışta alttadır: basınç daha yüksek). Basınç düşüşü ve kalkma kontrolü yalnızca sürtünmeyi içerir."
+    },
+    {
+      "en": "Prado et al. (2011): clove pilot bed, 5.15 L (validated residence time)",
+      "ru": "Prado et al. (2011): пилотный слой гвоздики, 5,15 л (проверенное время пребывания)",
+      "tr": "Prado et al. (2011): karanfil pilot yatağı, 5,15 L (doğrulanmış kalma süresi)"
+    },
+    {
+      "en": "del Valle et al. (2019): 3.6 m industrial upflow bed (lift check)",
+      "ru": "del Valle et al. (2019): промышленный слой 3,6 м, восходящий поток (проверка подъёма)",
+      "tr": "del Valle et al. (2019): 3,6 m endüstriyel yukarı akış yatağı (kalkma kontrolü)"
+    },
+    {
+      "en": "Example: clove pilot run PS1 of Prado et al. (2011), Table 1: 3.434 kg in a 5.15 L vessel at 15 MPa and 40 °C, 5.22 kg/h CO₂, solid density 1389 kg/m³. Check: the published solvent residence time is 24 min. The inter-particle porosity and the flow direction are not reported: the total porosity is used, so the pressure drop is a lower bound.",
+      "ru": "Пример: пилотный опыт PS1 с гвоздикой из Prado et al. (2011), табл. 1: 3,434 кг в сосуде 5,15 л при 15 МПа и 40 °C, 5,22 кг/ч CO₂, истинная плотность 1389 кг/м³. Проверка: опубликованное время пребывания растворителя — 24 мин. Межчастичная порозность и направление потока не указаны: используется общая порозность, поэтому перепад давления — нижняя оценка.",
+      "tr": "Örnek: Prado et al. (2011), Tablo 1'deki karanfil pilot denemesi PS1: 15 MPa ve 40 °C'de 5,15 L kapta 3,434 kg, 5,22 kg/sa CO₂, gerçek yoğunluk 1389 kg/m³. Kontrol: yayımlanan çözücü kalma süresi 24 dk'dır. Parçacıklar arası gözeneklilik ve akış yönü bildirilmemiştir: toplam gözeneklilik kullanılır, bu nedenle basınç düşüşü alt sınırdır."
+    },
+    {
+      "en": "The bed porosity (%s) and 1 - bed density / particle density (%s) disagree: the porosity is used for the pressure drop and the particle density for the bed weight.",
+      "ru": "Порозность слоя (%s) и 1 - насыпная плотность / плотность частиц (%s) не согласуются: для перепада давления используется порозность, для веса слоя — плотность частиц.",
+      "tr": "Yatak gözenekliliği (%s) ile 1 - yatak yoğunluğu / parçacık yoğunluğu (%s) uyuşmuyor: basınç düşüşü için gözeneklilik, yatak ağırlığı için parçacık yoğunluğu kullanılır."
+    },
+    {
+      "en": "The inter-particle porosity (%s) exceeds the total porosity from the bed and solid densities (%s): check the densities and the porosity.",
+      "ru": "Межчастичная порозность (%s) больше общей порозности по насыпной и истинной плотности (%s): проверьте плотности и порозность.",
+      "tr": "Parçacıklar arası gözeneklilik (%s), yatak ve gerçek yoğunluktan hesaplanan toplam gözenekliliği (%s) aşıyor: yoğunlukları ve gözenekliliği kontrol edin."
+    },
+    {
+      "en": "Particle pores",
+      "ru": "Поры частиц",
+      "tr": "Parçacık gözenekleri"
+    },
+    {
+      "en": "Open (fill with solvent)",
+      "ru": "Открытые (заполнены растворителем)",
+      "tr": "Açık (çözücüyle dolu)"
+    },
+    {
+      "en": "Closed (empty)",
+      "ru": "Закрытые (пустые)",
+      "tr": "Kapalı (boş)"
+    },
+    {
+      "en": "Open pores (milled plant material) fill with solvent: the buoyant bed weight then follows from the solid density. Choose Closed when the particle density entered is already an effective, solvent-filled density (as in the del Valle et al. 2019 example) or when the pores are sealed.",
+      "ru": "Открытые поры (измельчённое растительное сырьё) заполняются растворителем: вес слоя с учётом выталкивающей силы тогда рассчитывается по истинной плотности. Выберите «Закрытые», если введённая плотность частиц уже является эффективной плотностью с растворителем в порах (как в примере del Valle et al. 2019) или если поры закрыты.",
+      "tr": "Açık gözenekler (öğütülmüş bitki materyali) çözücüyle dolar: kaldırma kuvveti düşülmüş yatak ağırlığı bu durumda katı yoğunluğundan hesaplanır. Girilen parçacık yoğunluğu zaten çözücüyle dolu etkin bir yoğunluksa (del Valle et al. 2019 örneğindeki gibi) veya gözenekler kapalıysa Kapalı seçeneğini seçin."
+    },
+    {
       "en": "Constant C₁",
       "ru": "Константа C₁",
       "tr": "Sabit C₁"
@@ -15730,6 +17265,76 @@
       "en": "Temperature value is out of valid range (%s to %s %s).",
       "ru": "Значение температуры вне допустимого диапазона (от %s до %s %s).",
       "tr": "Sıcaklık değeri geçerli aralığın dışında (%s ile %s %s arası)."
+    },
+    {
+      "en": "Solvent residence time in the bed",
+      "ru": "Время пребывания растворителя в слое",
+      "tr": "Çözücünün yataktaki kalma süresi"
+    },
+    {
+      "en": "from apparent and real density",
+      "ru": "по кажущейся и истинной плотности",
+      "tr": "görünür ve gerçek yoğunluktan"
+    },
+    {
+      "en": "mean CO₂ flow",
+      "ru": "средний расход CO₂",
+      "tr": "ortalama CO₂ debisi"
+    },
+    {
+      "en": "mL/min at extraction conditions",
+      "ru": "мл/мин при условиях экстракции",
+      "tr": "ekstraksiyon koşullarında mL/dk"
+    },
+    {
+      "en": "incl. co-solvent, CO₂ volume fraction",
+      "ru": "с учётом сорастворителя, объёмная доля CO₂",
+      "tr": "yardımcı çözücü dahil, CO₂ hacim oranı"
+    },
+    {
+      "en": "Solid-phase MT coefficient × particle area (ks·a₀)",
+      "ru": "Коэффициент МП твёрдой фазы × площадь частиц (ks·a₀)",
+      "tr": "Katı faz KA katsayısı × partikül alanı (ks·a₀)"
+    },
+    {
+      "en": "Equivalent ks·as = ks·a₀ × (1 − r)",
+      "ru": "Эквивалентный ks·as = ks·a₀ × (1 − r)",
+      "tr": "Eşdeğer ks·as = ks·a₀ × (1 − r)"
+    },
+    {
+      "en": "Solid phase mass transfer coefficient × area (1/s)",
+      "ru": "Коэффициент массообмена твердой фазы × площадь (1/с)",
+      "tr": "Katı faz kütle transfer katsayısı × alan (1/s)"
+    },
+    {
+      "en": "Solid phase mass transfer coefficient × specific area (1/s)",
+      "ru": "Коэффициент массопереноса твердой фазы × удельная площадь (1/с)",
+      "tr": "Katı faz kütle transfer katsayısı × özgül alan (1/s)"
+    },
+    {
+      "en": "Fluid phase mass transfer coefficient × area (1/s)",
+      "ru": "Коэффициент массообмена жидкой фазы × площадь (1/с)",
+      "tr": "Akışkan faz kütle transfer katsayısı × alan (1/s)"
+    },
+    {
+      "en": "Fluid mass transfer coefficient (m/s)",
+      "ru": "Коэффициент массообмена жидкости (м/с)",
+      "tr": "Akışkan kütle transfer katsayısı (m/s)"
+    },
+    {
+      "en": "Fluid phase mass transfer coefficient (m/s)",
+      "ru": "Коэффициент массопереноса жидкой фазы (м/с)",
+      "tr": "Akışkan faz kütle transfer katsayısı (m/s)"
+    },
+    {
+      "en": "Starting value(s) of ks·as (1/s), the product of the solid-phase mass transfer coefficient and the specific area between intact and broken cells. For the Complete model they are converted to ks·a₀ = ks·as/(1 − r). Multiple starting values enable multi-start optimization for better convergence.",
+      "ru": "Начальные значения ks·as (1/с) — произведения коэффициента массопереноса в твёрдой фазе на удельную площадь между целыми и разрушенными клетками. Для полной модели они пересчитываются в ks·a₀ = ks·as/(1 − r). Несколько начальных значений обеспечивают мультистартовую оптимизацию для лучшей сходимости.",
+      "tr": "ks·as (1/s) başlangıç değer(ler)i: katı faz kütle transfer katsayısı ile sağlam ve kırık hücreler arasındaki özgül alanın çarpımı. Tam model için ks·a₀ = ks·as/(1 − r) değerine dönüştürülür. Birden fazla başlangıç değeri, daha iyi yakınsama için çoklu başlangıç optimizasyonunu etkinleştirir."
+    },
+    {
+      "en": "How to select the result from multiple optimization runs. AARD picks the result with the lowest Average Absolute Relative Deviation (recommended). Mean takes the arithmetic average of the results that fit (AARD at most twice the lowest AARD, or the lowest AARD plus 1 percentage point if that is larger); degenerate robust estimates are excluded.",
+      "ru": "Как выбирать результат из нескольких запусков оптимизации. AARD выбирает результат с наименьшим средним абсолютным относительным отклонением (рекомендуется). Среднее берёт арифметическое среднее результатов, которые описывают данные (AARD не более удвоенного наименьшего AARD или наименьшего AARD плюс 1 процентный пункт, если это больше); вырожденные робастные оценки исключаются.",
+      "tr": "Birden fazla optimizasyon çalışmasından sonucu seçme yöntemi. AARD en düşük Ortalama Mutlak Bağıl Sapma ile sonucu seçer (önerilir). Ortalama, veriye uyan sonuçların aritmetik ortalamasını alır (AARD değeri en düşük AARD'nin iki katını ya da, daha büyükse, en düşük AARD artı 1 yüzde puanını aşmayanlar); dejenere robust tahminler hariç tutulur."
     },
     {
       "en": "Mass",
@@ -17985,6 +19590,51 @@
       "en": "Try using 'nlopt' method instead, or check if 'robustbase' package is installed. ",
       "ru": "Попробуйте использовать метод 'nlopt' или проверьте, установлен ли пакет 'robustbase'. ",
       "tr": "Bunun yerine 'nlopt' yöntemini kullanmayı deneyin veya 'robustbase' paketinin yüklenmiş olup olmadığını kontrol edin. "
+    },
+    {
+      "en": "Bed volume (mL)",
+      "ru": "Объём слоя (мл)",
+      "tr": "Yatak hacmi (mL)"
+    },
+    {
+      "en": "Optional: volume of the packed bed (the extraction cell volume if it is full). With the bed porosity it gives the residence time of water in the bed, which controls thermal degradation in flow-through SWE. Not used by the model fit.",
+      "ru": "Необязательно: объём неподвижного слоя (объём экстракционной ячейки, если она заполнена полностью). Вместе с порозностью слоя даёт время пребывания воды в слое, от которого зависит термическая деградация при проточной SWE. В подгонке модели не используется.",
+      "tr": "İsteğe bağlı: dolgu yatağının hacmi (tamamen doluysa ekstraksiyon hücresinin hacmi). Yatak gözenekliliği ile birlikte suyun yataktaki kalma süresini verir; bu süre sürekli akışlı SWE'de ısıl bozunmayı belirler. Model uydurmada kullanılmaz."
+    },
+    {
+      "en": "Optional inter-particle porosity of the bed (0-1) for the residence time. If empty, 0.4 is assumed.",
+      "ru": "Необязательная межчастичная порозность слоя (0–1) для расчёта времени пребывания. Если не задана, принимается 0,4.",
+      "tr": "Kalma süresi için isteğe bağlı parçacıklar arası yatak gözenekliliği (0-1). Boş bırakılırsa 0,4 kabul edilir."
+    },
+    {
+      "en": "The residence time needs the water density at the extraction conditions: enter the Solvent Density (Advanced Parameters).",
+      "ru": "Для времени пребывания нужна плотность воды при условиях экстракции: введите плотность растворителя (Расширенные параметры).",
+      "tr": "Kalma süresi için ekstraksiyon koşullarındaki su yoğunluğu gereklidir: Çözücü Yoğunluğunu girin (Gelişmiş Parametreler)."
+    },
+    {
+      "en": "Enter the bed volume (Process Parameters) to see the residence time of water in the bed.",
+      "ru": "Введите объём слоя (Параметры процесса), чтобы увидеть время пребывания воды в слое.",
+      "tr": "Suyun yataktaki kalma süresini görmek için yatak hacmini girin (İşlem Parametreleri)."
+    },
+    {
+      "en": "Water residence time in the bed",
+      "ru": "Время пребывания воды в слое",
+      "tr": "Suyun yataktaki kalma süresi"
+    },
+    {
+      "en": "assumed",
+      "ru": "принято",
+      "tr": "varsayılan"
+    },
+    {
+      "en": "Solutes released in the bed stay at the extraction temperature for about this time before they leave the vessel: keep it short compared with their degradation half-life.",
+      "ru": "Вещества, высвобождённые в слое, находятся при температуре экстракции примерно это время, прежде чем покинуть аппарат: оно должно быть малым по сравнению с периодом их полуразложения.",
+      "tr": "Yatakta açığa çıkan çözünenler kabı terk etmeden önce yaklaşık bu süre boyunca ekstraksiyon sıcaklığında kalır: bu süreyi bozunma yarı ömürlerine kıyasla kısa tutun."
+    },
+    {
+      "en": "Example: grape skins, Duba et al. (2015): 10 MPa, 2 mL/min, 2 g of skins in a 100 mL extractor filled with glass beads. Pressure and bed volume were set; the bed porosity is not reported (0.4 assumed).",
+      "ru": "Пример: кожица винограда, Duba et al. (2015): 10 МПа, 2 мл/мин, 2 г кожицы в экстракторе объёмом 100 мл, заполненном стеклянными шариками. Давление и объём слоя установлены; порозность слоя в источнике не указана (принято 0,4).",
+      "tr": "Örnek: üzüm kabuğu, Duba et al. (2015): 10 MPa, 2 mL/dk, cam boncuklarla doldurulmuş 100 mL'lik ekstraktörde 2 g kabuk. Basınç ve yatak hacmi ayarlandı; yatak gözenekliliği kaynakta verilmemiştir (0,4 kabul edildi)."
     },
     {
       "en": "Kinetic Model Parameters",
@@ -29952,9 +31602,9 @@
       "tr": "Çalışma penceresi ızgarası"
     },
     {
-      "en": "Published subcritical water extraction curves at several temperatures (package data swex).",
-      "ru": "Опубликованные кривые субкритической водной экстракции при нескольких температурах (данные пакета swex).",
-      "tr": "Birkaç sıcaklıkta yayımlanmış alt-kritik su ekstraksiyon eğrileri (paket verisi swex)."
+      "en": "Published subcritical water extraction curves at several temperatures (package data swex). Loading an example also sets the fit options of its source model (duba1, duba2: f fixed at 0.24 and kd at 0, as in Duba 2015) and shows the published parameters next to the fit.",
+      "ru": "Опубликованные кривые субкритической водной экстракции при нескольких температурах (данные пакета swex). При загрузке примера задаются и параметры подгонки исходной модели (duba1, duba2: f фиксирована на 0,24 и kd на 0, как у Duba 2015), а опубликованные параметры показываются рядом с результатом подгонки.",
+      "tr": "Birkaç sıcaklıkta yayımlanmış alt-kritik su ekstraksiyon eğrileri (paket verisi swex). Bir örnek yüklendiğinde kaynak modelin uydurma seçenekleri de ayarlanır (duba1, duba2: Duba 2015'teki gibi f 0,24'te ve kd 0'da sabit) ve yayımlanmış parametreler uydurma sonucunun yanında gösterilir."
     },
     {
       "en": "One yield column per temperature. Editing this list renames, adds or removes the temperature columns of the table.",
@@ -30025,6 +31675,746 @@
       "en": "Fit the kinetic curves (if any) and find the operating window",
       "ru": "Аппроксимировать кинетические кривые (если есть) и найти рабочее окно",
       "tr": "Kinetik eğrileri (varsa) uydur ve çalışma penceresini bul"
+    },
+    {
+      "en": "Severity Factor",
+      "ru": "Фактор жёсткости",
+      "tr": "Şiddet Faktörü"
+    },
+    {
+      "en": "1. Severity Parameters",
+      "ru": "1. Параметры жёсткости",
+      "tr": "1. Şiddet Parametreleri"
+    },
+    {
+      "en": "2. Heat-up and Cool-down",
+      "ru": "2. Нагрев и охлаждение",
+      "tr": "2. Isıtma ve Soğutma"
+    },
+    {
+      "en": "Include heat-up and cool-down ramps",
+      "ru": "Учитывать участки нагрева и охлаждения",
+      "tr": "Isıtma ve soğutma rampalarını dahil et"
+    },
+    {
+      "en": "First-order lag",
+      "ru": "Экспоненциальная (1-го порядка)",
+      "tr": "Birinci derece gecikme"
+    },
+    {
+      "en": "Start temperature (°C)",
+      "ru": "Начальная температура (°C)",
+      "tr": "Başlangıç sıcaklığı (°C)"
+    },
+    {
+      "en": "End temperature (°C)",
+      "ru": "Конечная температура (°C)",
+      "tr": "Bitiş sıcaklığı (°C)"
+    },
+    {
+      "en": "Heat-up time (min)",
+      "ru": "Время нагрева (мин)",
+      "tr": "Isıtma süresi (dk)"
+    },
+    {
+      "en": "Cool-down time (min)",
+      "ru": "Время охлаждения (мин)",
+      "tr": "Soğutma süresi (dk)"
+    },
+    {
+      "en": "3. Logged Temperature Profile",
+      "ru": "3. Зарегистрированный температурный профиль",
+      "tr": "3. Kaydedilmiş Sıcaklık Profili"
+    },
+    {
+      "en": "Optional reactor log: time and temperature (in the displayed temperature unit). Paste from a spreadsheet or upload a CSV whose first two columns are time and temperature. When present, the Severity tab uses it instead of the window optimum and the ramps.",
+      "ru": "Необязательный журнал реактора: время и температура (в отображаемых единицах температуры). Вставьте данные из электронной таблицы или загрузите CSV, первые два столбца которого — время и температура. Если профиль задан, вкладка «Жёсткость» использует его вместо оптимума окна и участков нагрева/охлаждения.",
+      "tr": "İsteğe bağlı reaktör kaydı: zaman ve sıcaklık (görüntülenen sıcaklık biriminde). Bir elektronik tablodan yapıştırın veya ilk iki sütunu zaman ve sıcaklık olan bir CSV yükleyin. Profil girildiğinde Şiddet sekmesi pencere optimumu ve rampalar yerine bunu kullanır."
+    },
+    {
+      "en": "Time unit of the profile",
+      "ru": "Единица времени профиля",
+      "tr": "Profilin zaman birimi"
+    },
+    {
+      "en": "s",
+      "ru": "с",
+      "tr": "sn"
+    },
+    {
+      "en": "h",
+      "ru": "ч",
+      "tr": "sa"
+    },
+    {
+      "en": "4. Iso-severity Lines",
+      "ru": "4. Линии равной жёсткости",
+      "tr": "4. Eş-şiddet Çizgileri"
+    },
+    {
+      "en": "Show iso-severity lines on the window plot",
+      "ru": "Показать линии равной жёсткости на графике окна",
+      "tr": "Pencere grafiğinde eş-şiddet çizgilerini göster"
+    },
+    {
+      "en": "Calculate Severity",
+      "ru": "Рассчитать жёсткость",
+      "tr": "Şiddeti Hesapla"
+    },
+    {
+      "en": "Solubility in Water",
+      "ru": "Растворимость в воде",
+      "tr": "Sudaki Çözünürlük"
+    },
+    {
+      "en": "1. Solute",
+      "ru": "1. Растворённое вещество",
+      "tr": "1. Çözünen Madde"
+    },
+    {
+      "en": "Chrysene",
+      "ru": "Хризен",
+      "tr": "Krizen"
+    },
+    {
+      "en": "Anthracene",
+      "ru": "Антрацен",
+      "tr": "Antrasen"
+    },
+    {
+      "en": "Gallic acid",
+      "ru": "Галловая кислота",
+      "tr": "Gallik asit"
+    },
+    {
+      "en": "Protocatechuic acid",
+      "ru": "Протокатеховая кислота",
+      "tr": "Protokateşuik asit"
+    },
+    {
+      "en": "Neutral",
+      "ru": "Нейтральное",
+      "tr": "Nötr"
+    },
+    {
+      "en": "Acid",
+      "ru": "Кислота",
+      "tr": "Asit"
+    },
+    {
+      "en": "Base",
+      "ru": "Основание",
+      "tr": "Baz"
+    },
+    {
+      "en": "Glycoside",
+      "ru": "Гликозид",
+      "tr": "Glikozit"
+    },
+    {
+      "en": "Sugar",
+      "ru": "Сахар",
+      "tr": "Şeker"
+    },
+    {
+      "en": "mg/L",
+      "ru": "мг/л",
+      "tr": "mg/L"
+    },
+    {
+      "en": "Reference temperature T0 (°C)",
+      "ru": "Опорная температура T0 (°C)",
+      "tr": "Referans sıcaklık T0 (°C)"
+    },
+    {
+      "en": "2. Correlation",
+      "ru": "2. Корреляция",
+      "tr": "2. Korelasyon"
+    },
+    {
+      "en": "Miller (non-polar solids)",
+      "ru": "Миллер (неполярные твёрдые вещества)",
+      "tr": "Miller (apolar katılar)"
+    },
+    {
+      "en": "Srinivas (phenolics)",
+      "ru": "Сринивас (фенольные соединения)",
+      "tr": "Srinivas (fenolikler)"
+    },
+    {
+      "en": "3. Temperature Range",
+      "ru": "3. Диапазон температур",
+      "tr": "3. Sıcaklık Aralığı"
+    },
+    {
+      "en": "4. Measured Solubilities (optional)",
+      "ru": "4. Измеренные растворимости (необязательно)",
+      "tr": "4. Ölçülen Çözünürlükler (isteğe bağlı)"
+    },
+    {
+      "en": "Temperature and solubility measured in hot water, in the unit of the ambient solubility. Used to fit the constant C (and optionally the ambient solubility).",
+      "ru": "Температура и растворимость, измеренные в горячей воде, в единицах растворимости при комнатной температуре. Используются для подгонки константы C (и при необходимости растворимости при комнатной температуре).",
+      "tr": "Sıcak suda ölçülen sıcaklık ve çözünürlük (ortam çözünürlüğüyle aynı birimde). C sabitini (ve isteğe bağlı olarak ortam çözünürlüğünü) uydurmak için kullanılır."
+    },
+    {
+      "en": "Also fit the ambient solubility",
+      "ru": "Также подогнать растворимость при комнатной температуре",
+      "tr": "Ortam çözünürlüğünü de uydur"
+    },
+    {
+      "en": "Fit C",
+      "ru": "Подогнать C",
+      "tr": "C'yi uydur"
+    },
+    {
+      "en": "Calculate Solubility",
+      "ru": "Рассчитать растворимость",
+      "tr": "Çözünürlüğü Hesapla"
+    },
+    {
+      "en": "Dotted cyan lines: iso-severity (log R0), including the heat-up and cool-down ramps when they are enabled (Severity Factor section).",
+      "ru": "Пунктирные голубые линии: линии равной жёсткости (log R0) с учётом участков нагрева и охлаждения, если они включены (раздел «Фактор жёсткости»).",
+      "tr": "Noktalı camgöbeği çizgiler: eş-şiddet çizgileri (log R0); etkinleştirildiğinde ısıtma ve soğutma rampaları dahildir (Şiddet Faktörü bölümü)."
+    },
+    {
+      "en": "Severity",
+      "ru": "Жёсткость",
+      "tr": "Şiddet"
+    },
+    {
+      "en": "Severity Summary",
+      "ru": "Сводка по жёсткости",
+      "tr": "Şiddet Özeti"
+    },
+    {
+      "en": "Solubility vs Temperature",
+      "ru": "Растворимость в зависимости от температуры",
+      "tr": "Sıcaklığa Göre Çözünürlük"
+    },
+    {
+      "en": "Solid line: solubility (left axis, log scale); dashed line: minimum water-to-feed ratio (right axis, log scale); markers: measured points; dotted vertical line: optimum temperature of the window.",
+      "ru": "Сплошная линия: растворимость (левая ось, логарифмическая шкала); штриховая линия: минимальное отношение вода/сырьё (правая ось, логарифмическая шкала); маркеры: измеренные точки; пунктирная вертикальная линия: оптимальная температура окна.",
+      "tr": "Düz çizgi: çözünürlük (sol eksen, logaritmik ölçek); kesikli çizgi: minimum su/besleme oranı (sağ eksen, logaritmik ölçek); işaretler: ölçülen noktalar; noktalı dikey çizgi: pencerenin optimum sıcaklığı."
+    },
+    {
+      "en": "Combined severity CS",
+      "ru": "Комбинированная жёсткость CS",
+      "tr": "Birleşik şiddet CS"
+    },
+    {
+      "en": "Time (s)",
+      "ru": "Время (с)",
+      "tr": "Süre (sn)"
+    },
+    {
+      "en": "Time (h)",
+      "ru": "Время (ч)",
+      "tr": "Süre (sa)"
+    },
+    {
+      "en": "The profile needs at least two rows of time and temperature.",
+      "ru": "Для профиля нужны как минимум две строки времени и температуры.",
+      "tr": "Profil için en az iki satır zaman ve sıcaklık gereklidir."
+    },
+    {
+      "en": "Loaded a temperature profile with %d points.",
+      "ru": "Загружен температурный профиль (точек: %d).",
+      "tr": "%d noktalı bir sıcaklık profili yüklendi."
+    },
+    {
+      "en": "Enter a logged temperature profile or find the operating window first.",
+      "ru": "Сначала введите зарегистрированный температурный профиль или найдите рабочее окно.",
+      "tr": "Önce kaydedilmiş bir sıcaklık profili girin veya çalışma penceresini bulun."
+    },
+    {
+      "en": "R0 (min)",
+      "ru": "R0 (мин)",
+      "tr": "R0 (dk)"
+    },
+    {
+      "en": "Equivalent time (min)",
+      "ru": "Эквивалентное время (мин)",
+      "tr": "Eşdeğer süre (dk)"
+    },
+    {
+      "en": "Logged temperature profile: %d points over %s min.",
+      "ru": "Зарегистрированный температурный профиль: точек — %d, продолжительность — %s мин.",
+      "tr": "Kaydedilmiş sıcaklık profili: %d nokta, %s dk boyunca."
+    },
+    {
+      "en": "Window optimum: %s held for %s min.",
+      "ru": "Оптимум окна: %s, выдержка %s мин.",
+      "tr": "Pencere optimumu: %s sıcaklıkta %s dk bekletme."
+    },
+    {
+      "en": "Including a %s-min heat-up from %s and a %s-min cool-down to %s (%s).",
+      "ru": "С учётом нагрева в течение %s мин от %s и охлаждения в течение %s мин до %s (%s).",
+      "tr": "%s dk süren %s sıcaklığından ısıtma ve %s dk süren %s sıcaklığına soğutma dahil (%s)."
+    },
+    {
+      "en": "Isothermal hold (no heat-up or cool-down ramps).",
+      "ru": "Изотермическая выдержка (без участков нагрева и охлаждения).",
+      "tr": "İzotermal bekletme (ısıtma veya soğutma rampası yok)."
+    },
+    {
+      "en": "Logged temperature profile",
+      "ru": "Зарегистрированный температурный профиль",
+      "tr": "Kaydedilmiş sıcaklık profili"
+    },
+    {
+      "en": "Window optimum",
+      "ru": "Оптимум окна",
+      "tr": "Pencere optimumu"
+    },
+    {
+      "en": "Reference temperature (°C)",
+      "ru": "Опорная температура (°C)",
+      "tr": "Referans sıcaklık (°C)"
+    },
+    {
+      "en": "ω (°C)",
+      "ru": "ω (°C)",
+      "tr": "ω (°C)"
+    },
+    {
+      "en": "Hold (set-point) temperature (°C)",
+      "ru": "Температура выдержки (уставка) (°C)",
+      "tr": "Bekletme (ayar noktası) sıcaklığı (°C)"
+    },
+    {
+      "en": "Hold time (min)",
+      "ru": "Время выдержки (мин)",
+      "tr": "Bekletme süresi (dk)"
+    },
+    {
+      "en": "Total time (min)",
+      "ru": "Общее время (мин)",
+      "tr": "Toplam süre (dk)"
+    },
+    {
+      "en": "Liquor pH (optional)",
+      "ru": "pH экстракта (необязательно)",
+      "tr": "Ekstrakt pH'ı (isteğe bağlı)"
+    },
+    {
+      "en": "Equivalent isothermal time (min)",
+      "ru": "Эквивалентное изотермическое время (мин)",
+      "tr": "Eşdeğer izotermal süre (dk)"
+    },
+    {
+      "en": "Ramp shape",
+      "ru": "Форма нагрева/охлаждения",
+      "tr": "Rampa şekli"
+    },
+    {
+      "en": "Heat-up share of R0 (%)",
+      "ru": "Доля нагрева в R0 (%)",
+      "tr": "R0 içinde ısıtmanın payı (%)"
+    },
+    {
+      "en": "Cool-down share of R0 (%)",
+      "ru": "Доля охлаждения в R0 (%)",
+      "tr": "R0 içinde soğutmanın payı (%)"
+    },
+    {
+      "en": "Heat-up",
+      "ru": "Нагрев",
+      "tr": "Isıtma"
+    },
+    {
+      "en": "Hold",
+      "ru": "Выдержка",
+      "tr": "Bekletme"
+    },
+    {
+      "en": "Cool-down",
+      "ru": "Охлаждение",
+      "tr": "Soğutma"
+    },
+    {
+      "en": "Cumulative log R0",
+      "ru": "Накопленный log R0",
+      "tr": "Kümülatif log R0"
+    },
+    {
+      "en": "Temperature profile and cumulative severity",
+      "ru": "Температурный профиль и накопленная жёсткость",
+      "tr": "Sıcaklık profili ve kümülatif şiddet"
+    },
+    {
+      "en": "Solubility (mg/L)",
+      "ru": "Растворимость (мг/л)",
+      "tr": "Çözünürlük (mg/L)"
+    },
+    {
+      "en": "Solubility (mole fraction)",
+      "ru": "Растворимость (мольная доля)",
+      "tr": "Çözünürlük (mol kesri)"
+    },
+    {
+      "en": "Solubilities in g/L, mg/L or g/kg water need the molar mass.",
+      "ru": "Для растворимости в г/л, мг/л или г/кг воды нужна молярная масса.",
+      "tr": "g/L, mg/L veya g/kg su cinsinden çözünürlükler için molar kütle gereklidir."
+    },
+    {
+      "en": "Enter a positive ambient solubility.",
+      "ru": "Введите положительную растворимость при комнатной температуре.",
+      "tr": "Pozitif bir ortam çözünürlüğü girin."
+    },
+    {
+      "en": "A mole fraction must be below 1.",
+      "ru": "Мольная доля должна быть меньше 1.",
+      "tr": "Mol kesri 1'den küçük olmalıdır."
+    },
+    {
+      "en": "Check the temperature range (min < max).",
+      "ru": "Проверьте диапазон температур (мин. < макс.).",
+      "tr": "Sıcaklık aralığını kontrol edin (min < maks)."
+    },
+    {
+      "en": "Enter measured solubilities (temperature and solubility) first.",
+      "ru": "Сначала введите измеренные растворимости (температура и растворимость).",
+      "tr": "Önce ölçülen çözünürlükleri (sıcaklık ve çözünürlük) girin."
+    },
+    {
+      "en": "Fitted C = %s (%d points).",
+      "ru": "Подогнанное C = %s (точек: %d).",
+      "tr": "Uydurulan C = %s (%d nokta)."
+    },
+    {
+      "en": "g/kg water",
+      "ru": "г/кг воды",
+      "tr": "g/kg su"
+    },
+    {
+      "en": "Min. S/F (kg water/kg feed)",
+      "ru": "Мин. S/F (кг воды/кг сырья)",
+      "tr": "Min. S/F (kg su/kg besleme)"
+    },
+    {
+      "en": "Constant C",
+      "ru": "Константа C",
+      "tr": "C sabiti"
+    },
+    {
+      "en": "Ambient solubility (mole fraction)",
+      "ru": "Растворимость при комнатной температуре (мольная доля)",
+      "tr": "Ortam çözünürlüğü (mol kesri)"
+    },
+    {
+      "en": "Measured points",
+      "ru": "Измеренные точки",
+      "tr": "Ölçülen noktalar"
+    },
+    {
+      "en": "Largest deviation factor",
+      "ru": "Наибольший коэффициент отклонения",
+      "tr": "En büyük sapma çarpanı"
+    },
+    {
+      "en": "Fitted to %d measured point(s): C = %s; largest deviation factor %s.",
+      "ru": "Подогнано по измеренным точкам (%d): C = %s; наибольший коэффициент отклонения %s.",
+      "tr": "%d ölçülen noktaya uyduruldu: C = %s; en büyük sapma çarpanı %s."
+    },
+    {
+      "en": "Values at the optimum temperature of the operating window.",
+      "ru": "Значения при оптимальной температуре рабочего окна.",
+      "tr": "Çalışma penceresinin optimum sıcaklığındaki değerler."
+    },
+    {
+      "en": "Values at the highest temperature of the range.",
+      "ru": "Значения при наибольшей температуре диапазона.",
+      "tr": "Aralığın en yüksek sıcaklığındaki değerler."
+    },
+    {
+      "en": "Solubility (g/kg water)",
+      "ru": "Растворимость (г/кг воды)",
+      "tr": "Çözünürlük (g/kg su)"
+    },
+    {
+      "en": "Measured",
+      "ru": "Измерено",
+      "tr": "Ölçülen"
+    },
+    {
+      "en": "Solubility in subcritical water",
+      "ru": "Растворимость в субкритической воде",
+      "tr": "Alt-kritik suda çözünürlük"
+    },
+    {
+      "en": "Solubility fit",
+      "ru": "Подгонка растворимости",
+      "tr": "Çözünürlük uydurması"
+    },
+    {
+      "en": "Measured solubilities",
+      "ru": "Измеренные растворимости",
+      "tr": "Ölçülen çözünürlükler"
+    },
+    {
+      "en": "Iso-severity levels (log R0)",
+      "ru": "Уровни равной жёсткости (log R0)",
+      "tr": "Eş-şiddet seviyeleri (log R0)"
+    },
+    {
+      "en": "Example compound",
+      "ru": "Пример вещества",
+      "tr": "Örnek bileşik"
+    },
+    {
+      "en": "Solute type",
+      "ru": "Тип вещества",
+      "tr": "Çözünen türü"
+    },
+    {
+      "en": "Ambient solubility",
+      "ru": "Растворимость при комнатной температуре",
+      "tr": "Ortam çözünürlüğü"
+    },
+    {
+      "en": "Solute content of the feed (mg/g)",
+      "ru": "Содержание вещества в сырье (мг/г)",
+      "tr": "Beslemedeki çözünen içeriği (mg/g)"
+    },
+    {
+      "en": "Reference temperature of the severity factor: 100 °C by convention (Overend & Chornet 1987).",
+      "ru": "Опорная температура фактора жёсткости: по соглашению 100 °C (Overend & Chornet 1987).",
+      "tr": "Şiddet faktörünün referans sıcaklığı: geleneksel olarak 100 °C (Overend & Chornet 1987)."
+    },
+    {
+      "en": "Empirical temperature parameter of the severity factor, 14.75 by convention (calibrated on lignocellulose hydrolysis). It corresponds to an activation energy Ea ≈ R·Tref²/ω (about 78 kJ/mol), so another value can be used for reactions with a different Ea.",
+      "ru": "Эмпирический температурный параметр фактора жёсткости, по соглашению 14,75 (откалиброван на гидролизе лигноцеллюлозы). Он соответствует энергии активации Ea ≈ R·Tref²/ω (около 78 кДж/моль), поэтому для реакций с другой Ea можно использовать другое значение.",
+      "tr": "Şiddet faktörünün ampirik sıcaklık parametresi; geleneksel olarak 14,75 (lignoselüloz hidrolizi üzerinde kalibre edilmiştir). Ea ≈ R·Tref²/ω aktivasyon enerjisine (yaklaşık 78 kJ/mol) karşılık gelir; bu nedenle Ea'sı farklı tepkimeler için başka bir değer kullanılabilir."
+    },
+    {
+      "en": "pH of the extract (liquor) measured at room temperature after the treatment. When given, the combined severity CS = log R0 − pH is reported.",
+      "ru": "pH экстракта, измеренный при комнатной температуре после обработки. Если задан, выводится комбинированная жёсткость CS = log R0 − pH.",
+      "tr": "İşlemden sonra oda sıcaklığında ölçülen ekstrakt pH'ı. Girildiğinde birleşik şiddet CS = log R0 − pH raporlanır."
+    },
+    {
+      "en": "Linear: constant heating/cooling rate. First-order lag: a lumped vessel approaching its target exponentially, ending within 1 °C of it at the end of the ramp.",
+      "ru": "Линейная: постоянная скорость нагрева/охлаждения. Экспоненциальная (1-го порядка): аппарат как сосредоточенная система экспоненциально приближается к целевой температуре и в конце участка отличается от неё не более чем на 1 °C.",
+      "tr": "Doğrusal: sabit ısıtma/soğutma hızı. Birinci derece gecikme: toplu kütle olarak ele alınan kap hedef sıcaklığa üstel olarak yaklaşır ve rampa sonunda hedefin 1 °C yakınına ulaşır."
+    },
+    {
+      "en": "Comma-separated log R0 values drawn as lines of equal severity on the temperature-time plot (with the ramps when they are included). Leave empty for automatic levels.",
+      "ru": "Значения log R0 через запятую; рисуются как линии равной жёсткости на графике температура–время (с учётом участков нагрева и охлаждения, если они включены). Оставьте пустым для автоматического выбора уровней.",
+      "tr": "Virgülle ayrılmış log R0 değerleri; sıcaklık–zaman grafiğinde eşit şiddet çizgileri olarak çizilir (dahil edildiğinde rampalarla birlikte). Otomatik seviyeler için boş bırakın."
+    },
+    {
+      "en": "Crystalline solutes with measured data. Anthracene: ambient value of Miller et al. (1998) and 10 mole fractions at 40–210 °C (Karásek et al. 2006). Gallic acid, protocatechuic acid and catechin: solubilities at 25.6–142.7 °C (Srinivas et al. 2010), loaded as g per kg water. Chrysene: ambient value only (Miller et al. 1998, via Yabalak et al. 2023). The points can be fitted with Fit C.",
+      "ru": "Кристаллические вещества с измеренными данными. Антрацен: растворимость при комнатной температуре по Miller et al. (1998) и 10 мольных долей при 40–210 °C (Karásek et al. 2006). Галловая кислота, протокатеховая кислота и катехин: растворимости при 25,6–142,7 °C (Srinivas et al. 2010), загружаются в г на кг воды. Хризен: только значение при комнатной температуре (Miller et al. 1998, по Yabalak et al. 2023). Точки можно аппроксимировать кнопкой «Подогнать C».",
+      "tr": "Ölçülmüş verisi olan kristal çözünenler. Antrasen: Miller vd. (1998) ortam değeri ve 40–210 °C'de 10 mol kesri (Karásek vd. 2006). Gallik asit, protokateşuik asit ve kateşin: 25,6–142,7 °C'de çözünürlükler (Srinivas vd. 2010), kg su başına g olarak yüklenir. Krizen: yalnızca ortam değeri (Miller vd. 1998, Yabalak vd. 2023 üzerinden). Noktalar C'yi uydur ile uydurulabilir."
+    },
+    {
+      "en": "Used for the applicability notes: the correlations describe neutral solutes in pure water. Ionisable acids and bases, glycosides and sugars lie outside their basis.",
+      "ru": "Используется для замечаний о применимости: корреляции описывают нейтральные вещества в чистой воде. Ионизируемые кислоты и основания, гликозиды и сахара выходят за пределы данных, на которых они построены.",
+      "tr": "Uygulanabilirlik notları için kullanılır: korelasyonlar saf sudaki nötr çözünenleri tanımlar. İyonlaşabilen asitler ve bazlar, glikozitler ve şekerler bunların dayanağının dışındadır."
+    },
+    {
+      "en": "Solubility in water at the reference temperature T0, in the unit selected next to it.",
+      "ru": "Растворимость в воде при опорной температуре T0 в единицах, выбранных рядом.",
+      "tr": "T0 referans sıcaklığında sudaki çözünürlük, yanında seçilen birimde."
+    },
+    {
+      "en": "Molar mass of the solute: needed for solubilities in g/L and for the g/kg, g/L and S/F results.",
+      "ru": "Молярная масса вещества: нужна для растворимости в г/л и для результатов в г/кг, г/л и S/F.",
+      "tr": "Çözünenin molar kütlesi: g/L cinsinden çözünürlükler ve g/kg, g/L ve S/F sonuçları için gereklidir."
+    },
+    {
+      "en": "Miller et al. (1998), crystalline non-polar solids (PAHs; 298–498 K): ln x = (T0/T) ln x0 + C (T/T0 − 1)³, C = 15. Srinivas et al. (2010), phenolics (gallic acid, protocatechuic acid, catechin): ln x = (T0/T) ln x0 + C (1 − T0/T), C = 11. T in K. Neither constant applies to solutes that are liquid at T0 (see the solute state).",
+      "ru": "Miller et al. (1998), кристаллические неполярные вещества (ПАУ; 298–498 K): ln x = (T0/T) ln x0 + C (T/T0 − 1)³, C = 15. Srinivas et al. (2010), фенольные соединения (галловая кислота, протокатеховая кислота, катехин): ln x = (T0/T) ln x0 + C (1 − T0/T), C = 11. T в K. Ни одна из констант не применима к веществам, жидким при T0 (см. состояние вещества).",
+      "tr": "Miller vd. (1998), kristal apolar katılar (PAH'lar; 298–498 K): ln x = (T0/T) ln x0 + C (T/T0 − 1)³, C = 15. Srinivas vd. (2010), fenolikler (gallik asit, protokateşuik asit, kateşin): ln x = (T0/T) ln x0 + C (1 − T0/T), C = 11. T, K cinsindendir. Her iki sabit de T0'da sıvı olan çözünenlere uygulanmaz (çözünenin hâline bakın)."
+    },
+    {
+      "en": "Published value for crystalline solids: 15 (Miller) or 11 (Srinivas); 0 for a liquid solute. C = 11 suits gallic acid (fitted 11.1) but the Srinivas et al. (2010) data give 6.5 for protocatechuic acid and 12.9 for catechin, so expect up to 3-fold error for other phenolics. C is reset when the correlation or the solute state changes and replaced by the fitted value after a fit.",
+      "ru": "Опубликованное значение для кристаллических веществ: 15 (Миллер) или 11 (Сринивас); 0 для жидкого вещества. C = 11 подходит для галловой кислоты (подогнанное 11,1), но данные Srinivas et al. (2010) дают 6,5 для протокатеховой кислоты и 12,9 для катехина, поэтому для других фенольных соединений возможна ошибка до 3 раз. C сбрасывается при смене корреляции или состояния вещества и заменяется подогнанным значением после подгонки.",
+      "tr": "Kristal katılar için yayımlanmış değer: 15 (Miller) veya 11 (Srinivas); sıvı bir çözünen için 0. C = 11 gallik asit için uygundur (uydurulan 11,1), ancak Srinivas vd. (2010) verileri protokateşuik asit için 6,5 ve kateşin için 12,9 verir; bu nedenle diğer fenoliklerde 3 kata kadar hata beklenmelidir. C, korelasyon veya çözünenin hâli değiştiğinde sıfırlanır ve uydurmadan sonra uydurulan değerle değiştirilir."
+    },
+    {
+      "en": "Extractable amount of the solute in the raw material (mg/g = g/kg). Gives the solubility-limited minimum water-to-feed ratio S/F = content / solubility (kg water per kg feed). Leave empty to skip.",
+      "ru": "Извлекаемое количество вещества в сырье (мг/г = г/кг). Даёт ограниченное растворимостью минимальное отношение вода/сырьё S/F = содержание / растворимость (кг воды на кг сырья). Оставьте пустым, чтобы пропустить.",
+      "tr": "Hammaddedeki çözünenin ekstrakte edilebilir miktarı (mg/g = g/kg). Çözünürlükle sınırlı minimum su/besleme oranını verir: S/F = içerik / çözünürlük (kg besleme başına kg su). Atlamak için boş bırakın."
+    },
+    {
+      "en": "The ambient solubility is high (x0 > 0.01); the correlations were developed for sparingly soluble solutes.",
+      "ru": "Растворимость при комнатной температуре высока (x0 > 0,01); корреляции разработаны для малорастворимых веществ.",
+      "tr": "Ortam çözünürlüğü yüksektir (x0 > 0,01); korelasyonlar az çözünen maddeler için geliştirilmiştir."
+    },
+    {
+      "en": "The reference temperature T0 is far from 25 °C; the correlations were built from ambient-temperature solubilities.",
+      "ru": "Опорная температура T0 далека от 25 °C; корреляции построены по растворимостям при комнатной температуре.",
+      "tr": "T0 referans sıcaklığı 25 °C'den uzaktır; korelasyonlar ortam sıcaklığındaki çözünürlüklerden oluşturulmuştur."
+    },
+    {
+      "en": "Some temperatures lie above the range on which the correlation is based (Miller: 298-498 K; Srinivas: 298-416 K): the values there are extrapolations.",
+      "ru": "Некоторые температуры выше диапазона, на котором основана корреляция (Миллер: 298–498 K; Сринивас: 298–416 K): значения при них являются экстраполяцией.",
+      "tr": "Bazı sıcaklıklar korelasyonun dayandığı aralığın üzerindedir (Miller: 298-498 K; Srinivas: 298-416 K): buradaki değerler ekstrapolasyondur."
+    },
+    {
+      "en": "The Miller correlation was derived for crystalline non-polar solids (PAHs, carbazole); for phenolics consider the Srinivas form, fitted to gallic acid, protocatechuic acid and catechin.",
+      "ru": "Корреляция Миллера выведена для кристаллических неполярных веществ (ПАУ, карбазол); для фенольных соединений рассмотрите форму Сриниваса, подогнанную по галловой кислоте, протокатеховой кислоте и катехину.",
+      "tr": "Miller korelasyonu kristal apolar katılar (PAH'lar, karbazol) için türetilmiştir; fenolikler için gallik asit, protokateşuik asit ve kateşine uydurulmuş Srinivas formunu düşünün."
+    },
+    {
+      "en": "Ionisable solute: its solubility depends on pH and ionisation (pKa and pKw change with temperature), which the correlation ignores; it was derived for neutral solutes in pure water.",
+      "ru": "Ионизируемое вещество: его растворимость зависит от pH и ионизации (pKa и pKw меняются с температурой), что корреляция не учитывает; она выведена для нейтральных веществ в чистой воде.",
+      "tr": "İyonlaşabilen çözünen: çözünürlüğü pH'a ve iyonlaşmaya bağlıdır (pKa ve pKw sıcaklıkla değişir) ve korelasyon bunu dikkate almaz; korelasyon saf sudaki nötr çözünenler için türetilmiştir."
+    },
+    {
+      "en": "Sugars and glycosides are outside the basis of the correlation (very water-soluble, strongly hydrogen-bonding solutes): fit the constant C to measured solubilities instead.",
+      "ru": "Сахара и гликозиды выходят за пределы данных, на которых построена корреляция (очень хорошо растворимые в воде вещества с сильными водородными связями): вместо этого подгоните константу C по измеренным растворимостям.",
+      "tr": "Şekerler ve glikozitler korelasyonun dayanağının dışındadır (suda çok çözünen, güçlü hidrojen bağı yapan maddeler): bunun yerine C sabitini ölçülen çözünürlüklere uydurun."
+    },
+    {
+      "en": "The Srinivas form was fitted to three phenolics (gallic acid, protocatechuic acid, catechin); for non-polar crystalline solids use the Miller correlation (for solutes that are liquid at T0 choose the liquid solute state).",
+      "ru": "Форма Сриниваса подогнана по трём фенольным соединениям (галловая кислота, протокатеховая кислота, катехин); для неполярных кристаллических веществ используйте корреляцию Миллера (для веществ, жидких при T0, выберите жидкое состояние).",
+      "tr": "Srinivas formu üç fenoliğe (gallik asit, protokateşuik asit, kateşin) uydurulmuştur; apolar kristal katılar için Miller korelasyonunu kullanın (T0'da sıvı olan çözünenler için sıvı hâli seçin)."
+    },
+    {
+      "en": "The Srinivas basis includes two phenolic acids (gallic and protocatechuic acid) but ionisation is not modelled; other acids may deviate.",
+      "ru": "Данные формы Сриниваса включают две фенольные кислоты (галловую и протокатеховую), но ионизация не моделируется; другие кислоты могут отклоняться.",
+      "tr": "Srinivas dayanağı iki fenolik asit (gallik ve protokateşuik asit) içerir ancak iyonlaşma modellenmez; diğer asitler sapma gösterebilir."
+    },
+    {
+      "en": "below the reference temperature T0",
+      "ru": "ниже опорной температуры T0",
+      "tr": "T0 referans sıcaklığının altında"
+    },
+    {
+      "en": "extrapolated beyond the correlation's temperature basis",
+      "ru": "экстраполяция за пределы температурного диапазона корреляции",
+      "tr": "korelasyonun sıcaklık dayanağının ötesine ekstrapolasyon"
+    },
+    {
+      "en": "predicted mole fraction >= 1: correlation not valid (solute probably miscible)",
+      "ru": "расчётная мольная доля >= 1: корреляция неприменима (вещество, вероятно, смешивается с водой)",
+      "tr": "tahmin edilen mol kesri >= 1: korelasyon geçerli değil (çözünen muhtemelen karışabilir)"
+    },
+    {
+      "en": "high solubility (x > 0.1): g/L uses the dilute-solution approximation",
+      "ru": "высокая растворимость (x > 0,1): г/л рассчитаны в приближении разбавленного раствора",
+      "tr": "yüksek çözünürlük (x > 0,1): g/L seyreltik çözelti yaklaşımı ile hesaplanır"
+    },
+    {
+      "en": "water is not liquid at this temperature and pressure (no density)",
+      "ru": "при этой температуре и давлении вода не является жидкостью (нет плотности)",
+      "tr": "bu sıcaklık ve basınçta su sıvı değildir (yoğunluk yok)"
+    },
+    {
+      "en": "Min. S/F (kg/kg)",
+      "ru": "Мин. S/F (кг/кг)",
+      "tr": "Min. S/F (kg/kg)"
+    },
+    {
+      "en": "Laboratory-scale log of Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927: 100 → 174 °C in 9.04 min, 45 min at 174 °C, 174 → 100 °C in 61.87 min (linear segments built from the stated durations). Expected log R0 = 3.95 (hold alone: 3.83, as reported).",
+      "ru": "Лабораторный журнал температуры Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927: 100 → 174 °C за 9,04 мин, 45 мин при 174 °C, 174 → 100 °C за 61,87 мин (линейные участки, построенные по указанным длительностям). Ожидаемый log R0 = 3,95 (только выдержка: 3,83, как в статье).",
+      "tr": "Alonso-Riaño vd. (2023), Ind. Crops Prod. 191, 115927 laboratuvar ölçekli sıcaklık kaydı: 9,04 dk'da 100 → 174 °C, 174 °C'de 45 dk, 61,87 dk'da 174 → 100 °C (belirtilen sürelerden oluşturulan doğrusal bölümler). Beklenen log R0 = 3,95 (yalnızca bekletme: makalede bildirildiği gibi 3,83)."
+    },
+    {
+      "en": "Catechin",
+      "ru": "Катехин",
+      "tr": "Kateşin"
+    },
+    {
+      "en": "Solute state at T0",
+      "ru": "Состояние вещества при T0",
+      "tr": "T0'da çözünenin hâli"
+    },
+    {
+      "en": "Crystalline solid or liquid at the reference temperature. The published constants (Miller C = 15, Srinivas C = 11) were fitted to crystalline solids and over-predict liquid solutes (alkylbenzenes, terpenes, carvone, 1,8-cineole, eugenol ...) 25- to 100-fold at 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004). For a liquid solute C is set to 0; fit C to measured points where available.",
+      "ru": "Кристаллическое твёрдое вещество или жидкость при опорной температуре. Опубликованные константы (Miller C = 15, Srinivas C = 11) получены для кристаллических веществ и завышают растворимость жидких веществ (алкилбензолы, терпены, карвон, 1,8-цинеол, эвгенол ...) в 25–100 раз при 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004). Для жидкого вещества C принимается равной 0; при наличии измеренных точек подгоните C.",
+      "tr": "Referans sıcaklıkta kristal katı veya sıvı. Yayımlanmış sabitler (Miller C = 15, Srinivas C = 11) kristal katılara uydurulmuştur ve sıvı çözünenlerin (alkilbenzenler, terpenler, karvon, 1,8-sineol, öjenol ...) çözünürlüğünü 200 °C'de 25 ila 100 kat fazla tahmin eder (Miller & Hawthorne 2000; Mathis vd. 2004). Sıvı bir çözünen için C = 0 alınır; ölçülmüş noktalar varsa C'yi uydurun."
+    },
+    {
+      "en": "Solid (crystalline)",
+      "ru": "Твёрдое (кристаллическое)",
+      "tr": "Katı (kristal)"
+    },
+    {
+      "en": "Liquid",
+      "ru": "Жидкое",
+      "tr": "Sıvı"
+    },
+    {
+      "en": "g/L and mg/L are per litre of water at the temperature (IAPWS-95 density); g/kg water needs no density. Literature g/L values for hot water often refer to the volume of water at ambient temperature (Srinivas et al. 2010 report up to 2870 g/L): enter such data as g/kg water. Measured points use the same unit.",
+      "ru": "г/л и мг/л относятся к литру воды при данной температуре (плотность по IAPWS-95); для г/кг воды плотность не нужна. Литературные значения в г/л для горячей воды часто относятся к объёму воды при комнатной температуре (Srinivas et al. 2010 приводят до 2870 г/л): вводите такие данные как г/кг воды. Измеренные точки задаются в тех же единицах.",
+      "tr": "g/L ve mg/L, ilgili sıcaklıktaki litre su başınadır (IAPWS-95 yoğunluğu); g/kg su yoğunluk gerektirmez. Sıcak su için literatürdeki g/L değerleri çoğu zaman ortam sıcaklığındaki su hacmine göredir (Srinivas vd. 2010, 2870 g/L'ye kadar bildirir): bu tür verileri g/kg su olarak girin. Ölçülmüş noktalar aynı birimi kullanır."
+    },
+    {
+      "en": "Published parameters of the example",
+      "ru": "Опубликованные параметры примера",
+      "tr": "Örneğin yayımlanmış parametreleri"
+    },
+    {
+      "en": "published",
+      "ru": "опубликованное",
+      "tr": "yayımlanmış"
+    },
+    {
+      "en": "Example profile: laboratory-scale subcritical water treatment of brewer's spent grain, Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927 (Sec. 3.2, Eq. 5 inputs): 100 → 174 °C in 9.04 min, 45 min at 174 °C, 174 → 100 °C in 61.87 min, linear segments built from the stated durations (Fig. 3 not digitised). Expected log R0 = 3.95; the hold alone gives the reported 3.83. The paper's three-stage value of 7.47 is not reproducible. No liquor pH is reported, so CS is not shown.",
+      "ru": "Пример профиля: обработка пивной дробины субкритической водой в лабораторном масштабе, Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927 (разд. 3.2, исходные данные ур. 5): 100 → 174 °C за 9,04 мин, 45 мин при 174 °C, 174 → 100 °C за 61,87 мин; линейные участки построены по указанным длительностям (рис. 3 не оцифрован). Ожидаемый log R0 = 3,95; одна выдержка даёт приведённое в статье значение 3,83. Трёхстадийное значение статьи 7,47 не воспроизводится. pH экстракта не приводится, поэтому CS не показывается.",
+      "tr": "Örnek profil: bira posasının laboratuvar ölçekli alt-kritik su işlemi, Alonso-Riaño vd. (2023), Ind. Crops Prod. 191, 115927 (Bölüm 3.2, Denklem 5 girdileri): 9,04 dk'da 100 → 174 °C, 174 °C'de 45 dk, 61,87 dk'da 174 → 100 °C; doğrusal bölümler belirtilen sürelerden oluşturulmuştur (Şekil 3 sayısallaştırılmadı). Beklenen log R0 = 3,95; yalnızca bekletme makalede bildirilen 3,83'ü verir. Makalenin üç aşamalı 7,47 değeri yeniden üretilemez. Ekstrakt pH'ı bildirilmediğinden CS gösterilmez."
+    },
+    {
+      "en": "Chrysene: ambient solubility x0 = 6.3e-10 at 25 °C (Miller et al. 1998, as tabulated by Yabalak et al. 2023, Table 1). No measured high-temperature table is available here, so no points are loaded.",
+      "ru": "Хризен: растворимость при комнатной температуре x0 = 6,3e-10 при 25 °C (Miller et al. 1998, по таблице 1 Yabalak et al. 2023). Измеренной таблицы для высоких температур здесь нет, поэтому точки не загружаются.",
+      "tr": "Krizen: 25 °C'de ortam çözünürlüğü x0 = 6,3e-10 (Miller vd. 1998, Yabalak vd. 2023, Tablo 1'deki gibi). Burada yüksek sıcaklık için ölçülmüş bir tablo bulunmadığından nokta yüklenmez."
+    },
+    {
+      "en": "Anthracene: x0 = 8.1e-9 at 25 °C (Miller et al. 1998, as tabulated by Yabalak et al. 2023) and 10 mole fractions measured at 40–210 °C and 3.9–7.7 MPa (Karásek, Planeta & Roth 2006, J. Chem. Eng. Data 51, 616–622; NIST ThermoML record). Fit C gives about 14.4 (published 15).",
+      "ru": "Антрацен: x0 = 8,1e-9 при 25 °C (Miller et al. 1998, по Yabalak et al. 2023) и 10 мольных долей, измеренных при 40–210 °C и 3,9–7,7 МПа (Karásek, Planeta & Roth 2006, J. Chem. Eng. Data 51, 616–622; запись NIST ThermoML). Подгонка C даёт около 14,4 (опубликовано 15).",
+      "tr": "Antrasen: 25 °C'de x0 = 8,1e-9 (Miller vd. 1998, Yabalak vd. 2023'teki gibi) ve 40–210 °C ile 3,9–7,7 MPa'da ölçülmüş 10 mol kesri (Karásek, Planeta & Roth 2006, J. Chem. Eng. Data 51, 616–622; NIST ThermoML kaydı). C uydurması yaklaşık 14,4 verir (yayımlanmış değer 15)."
+    },
+    {
+      "en": "Gallic acid: solubilities measured at 25.6–142.7 °C by Srinivas, King, Howard & Monrad (2010), J. Chem. Eng. Data 55, 3101–3108 (NIST ThermoML record), loaded as g per kg water. Fit C gives about 11.1 (published 11).",
+      "ru": "Галловая кислота: растворимости, измеренные при 25,6–142,7 °C Srinivas, King, Howard & Monrad (2010), J. Chem. Eng. Data 55, 3101–3108 (запись NIST ThermoML), загружены как г на кг воды. Подгонка C даёт около 11,1 (опубликовано 11).",
+      "tr": "Gallik asit: Srinivas, King, Howard & Monrad (2010), J. Chem. Eng. Data 55, 3101–3108 tarafından 25,6–142,7 °C'de ölçülen çözünürlükler (NIST ThermoML kaydı), kg su başına g olarak yüklendi. C uydurması yaklaşık 11,1 verir (yayımlanmış değer 11)."
+    },
+    {
+      "en": "Protocatechuic acid: solubilities measured at 25.6–142.7 °C by Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (NIST ThermoML record), loaded as g per kg water. Fit C gives about 6.5: the published C = 11 over-predicts this compound up to 3-fold.",
+      "ru": "Протокатеховая кислота: растворимости, измеренные при 25,6–142,7 °C Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (запись NIST ThermoML), загружены как г на кг воды. Подгонка C даёт около 6,5: опубликованное C = 11 завышает растворимость этого вещества до 3 раз.",
+      "tr": "Protokateşuik asit: Srinivas vd. (2010), J. Chem. Eng. Data 55, 3101–3108 tarafından 25,6–142,7 °C'de ölçülen çözünürlükler (NIST ThermoML kaydı), kg su başına g olarak yüklendi. C uydurması yaklaşık 6,5 verir: yayımlanmış C = 11 bu bileşiği 3 kata kadar fazla tahmin eder."
+    },
+    {
+      "en": "(+)-Catechin: solubilities measured at 25.6–142.7 °C by Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (NIST ThermoML record), loaded as g per kg water. Fit C gives about 12.9: the published C = 11 under-predicts this compound up to about 2.4-fold.",
+      "ru": "(+)-Катехин: растворимости, измеренные при 25,6–142,7 °C Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (запись NIST ThermoML), загружены как г на кг воды. Подгонка C даёт около 12,9: опубликованное C = 11 занижает растворимость этого вещества примерно до 2,4 раза.",
+      "tr": "(+)-Kateşin: Srinivas vd. (2010), J. Chem. Eng. Data 55, 3101–3108 tarafından 25,6–142,7 °C'de ölçülen çözünürlükler (NIST ThermoML kaydı), kg su başına g olarak yüklendi. C uydurması yaklaşık 12,9 verir: yayımlanmış C = 11 bu bileşiği yaklaşık 2,4 kata kadar düşük tahmin eder."
+    },
+    {
+      "en": "Duba (2015, Table 6.2) fitted Eq. 6.2 with F = 0.24 fixed and no degradation term (kd = 0, both set here). On these digitised curves the published 80 and 120 °C sets fit poorly (AARD about 16% and 12%, against the reported 1.2%) and the fit returns roughly their k1 values swapped; at 100 °C k1 and k2 are poorly identified. Do not read this example as a validation of Table 6.2.",
+      "ru": "Duba (2015, табл. 6.2) подгонял ур. 6.2 с фиксированной F = 0,24 и без члена деградации (kd = 0; оба значения заданы здесь). На этих оцифрованных кривых опубликованные наборы для 80 и 120 °C описывают данные плохо (AARD около 16% и 12% против заявленных 1,2%), а подгонка даёт примерно их значения k1, поменянные местами; при 100 °C k1 и k2 определяются плохо. Не рассматривайте этот пример как проверку табл. 6.2.",
+      "tr": "Duba (2015, Tablo 6.2), Denklem 6.2'yi F = 0,24 sabit ve bozunma terimi olmadan uydurmuştur (kd = 0; ikisi de burada ayarlandı). Bu sayısallaştırılmış eğrilerde 80 ve 120 °C için yayımlanmış setler verilere kötü uyar (bildirilen %1,2'ye karşı AARD yaklaşık %16 ve %12) ve uydurma yaklaşık olarak bunların k1 değerlerini yer değiştirmiş olarak verir; 100 °C'de k1 ve k2 iyi belirlenemez. Bu örneği Tablo 6.2'nin doğrulaması olarak yorumlamayın."
+    },
+    {
+      "en": "Duba (2015, Table 6.2) fitted Eq. 6.2 with F = 0.24 fixed and no degradation term (kd = 0, both set here). With these settings k2 agrees closely with the published values and k1 within about 20%.",
+      "ru": "Duba (2015, табл. 6.2) подгонял ур. 6.2 с фиксированной F = 0,24 и без члена деградации (kd = 0; оба значения заданы здесь). При этих настройках k2 близко совпадает с опубликованными значениями, а k1 — в пределах около 20%.",
+      "tr": "Duba (2015, Tablo 6.2), Denklem 6.2'yi F = 0,24 sabit ve bozunma terimi olmadan uydurmuştur (kd = 0; ikisi de burada ayarlandı). Bu ayarlarla k2 yayımlanmış değerlerle yakından, k1 ise yaklaşık %20 içinde uyuşur."
+    },
+    {
+      "en": "Published two-site parameters of the example, for comparison; the site labelling, model and fitting conditions of the source may differ from this fit.",
+      "ru": "Опубликованные параметры двухцентровой модели для примера, для сравнения; нумерация центров, модель и условия подгонки в источнике могут отличаться от этой подгонки.",
+      "tr": "Örneğin yayımlanmış iki bölgeli model parametreleri, karşılaştırma için; kaynaktaki bölge adlandırması, model ve uydurma koşulları bu uydurmadan farklı olabilir."
+    },
+    {
+      "en": "C = 11 is a compromise over three phenolics: fitted to the data of Srinivas et al. (2010) one compound at a time, gallic acid gives C = 11.1, protocatechuic acid 6.5 and catechin 12.9, so the prediction may be off by up to about 3-fold. Fit C to measured data where available.",
+      "ru": "C = 11 — компромисс для трёх фенольных соединений: при подгонке по данным Srinivas et al. (2010) для каждого вещества отдельно галловая кислота даёт C = 11,1, протокатеховая кислота 6,5, катехин 12,9, поэтому прогноз может отличаться примерно до 3 раз. При наличии измеренных данных подгоните C.",
+      "tr": "C = 11, üç fenolik için bir uzlaşmadır: Srinivas vd. (2010) verilerine her bileşik ayrı ayrı uydurulduğunda gallik asit C = 11,1, protokateşuik asit 6,5 ve kateşin 12,9 verir; bu nedenle tahmin yaklaşık 3 kata kadar sapabilir. Ölçülmüş veri varsa C'yi uydurun."
+    },
+    {
+      "en": "Solute liquid at T0 but C > 0: the published constants (Miller 15, Srinivas 11) were fitted to crystalline solids and over-predict liquid solutes by more than an order of magnitude at 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004); the liquids checked give C < 0 in the Miller form (alkylbenzenes: about -4). Use C = 0 or fit C to measured points.",
+      "ru": "Вещество жидкое при T0, но C > 0: опубликованные константы (Миллер 15, Сринивас 11) получены для кристаллических веществ и завышают растворимость жидких веществ более чем на порядок при 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004); для проверенных жидкостей C < 0 в форме Миллера (алкилбензолы: около -4). Используйте C = 0 или подгоните C по измеренным точкам.",
+      "tr": "Çözünen T0'da sıvı ama C > 0: yayımlanmış sabitler (Miller 15, Srinivas 11) kristal katılara uydurulmuştur ve sıvı çözünenleri 200 °C'de bir mertebeden fazla yüksek tahmin eder (Miller & Hawthorne 2000; Mathis vd. 2004); denetlenen sıvılar Miller formunda C < 0 verir (alkilbenzenler: yaklaşık -4). C = 0 kullanın veya C'yi ölçülmüş noktalara uydurun."
+    },
+    {
+      "en": "Solute liquid at T0: the published constants were fitted to crystalline solids and over-predict liquid solutes (C = 15 by about 3-5 times at 100 °C and 25-100 times at 200 °C; Miller & Hawthorne 2000; Mathis et al. 2004). C = 0 is used, ln x = (T0/T) ln x0, which over-predicts measured alkylbenzene and flavour-compound data by up to a factor of about 3.6 (4.9 for tetraethyltin) up to 200 °C; fit C to measured points where available (alkylbenzenes: C of about -4).",
+      "ru": "Вещество жидкое при T0: опубликованные константы получены для кристаллических веществ и завышают растворимость жидких веществ (C = 15 — примерно в 3–5 раз при 100 °C и в 25–100 раз при 200 °C; Miller & Hawthorne 2000; Mathis et al. 2004). Используется C = 0, ln x = (T0/T) ln x0; это завышает измеренные данные для алкилбензолов и ароматических веществ максимум примерно в 3,6 раза (4,9 для тетраэтилолова) до 200 °C; при наличии измеренных точек подгоните C (алкилбензолы: C около -4).",
+      "tr": "Çözünen T0'da sıvı: yayımlanmış sabitler kristal katılara uydurulmuştur ve sıvı çözünenleri yüksek tahmin eder (C = 15, 100 °C'de yaklaşık 3-5 kat, 200 °C'de 25-100 kat; Miller & Hawthorne 2000; Mathis vd. 2004). C = 0 kullanılır, ln x = (T0/T) ln x0; bu, ölçülmüş alkilbenzen ve aroma bileşiği verilerini 200 °C'ye kadar en fazla yaklaşık 3,6 kat (tetraetilkalay için 4,9) yüksek tahmin eder; ölçülmüş nokta varsa C'yi uydurun (alkilbenzenler: C yaklaşık -4)."
+    },
+    {
+      "en": "Some temperatures lie above 473 K, the upper limit of the liquid-solute data against which the estimate was checked (Miller & Hawthorne 2000; Mathis et al. 2004): the values there are extrapolations.",
+      "ru": "Некоторые температуры выше 473 K — верхней границы данных для жидких веществ, по которым проверена оценка (Miller & Hawthorne 2000; Mathis et al. 2004): значения там являются экстраполяцией.",
+      "tr": "Bazı sıcaklıklar, tahminin denetlendiği sıvı çözünen verilerinin üst sınırı olan 473 K'nin üzerindedir (Miller & Hawthorne 2000; Mathis vd. 2004): oradaki değerler ekstrapolasyondur."
     },
     {
       "en": "Extraction cycles per month",
@@ -30792,6 +33182,151 @@
       "tr": "ekstraktör"
     },
     {
+      "en": "Mass (kg/batch)",
+      "ru": "Масса (кг/загрузку)",
+      "tr": "Kütle (kg/parti)"
+    },
+    {
+      "en": "Solids (%)",
+      "ru": "Сухие вещества (%)",
+      "tr": "Kuru madde (%)"
+    },
+    {
+      "en": "Stream",
+      "ru": "Поток",
+      "tr": "Akım"
+    },
+    {
+      "en": "%s%% interval",
+      "ru": "Интервал %s%%",
+      "tr": "%%%s aralığı"
+    },
+    {
+      "en": "Relative μ*",
+      "ru": "Относительное μ*",
+      "tr": "Göreli μ*"
+    },
+    {
+      "en": "First-order index S1",
+      "ru": "Индекс первого порядка S1",
+      "tr": "Birinci derece indeks S1"
+    },
+    {
+      "en": "Total-effect index ST",
+      "ru": "Индекс полного эффекта ST",
+      "tr": "Toplam etki indeksi ST"
+    },
+    {
+      "en": "Interactions (ST − S1)",
+      "ru": "Взаимодействия (ST − S1)",
+      "tr": "Etkileşimler (ST − S1)"
+    },
+    {
+      "en": "First-order (S1)",
+      "ru": "Первого порядка (S1)",
+      "tr": "Birinci derece (S1)"
+    },
+    {
+      "en": "Total effect (ST)",
+      "ru": "Полный эффект (ST)",
+      "tr": "Toplam etki (ST)"
+    },
+    {
+      "en": "Sobol index",
+      "ru": "Индекс Соболя",
+      "tr": "Sobol indeksi"
+    },
+    {
+      "en": "Morris screening: %s trajectories, %s grid levels.",
+      "ru": "Скрининг Морриса: траекторий — %s, уровней сетки — %s.",
+      "tr": "Morris taraması: %s yörünge, %s ızgara düzeyi."
+    },
+    {
+      "en": "Sobol indices (Saltelli/Jansen estimators): base sample N = %s.",
+      "ru": "Индексы Соболя (оценки Сальтелли/Янсена): базовая выборка N = %s.",
+      "tr": "Sobol indeksleri (Saltelli/Jansen tahmin edicileri): temel örneklem N = %s."
+    },
+    {
+      "en": "share of the energy",
+      "ru": "доля энергии",
+      "tr": "enerji payı"
+    },
+    {
+      "en": "Reverse osmosis",
+      "ru": "Обратный осмос",
+      "tr": "Ters ozmoz"
+    },
+    {
+      "en": "Water pump",
+      "ru": "Водяной насос",
+      "tr": "Su pompası"
+    },
+    {
+      "en": "Water heater",
+      "ru": "Нагреватель воды",
+      "tr": "Su ısıtıcısı"
+    },
+    {
+      "en": "Extract cooler",
+      "ru": "Охладитель экстракта",
+      "tr": "Ekstrakt soğutucusu"
+    },
+    {
+      "en": "Single-effect evaporator",
+      "ru": "Однокорпусная выпарная установка",
+      "tr": "Tek etkili evaporatör"
+    },
+    {
+      "en": "Multiple-effect evaporator",
+      "ru": "Многокорпусная выпарная установка",
+      "tr": "Çok etkili evaporatör"
+    },
+    {
+      "en": "MVR evaporator",
+      "ru": "Выпарная установка с МРП",
+      "tr": "MVR evaporatörü"
+    },
+    {
+      "en": "Water fed",
+      "ru": "Подано воды",
+      "tr": "Beslenen su"
+    },
+    {
+      "en": "Aqueous extract",
+      "ru": "Водный экстракт",
+      "tr": "Sulu ekstrakt"
+    },
+    {
+      "en": "RO permeate",
+      "ru": "Пермеат ОО",
+      "tr": "TO permeatı"
+    },
+    {
+      "en": "RO concentrate",
+      "ru": "Концентрат ОО",
+      "tr": "TO konsantresi"
+    },
+    {
+      "en": "Water evaporated",
+      "ru": "Выпаренная вода",
+      "tr": "Buharlaşan su"
+    },
+    {
+      "en": "Evaporator concentrate",
+      "ru": "Концентрат после выпаривания",
+      "tr": "Evaporatör konsantresi"
+    },
+    {
+      "en": "Water removed in dryer",
+      "ru": "Вода, удалённая в сушилке",
+      "tr": "Kurutucuda uzaklaştırılan su"
+    },
+    {
+      "en": "Multiple-effect evaporator with TVR",
+      "ru": "Многокорпусная выпарная установка с ТРП",
+      "tr": "TVR'li çok etkili evaporatör"
+    },
+    {
       "en": "Term",
       "ru": "Фактор",
       "tr": "Terim"
@@ -30915,6 +33450,66 @@
       "en": "State",
       "ru": "Состояние",
       "tr": "Durum"
+    },
+    {
+      "en": "Fluid density at the inlet (kg/m³)",
+      "ru": "Плотность флюида на входе (кг/м³)",
+      "tr": "Girişte akışkan yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Fluid viscosity (µPa·s)",
+      "ru": "Вязкость флюида (мкПа·с)",
+      "tr": "Akışkan viskozitesi (µPa·s)"
+    },
+    {
+      "en": "Interstitial velocity (mm/s)",
+      "ru": "Межчастичная (истинная) скорость (мм/с)",
+      "tr": "Parçacıklar arası hız (mm/s)"
+    },
+    {
+      "en": "Ergun Reynolds number",
+      "ru": "Число Рейнольдса Эргуна",
+      "tr": "Ergun Reynolds sayısı"
+    },
+    {
+      "en": "Pressure drop (% of inlet)",
+      "ru": "Перепад давления (% от давления на входе)",
+      "tr": "Basınç düşüşü (giriş basıncının %'si)"
+    },
+    {
+      "en": "Viscous share of the pressure drop (%)",
+      "ru": "Вязкостная доля перепада давления (%)",
+      "tr": "Basınç düşüşünün viskoz payı (%)"
+    },
+    {
+      "en": "Outlet pressure (bar)",
+      "ru": "Давление на выходе (бар)",
+      "tr": "Çıkış basıncı (bar)"
+    },
+    {
+      "en": "Fluid density at the outlet (kg/m³)",
+      "ru": "Плотность флюида на выходе (кг/м³)",
+      "tr": "Çıkışta akışkan yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Hydrostatic head (bar)",
+      "ru": "Гидростатический напор (бар)",
+      "tr": "Hidrostatik basınç (bar)"
+    },
+    {
+      "en": "Bed-lift flow",
+      "ru": "Расход подъёма слоя",
+      "tr": "Yatak kalkma debisi"
+    },
+    {
+      "en": "Pressure drop at bed lift (bar)",
+      "ru": "Перепад давления при подъёме слоя (бар)",
+      "tr": "Yatak kalkmasında basınç düşüşü (bar)"
+    },
+    {
+      "en": "estimated",
+      "ru": "оценка",
+      "tr": "tahmini"
     },
     {
       "en": "Statistic",
@@ -31190,6 +33785,36 @@
       "en": "percent dry weight",
       "ru": "процент сухой массы",
       "tr": "kuru ağırlık yüzdesi"
+    },
+    {
+      "en": "Mass of insoluble material (kg)",
+      "ru": "Масса нерастворимого материала (кг)",
+      "tr": "Çözünmeyen madde kütlesi (kg)"
+    },
+    {
+      "en": "Product of kf and a0 (1/s)",
+      "ru": "Произведение kf и a0 (1/с)",
+      "tr": "kf ve a0'ın çarpımı (1/s)"
+    },
+    {
+      "en": "Solid phase mass transfer coefficient (m/s)",
+      "ru": "Коэффициент массопереноса в твердой фазе (м/с)",
+      "tr": "Katı faz kütle transfer katsayısı (m/s)"
+    },
+    {
+      "en": "Product of ks and as (1/s; simplified model, Sovova 2005 Eq. 57)",
+      "ru": "Произведение ks и as (1/с; упрощённая модель, Sovova 2005, ур. 57)",
+      "tr": "ks ve as'ın çarpımı (1/s; basitleştirilmiş model, Sovova 2005 Denk. 57)"
+    },
+    {
+      "en": "Product of ks and a0 (1/s; complete model = Sovova 1994, Sovova 2005 Eq. 58)",
+      "ru": "Произведение ks и a0 (1/с; полная модель = Sovova 1994, Sovova 2005, ур. 58)",
+      "tr": "ks ve a0'ın çarpımı (1/s; tam model = Sovova 1994, Sovova 2005 Denk. 58)"
+    },
+    {
+      "en": "ksa0 x (1 - r): complete-model equivalent of ks*as (1/s)",
+      "ru": "ksa0 x (1 - r): эквивалент ks*as для полной модели (1/с)",
+      "tr": "ksa0 x (1 - r): tam modelin ks*as eşdeğeri (1/s)"
     },
     {
       "en": "RMSE",

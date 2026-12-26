@@ -4,20 +4,25 @@
 \alias{fer_ct_err_cu}
 \title{Equation: Second extraction period (FER) of the characteristic times BIC model ('cu' estimation)}
 \usage{
-fer_ct_err_cu(zeta, t2, y2, t1)
+fer_ct_err_cu(zeta, t2, y2, t1, ys = NULL, qspec = NULL, thetaf = NULL)
 }
 \arguments{
-\item{zeta}{A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i} (s) and
+\item{zeta}{A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i}
+(min in \code{\link{bicmod}}; any time unit consistent with \code{qspec}) and
 the initial fraction of solute in open (broken) cells (\eqn{G}), in that order.}
 
-\item{t2}{Extraction time at the end of the second extraction period (\eqn{t}; s).}
+\item{t2}{Extraction time at the end of the second extraction period (\eqn{t}; min in \code{\link{bicmod}}; any
+time unit consistent with \code{qspec}).}
 
 \item{y2}{A \code{numeric} vector of \strong{observed} yields after the CER \eqn{e'}.}
 
-\item{t1}{Extraction time at the end of the CER (\eqn{t_1}; s).}
+\item{t1}{Extraction time at the end of the CER (\eqn{t_1}; min in \code{\link{bicmod}}; any time unit consistent
+with \code{qspec}).}
+
+\item{ys, qspec, thetaf}{\strong{Optional}; as in \code{\link{fer_ct_err}} (\eqn{t_1} tied to \eqn{G} and \eqn{c_u}).}
 }
 \value{
-The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+The Average Absolute Relative Deviation (AARD, \%) as a single \code{numeric} value.
 }
 \description{
 Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}

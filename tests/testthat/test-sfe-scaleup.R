@@ -184,6 +184,45 @@ test_that("pump-capacity, H/D and velocity warnings trigger", {
   expect_output(print.sfe_scaleup(res), "criterion: sf")
 })
 
+test_that("Prado et al. (2012) grape-seed scale-up: S/F criterion reproduces the published pilot flow", {
+  # Prado et al. (2012) J. Food Eng. 109, 249, Table 1 (p. 251): lab 290 mL vessel, 280 g at rho_a 966 kg/m3,
+  # Hb/db 2.31, Q 0.128e-3 kg/s, S/F 8.4 in 300 min; pilot 5.15 L vessel, 4.677 kg at rho_a 908 kg/m3, Hb/db 5.94,
+  # Q 2.14e-3 kg/s (= 7.70 kg/h), S/F 8.21 in 300 min. dp 0.779 mm, true density 1408 kg/m3 (He pycnometry),
+  # 313 K, 35 MPa. Total porosity (1 - rho_a/rho_t) 0.32 / 0.36; tRES 11 min at both scales.
+  res <- suppressWarnings(sfe_scaleup(
+    lab = list(V = 0.290, HD = 2.31, mass = 0.280, bed_density = 966, dp = 7.79e-4, flow = 0.128e-3 * 3600,
+               time = 300, solid_density = 1408),
+    target = list(V = 5.15, HD = 5.94, mass = 4.677, bed_density = 908), criterion = "sf", temp = 40, pres = 350))
+  s <- res$summary
+  sf <- s[s$criterion == "sf", ]
+  expect_equal(sf$flow_kg_h, 2.14e-3 * 3600, tolerance = 2e-3)           # 7.697 vs 7.70 kg/h
+  expect_equal(s$sf_end[1], 8.4, tolerance = 0.03)                         # 8.23 (paper 8.4 +/- 0.3)
+  expect_equal(sf$sf_end, 8.21, tolerance = 0.01)
+  expect_equal(s$porosity_total[1], 0.32, tolerance = 0.03)                # 0.314
+  expect_equal(sf$porosity_total, 0.36, tolerance = 0.03)                  # 0.355
+  expect_equal(s$tau_min[1], 11, tolerance = 0.02)                         # 11.1 min (paper 11)
+  # pilot tau: the paper's own Table 1 data imply 13.5 min (printed 11); this package gives 13.3 min
+  expect_equal(sf$tau_min, 13.33, tolerance = 0.01)
+  expect_equal(sf$u_mm_s, 0.27, tolerance = 0.02)                          # paper 0.25 (as printed)
+  # the paper's caveats are visible: H/D 2.31 -> 5.94 and a ~4.6-fold velocity change
+  expect_true(any(grepl("H/D changes", res$warnings)))
+  expect_true(any(grepl("Superficial velocity changes", res$warnings)))
+  # pilot bed: negligible pressure drop, far from lift
+  expect_lt(sf$dP_bar, 1e-3)
+  expect_lt(sf$lift_ratio, 0.05)
+})
+
+test_that("solid density at one scale only: residence on the bed porosity at both scales", {
+  res <- suppressWarnings(sfe_scaleup(list(V = 1, HD = 5, mass = 0.5, dp = 5e-4, flow = 3, time = 120, porosity = 0.4),
+                                      list(V = 10, solid_density = 1300), "residence"))
+  s <- res$summary
+  # geometric similarity, same porosity basis: Q scales with the bed volume (10x), not 1.54 x 10 (was 46.15 kg/h)
+  expect_equal(s$flow_kg_h[s$criterion == "residence"], 30)
+  expect_equal(s$tau_min[s$criterion == "residence"], s$tau_min[1])
+  expect_true(any(grepl("Solid density given for one scale only", res$notes)))
+  expect_false(any(grepl("^Residence time from the total porosity", res$notes)))
+})
+
 test_that("sfe_scaleup validates its inputs", {
   expect_error(sfe_scaleup(list(V = 1, mass = 0.5, dp = 5e-4, flow = 3), list(V = 10)), "lab\\$time")
   expect_error(sfe_scaleup(list(V = 1, mass = 0.5, dp = 5e-4, flow = 3, time = 60), list(V = 10)), "HD")

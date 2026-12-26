@@ -1,3 +1,63 @@
+# supeRcrit (development version)
+
+## Results that change (corrections)
+
+* `bicmod()` (BIC module), checked against the full text of Sovová (2005), J. Supercrit. Fluids 33:35, Eqs. 55-59, and the tabulated curves of Martínez & Martínez (2008):
+  * Simplified model: Eq. 56 is now fitted only to the points after the CER (n to m), as in the paper; it was fitted to all points. At least 3 points after the CER are needed (4 when cu is estimated). With fewer, `bicmod()` now stops with an explanatory error.
+  * Complete model: r and the mass-transfer parameter are fitted with the whole piecewise Eq. 58 (CER/FER/DC). Before, only the falling-rate (DC) expression was fitted, as in the code `bicmod()` was ported from. Eqs. 58-59 are evaluated in overflow-free forms.
+  * The complete model's mass-transfer parameter is ks·a0 (Sovová 1994), not ks·as. It is now reported as `ksa0`, with `ksas_equiv` = ksa0·(1 − r) for comparison with the simplified model. `predict_bic()` still accepts results saved with the old name.
+  * Characteristic-times model: t' is tied to G and θf in the FER fit (Sovová 2012, Eq. 16), instead of being fixed at the observed t[n]. The fit uses several starting points.
+  * `aggreg = "mean"` averages only candidate fits within max(2 × AARD_min, AARD_min + 1 %); degenerate robust fits could dominate the mean before (e.g. simplified AARD 1688 % on the Dimic example).
+  * The fitting formulas no longer need supeRcrit attached, and a user-supplied `pars["ys"]` no longer fails in the complete model.
+  * Example (sfex$rizza1): complete-model r 0.431 → 0.484, AARD 1.05 → 0.58 %; characteristic-times G 0.518 → 0.559. Units in `show_pars("bic")` corrected (kf, ks in m/s; kf·a0, ks·as in 1/s; Nm in kg). The default fit is about 40 % slower.
+* `kin_global_fit()`: fitting a single global parameter (e.g. one shared K_D with S0 fixed) no longer fails; seeded fits with several parameters are unchanged.
+* `calcom()` (SWE): the CO2 recovery-pressure check is applied only when a CO2 co-solvent is used; SWE below 60 bar without a co-solvent failed before.
+* `swex$jamaludin1`: C0 78.3 → 85 µg/g, the C0 that Jamaludin et al. (2021) normalised by (the 30-min maximum at 140 °C; 84.5-86.2 µg/g from all nine runs of their Fig. 5b). The stored curve itself matches their Table 1.
+* `swex` example data corrected against the sources: `$abidin` is agarwood oil from *Aquilaria malaccensis* wood in batch reactors (Abidin et al. 2024), not cherry seed oil, with C0 16.35 → 16.88 % v/w and t = 0 yields 0; Duba runs at 10 MPa (`ext_pars["P"]` = 100); `$jamaludin2` columns renamed `Yield_<T>C` like the other sets; citations and process descriptions completed. The `ktsmod()` example uses 100 bar.
+* `com_gsa()`: an odd `levels` value no longer stops a Sobol run (only Morris needs even levels).
+* App, Two-Site Desorption: a flow-measurement pressure or temperature typed in non-default display units (psi, MPa, °F, K) was read as bar / °C.
+* App, SWE Temperature Window: the duba1/duba2 curve examples now fit with f = 0.24 and kd = 0 fixed, as in the source; the free fit was degenerate.
+
+## New functions
+
+* SWE severity: `swe_severity()`, `swe_severity_profile()`, `swe_temperature_profile()` and `swe_isoseverity()` compute the Overend–Chornet severity factor log R0 for isothermal holds, linear or first-order ramps and logged temperature profiles, the combined severity CS = log R0 − pH, the equivalent isothermal time and iso-severity lines. Validated against published log R0 values (e.g. Alonso-Riaño et al. 2023: 3.83, 3.43).
+* Solubility in hot water: `swe_water_solubility()` and `swe_fit_water_solubility()` (Miller et al. 1998 form for crystalline solids, C = 15; Srinivas et al. 2010 form for phenolics, C = 11 with a documented spread of about 3-fold), with `solute_state = "liquid"` for liquid solutes (C = 0; the solid form over-predicts them up to 100-fold) and units of mole fraction, g/kg water or g/L. Measured data for fitting C are bundled in `extdata/examples/swe_water_solubility_measured.csv` (Srinivas et al. 2010; Karásek et al. 2006).
+* Partition-regime kinetic models in the kinetics library (`kin_fit()`, `kin_compare()`, `kin_global_fit()`, `kin_uncertainty()`, `kin_predict()`, `kin_pt_model()`):
+  * `"sovova_plug"` and `"sovova_mix"`: broken/intact-cell partition model after Sovová (2005) (partition coefficient K, optional solubility limit `y_sat`, solvent hold-up `gamma`), plug flow or ideal mixing, with first-order intact-cell release. The documentation states the bases of K and the relation to `bicmod()`, which covers only the solubility-limited case.
+  * `"kubatova"`: the K_D elution model of Kubátová et al. (2002), by default in its published stepwise form with the data points as fraction boundaries; with S0 fixed at the measured content (`fixed = c(S0 = ...)`) it reproduces published K_D values (Kim & Lim 2020: 62.6 vs 62.2). The continuous form is an option.
+* `kin_regime()`: two-flow-rate regime test (do curves at different flows superimpose on S/F or on time?), with a dead-volume correction. Bundled partition-controlled example: `extdata/examples/kin_regime_jamaludin2021_scopoletin.csv` (regenerated from the published fit parameters of Jamaludin et al. 2021).
+* Bed hydraulics: `sfe_bed_hydraulics()` for CO2, CO2 + ethanol or water: velocity, Reynolds number, residence time, Ergun pressure drop, outlet density with the hydrostatic head, and the bed-lift (upflow) or compaction (downflow) check, with solid density and open/closed pores for the buoyant bed weight. Validated against Prado et al. (2011, 2012). `h2o_viscosity()`: IAPWS 2008 viscosity of water (matches the release's verification table).
+* Global sensitivity: `com_gsa()` (Morris μ*/σ screening with an even number of levels; Sobol first-order and total indices with bootstrap intervals) on the specific cost, monthly profit or NPV. Verified against the analytic Ishigami and g-function indices.
+* SWE energy: `swe_energy()` (water heating with IAPWS-95 enthalpies and feed–effluent heat recovery, extract cooling, reverse osmosis, single/multiple-effect, TVR or MVR evaporation, spray or freeze drying, heat-pump COP from a Carnot fraction, CO2e) and `swe_energy_to_cut()` (→ `calcom()` utility inputs). Checked against the SWE plant of Todd & Baroutian (2017).
+
+## Changes
+
+* `sfe_scaleup()`: new arguments `sphericity`, `direction` and `solid_density` (in `lab`/`target`); the summary gains `dP_bar`, `dPdL_bar_m`, `drho_pct`, `lift_ratio`, `flow_lift_kg_h` and `porosity_total`, with hydraulic warnings. Existing columns are unchanged. New example: the Prado et al. (2012) grape-seed scale-up (the S/F criterion gives the published 7.70 kg/h).
+* `?bicmod` states that all its modes are plug-flow, solubility-type models and points to the partition models of `kin_fit()`.
+
+## App
+
+* SWE Temperature Window:
+  * KPIs show log R0 / CS of the optimum; the T–t plot shows iso-severity lines.
+  * New Severity tab (ramps or a reactor log) with a Load Example (Alonso-Riaño et al. 2023 laboratory profile).
+  * New "Solubility vs Temperature" tab with plot, table, Fit C, CSV/PDF export, solute state and g/kg units; the examples load measured points (anthracene, gallic and protocatechuic acid, catechin).
+  * The curve examples show the published parameters next to the fit.
+* Model Library:
+  * Partition models in Compare, Global Fit and P/T, with "S0 known" and fraction-boundary inputs; the `kim120` example validates the K_D model; subcritical-water examples fill per-curve water mass flows and masses.
+  * New Regime Test tab (verdict and scale-up advice, plots, statistics, CSV), with two examples: Barrera Vázquez et al. (2015, mixed) and Jamaludin et al. (2021, partition).
+* Scale-up: sphericity, flow direction and solid density inputs; pressure drop, gradient, density drop and drag/bed-weight ratio in the summary; new Prado et al. (2012) example.
+* Auxiliary Tools → Bed Hydraulics calculator: table, warnings, pressure drop vs flow plot with the lift limit, CSV/PDF export; examples Prado et al. (2011) clove pilot run (default) and the del Valle et al. (2019) industrial upflow bed.
+* Residence time is shown in Two-Site, BIC and both Cost Analysis energy panels. The Two-Site example now loads every Duba (2015) input: 100 bar, 100 °C, 2 g, 2 mL/min, C0 77, F = 0.24 fixed, the 100 °C curve and the 100 mL bed.
+* Bed Hydraulics: new "Particle pores" option (open / closed); the del Valle example uses closed pores (its particle density is an effective, solvent-filled value). The particle-density inputs are labelled "Particle (envelope) density" here and in Scale-up.
+* Model Library: fraction boundaries accept decimal commas ("2,5 5 7,5"); the Regime Test examples fill "S0 known" with the published content (24 mg/g; 533.4 µg/g).
+* Broken-and-Intact Cells: ks·a0 and ks·as,eq in the complete-model table, corrected units, small values in scientific notation (they printed as 0 in the PDF).
+* Cost Analysis:
+  * New "Global sensitivity (Morris / Sobol)" panel in Sensitivity & Risk (plot, table, CSV, PDF report).
+  * With process type SWE, the Energy & CO2 tab shows the SWE heating + water-removal model ("Use as utility power inputs").
+  * New "Load SWE example": the Todd & Baroutian (2017) grape-marc plant; Calculate gives their NZ$89.60/kg.
+  * Switching to SWE above 220 bar sets the SWE default pressure instead of failing at Calculate.
+  * The Y-axis range sliders stay within a new result's range.
+
 # supeRcrit 0.95.0
 
 ## Results that change (corrections)

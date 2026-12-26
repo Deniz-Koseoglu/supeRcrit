@@ -137,6 +137,24 @@ test_that("global fits work for logistic and pkm with shared parameters", {
   expect_equal(gp$shared[c("k_w", "k_d", "e_d")], c(k_w = 0.1, k_d = 0.008, e_d = 3), tolerance = 1e-5)
 })
 
+test_that("global fits with a single free (shared) parameter work and seeded starts are unchanged", {
+  #Regression: one shared parameter with the others fixed made the random-start matrix 1 x nstart
+  set.seed(9)
+  cl <- lapply(c(a = 1, b = 2, c = 3), function(i)
+    data.frame(x = x_syn, y = kin_gen("zekovic", x_syn, c(e_lim = 5, k = 0.02)) + c(0, stats::rnorm(length(x_syn) - 1, 0, 0.01))))
+  gz <- kin_global_fit(cl, model = "zekovic", shared = "k", fixed = c(e_lim = 5))
+  expect_length(gz$estimates, 1)
+  expect_equal(gz$shared[["k"]], 0.02, tolerance = 0.01)
+  expect_equal(gz$sharing_test[["df1"]], 2)
+  gh <- kin_global_fit(cl, model = "hot_ball", shared = "De", fixed = c(y_inf = 5), const = list(dp = 5e-4))
+  expect_length(gh$estimates, 1)
+  #The row-wise start matrix draws the random numbers in the same order as the former t(replicate(...)) form
+  th0 <- c(a = 1, b = -2, c = 0.5); sdv <- c(0.1, 0.2, 0.3)
+  set.seed(4); old <- t(replicate(6, th0 + stats::rnorm(3, 0, sdv)))
+  set.seed(4); new <- matrix(replicate(6, th0 + stats::rnorm(3, 0, sdv)), nrow = 6, byrow = TRUE)
+  expect_identical(unname(old), new)
+})
+
 test_that("hessian confidence intervals cover the true values", {
   set.seed(2024)
   tr <- c(e_lim = 5, k = 0.02)
@@ -263,7 +281,8 @@ test_that("bundled example curves (sfex/swex) give finite fits", {
 
 test_that("kin_models lists all models and input validation works", {
   km <- kin_models()
-  expect_setequal(km$model, c("logistic", "esquivel", "zekovic", "pkm", "spline", "hot_ball", "shrinking_core"))
+  expect_setequal(km$model, c("logistic", "esquivel", "zekovic", "pkm", "spline", "hot_ball", "shrinking_core",
+                              "sovova_plug", "sovova_mix", "kubatova"))
   expect_error(kin_fit(x_syn, x_syn, model = "nope"), "Unknown kinetic model")
   expect_error(kin_fit(x_syn, x_syn, model = "hot_ball"), "radius")
   expect_error(kin_fit(x_syn, x_syn, model = "hot_ball", x_type = "q", const = list(dp = 1e-3)), "time abscissa")

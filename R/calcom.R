@@ -318,7 +318,9 @@ calcom <- function(input, invars = c(names(input)[1], names(input)[2]), pltlab =
                                   unique(lengths(flowpar))!=2)) stop("When not set to 'auto', argument 'flowpar' must be a numeric list
                                                                      of length 1 or 2, with each element a numeric vector of length 2!")
   recvec <- crm[c("recp","rect","sept")]
-  if(!ccchk && !any(is.na(c(recvec)))) {
+  #In SWE the recovered solvent is the CO2 co-solvent: the check only applies when one is used
+  recuse <- comode != "swe" || isTRUE(suppressWarnings(as.numeric(gen["csol_flow"])) > 0)
+  if(!ccchk && recuse && !any(is.na(c(recvec)))) {
     if(crm[["recp"]]>gen[["pres"]]) stop("CO2 recovery pressure ('recp') cannot be higher than the extraction pressure ('pres')!")
   }
 

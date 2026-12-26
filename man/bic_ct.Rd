@@ -22,7 +22,7 @@ bic_ct(
 \arguments{
 \item{yield}{Fractional yield of extract (g/g total dry solid).}
 
-\item{t}{A \code{numeric} vector of times at which \code{yield} was recorded (s).}
+\item{t}{A \code{numeric} vector of times at which \code{yield} was recorded (min).}
 
 \item{n}{Period corresponding to the end of the CER (in \strong{number of experimental points}).}
 
@@ -32,7 +32,7 @@ bic_ct(
 
 \item{N}{Total dry mass (\strong{kg}).}
 
-\item{Nm}{Mass of insoluble material (g).}
+\item{Nm}{Mass of insoluble material (kg; not used by this model).}
 
 \item{ys}{Extract solubility in CO2 (g/g).}
 
@@ -40,9 +40,9 @@ bic_ct(
 
 \item{thetaf0}{Initial estimate of the external mass transfer resistance. Defaults to \code{1}.}
 
-\item{ti0}{Initial estimate of the characteristic time of the solid phase mass transfer (s). Defaults to \code{30} s.}
+\item{ti0}{Initial estimate of the characteristic time of the solid phase mass transfer (min). Defaults to \code{30} min.}
 
-\item{maxt}{Maximum x-axis value (time, s) to use for model predictions.
+\item{maxt}{Maximum x-axis value (time, min) to use for model predictions.
 Defaults to 120\% of the maximum \code{t} value.}
 }
 \value{
@@ -54,8 +54,8 @@ the \strong{actual} fractional yield (\code{$y}; g/g \strong{total dry solid}), 
 the region of the extraction curve (\code{$period}), as well as the time (\code{$t}) up to \code{maxt} and fractional yield \code{$y}.
 \item \strong{$mod_pars}: The model parameters including the external mass transfer resistance (\eqn{\theta_e}; \code{"thetaf"}),
 extraction time/duration of the FER (\eqn{t_i}; \code{"ti"}), extraction time (\eqn{t'}) and yield (\eqn{e'}; g/g total dry solid)
-at the end of CER (\code{"tprime"} and \eqn{"eprime"}), and the initial fraction of solute in broken cells (\eqn{G}; \code{"G"}).
-(\eqn{k_sa_s}; \code{"ksas"}). See \code{\link{show_pars}} for detailed description of these parameters.
+at the end of CER (\code{"tprime"} and \code{"eprime"}), and the initial fraction of solute in broken cells (\eqn{G}; \code{"G"}).
+See \code{\link{show_pars}} for detailed description of these parameters.
 \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
 AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
@@ -63,16 +63,23 @@ AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 va
 }
 \description{
 Derives, summarises, and visualises the results of the characteristic times Broken-and-Intact Cells (BIC)
-model of Sovova (2005).
+model of Sovova (2012, Eq. 16: plug flow, solubility-type).
 Part of the \code{\link{bicmod}} workflow.
 }
 \details{
-For a detailed description of this variant of the Broken and Intact Cells (BIC) model, refer to \code{\link{bicmod}}.
+The model is Eq. 16 of Sovova (2012) (plug flow, solubility-type solute): \eqn{e' = y_sq't[1 - \exp(-1/\theta_f)]}
+up to \eqn{t_1} and \eqn{e' = c_u[1 - (1-G)\exp(-(t - t_1)/t_i)]} after it, with
+\eqn{t_1 = Gc_u/(y_s[1 - \exp(-1/\theta_f)]q')}. \eqn{\theta_f} is fitted to points 2 to \eqn{n}; \eqn{G} and
+\eqn{t_i} are then fitted to points \eqn{n} to \eqn{m} with \eqn{t_1} (\code{"tprime"}) tied to \eqn{G} as above, so
+that the fitted and the reported curves are the same. For a detailed description of the other variants of the
+Broken and Intact Cells (BIC) model, refer to \code{\link{bicmod}}.
 }
 \references{
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
 
 Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
+
+Sovova, H. (2012), 'Steps of supercritical fluid extraction of natural products and their characteristic times', \emph{The Journal of Supercritical Fluids} \strong{66}, pp. 73-79, DOI: \url{https://doi.org/10.1016/j.supflu.2011.11.004}.
 
 Sovova, H. (2017), 'Broken-and-intact cell model for supercritical fluid extraction: Its origin and limits', \emph{The Journal of Supercritical Fluids} \strong{129}, pp. 3-8, DOI: \url{https://doi.org/10.1016/j.supflu.2017.02.014}.
 }

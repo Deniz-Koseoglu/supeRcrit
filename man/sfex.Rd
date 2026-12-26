@@ -27,14 +27,17 @@ Each element is itself a \code{list} including the following elements:
 Currently, the following Overall Extraction Curves (OEC) and BIC model results are included for SFE of:
 \enumerate{
 \item \code{$dimic}: Cherry seed oil (Dimic et al., 2021).
-\item \code{$rizza}: Lipids from microalgae (Rizza, 2014).
+\item \code{$rizza1}: Lipids from the microalga \emph{Scenedesmus obliquus} (Rizza, 2014).
+\item \code{$rizza2}: Lipids from the microalga \emph{Nannochloropsis salina} (Rizza, 2014).
+\item \code{$rizza3}: Lipids from the microalga \emph{Chlorella protothecoides} (Rizza, 2014).
 }
+The three \code{rizza} curves share the same conditions: 300 bar, 45 degrees C, CO2 with ethanol as co-solvent.
 }
 \references{
 Dimic et al. (2021), 'Supercritical Fluid Extraction Kinetics of Cherry Seed Oil: Kinetics Modeling and ANN Optimization',
 \emph{Foods} \strong{10}, article 1513, DOI: \url{https://doi.org/10.3390/foods10071513}.
 
-Rizza (2014), Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae, Universita Degli Studi di Padova,
+Rizza, C.S. (2014), Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae, Universita Degli Studi di Padova,
 Padua, Italy, MSc thesis.
 }
 \seealso{

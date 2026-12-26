@@ -129,11 +129,67 @@ test_that("kin_lib compares models, estimates uncertainty, fits globally and pre
   }, args = list(id = "kin_lib"))
 })
 
+test_that("kin_lib partition models: K_D validation example, S0 known, swex flows, regime examples, reset", {
+  load_module("kin_lib")
+  testServer(mod_app("kin_lib"), {
+    # record the update*Input() messages of the module
+    root <- session$rootScope(); msgs <- new.env(); msgs$l <- list()
+    unlockBinding("sendInputMessage", root)
+    root$sendInputMessage <- function(inputId, message) msgs$l[[length(msgs$l) + 1L]] <- list(id = inputId, msg = message)
+    sent <- function(id, field = "value") {
+      k <- which(vapply(msgs$l, function(s) s$id %in% c(id, session$ns(id)) && !is.null(s$msg[[field]]), TRUE))
+      if (length(k)) msgs$l[[max(k)]]$msg[[field]] else NULL
+    }
+    session$setInputs(x_type = "time", cumulative = TRUE, seed = 1, nstart = 20, rank_by = "aicc", fix_yinf = FALSE,
+                      part_gamma = 0, part_ys = NA, part_kd_form = "stepwise", part_fractions = "", part_s0 = NA)
+    # kim120: K_D validation example (Kim and Lim 2020, Table 1: 62.2 +/- 2.6), S0 fixed at the measured content
+    session$setInputs(example = "kim120", load_example_data = 1)
+    expect_equal(names(rv$curve_cur), c("Time_min", "Yield_120C"))
+    expect_equal(as.numeric(sent("part_s0")), 50027.4)
+    session$setInputs(x_col = "Time_min", y_col = "Yield_120C", part_flow = as.numeric(sent("part_flow")), part_mass = 1,
+                      part_s0 = 50027.4, models = c("kubatova", "zekovic"), calculate = 1)
+    kd <- rv$cmp$fits$kubatova
+    expect_equal(kd$pars[["K_D"]], 62.2, tolerance = 2.6 / 62.2)
+    expect_equal(kd$fit_pars, "K_D")
+    expect_true(any(grepl("S0 fixed at 50027.4", rv$cmp_msgs, fixed = TRUE)))
+    # Clear empties the example's S0 known and fraction boundaries
+    session$setInputs(clear_data = 1)
+    expect_true(is.na(suppressWarnings(as.numeric(sent("part_s0")))))
+    expect_equal(sent("part_fractions"), "")
+    # swex kim in the Global Fit: per-curve mass flows (mL/min x water density) and masses; shared K_D with S0 known
+    session$setInputs(gc_example = "kim", gc_load_example = 1)
+    expect_equal(rv$reg_meta$flow[1], signif(1.5 * h2o_dens(temp = 120, pres = 50) / 1000, 5))
+    expect_equal(rv$reg_meta$mass, rep(1, 4))
+    session$setInputs(part_s0 = 50027.4, glob_model = "kubatova", glob_shared = "K_D", glob_scale = FALSE, run_global = 1)
+    expect_length(rv$glob$estimates, 1)
+    expect_true(all(rv$glob$pars$S0 == 50027.4))
+    expect_true(any(grepl("S0 fixed at 50027.4", rv$glob_msgs, fixed = TRUE)))
+    # Regime test: regenerated Jamaludin et al. (2021) curves are partition controlled; loading sets S0 known to the
+    # published content (533.4 ug/g)
+    session$setInputs(reg_example = "jamaludin2021", reg_load_example = 1)
+    expect_length(rv$gcurves, 3)
+    expect_equal(as.numeric(sent("part_s0")), 533.4)
+    session$setInputs(part_s0 = NA, reg_model = "auto", reg_alpha = 0.05, reg_ratio_min = 2, reg_ratio_strong = 10,
+                      reg_initial_frac = 0.4, reg_dead_volume = 0, run_regime = 1)
+    expect_equal(rv$reg$verdict, "partition")
+    # Reset restores the stepwise K_D form
+    session$setInputs(reset = 1)
+    expect_equal(sent("part_kd_form"), "stepwise")
+    # P/T prediction from a pasted run table without stored curves or fraction boundaries: continuous form, with a note
+    session$setInputs(pt_model = "kubatova", part_flow = 1.9, part_mass = 2, part_fractions = "", part_s0 = NA)
+    rv$pt_cur <- data.frame(run = paste0("R", 1:4), pres = c(50, 50, 50, 100), temp = c(100, 120, 140, 120),
+                            K_D = c(10, 20, 30, 25), S0 = 500)
+    session$setInputs(pt_surface = "linear", pt_transform = "none", pt_new_pres = 50, pt_new_temp = 130, pt_xmax = 30, run_pt = 1)
+    expect_true(any(grepl("uses the continuous form", rv$pt_msgs, fixed = TRUE)))
+    expect_true(all(is.finite(rv$pt$curves$y)))
+  }, args = list(id = "kin_lib"))
+})
+
 # ---- Scale-up (kin_scaleup) ---------------------------------------------------------------------------
 # Needs (from the shared harness): load_module(), render_ui(), mod_app(), default_settings.
 ksu_defaults <- default_settings[["kin_scaleup"]] %||% list(
   lab_geom = "V", lab_V = 0.129, lab_D = 0.037, lab_H = 0.12, lab_mass = 0.13, lab_bed_density = NULL,
-  lab_dp_mm = 1, lab_porosity = 0.5, lab_particle_density = NULL, lab_flow = 0.4, lab_flow_unit = "kg/h",
+  lab_dp_mm = 1, lab_porosity = 0.5, lab_particle_density = NULL, lab_solid_density = NULL, lab_flow = 0.4, lab_flow_unit = "kg/h",
   lab_time = 240, pres = 350, temp = 70, etoh_pct = 0, tgt_geom = "V", tgt_V = 100, tgt_HD = NULL,
   tgt_D = 0.4, tgt_H = 1.2, n_vessels = 2, tgt_mass = NULL, tgt_bed_density = NULL, pump_max = 600,
   target_time = NULL, criterion = "sf", solute_formula = "C57H104O6", D12 = NULL, mt_method = "wakao_kaguei",
@@ -162,7 +218,7 @@ test_that("kin_scaleup computes all criteria, pump warning, exports, COM hand-of
       expect_equal(r$su$criterion, cr)
       expect_equal(nrow(r$su$summary), 4)
       expect_true(is.data.frame(r$mt) && nrow(r$mt) == 5)
-      expect_equal(nrow(summary_df(r)), 26)
+      expect_equal(nrow(summary_df(r)), 30)  # 26 + 4 bed-hydraulics rows (downflow)
     }
     # S/F at 2 x 100 L needs ~620 kg/h > 600 kg/h pump -> pump warning
     ksu_inputs(session, criterion = "sf", pump = 600)

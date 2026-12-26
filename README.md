@@ -681,10 +681,11 @@ kin_smp
 #> 7      120     39.18      58.15      66.56
 ```
 
-This data includes SWE results obtained via SWE of defatted grape seeds
-at 80-120 degrees Celsius (100 degrees are used here) and 15 bar and 2
+This data includes total polyphenol yields from subcritical water
+extraction of Pinot Nero grape skins (Duba et al., 2015) at 80-120
+degrees Celsius (100 degrees are used here), 10 MPa (100 bar) and 2
 mL/min of water flow. The extractable material fraction `c0` is set to
-77 permille (parts per thousand), and the mass of sample is 2 grams. The
+77 mg GAE/g (77 permille), and the mass of sample is 2 grams. The
 fraction of easily-desorbed solute, `f`, is set to 0.24 - while this
 parameter is usually estimated by the model, it may be provided
 separately where an accurate value was previously determined. Non-linear
@@ -694,7 +695,7 @@ of output parameters is given in `opt_est`.
 ``` r
 twosite_res <- ktsmod(oec = swex[["duba1"]][["data"]],
 oec_vars = c(x = "Time_min", y = "Yield_100C"),
-pars = c(pres = 15, temp = 100, flow = 2, c0 = 77, m_in = 2, f = 0.24),
+pars = c(pres = 100, temp = 100, flow = 2, c0 = 77, m_in = 2, f = 0.24),
 opt_est = "default",
 units = c(flow = "mL/min", resp = "permille"),
 plot_units = c(x = "q", y = "abs"),
@@ -726,17 +727,17 @@ overall model parameters:
 twosite_res$data
 #>   Time_min Yield_80C Yield_100C Yield_120C        sm yield_g yield_cc0
 #> 1        0      0.00       0.00       0.00   0.00000 0.00000 0.0000000
-#> 2       20     12.71      17.01      18.56  20.07352 0.03402 0.2209091
-#> 3       40     21.76      29.53      34.92  40.14704 0.05906 0.3835065
-#> 4       60     29.12      39.77      46.44  60.22056 0.07954 0.5164935
-#> 5       80     33.51      48.91      54.49  80.29408 0.09782 0.6351948
-#> 6      100     36.57      54.58      60.98 100.36761 0.10916 0.7088312
-#> 7      120     39.18      58.15      66.56 120.44113 0.11630 0.7551948
+#> 2       20     12.71      17.01      18.56  19.25867 0.03402 0.2209091
+#> 3       40     21.76      29.53      34.92  38.51735 0.05906 0.3835065
+#> 4       60     29.12      39.77      46.44  57.77602 0.07954 0.5164935
+#> 5       80     33.51      48.91      54.49  77.03470 0.09782 0.6351948
+#> 6      100     36.57      54.58      60.98  96.29337 0.10916 0.7088312
+#> 7      120     39.18      58.15      66.56 115.55205 0.11630 0.7551948
 
 #View model parameters
 twosite_res$tws$mod_pars
-#>           c0            f           k1           k2 
-#> 77.000000000  0.240000000  0.008032273  0.013639317
+#>          c0           f          k1          k2 
+#> 77.00000000  0.24000000  0.01643965  0.01094927
 
 #Check which of these parameters were modelled
 twosite_res$tws$fit_pars
@@ -745,7 +746,7 @@ twosite_res$tws$fit_pars
 #Check input parameters
 twosite_res$input
 #>         pres         temp         flow           c0      mass_in            m 
-#> 1.500000e+01 1.000000e+02 2.867646e-05 7.700000e+01 2.000000e+00 7.000000e+00
+#> 1.000000e+02 1.000000e+02 3.209779e-05 7.700000e+01 2.000000e+00 7.000000e+00
 ```
 
 ### Design of Experiments (DoE) generator

@@ -77,6 +77,16 @@ test_that("calcom accepts manual flow conditions with a co-solvent in SWE and CC
                           crm = c(bh = 155, id = 15.5, pr_mat = 0.5, pr_msol = 0.8, pr_csol = 2)))
 })
 
+test_that("SWE below the CO2 recovery pressure runs without a co-solvent and is refused with one...", {
+  crm_rec <- c(bh = 155, id = 15.5, pr_mat = 0.5, pr_msol = 0.01, pr_csol = 0.8, recp = 60, rect = 40, sept = 25)
+  gen_lo <- c(volex = 30, load = 9, pres = 50, temp = 150, flow = 3000, extime = 30, pr_sale = 90)
+  expect_no_error(com_run(input = c(time = 180, yield = 7), comode = "swe", gen = gen_lo, crm = crm_rec))
+  expect_error(com_run(input = c(time = 180, yield = 7), comode = "swe", gen = c(gen_lo, csol_flow = 300), crm = crm_rec),
+               "recovery pressure")
+  expect_error(com_run(input = c(time = 180, yield = 7), comode = "sfe",
+                       gen = replace(gen_lo, c("temp"), 40), crm = crm_rec), "recovery pressure")
+})
+
 test_that("calcom input checks give accurate messages...", {
   #A missing sale price is reported by name
   expect_error(com_run(gen = c(volex = 30, load = 9, pres = 300, temp = 40, flow = 3000, extime = 30)),

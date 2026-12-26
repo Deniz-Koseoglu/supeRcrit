@@ -1069,6 +1069,151 @@
       "en": "extractors",
       "ru": "экстракторов",
       "tr": "ekstraktör"
+    },
+    {
+      "en": "Mass (kg/batch)",
+      "ru": "Масса (кг/загрузку)",
+      "tr": "Kütle (kg/parti)"
+    },
+    {
+      "en": "Solids (%)",
+      "ru": "Сухие вещества (%)",
+      "tr": "Kuru madde (%)"
+    },
+    {
+      "en": "Stream",
+      "ru": "Поток",
+      "tr": "Akım"
+    },
+    {
+      "en": "%s%% interval",
+      "ru": "Интервал %s%%",
+      "tr": "%%%s aralığı"
+    },
+    {
+      "en": "Relative μ*",
+      "ru": "Относительное μ*",
+      "tr": "Göreli μ*"
+    },
+    {
+      "en": "First-order index S1",
+      "ru": "Индекс первого порядка S1",
+      "tr": "Birinci derece indeks S1"
+    },
+    {
+      "en": "Total-effect index ST",
+      "ru": "Индекс полного эффекта ST",
+      "tr": "Toplam etki indeksi ST"
+    },
+    {
+      "en": "Interactions (ST − S1)",
+      "ru": "Взаимодействия (ST − S1)",
+      "tr": "Etkileşimler (ST − S1)"
+    },
+    {
+      "en": "First-order (S1)",
+      "ru": "Первого порядка (S1)",
+      "tr": "Birinci derece (S1)"
+    },
+    {
+      "en": "Total effect (ST)",
+      "ru": "Полный эффект (ST)",
+      "tr": "Toplam etki (ST)"
+    },
+    {
+      "en": "Sobol index",
+      "ru": "Индекс Соболя",
+      "tr": "Sobol indeksi"
+    },
+    {
+      "en": "Morris screening: %s trajectories, %s grid levels.",
+      "ru": "Скрининг Морриса: траекторий — %s, уровней сетки — %s.",
+      "tr": "Morris taraması: %s yörünge, %s ızgara düzeyi."
+    },
+    {
+      "en": "Sobol indices (Saltelli/Jansen estimators): base sample N = %s.",
+      "ru": "Индексы Соболя (оценки Сальтелли/Янсена): базовая выборка N = %s.",
+      "tr": "Sobol indeksleri (Saltelli/Jansen tahmin edicileri): temel örneklem N = %s."
+    },
+    {
+      "en": "share of the energy",
+      "ru": "доля энергии",
+      "tr": "enerji payı"
+    },
+    {
+      "en": "Reverse osmosis",
+      "ru": "Обратный осмос",
+      "tr": "Ters ozmoz"
+    },
+    {
+      "en": "Water pump",
+      "ru": "Водяной насос",
+      "tr": "Su pompası"
+    },
+    {
+      "en": "Water heater",
+      "ru": "Нагреватель воды",
+      "tr": "Su ısıtıcısı"
+    },
+    {
+      "en": "Extract cooler",
+      "ru": "Охладитель экстракта",
+      "tr": "Ekstrakt soğutucusu"
+    },
+    {
+      "en": "Single-effect evaporator",
+      "ru": "Однокорпусная выпарная установка",
+      "tr": "Tek etkili evaporatör"
+    },
+    {
+      "en": "Multiple-effect evaporator",
+      "ru": "Многокорпусная выпарная установка",
+      "tr": "Çok etkili evaporatör"
+    },
+    {
+      "en": "MVR evaporator",
+      "ru": "Выпарная установка с МРП",
+      "tr": "MVR evaporatörü"
+    },
+    {
+      "en": "Water fed",
+      "ru": "Подано воды",
+      "tr": "Beslenen su"
+    },
+    {
+      "en": "Aqueous extract",
+      "ru": "Водный экстракт",
+      "tr": "Sulu ekstrakt"
+    },
+    {
+      "en": "RO permeate",
+      "ru": "Пермеат ОО",
+      "tr": "TO permeatı"
+    },
+    {
+      "en": "RO concentrate",
+      "ru": "Концентрат ОО",
+      "tr": "TO konsantresi"
+    },
+    {
+      "en": "Water evaporated",
+      "ru": "Выпаренная вода",
+      "tr": "Buharlaşan su"
+    },
+    {
+      "en": "Evaporator concentrate",
+      "ru": "Концентрат после выпаривания",
+      "tr": "Evaporatör konsantresi"
+    },
+    {
+      "en": "Water removed in dryer",
+      "ru": "Вода, удалённая в сушилке",
+      "tr": "Kurutucuda uzaklaştırılan su"
+    },
+    {
+      "en": "Multiple-effect evaporator with TVR",
+      "ru": "Многокорпусная выпарная установка с ТРП",
+      "tr": "TVR'li çok etkili evaporatör"
     }
   ]
 }

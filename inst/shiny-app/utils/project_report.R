@@ -17,7 +17,7 @@ register_report <- function(session, id, title, fn, available = function() TRUE)
 # Order of modules in the combined report (sidebar order); unknown ids follow alphabetically
 REPORT_ORDER <- c("com_analysis", "solute_characterization", "miscibility_optimization", "miscibility_comparison",
                   "lle", "auxiliary_tools", "doe_design", "doe_analysis", "doe_desir", "kinetic_tws", "kinetic_bic",
-                  "kin_lib", "kin_scaleup", "swe_window", "kinetic_aux_tool", "eos_components", "eos_phase", "run_db")
+                  "kin_lib", "kin_scaleup", "swe_window", "kinetic_aux_tool", "kinetic_aux_tool_bed", "eos_components", "eos_phase", "run_db")
 
 build_project_report <- function(file, hooks, i18n, progress = NULL) {
   t <- function(x) tryCatch(i18n$t(x), error = function(e) x)

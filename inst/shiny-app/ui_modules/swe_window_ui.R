@@ -1,6 +1,8 @@
 # SWE Temperature Window UI Module
 # Subcritical water extraction: two-site desorption + degradation kinetics fitted per temperature, Arrhenius
-# temperature dependence, and the temperature-time operating window under degradation / by-product limits.
+# temperature dependence, and the temperature-time operating window under degradation / by-product limits; the severity
+# factor (log R0, combined severity, ramps, logged profiles, iso-severity lines) and the solubility of the target compound
+# in subcritical water vs temperature (Miller / Srinivas correlations, minimum water-to-feed ratio).
 swe_window_ui <- function(id, defaults, i18n) {
   ns <- NS(id)
   d <- function(key, fallback) { v <- defaults[[key]]; if (is.null(v) || (length(v) == 1 && is.na(v))) fallback else v }
@@ -53,7 +55,7 @@ swe_window_ui <- function(id, defaults, i18n) {
             ),
             div(style = "display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;",
               div(style = "flex: 1 1 220px;",
-                selectInput(ns("example_set"), lbl("Example dataset", "Published subcritical water extraction curves at several temperatures (package data swex)."),
+                selectInput(ns("example_set"), lbl("Example dataset", "Published subcritical water extraction curves at several temperatures (package data swex). Loading an example also sets the fit options of its source model (duba1, duba2: f fixed at 0.24 and kd at 0, as in Duba 2015) and shows the published parameters next to the fit."),
                   choices = c("duba1 (80/100/120 \u00B0C)" = "duba1", "duba2 (80/100/120 \u00B0C)" = "duba2",
                               "abidin (115/182/250 \u00B0C)" = "abidin", "kim (120-180 \u00B0C)" = "kim",
                               "jamaludin1 (100/120/140 \u00B0C)" = "jamaludin1", "jamaludin2 (100/120/140 \u00B0C)" = "jamaludin2"),
@@ -171,7 +173,136 @@ swe_window_ui <- function(id, defaults, i18n) {
             actionButton(ns("run_window"), i18n$t("Find Window"), icon = icon("temperature-half"), class = "btn btn-primary btn-sm",
               style = "color: white;")
           ),
-          # ---- 4. Water properties ----------------------------------------------------------------------
+          # ---- 4. Severity factor -----------------------------------------------------------------------
+          accordionItem(
+            title = div(i18n$t("Severity Factor")),
+            value = "severity_section",
+            collapsed = TRUE,
+            sec("1. Severity Parameters"),
+            fluidRow(
+              column(4, numericInput(ns("sev_T_ref"), lbl("Reference temperature (°C)",
+                  "Reference temperature of the severity factor: 100 °C by convention (Overend & Chornet 1987)."),
+                value = d("sev_T_ref", 100), min = 1, max = 370)),
+              column(4, numericInput(ns("sev_omega"), lbl("ω (°C)",
+                  "Empirical temperature parameter of the severity factor, 14.75 by convention (calibrated on lignocellulose hydrolysis). It corresponds to an activation energy Ea ≈ R·Tref²/ω (about 78 kJ/mol), so another value can be used for reactions with a different Ea."),
+                value = d("sev_omega", 14.75), min = 0.1, step = 0.25)),
+              column(4, numericInput(ns("sev_pH"), lbl("Liquor pH (optional)",
+                  "pH of the extract (liquor) measured at room temperature after the treatment. When given, the combined severity CS = log R0 − pH is reported."),
+                value = d("sev_pH", NA), min = 0, max = 14, step = 0.1))
+            ),
+            sec("2. Heat-up and Cool-down"),
+            checkboxInput(ns("sev_ramps"), i18n$t("Include heat-up and cool-down ramps"), value = isTRUE(d("sev_ramps", FALSE))),
+            conditionalPanel("input.sev_ramps", ns = ns,
+              radioButtons(ns("sev_ramp_shape"), lbl("Ramp shape",
+                  "Linear: constant heating/cooling rate. First-order lag: a lumped vessel approaching its target exponentially, ending within 1 °C of it at the end of the ramp."),
+                choiceNames = list(i18n$t("Linear"), i18n$t("First-order lag")), choiceValues = c("linear", "first_order"),
+                selected = d("sev_ramp_shape", "linear"), inline = TRUE),
+              fluidRow(
+                column(6, numericInput(ns("sev_T_start"), i18n$t("Start temperature (°C)"), value = d("sev_T_start", 25), min = 1, max = 370)),
+                column(6, numericInput(ns("sev_T_end"), i18n$t("End temperature (°C)"), value = d("sev_T_end", 40), min = 1, max = 370)),
+                column(6, numericInput(ns("sev_t_heat"), i18n$t("Heat-up time (min)"), value = d("sev_t_heat", 20), min = 0)),
+                column(6, numericInput(ns("sev_t_cool"), i18n$t("Cool-down time (min)"), value = d("sev_t_cool", 10), min = 0))
+              )
+            ),
+            sec("3. Logged Temperature Profile"),
+            tags$small(class = "text-muted", style = "display:block; margin-bottom:6px;",
+              i18n$t("Optional reactor log: time and temperature (in the displayed temperature unit). Paste from a spreadsheet or upload a CSV whose first two columns are time and temperature. When present, the Severity tab uses it instead of the window optimum and the ramps.")),
+            radioButtons(ns("sev_time_unit"), i18n$t("Time unit of the profile"),
+              choiceNames = list(i18n$t("min"), i18n$t("s"), i18n$t("h")), choiceValues = c("min", "s", "h"),
+              selected = d("sev_time_unit", "min"), inline = TRUE),
+            fileInput(ns("sev_upload"), NULL, accept = c(".csv", ".txt", ".tsv", ".xlsx", ".xls"),
+              buttonLabel = i18n$t("Browse"), placeholder = i18n$t("No file selected")),
+            rhandsontable::rHandsontableOutput(ns("sev_profile_table")),
+            div(style = "margin-top: 8px; margin-bottom: 4px; display: flex; gap: 8px; flex-wrap: wrap;",
+              with_tooltip(div(actionButton(ns("sev_load_example"), i18n$t("Load Example"), icon = icon("flask"),
+                  class = "btn btn-info btn-sm")),
+                "Laboratory-scale log of Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927: 100 → 174 °C in 9.04 min, 45 min at 174 °C, 174 → 100 °C in 61.87 min (linear segments built from the stated durations). Expected log R0 = 3.95 (hold alone: 3.83, as reported)."),
+              actionButton(ns("sev_clear"), i18n$t("Clear Data"), icon = icon("eraser"), class = "btn btn-default btn-sm")),
+            sec("4. Iso-severity Lines"),
+            checkboxInput(ns("sev_iso_show"), i18n$t("Show iso-severity lines on the window plot"), value = !isFALSE(d("sev_iso_show", TRUE))),
+            textInput(ns("sev_iso_levels"), lbl("Iso-severity levels (log R0)",
+                "Comma-separated log R0 values drawn as lines of equal severity on the temperature-time plot (with the ramps when they are included). Leave empty for automatic levels."),
+              value = d("sev_iso_levels", "")),
+            actionButton(ns("run_severity"), i18n$t("Calculate Severity"), icon = icon("fire"), class = "btn btn-primary btn-sm",
+              style = "color: white;")
+          ),
+          # ---- 5. Solubility in subcritical water ---------------------------------------------------------
+          accordionItem(
+            title = div(i18n$t("Solubility in Water")),
+            value = "solubility_section",
+            collapsed = TRUE,
+            sec("1. Solute"),
+            div(style = "display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;",
+              div(style = "flex: 1 1 240px;",
+                radioButtons(ns("sol_example"), lbl("Example compound",
+                    "Crystalline solutes with measured data. Anthracene: ambient value of Miller et al. (1998) and 10 mole fractions at 40–210 °C (Karásek et al. 2006). Gallic acid, protocatechuic acid and catechin: solubilities at 25.6–142.7 °C (Srinivas et al. 2010), loaded as g per kg water. Chrysene: ambient value only (Miller et al. 1998, via Yabalak et al. 2023). The points can be fitted with Fit C."),
+                  choiceNames = list(i18n$t("Chrysene"), i18n$t("Anthracene"), i18n$t("Gallic acid"), i18n$t("Protocatechuic acid"),
+                                     i18n$t("Catechin")),
+                  choiceValues = c("chrysene", "anthracene", "gallic", "protocatechuic", "catechin"), selected = d("sol_example", "chrysene"), inline = TRUE)),
+              div(style = "flex: 0 0 auto;",
+                actionButton(ns("sol_load_example"), i18n$t("Load Example"), icon = icon("flask"),
+                  class = "btn btn-info btn-sm", style = "margin-bottom: 15px;"))
+            ),
+            radioButtons(ns("sol_class"), lbl("Solute type",
+                "Used for the applicability notes: the correlations describe neutral solutes in pure water. Ionisable acids and bases, glycosides and sugars lie outside their basis."),
+              choiceNames = list(i18n$t("Neutral"), i18n$t("Phenolic"), i18n$t("Acid"), i18n$t("Base"), i18n$t("Glycoside"), i18n$t("Sugar")),
+              choiceValues = c("neutral", "phenolic", "acid", "base", "glycoside", "sugar"), selected = d("sol_class", "neutral"), inline = TRUE),
+            radioButtons(ns("sol_state"), lbl("Solute state at T0",
+                "Crystalline solid or liquid at the reference temperature. The published constants (Miller C = 15, Srinivas C = 11) were fitted to crystalline solids and over-predict liquid solutes (alkylbenzenes, terpenes, carvone, 1,8-cineole, eugenol ...) 25- to 100-fold at 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004). For a liquid solute C is set to 0; fit C to measured points where available."),
+              choiceNames = list(i18n$t("Solid (crystalline)"), i18n$t("Liquid")), choiceValues = c("solid", "liquid"),
+              selected = d("sol_state", "solid"), inline = TRUE),
+            fluidRow(
+              column(6, numericInput(ns("sol_S0"), lbl("Ambient solubility",
+                  "Solubility in water at the reference temperature T0, in the unit selected next to it."),
+                value = d("sol_S0", 6.3e-10), min = 0)),
+              column(6, radioButtons(ns("sol_S0_unit"), lbl("Unit",
+                  "g/L and mg/L are per litre of water at the temperature (IAPWS-95 density); g/kg water needs no density. Literature g/L values for hot water often refer to the volume of water at ambient temperature (Srinivas et al. 2010 report up to 2870 g/L): enter such data as g/kg water. Measured points use the same unit."),
+                choiceNames = list(i18n$t("Mole fraction"), i18n$t("g/L"), i18n$t("mg/L"), i18n$t("g/kg water")),
+                choiceValues = c("x", "gL", "mgL", "gkg"), selected = d("sol_S0_unit", "x"), inline = TRUE)),
+              column(6, numericInput(ns("sol_M"), lbl("Molar mass (g/mol)",
+                  "Molar mass of the solute: needed for solubilities in g/L and for the g/kg, g/L and S/F results."),
+                value = d("sol_M", 228.29), min = 1)),
+              column(6, numericInput(ns("sol_T0"), i18n$t("Reference temperature T0 (°C)"), value = d("sol_T0", 25), min = 1, max = 370))
+            ),
+            sec("2. Correlation"),
+            radioButtons(ns("sol_model"), lbl("Correlation",
+                "Miller et al. (1998), crystalline non-polar solids (PAHs; 298–498 K): ln x = (T0/T) ln x0 + C (T/T0 − 1)³, C = 15. Srinivas et al. (2010), phenolics (gallic acid, protocatechuic acid, catechin): ln x = (T0/T) ln x0 + C (1 − T0/T), C = 11. T in K. Neither constant applies to solutes that are liquid at T0 (see the solute state)."),
+              choiceNames = list(i18n$t("Miller (non-polar solids)"), i18n$t("Srinivas (phenolics)")), choiceValues = c("miller", "srinivas"),
+              selected = d("sol_model", "miller"), inline = TRUE),
+            fluidRow(
+              column(6, numericInput(ns("sol_C"), lbl("Constant C",
+                  "Published value for crystalline solids: 15 (Miller) or 11 (Srinivas); 0 for a liquid solute. C = 11 suits gallic acid (fitted 11.1) but the Srinivas et al. (2010) data give 6.5 for protocatechuic acid and 12.9 for catechin, so expect up to 3-fold error for other phenolics. C is reset when the correlation or the solute state changes and replaced by the fitted value after a fit."),
+                value = d("sol_C", 15), step = 0.5)),
+              column(6, numericInput(ns("sol_loading"), lbl("Solute content of the feed (mg/g)",
+                  "Extractable amount of the solute in the raw material (mg/g = g/kg). Gives the solubility-limited minimum water-to-feed ratio S/F = content / solubility (kg water per kg feed). Leave empty to skip."),
+                value = d("sol_loading", 5), min = 0))
+            ),
+            sec("3. Temperature Range"),
+            fluidRow(
+              column(4, numericInput(ns("sol_T_min"), i18n$t("Min. temperature (°C)"), value = d("sol_T_min", 25), min = 1, max = 370)),
+              column(4, numericInput(ns("sol_T_max"), i18n$t("Max. temperature (°C)"), value = d("sol_T_max", 250), min = 1, max = 370)),
+              column(4, numericInput(ns("sol_n"), i18n$t("Points"), value = d("sol_n", 46), min = 3, max = 501))
+            ),
+            fluidRow(
+              column(6, radioButtons(ns("sol_P_mode"), i18n$t("Pressure"),
+                choiceNames = list(i18n$t("Saturation"), i18n$t("Custom (bar)")), choiceValues = c("sat", "custom"),
+                selected = d("sol_P_mode", "sat"), inline = TRUE)),
+              column(6, conditionalPanel("input.sol_P_mode == 'custom'", ns = ns,
+                numericInput(ns("sol_P"), i18n$t("Pressure (bar)"), value = d("sol_P", 50), min = 1, max = 220)))
+            ),
+            sec("4. Measured Solubilities (optional)"),
+            tags$small(class = "text-muted", style = "display:block; margin-bottom:6px;",
+              i18n$t("Temperature and solubility measured in hot water, in the unit of the ambient solubility. Used to fit the constant C (and optionally the ambient solubility).")),
+            rhandsontable::rHandsontableOutput(ns("sol_points_table")),
+            uiOutput(ns("sol_ex_src_ui")),
+            checkboxInput(ns("sol_fit_x0"), i18n$t("Also fit the ambient solubility"), value = isTRUE(d("sol_fit_x0", FALSE))),
+            div(style = "display: flex; gap: 8px; flex-wrap: wrap;",
+              actionButton(ns("sol_fit"), i18n$t("Fit C"), icon = icon("chart-line"), class = "btn btn-default btn-sm"),
+              actionButton(ns("sol_clear"), i18n$t("Clear Data"), icon = icon("eraser"), class = "btn btn-default btn-sm"),
+              actionButton(ns("run_solubility"), i18n$t("Calculate Solubility"), icon = icon("droplet"), class = "btn btn-primary btn-sm",
+                style = "color: white;"))
+          ),
+          # ---- 6. Water properties ----------------------------------------------------------------------
           accordionItem(
             title = div(i18n$t("Water Properties")),
             value = "water_section",
@@ -204,7 +335,11 @@ swe_window_ui <- function(id, defaults, i18n) {
             plotlyOutput(ns("fit_plot"), height = "420px"),
             br(),
             box(title = i18n$t("Fitted Parameters per Temperature"), width = NULL, status = "primary", solidHeader = TRUE,
-              DT::dataTableOutput(ns("fit_table"))))
+              DT::dataTableOutput(ns("fit_table"))),
+            conditionalPanel("output.has_pub", ns = ns,
+              box(title = i18n$t("Published parameters of the example"), width = NULL, status = "info", solidHeader = TRUE,
+                uiOutput(ns("pub_note_ui")),
+                DT::dataTableOutput(ns("pub_table")))))
         ),
         tabPanel(
           title = i18n$t("Arrhenius"), value = "arr_tab",
@@ -222,7 +357,33 @@ swe_window_ui <- function(id, defaults, i18n) {
             uiOutput(ns("win_kpis_ui")),
             uiOutput(ns("win_warnings_ui")),
             plotlyOutput(ns("win_plot"), height = "470px"),
-            tags$small(class = "text-muted", i18n$t("Colour: target yield. Grey: infeasible (limits exceeded). Red line: by-product limit; orange dashed line: degradation limit; white marker: optimum.")))
+            tags$small(class = "text-muted", i18n$t("Colour: target yield. Grey: infeasible (limits exceeded). Red line: by-product limit; orange dashed line: degradation limit; white marker: optimum.")),
+            tags$small(class = "text-muted", style = "display:block;",
+              i18n$t("Dotted cyan lines: iso-severity (log R0), including the heat-up and cool-down ramps when they are enabled (Severity Factor section).")))
+        ),
+        tabPanel(
+          title = i18n$t("Severity"), value = "sev_tab",
+          conditionalPanel("!output.has_sev", ns = ns, uiOutput(ns("sev_error_ui")), placeholder("fire")),
+          conditionalPanel("output.has_sev", ns = ns,
+            uiOutput(ns("sev_kpis_ui")),
+            uiOutput(ns("sev_note_ui")),
+            plotlyOutput(ns("sev_plot"), height = "400px"),
+            br(),
+            box(title = i18n$t("Severity Summary"), width = NULL, status = "primary", solidHeader = TRUE,
+              DT::dataTableOutput(ns("sev_table"))))
+        ),
+        tabPanel(
+          title = i18n$t("Solubility vs Temperature"), value = "sol_tab",
+          conditionalPanel("!output.has_sol", ns = ns, placeholder("droplet")),
+          conditionalPanel("output.has_sol", ns = ns,
+            uiOutput(ns("sol_warnings_ui")),
+            uiOutput(ns("sol_kpis_ui")),
+            plotlyOutput(ns("sol_plot"), height = "420px"),
+            tags$small(class = "text-muted", style = "display:block;",
+              i18n$t("Solid line: solubility (left axis, log scale); dashed line: minimum water-to-feed ratio (right axis, log scale); markers: measured points; dotted vertical line: optimum temperature of the window.")),
+            br(),
+            box(title = i18n$t("Solubility Table"), width = NULL, status = "primary", solidHeader = TRUE,
+              DT::dataTableOutput(ns("sol_table"))))
         ),
         tabPanel(
           title = i18n$t("Water Properties"), value = "water_tab",

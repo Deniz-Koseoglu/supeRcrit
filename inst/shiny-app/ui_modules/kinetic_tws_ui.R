@@ -108,7 +108,10 @@ kinetic_tws_ui <- function(id, defaults, i18n) {
               column(6, uiOutput(ns("temp_ui"))),
               column(6, uiOutput(ns("m_in_ui"))),
               column(6, uiOutput(ns("c0_ui"))),
-              column(6, uiOutput(ns("f_ui")))
+              column(6, uiOutput(ns("f_ui"))),
+              # Optional bed data: residence time of water in the bed (informational, not used by the fit)
+              column(6, uiOutput(ns("bed_vol_ui"))),
+              column(6, uiOutput(ns("bed_porosity_ui")))
             )
           ),
           accordionItem(
@@ -205,6 +208,10 @@ kinetic_tws_ui <- function(id, defaults, i18n) {
                   DT::dataTableOutput(ns("model_parameters_table"))
                 )
               )
+            ),
+            # Residence time of water in the bed (needs the optional bed volume)
+            fluidRow(
+              column(12, uiOutput(ns("residence_ui")))
             )
           )
         ),

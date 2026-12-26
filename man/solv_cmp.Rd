@@ -36,9 +36,11 @@ Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidde
 The equation used to calculate the relative amount of expended solvent \eqn{q_{cmp}} considering only the Constant Extraction Rate (CER) and
 Diffusion-Controlled (DC) periods of the overall extraction curve is (Rizza, 2014):
 
-\deqn{q_{cmp} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(\frac{q - q_m}{\gamma \times \theta_i})}\}}] - q \times y_s \times (1 - \exp{(-1/\theta_e)})}
+\deqn{q_{cmp} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(-\frac{q - q_m}{\gamma \times \theta_i})}\}}] - q \times y_s \times (1 - \exp{(-1/\theta_e)})}
 
-This is a combination of \strong{Eqs. 3.27} and \strong{3.29} as presented by Rizza (2014).
+This is a combination of \strong{Eqs. 3.27} and \strong{3.29} as presented by Rizza (2014) (the CER and DC branches
+of Sovova 2005, Eq. 58); the 2-region variant is not part of Sovova (1994, 2005). The DC term is evaluated in the
+overflow-free form used by \code{\link{fer_cmp_eq}}.
 }
 \references{
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.

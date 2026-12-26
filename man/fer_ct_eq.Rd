@@ -9,13 +9,14 @@ fer_ct_eq(G, ti, t2, cu, t1)
 \arguments{
 \item{G}{Initial fraction of solute in open (broken) cells \eqn{G}.}
 
-\item{ti}{Characteristic time of the solid phase mass transfer (\eqn{t_i}; s).}
+\item{ti}{Characteristic time of the solid phase mass transfer (\eqn{t_i}; min in \code{\link{bicmod}}; any time
+unit, the same for \code{ti}, \code{t2} and \code{t1}).}
 
-\item{t2}{A \code{numeric} vector of extraction time (\eqn{t}; s).}
+\item{t2}{A \code{numeric} vector of extraction time (\eqn{t}; min in \code{\link{bicmod}}; same unit as \code{ti}).}
 
 \item{cu}{Solute content in the untreated solid (\eqn{c_u}; kg/kg), i.e. maximum possible yield as a \strong{fraction}.}
 
-\item{t1}{Extraction time at the end of the CER (\eqn{t_1}; s).}
+\item{t1}{Extraction time at the end of the CER (\eqn{t_1}; min in \code{\link{bicmod}}; same unit as \code{ti}).}
 }
 \value{
 The single \code{numeric} result of the evaluated equation - specifically, the extraction yield (\eqn{e'}; g/g insoluble solid).
@@ -24,10 +25,17 @@ The single \code{numeric} result of the evaluated equation - specifically, the e
 Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 }
 \details{
-The Falling Extraction Rate (FER) period of the Characteristic Times BIC model is defined as (see also \strong{Eq. 3.33} in Rizza, 2014):
-\deqn{e' = c_u \times (1 - (1 - G) \times \exp{(-(-t - t_1)/t_i)}) \text { for } t > t_1}
+The Falling Extraction Rate (FER) period of the Characteristic Times BIC model is defined as (Sovova, 2012,
+\strong{Eq. 16}; see also \strong{Eq. 3.33} in Rizza, 2014):
+\deqn{e' = c_u \times (1 - (1 - G) \times \exp{(-(t - t_1)/t_i)}) \text { for } t > t_1}
+
+The end of the CER, \eqn{t_1}, is not a free parameter: in Sovova (2012, Eq. 16) it follows from \eqn{G} and
+\eqn{\theta_f} as \eqn{t_1 = Gc_u/(y_s[1 - \exp(-1/\theta_f)]q')}, where the CER line reaches \eqn{e' = Gc_u}.
+\code{\link{bic_ct}} uses this \eqn{t_1} both in the fit and in the predictions.
 }
 \references{
+Sovova, H. (2012), 'Steps of supercritical fluid extraction of natural products and their characteristic times', \emph{The Journal of Supercritical Fluids} \strong{66}, pp. 73-79, DOI: \url{https://doi.org/10.1016/j.supflu.2011.11.004}.
+
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
 
 Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.

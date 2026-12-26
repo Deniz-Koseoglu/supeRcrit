@@ -746,9 +746,9 @@
       "tr": "Çalışma penceresi ızgarası"
     },
     {
-      "en": "Published subcritical water extraction curves at several temperatures (package data swex).",
-      "ru": "Опубликованные кривые субкритической водной экстракции при нескольких температурах (данные пакета swex).",
-      "tr": "Birkaç sıcaklıkta yayımlanmış alt-kritik su ekstraksiyon eğrileri (paket verisi swex)."
+      "en": "Published subcritical water extraction curves at several temperatures (package data swex). Loading an example also sets the fit options of its source model (duba1, duba2: f fixed at 0.24 and kd at 0, as in Duba 2015) and shows the published parameters next to the fit.",
+      "ru": "Опубликованные кривые субкритической водной экстракции при нескольких температурах (данные пакета swex). При загрузке примера задаются и параметры подгонки исходной модели (duba1, duba2: f фиксирована на 0,24 и kd на 0, как у Duba 2015), а опубликованные параметры показываются рядом с результатом подгонки.",
+      "tr": "Birkaç sıcaklıkta yayımlanmış alt-kritik su ekstraksiyon eğrileri (paket verisi swex). Bir örnek yüklendiğinde kaynak modelin uydurma seçenekleri de ayarlanır (duba1, duba2: Duba 2015'teki gibi f 0,24'te ve kd 0'da sabit) ve yayımlanmış parametreler uydurma sonucunun yanında gösterilir."
     },
     {
       "en": "One yield column per temperature. Editing this list renames, adds or removes the temperature columns of the table.",
@@ -819,6 +819,751 @@
       "en": "Fit the kinetic curves (if any) and find the operating window",
       "ru": "Аппроксимировать кинетические кривые (если есть) и найти рабочее окно",
       "tr": "Kinetik eğrileri (varsa) uydur ve çalışma penceresini bul"
+    },
+    {
+      "en": "Severity Factor",
+      "ru": "Фактор жёсткости",
+      "tr": "Şiddet Faktörü"
+    },
+    {
+      "en": "1. Severity Parameters",
+      "ru": "1. Параметры жёсткости",
+      "tr": "1. Şiddet Parametreleri"
+    },
+    {
+      "en": "2. Heat-up and Cool-down",
+      "ru": "2. Нагрев и охлаждение",
+      "tr": "2. Isıtma ve Soğutma"
+    },
+    {
+      "en": "Include heat-up and cool-down ramps",
+      "ru": "Учитывать участки нагрева и охлаждения",
+      "tr": "Isıtma ve soğutma rampalarını dahil et"
+    },
+    {
+      "en": "First-order lag",
+      "ru": "Экспоненциальная (1-го порядка)",
+      "tr": "Birinci derece gecikme"
+    },
+    {
+      "en": "Start temperature (°C)",
+      "ru": "Начальная температура (°C)",
+      "tr": "Başlangıç sıcaklığı (°C)"
+    },
+    {
+      "en": "End temperature (°C)",
+      "ru": "Конечная температура (°C)",
+      "tr": "Bitiş sıcaklığı (°C)"
+    },
+    {
+      "en": "Heat-up time (min)",
+      "ru": "Время нагрева (мин)",
+      "tr": "Isıtma süresi (dk)"
+    },
+    {
+      "en": "Cool-down time (min)",
+      "ru": "Время охлаждения (мин)",
+      "tr": "Soğutma süresi (dk)"
+    },
+    {
+      "en": "3. Logged Temperature Profile",
+      "ru": "3. Зарегистрированный температурный профиль",
+      "tr": "3. Kaydedilmiş Sıcaklık Profili"
+    },
+    {
+      "en": "Optional reactor log: time and temperature (in the displayed temperature unit). Paste from a spreadsheet or upload a CSV whose first two columns are time and temperature. When present, the Severity tab uses it instead of the window optimum and the ramps.",
+      "ru": "Необязательный журнал реактора: время и температура (в отображаемых единицах температуры). Вставьте данные из электронной таблицы или загрузите CSV, первые два столбца которого — время и температура. Если профиль задан, вкладка «Жёсткость» использует его вместо оптимума окна и участков нагрева/охлаждения.",
+      "tr": "İsteğe bağlı reaktör kaydı: zaman ve sıcaklık (görüntülenen sıcaklık biriminde). Bir elektronik tablodan yapıştırın veya ilk iki sütunu zaman ve sıcaklık olan bir CSV yükleyin. Profil girildiğinde Şiddet sekmesi pencere optimumu ve rampalar yerine bunu kullanır."
+    },
+    {
+      "en": "Time unit of the profile",
+      "ru": "Единица времени профиля",
+      "tr": "Profilin zaman birimi"
+    },
+    {
+      "en": "s",
+      "ru": "с",
+      "tr": "sn"
+    },
+    {
+      "en": "h",
+      "ru": "ч",
+      "tr": "sa"
+    },
+    {
+      "en": "4. Iso-severity Lines",
+      "ru": "4. Линии равной жёсткости",
+      "tr": "4. Eş-şiddet Çizgileri"
+    },
+    {
+      "en": "Show iso-severity lines on the window plot",
+      "ru": "Показать линии равной жёсткости на графике окна",
+      "tr": "Pencere grafiğinde eş-şiddet çizgilerini göster"
+    },
+    {
+      "en": "Calculate Severity",
+      "ru": "Рассчитать жёсткость",
+      "tr": "Şiddeti Hesapla"
+    },
+    {
+      "en": "Solubility in Water",
+      "ru": "Растворимость в воде",
+      "tr": "Sudaki Çözünürlük"
+    },
+    {
+      "en": "1. Solute",
+      "ru": "1. Растворённое вещество",
+      "tr": "1. Çözünen Madde"
+    },
+    {
+      "en": "Chrysene",
+      "ru": "Хризен",
+      "tr": "Krizen"
+    },
+    {
+      "en": "Anthracene",
+      "ru": "Антрацен",
+      "tr": "Antrasen"
+    },
+    {
+      "en": "Gallic acid",
+      "ru": "Галловая кислота",
+      "tr": "Gallik asit"
+    },
+    {
+      "en": "Protocatechuic acid",
+      "ru": "Протокатеховая кислота",
+      "tr": "Protokateşuik asit"
+    },
+    {
+      "en": "Neutral",
+      "ru": "Нейтральное",
+      "tr": "Nötr"
+    },
+    {
+      "en": "Acid",
+      "ru": "Кислота",
+      "tr": "Asit"
+    },
+    {
+      "en": "Base",
+      "ru": "Основание",
+      "tr": "Baz"
+    },
+    {
+      "en": "Glycoside",
+      "ru": "Гликозид",
+      "tr": "Glikozit"
+    },
+    {
+      "en": "Sugar",
+      "ru": "Сахар",
+      "tr": "Şeker"
+    },
+    {
+      "en": "mg/L",
+      "ru": "мг/л",
+      "tr": "mg/L"
+    },
+    {
+      "en": "Reference temperature T0 (°C)",
+      "ru": "Опорная температура T0 (°C)",
+      "tr": "Referans sıcaklık T0 (°C)"
+    },
+    {
+      "en": "2. Correlation",
+      "ru": "2. Корреляция",
+      "tr": "2. Korelasyon"
+    },
+    {
+      "en": "Miller (non-polar solids)",
+      "ru": "Миллер (неполярные твёрдые вещества)",
+      "tr": "Miller (apolar katılar)"
+    },
+    {
+      "en": "Srinivas (phenolics)",
+      "ru": "Сринивас (фенольные соединения)",
+      "tr": "Srinivas (fenolikler)"
+    },
+    {
+      "en": "3. Temperature Range",
+      "ru": "3. Диапазон температур",
+      "tr": "3. Sıcaklık Aralığı"
+    },
+    {
+      "en": "4. Measured Solubilities (optional)",
+      "ru": "4. Измеренные растворимости (необязательно)",
+      "tr": "4. Ölçülen Çözünürlükler (isteğe bağlı)"
+    },
+    {
+      "en": "Temperature and solubility measured in hot water, in the unit of the ambient solubility. Used to fit the constant C (and optionally the ambient solubility).",
+      "ru": "Температура и растворимость, измеренные в горячей воде, в единицах растворимости при комнатной температуре. Используются для подгонки константы C (и при необходимости растворимости при комнатной температуре).",
+      "tr": "Sıcak suda ölçülen sıcaklık ve çözünürlük (ortam çözünürlüğüyle aynı birimde). C sabitini (ve isteğe bağlı olarak ortam çözünürlüğünü) uydurmak için kullanılır."
+    },
+    {
+      "en": "Also fit the ambient solubility",
+      "ru": "Также подогнать растворимость при комнатной температуре",
+      "tr": "Ortam çözünürlüğünü de uydur"
+    },
+    {
+      "en": "Fit C",
+      "ru": "Подогнать C",
+      "tr": "C'yi uydur"
+    },
+    {
+      "en": "Calculate Solubility",
+      "ru": "Рассчитать растворимость",
+      "tr": "Çözünürlüğü Hesapla"
+    },
+    {
+      "en": "Dotted cyan lines: iso-severity (log R0), including the heat-up and cool-down ramps when they are enabled (Severity Factor section).",
+      "ru": "Пунктирные голубые линии: линии равной жёсткости (log R0) с учётом участков нагрева и охлаждения, если они включены (раздел «Фактор жёсткости»).",
+      "tr": "Noktalı camgöbeği çizgiler: eş-şiddet çizgileri (log R0); etkinleştirildiğinde ısıtma ve soğutma rampaları dahildir (Şiddet Faktörü bölümü)."
+    },
+    {
+      "en": "Severity",
+      "ru": "Жёсткость",
+      "tr": "Şiddet"
+    },
+    {
+      "en": "Severity Summary",
+      "ru": "Сводка по жёсткости",
+      "tr": "Şiddet Özeti"
+    },
+    {
+      "en": "Solubility vs Temperature",
+      "ru": "Растворимость в зависимости от температуры",
+      "tr": "Sıcaklığa Göre Çözünürlük"
+    },
+    {
+      "en": "Solid line: solubility (left axis, log scale); dashed line: minimum water-to-feed ratio (right axis, log scale); markers: measured points; dotted vertical line: optimum temperature of the window.",
+      "ru": "Сплошная линия: растворимость (левая ось, логарифмическая шкала); штриховая линия: минимальное отношение вода/сырьё (правая ось, логарифмическая шкала); маркеры: измеренные точки; пунктирная вертикальная линия: оптимальная температура окна.",
+      "tr": "Düz çizgi: çözünürlük (sol eksen, logaritmik ölçek); kesikli çizgi: minimum su/besleme oranı (sağ eksen, logaritmik ölçek); işaretler: ölçülen noktalar; noktalı dikey çizgi: pencerenin optimum sıcaklığı."
+    },
+    {
+      "en": "Combined severity CS",
+      "ru": "Комбинированная жёсткость CS",
+      "tr": "Birleşik şiddet CS"
+    },
+    {
+      "en": "Time (s)",
+      "ru": "Время (с)",
+      "tr": "Süre (sn)"
+    },
+    {
+      "en": "Time (h)",
+      "ru": "Время (ч)",
+      "tr": "Süre (sa)"
+    },
+    {
+      "en": "The profile needs at least two rows of time and temperature.",
+      "ru": "Для профиля нужны как минимум две строки времени и температуры.",
+      "tr": "Profil için en az iki satır zaman ve sıcaklık gereklidir."
+    },
+    {
+      "en": "Loaded a temperature profile with %d points.",
+      "ru": "Загружен температурный профиль (точек: %d).",
+      "tr": "%d noktalı bir sıcaklık profili yüklendi."
+    },
+    {
+      "en": "Enter a logged temperature profile or find the operating window first.",
+      "ru": "Сначала введите зарегистрированный температурный профиль или найдите рабочее окно.",
+      "tr": "Önce kaydedilmiş bir sıcaklık profili girin veya çalışma penceresini bulun."
+    },
+    {
+      "en": "R0 (min)",
+      "ru": "R0 (мин)",
+      "tr": "R0 (dk)"
+    },
+    {
+      "en": "Equivalent time (min)",
+      "ru": "Эквивалентное время (мин)",
+      "tr": "Eşdeğer süre (dk)"
+    },
+    {
+      "en": "Logged temperature profile: %d points over %s min.",
+      "ru": "Зарегистрированный температурный профиль: точек — %d, продолжительность — %s мин.",
+      "tr": "Kaydedilmiş sıcaklık profili: %d nokta, %s dk boyunca."
+    },
+    {
+      "en": "Window optimum: %s held for %s min.",
+      "ru": "Оптимум окна: %s, выдержка %s мин.",
+      "tr": "Pencere optimumu: %s sıcaklıkta %s dk bekletme."
+    },
+    {
+      "en": "Including a %s-min heat-up from %s and a %s-min cool-down to %s (%s).",
+      "ru": "С учётом нагрева в течение %s мин от %s и охлаждения в течение %s мин до %s (%s).",
+      "tr": "%s dk süren %s sıcaklığından ısıtma ve %s dk süren %s sıcaklığına soğutma dahil (%s)."
+    },
+    {
+      "en": "Isothermal hold (no heat-up or cool-down ramps).",
+      "ru": "Изотермическая выдержка (без участков нагрева и охлаждения).",
+      "tr": "İzotermal bekletme (ısıtma veya soğutma rampası yok)."
+    },
+    {
+      "en": "Logged temperature profile",
+      "ru": "Зарегистрированный температурный профиль",
+      "tr": "Kaydedilmiş sıcaklık profili"
+    },
+    {
+      "en": "Window optimum",
+      "ru": "Оптимум окна",
+      "tr": "Pencere optimumu"
+    },
+    {
+      "en": "Reference temperature (°C)",
+      "ru": "Опорная температура (°C)",
+      "tr": "Referans sıcaklık (°C)"
+    },
+    {
+      "en": "ω (°C)",
+      "ru": "ω (°C)",
+      "tr": "ω (°C)"
+    },
+    {
+      "en": "Hold (set-point) temperature (°C)",
+      "ru": "Температура выдержки (уставка) (°C)",
+      "tr": "Bekletme (ayar noktası) sıcaklığı (°C)"
+    },
+    {
+      "en": "Hold time (min)",
+      "ru": "Время выдержки (мин)",
+      "tr": "Bekletme süresi (dk)"
+    },
+    {
+      "en": "Total time (min)",
+      "ru": "Общее время (мин)",
+      "tr": "Toplam süre (dk)"
+    },
+    {
+      "en": "Liquor pH (optional)",
+      "ru": "pH экстракта (необязательно)",
+      "tr": "Ekstrakt pH'ı (isteğe bağlı)"
+    },
+    {
+      "en": "Equivalent isothermal time (min)",
+      "ru": "Эквивалентное изотермическое время (мин)",
+      "tr": "Eşdeğer izotermal süre (dk)"
+    },
+    {
+      "en": "Ramp shape",
+      "ru": "Форма нагрева/охлаждения",
+      "tr": "Rampa şekli"
+    },
+    {
+      "en": "Heat-up share of R0 (%)",
+      "ru": "Доля нагрева в R0 (%)",
+      "tr": "R0 içinde ısıtmanın payı (%)"
+    },
+    {
+      "en": "Cool-down share of R0 (%)",
+      "ru": "Доля охлаждения в R0 (%)",
+      "tr": "R0 içinde soğutmanın payı (%)"
+    },
+    {
+      "en": "Heat-up",
+      "ru": "Нагрев",
+      "tr": "Isıtma"
+    },
+    {
+      "en": "Hold",
+      "ru": "Выдержка",
+      "tr": "Bekletme"
+    },
+    {
+      "en": "Cool-down",
+      "ru": "Охлаждение",
+      "tr": "Soğutma"
+    },
+    {
+      "en": "Cumulative log R0",
+      "ru": "Накопленный log R0",
+      "tr": "Kümülatif log R0"
+    },
+    {
+      "en": "Temperature profile and cumulative severity",
+      "ru": "Температурный профиль и накопленная жёсткость",
+      "tr": "Sıcaklık profili ve kümülatif şiddet"
+    },
+    {
+      "en": "Solubility (mg/L)",
+      "ru": "Растворимость (мг/л)",
+      "tr": "Çözünürlük (mg/L)"
+    },
+    {
+      "en": "Solubility (mole fraction)",
+      "ru": "Растворимость (мольная доля)",
+      "tr": "Çözünürlük (mol kesri)"
+    },
+    {
+      "en": "Solubilities in g/L, mg/L or g/kg water need the molar mass.",
+      "ru": "Для растворимости в г/л, мг/л или г/кг воды нужна молярная масса.",
+      "tr": "g/L, mg/L veya g/kg su cinsinden çözünürlükler için molar kütle gereklidir."
+    },
+    {
+      "en": "Enter a positive ambient solubility.",
+      "ru": "Введите положительную растворимость при комнатной температуре.",
+      "tr": "Pozitif bir ortam çözünürlüğü girin."
+    },
+    {
+      "en": "A mole fraction must be below 1.",
+      "ru": "Мольная доля должна быть меньше 1.",
+      "tr": "Mol kesri 1'den küçük olmalıdır."
+    },
+    {
+      "en": "Check the temperature range (min < max).",
+      "ru": "Проверьте диапазон температур (мин. < макс.).",
+      "tr": "Sıcaklık aralığını kontrol edin (min < maks)."
+    },
+    {
+      "en": "Enter measured solubilities (temperature and solubility) first.",
+      "ru": "Сначала введите измеренные растворимости (температура и растворимость).",
+      "tr": "Önce ölçülen çözünürlükleri (sıcaklık ve çözünürlük) girin."
+    },
+    {
+      "en": "Fitted C = %s (%d points).",
+      "ru": "Подогнанное C = %s (точек: %d).",
+      "tr": "Uydurulan C = %s (%d nokta)."
+    },
+    {
+      "en": "g/kg water",
+      "ru": "г/кг воды",
+      "tr": "g/kg su"
+    },
+    {
+      "en": "Min. S/F (kg water/kg feed)",
+      "ru": "Мин. S/F (кг воды/кг сырья)",
+      "tr": "Min. S/F (kg su/kg besleme)"
+    },
+    {
+      "en": "Constant C",
+      "ru": "Константа C",
+      "tr": "C sabiti"
+    },
+    {
+      "en": "Ambient solubility (mole fraction)",
+      "ru": "Растворимость при комнатной температуре (мольная доля)",
+      "tr": "Ortam çözünürlüğü (mol kesri)"
+    },
+    {
+      "en": "Measured points",
+      "ru": "Измеренные точки",
+      "tr": "Ölçülen noktalar"
+    },
+    {
+      "en": "Largest deviation factor",
+      "ru": "Наибольший коэффициент отклонения",
+      "tr": "En büyük sapma çarpanı"
+    },
+    {
+      "en": "Fitted to %d measured point(s): C = %s; largest deviation factor %s.",
+      "ru": "Подогнано по измеренным точкам (%d): C = %s; наибольший коэффициент отклонения %s.",
+      "tr": "%d ölçülen noktaya uyduruldu: C = %s; en büyük sapma çarpanı %s."
+    },
+    {
+      "en": "Values at the optimum temperature of the operating window.",
+      "ru": "Значения при оптимальной температуре рабочего окна.",
+      "tr": "Çalışma penceresinin optimum sıcaklığındaki değerler."
+    },
+    {
+      "en": "Values at the highest temperature of the range.",
+      "ru": "Значения при наибольшей температуре диапазона.",
+      "tr": "Aralığın en yüksek sıcaklığındaki değerler."
+    },
+    {
+      "en": "Solubility (g/kg water)",
+      "ru": "Растворимость (г/кг воды)",
+      "tr": "Çözünürlük (g/kg su)"
+    },
+    {
+      "en": "Measured",
+      "ru": "Измерено",
+      "tr": "Ölçülen"
+    },
+    {
+      "en": "Solubility in subcritical water",
+      "ru": "Растворимость в субкритической воде",
+      "tr": "Alt-kritik suda çözünürlük"
+    },
+    {
+      "en": "Solubility fit",
+      "ru": "Подгонка растворимости",
+      "tr": "Çözünürlük uydurması"
+    },
+    {
+      "en": "Measured solubilities",
+      "ru": "Измеренные растворимости",
+      "tr": "Ölçülen çözünürlükler"
+    },
+    {
+      "en": "Iso-severity levels (log R0)",
+      "ru": "Уровни равной жёсткости (log R0)",
+      "tr": "Eş-şiddet seviyeleri (log R0)"
+    },
+    {
+      "en": "Example compound",
+      "ru": "Пример вещества",
+      "tr": "Örnek bileşik"
+    },
+    {
+      "en": "Solute type",
+      "ru": "Тип вещества",
+      "tr": "Çözünen türü"
+    },
+    {
+      "en": "Ambient solubility",
+      "ru": "Растворимость при комнатной температуре",
+      "tr": "Ortam çözünürlüğü"
+    },
+    {
+      "en": "Solute content of the feed (mg/g)",
+      "ru": "Содержание вещества в сырье (мг/г)",
+      "tr": "Beslemedeki çözünen içeriği (mg/g)"
+    },
+    {
+      "en": "Reference temperature of the severity factor: 100 °C by convention (Overend & Chornet 1987).",
+      "ru": "Опорная температура фактора жёсткости: по соглашению 100 °C (Overend & Chornet 1987).",
+      "tr": "Şiddet faktörünün referans sıcaklığı: geleneksel olarak 100 °C (Overend & Chornet 1987)."
+    },
+    {
+      "en": "Empirical temperature parameter of the severity factor, 14.75 by convention (calibrated on lignocellulose hydrolysis). It corresponds to an activation energy Ea ≈ R·Tref²/ω (about 78 kJ/mol), so another value can be used for reactions with a different Ea.",
+      "ru": "Эмпирический температурный параметр фактора жёсткости, по соглашению 14,75 (откалиброван на гидролизе лигноцеллюлозы). Он соответствует энергии активации Ea ≈ R·Tref²/ω (около 78 кДж/моль), поэтому для реакций с другой Ea можно использовать другое значение.",
+      "tr": "Şiddet faktörünün ampirik sıcaklık parametresi; geleneksel olarak 14,75 (lignoselüloz hidrolizi üzerinde kalibre edilmiştir). Ea ≈ R·Tref²/ω aktivasyon enerjisine (yaklaşık 78 kJ/mol) karşılık gelir; bu nedenle Ea'sı farklı tepkimeler için başka bir değer kullanılabilir."
+    },
+    {
+      "en": "pH of the extract (liquor) measured at room temperature after the treatment. When given, the combined severity CS = log R0 − pH is reported.",
+      "ru": "pH экстракта, измеренный при комнатной температуре после обработки. Если задан, выводится комбинированная жёсткость CS = log R0 − pH.",
+      "tr": "İşlemden sonra oda sıcaklığında ölçülen ekstrakt pH'ı. Girildiğinde birleşik şiddet CS = log R0 − pH raporlanır."
+    },
+    {
+      "en": "Linear: constant heating/cooling rate. First-order lag: a lumped vessel approaching its target exponentially, ending within 1 °C of it at the end of the ramp.",
+      "ru": "Линейная: постоянная скорость нагрева/охлаждения. Экспоненциальная (1-го порядка): аппарат как сосредоточенная система экспоненциально приближается к целевой температуре и в конце участка отличается от неё не более чем на 1 °C.",
+      "tr": "Doğrusal: sabit ısıtma/soğutma hızı. Birinci derece gecikme: toplu kütle olarak ele alınan kap hedef sıcaklığa üstel olarak yaklaşır ve rampa sonunda hedefin 1 °C yakınına ulaşır."
+    },
+    {
+      "en": "Comma-separated log R0 values drawn as lines of equal severity on the temperature-time plot (with the ramps when they are included). Leave empty for automatic levels.",
+      "ru": "Значения log R0 через запятую; рисуются как линии равной жёсткости на графике температура–время (с учётом участков нагрева и охлаждения, если они включены). Оставьте пустым для автоматического выбора уровней.",
+      "tr": "Virgülle ayrılmış log R0 değerleri; sıcaklık–zaman grafiğinde eşit şiddet çizgileri olarak çizilir (dahil edildiğinde rampalarla birlikte). Otomatik seviyeler için boş bırakın."
+    },
+    {
+      "en": "Crystalline solutes with measured data. Anthracene: ambient value of Miller et al. (1998) and 10 mole fractions at 40–210 °C (Karásek et al. 2006). Gallic acid, protocatechuic acid and catechin: solubilities at 25.6–142.7 °C (Srinivas et al. 2010), loaded as g per kg water. Chrysene: ambient value only (Miller et al. 1998, via Yabalak et al. 2023). The points can be fitted with Fit C.",
+      "ru": "Кристаллические вещества с измеренными данными. Антрацен: растворимость при комнатной температуре по Miller et al. (1998) и 10 мольных долей при 40–210 °C (Karásek et al. 2006). Галловая кислота, протокатеховая кислота и катехин: растворимости при 25,6–142,7 °C (Srinivas et al. 2010), загружаются в г на кг воды. Хризен: только значение при комнатной температуре (Miller et al. 1998, по Yabalak et al. 2023). Точки можно аппроксимировать кнопкой «Подогнать C».",
+      "tr": "Ölçülmüş verisi olan kristal çözünenler. Antrasen: Miller vd. (1998) ortam değeri ve 40–210 °C'de 10 mol kesri (Karásek vd. 2006). Gallik asit, protokateşuik asit ve kateşin: 25,6–142,7 °C'de çözünürlükler (Srinivas vd. 2010), kg su başına g olarak yüklenir. Krizen: yalnızca ortam değeri (Miller vd. 1998, Yabalak vd. 2023 üzerinden). Noktalar C'yi uydur ile uydurulabilir."
+    },
+    {
+      "en": "Used for the applicability notes: the correlations describe neutral solutes in pure water. Ionisable acids and bases, glycosides and sugars lie outside their basis.",
+      "ru": "Используется для замечаний о применимости: корреляции описывают нейтральные вещества в чистой воде. Ионизируемые кислоты и основания, гликозиды и сахара выходят за пределы данных, на которых они построены.",
+      "tr": "Uygulanabilirlik notları için kullanılır: korelasyonlar saf sudaki nötr çözünenleri tanımlar. İyonlaşabilen asitler ve bazlar, glikozitler ve şekerler bunların dayanağının dışındadır."
+    },
+    {
+      "en": "Solubility in water at the reference temperature T0, in the unit selected next to it.",
+      "ru": "Растворимость в воде при опорной температуре T0 в единицах, выбранных рядом.",
+      "tr": "T0 referans sıcaklığında sudaki çözünürlük, yanında seçilen birimde."
+    },
+    {
+      "en": "Molar mass of the solute: needed for solubilities in g/L and for the g/kg, g/L and S/F results.",
+      "ru": "Молярная масса вещества: нужна для растворимости в г/л и для результатов в г/кг, г/л и S/F.",
+      "tr": "Çözünenin molar kütlesi: g/L cinsinden çözünürlükler ve g/kg, g/L ve S/F sonuçları için gereklidir."
+    },
+    {
+      "en": "Miller et al. (1998), crystalline non-polar solids (PAHs; 298–498 K): ln x = (T0/T) ln x0 + C (T/T0 − 1)³, C = 15. Srinivas et al. (2010), phenolics (gallic acid, protocatechuic acid, catechin): ln x = (T0/T) ln x0 + C (1 − T0/T), C = 11. T in K. Neither constant applies to solutes that are liquid at T0 (see the solute state).",
+      "ru": "Miller et al. (1998), кристаллические неполярные вещества (ПАУ; 298–498 K): ln x = (T0/T) ln x0 + C (T/T0 − 1)³, C = 15. Srinivas et al. (2010), фенольные соединения (галловая кислота, протокатеховая кислота, катехин): ln x = (T0/T) ln x0 + C (1 − T0/T), C = 11. T в K. Ни одна из констант не применима к веществам, жидким при T0 (см. состояние вещества).",
+      "tr": "Miller vd. (1998), kristal apolar katılar (PAH'lar; 298–498 K): ln x = (T0/T) ln x0 + C (T/T0 − 1)³, C = 15. Srinivas vd. (2010), fenolikler (gallik asit, protokateşuik asit, kateşin): ln x = (T0/T) ln x0 + C (1 − T0/T), C = 11. T, K cinsindendir. Her iki sabit de T0'da sıvı olan çözünenlere uygulanmaz (çözünenin hâline bakın)."
+    },
+    {
+      "en": "Published value for crystalline solids: 15 (Miller) or 11 (Srinivas); 0 for a liquid solute. C = 11 suits gallic acid (fitted 11.1) but the Srinivas et al. (2010) data give 6.5 for protocatechuic acid and 12.9 for catechin, so expect up to 3-fold error for other phenolics. C is reset when the correlation or the solute state changes and replaced by the fitted value after a fit.",
+      "ru": "Опубликованное значение для кристаллических веществ: 15 (Миллер) или 11 (Сринивас); 0 для жидкого вещества. C = 11 подходит для галловой кислоты (подогнанное 11,1), но данные Srinivas et al. (2010) дают 6,5 для протокатеховой кислоты и 12,9 для катехина, поэтому для других фенольных соединений возможна ошибка до 3 раз. C сбрасывается при смене корреляции или состояния вещества и заменяется подогнанным значением после подгонки.",
+      "tr": "Kristal katılar için yayımlanmış değer: 15 (Miller) veya 11 (Srinivas); sıvı bir çözünen için 0. C = 11 gallik asit için uygundur (uydurulan 11,1), ancak Srinivas vd. (2010) verileri protokateşuik asit için 6,5 ve kateşin için 12,9 verir; bu nedenle diğer fenoliklerde 3 kata kadar hata beklenmelidir. C, korelasyon veya çözünenin hâli değiştiğinde sıfırlanır ve uydurmadan sonra uydurulan değerle değiştirilir."
+    },
+    {
+      "en": "Extractable amount of the solute in the raw material (mg/g = g/kg). Gives the solubility-limited minimum water-to-feed ratio S/F = content / solubility (kg water per kg feed). Leave empty to skip.",
+      "ru": "Извлекаемое количество вещества в сырье (мг/г = г/кг). Даёт ограниченное растворимостью минимальное отношение вода/сырьё S/F = содержание / растворимость (кг воды на кг сырья). Оставьте пустым, чтобы пропустить.",
+      "tr": "Hammaddedeki çözünenin ekstrakte edilebilir miktarı (mg/g = g/kg). Çözünürlükle sınırlı minimum su/besleme oranını verir: S/F = içerik / çözünürlük (kg besleme başına kg su). Atlamak için boş bırakın."
+    },
+    {
+      "en": "The ambient solubility is high (x0 > 0.01); the correlations were developed for sparingly soluble solutes.",
+      "ru": "Растворимость при комнатной температуре высока (x0 > 0,01); корреляции разработаны для малорастворимых веществ.",
+      "tr": "Ortam çözünürlüğü yüksektir (x0 > 0,01); korelasyonlar az çözünen maddeler için geliştirilmiştir."
+    },
+    {
+      "en": "The reference temperature T0 is far from 25 °C; the correlations were built from ambient-temperature solubilities.",
+      "ru": "Опорная температура T0 далека от 25 °C; корреляции построены по растворимостям при комнатной температуре.",
+      "tr": "T0 referans sıcaklığı 25 °C'den uzaktır; korelasyonlar ortam sıcaklığındaki çözünürlüklerden oluşturulmuştur."
+    },
+    {
+      "en": "Some temperatures lie above the range on which the correlation is based (Miller: 298-498 K; Srinivas: 298-416 K): the values there are extrapolations.",
+      "ru": "Некоторые температуры выше диапазона, на котором основана корреляция (Миллер: 298–498 K; Сринивас: 298–416 K): значения при них являются экстраполяцией.",
+      "tr": "Bazı sıcaklıklar korelasyonun dayandığı aralığın üzerindedir (Miller: 298-498 K; Srinivas: 298-416 K): buradaki değerler ekstrapolasyondur."
+    },
+    {
+      "en": "The Miller correlation was derived for crystalline non-polar solids (PAHs, carbazole); for phenolics consider the Srinivas form, fitted to gallic acid, protocatechuic acid and catechin.",
+      "ru": "Корреляция Миллера выведена для кристаллических неполярных веществ (ПАУ, карбазол); для фенольных соединений рассмотрите форму Сриниваса, подогнанную по галловой кислоте, протокатеховой кислоте и катехину.",
+      "tr": "Miller korelasyonu kristal apolar katılar (PAH'lar, karbazol) için türetilmiştir; fenolikler için gallik asit, protokateşuik asit ve kateşine uydurulmuş Srinivas formunu düşünün."
+    },
+    {
+      "en": "Ionisable solute: its solubility depends on pH and ionisation (pKa and pKw change with temperature), which the correlation ignores; it was derived for neutral solutes in pure water.",
+      "ru": "Ионизируемое вещество: его растворимость зависит от pH и ионизации (pKa и pKw меняются с температурой), что корреляция не учитывает; она выведена для нейтральных веществ в чистой воде.",
+      "tr": "İyonlaşabilen çözünen: çözünürlüğü pH'a ve iyonlaşmaya bağlıdır (pKa ve pKw sıcaklıkla değişir) ve korelasyon bunu dikkate almaz; korelasyon saf sudaki nötr çözünenler için türetilmiştir."
+    },
+    {
+      "en": "Sugars and glycosides are outside the basis of the correlation (very water-soluble, strongly hydrogen-bonding solutes): fit the constant C to measured solubilities instead.",
+      "ru": "Сахара и гликозиды выходят за пределы данных, на которых построена корреляция (очень хорошо растворимые в воде вещества с сильными водородными связями): вместо этого подгоните константу C по измеренным растворимостям.",
+      "tr": "Şekerler ve glikozitler korelasyonun dayanağının dışındadır (suda çok çözünen, güçlü hidrojen bağı yapan maddeler): bunun yerine C sabitini ölçülen çözünürlüklere uydurun."
+    },
+    {
+      "en": "The Srinivas form was fitted to three phenolics (gallic acid, protocatechuic acid, catechin); for non-polar crystalline solids use the Miller correlation (for solutes that are liquid at T0 choose the liquid solute state).",
+      "ru": "Форма Сриниваса подогнана по трём фенольным соединениям (галловая кислота, протокатеховая кислота, катехин); для неполярных кристаллических веществ используйте корреляцию Миллера (для веществ, жидких при T0, выберите жидкое состояние).",
+      "tr": "Srinivas formu üç fenoliğe (gallik asit, protokateşuik asit, kateşin) uydurulmuştur; apolar kristal katılar için Miller korelasyonunu kullanın (T0'da sıvı olan çözünenler için sıvı hâli seçin)."
+    },
+    {
+      "en": "The Srinivas basis includes two phenolic acids (gallic and protocatechuic acid) but ionisation is not modelled; other acids may deviate.",
+      "ru": "Данные формы Сриниваса включают две фенольные кислоты (галловую и протокатеховую), но ионизация не моделируется; другие кислоты могут отклоняться.",
+      "tr": "Srinivas dayanağı iki fenolik asit (gallik ve protokateşuik asit) içerir ancak iyonlaşma modellenmez; diğer asitler sapma gösterebilir."
+    },
+    {
+      "en": "below the reference temperature T0",
+      "ru": "ниже опорной температуры T0",
+      "tr": "T0 referans sıcaklığının altında"
+    },
+    {
+      "en": "extrapolated beyond the correlation's temperature basis",
+      "ru": "экстраполяция за пределы температурного диапазона корреляции",
+      "tr": "korelasyonun sıcaklık dayanağının ötesine ekstrapolasyon"
+    },
+    {
+      "en": "predicted mole fraction >= 1: correlation not valid (solute probably miscible)",
+      "ru": "расчётная мольная доля >= 1: корреляция неприменима (вещество, вероятно, смешивается с водой)",
+      "tr": "tahmin edilen mol kesri >= 1: korelasyon geçerli değil (çözünen muhtemelen karışabilir)"
+    },
+    {
+      "en": "high solubility (x > 0.1): g/L uses the dilute-solution approximation",
+      "ru": "высокая растворимость (x > 0,1): г/л рассчитаны в приближении разбавленного раствора",
+      "tr": "yüksek çözünürlük (x > 0,1): g/L seyreltik çözelti yaklaşımı ile hesaplanır"
+    },
+    {
+      "en": "water is not liquid at this temperature and pressure (no density)",
+      "ru": "при этой температуре и давлении вода не является жидкостью (нет плотности)",
+      "tr": "bu sıcaklık ve basınçta su sıvı değildir (yoğunluk yok)"
+    },
+    {
+      "en": "Min. S/F (kg/kg)",
+      "ru": "Мин. S/F (кг/кг)",
+      "tr": "Min. S/F (kg/kg)"
+    },
+    {
+      "en": "Laboratory-scale log of Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927: 100 → 174 °C in 9.04 min, 45 min at 174 °C, 174 → 100 °C in 61.87 min (linear segments built from the stated durations). Expected log R0 = 3.95 (hold alone: 3.83, as reported).",
+      "ru": "Лабораторный журнал температуры Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927: 100 → 174 °C за 9,04 мин, 45 мин при 174 °C, 174 → 100 °C за 61,87 мин (линейные участки, построенные по указанным длительностям). Ожидаемый log R0 = 3,95 (только выдержка: 3,83, как в статье).",
+      "tr": "Alonso-Riaño vd. (2023), Ind. Crops Prod. 191, 115927 laboratuvar ölçekli sıcaklık kaydı: 9,04 dk'da 100 → 174 °C, 174 °C'de 45 dk, 61,87 dk'da 174 → 100 °C (belirtilen sürelerden oluşturulan doğrusal bölümler). Beklenen log R0 = 3,95 (yalnızca bekletme: makalede bildirildiği gibi 3,83)."
+    },
+    {
+      "en": "Catechin",
+      "ru": "Катехин",
+      "tr": "Kateşin"
+    },
+    {
+      "en": "Solute state at T0",
+      "ru": "Состояние вещества при T0",
+      "tr": "T0'da çözünenin hâli"
+    },
+    {
+      "en": "Crystalline solid or liquid at the reference temperature. The published constants (Miller C = 15, Srinivas C = 11) were fitted to crystalline solids and over-predict liquid solutes (alkylbenzenes, terpenes, carvone, 1,8-cineole, eugenol ...) 25- to 100-fold at 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004). For a liquid solute C is set to 0; fit C to measured points where available.",
+      "ru": "Кристаллическое твёрдое вещество или жидкость при опорной температуре. Опубликованные константы (Miller C = 15, Srinivas C = 11) получены для кристаллических веществ и завышают растворимость жидких веществ (алкилбензолы, терпены, карвон, 1,8-цинеол, эвгенол ...) в 25–100 раз при 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004). Для жидкого вещества C принимается равной 0; при наличии измеренных точек подгоните C.",
+      "tr": "Referans sıcaklıkta kristal katı veya sıvı. Yayımlanmış sabitler (Miller C = 15, Srinivas C = 11) kristal katılara uydurulmuştur ve sıvı çözünenlerin (alkilbenzenler, terpenler, karvon, 1,8-sineol, öjenol ...) çözünürlüğünü 200 °C'de 25 ila 100 kat fazla tahmin eder (Miller & Hawthorne 2000; Mathis vd. 2004). Sıvı bir çözünen için C = 0 alınır; ölçülmüş noktalar varsa C'yi uydurun."
+    },
+    {
+      "en": "Solid (crystalline)",
+      "ru": "Твёрдое (кристаллическое)",
+      "tr": "Katı (kristal)"
+    },
+    {
+      "en": "Liquid",
+      "ru": "Жидкое",
+      "tr": "Sıvı"
+    },
+    {
+      "en": "g/L and mg/L are per litre of water at the temperature (IAPWS-95 density); g/kg water needs no density. Literature g/L values for hot water often refer to the volume of water at ambient temperature (Srinivas et al. 2010 report up to 2870 g/L): enter such data as g/kg water. Measured points use the same unit.",
+      "ru": "г/л и мг/л относятся к литру воды при данной температуре (плотность по IAPWS-95); для г/кг воды плотность не нужна. Литературные значения в г/л для горячей воды часто относятся к объёму воды при комнатной температуре (Srinivas et al. 2010 приводят до 2870 г/л): вводите такие данные как г/кг воды. Измеренные точки задаются в тех же единицах.",
+      "tr": "g/L ve mg/L, ilgili sıcaklıktaki litre su başınadır (IAPWS-95 yoğunluğu); g/kg su yoğunluk gerektirmez. Sıcak su için literatürdeki g/L değerleri çoğu zaman ortam sıcaklığındaki su hacmine göredir (Srinivas vd. 2010, 2870 g/L'ye kadar bildirir): bu tür verileri g/kg su olarak girin. Ölçülmüş noktalar aynı birimi kullanır."
+    },
+    {
+      "en": "Published parameters of the example",
+      "ru": "Опубликованные параметры примера",
+      "tr": "Örneğin yayımlanmış parametreleri"
+    },
+    {
+      "en": "published",
+      "ru": "опубликованное",
+      "tr": "yayımlanmış"
+    },
+    {
+      "en": "fitted",
+      "ru": "подогнанное",
+      "tr": "uydurulan"
+    },
+    {
+      "en": "Example profile: laboratory-scale subcritical water treatment of brewer's spent grain, Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927 (Sec. 3.2, Eq. 5 inputs): 100 → 174 °C in 9.04 min, 45 min at 174 °C, 174 → 100 °C in 61.87 min, linear segments built from the stated durations (Fig. 3 not digitised). Expected log R0 = 3.95; the hold alone gives the reported 3.83. The paper's three-stage value of 7.47 is not reproducible. No liquor pH is reported, so CS is not shown.",
+      "ru": "Пример профиля: обработка пивной дробины субкритической водой в лабораторном масштабе, Alonso-Riaño et al. (2023), Ind. Crops Prod. 191, 115927 (разд. 3.2, исходные данные ур. 5): 100 → 174 °C за 9,04 мин, 45 мин при 174 °C, 174 → 100 °C за 61,87 мин; линейные участки построены по указанным длительностям (рис. 3 не оцифрован). Ожидаемый log R0 = 3,95; одна выдержка даёт приведённое в статье значение 3,83. Трёхстадийное значение статьи 7,47 не воспроизводится. pH экстракта не приводится, поэтому CS не показывается.",
+      "tr": "Örnek profil: bira posasının laboratuvar ölçekli alt-kritik su işlemi, Alonso-Riaño vd. (2023), Ind. Crops Prod. 191, 115927 (Bölüm 3.2, Denklem 5 girdileri): 9,04 dk'da 100 → 174 °C, 174 °C'de 45 dk, 61,87 dk'da 174 → 100 °C; doğrusal bölümler belirtilen sürelerden oluşturulmuştur (Şekil 3 sayısallaştırılmadı). Beklenen log R0 = 3,95; yalnızca bekletme makalede bildirilen 3,83'ü verir. Makalenin üç aşamalı 7,47 değeri yeniden üretilemez. Ekstrakt pH'ı bildirilmediğinden CS gösterilmez."
+    },
+    {
+      "en": "Chrysene: ambient solubility x0 = 6.3e-10 at 25 °C (Miller et al. 1998, as tabulated by Yabalak et al. 2023, Table 1). No measured high-temperature table is available here, so no points are loaded.",
+      "ru": "Хризен: растворимость при комнатной температуре x0 = 6,3e-10 при 25 °C (Miller et al. 1998, по таблице 1 Yabalak et al. 2023). Измеренной таблицы для высоких температур здесь нет, поэтому точки не загружаются.",
+      "tr": "Krizen: 25 °C'de ortam çözünürlüğü x0 = 6,3e-10 (Miller vd. 1998, Yabalak vd. 2023, Tablo 1'deki gibi). Burada yüksek sıcaklık için ölçülmüş bir tablo bulunmadığından nokta yüklenmez."
+    },
+    {
+      "en": "Anthracene: x0 = 8.1e-9 at 25 °C (Miller et al. 1998, as tabulated by Yabalak et al. 2023) and 10 mole fractions measured at 40–210 °C and 3.9–7.7 MPa (Karásek, Planeta & Roth 2006, J. Chem. Eng. Data 51, 616–622; NIST ThermoML record). Fit C gives about 14.4 (published 15).",
+      "ru": "Антрацен: x0 = 8,1e-9 при 25 °C (Miller et al. 1998, по Yabalak et al. 2023) и 10 мольных долей, измеренных при 40–210 °C и 3,9–7,7 МПа (Karásek, Planeta & Roth 2006, J. Chem. Eng. Data 51, 616–622; запись NIST ThermoML). Подгонка C даёт около 14,4 (опубликовано 15).",
+      "tr": "Antrasen: 25 °C'de x0 = 8,1e-9 (Miller vd. 1998, Yabalak vd. 2023'teki gibi) ve 40–210 °C ile 3,9–7,7 MPa'da ölçülmüş 10 mol kesri (Karásek, Planeta & Roth 2006, J. Chem. Eng. Data 51, 616–622; NIST ThermoML kaydı). C uydurması yaklaşık 14,4 verir (yayımlanmış değer 15)."
+    },
+    {
+      "en": "Gallic acid: solubilities measured at 25.6–142.7 °C by Srinivas, King, Howard & Monrad (2010), J. Chem. Eng. Data 55, 3101–3108 (NIST ThermoML record), loaded as g per kg water. Fit C gives about 11.1 (published 11).",
+      "ru": "Галловая кислота: растворимости, измеренные при 25,6–142,7 °C Srinivas, King, Howard & Monrad (2010), J. Chem. Eng. Data 55, 3101–3108 (запись NIST ThermoML), загружены как г на кг воды. Подгонка C даёт около 11,1 (опубликовано 11).",
+      "tr": "Gallik asit: Srinivas, King, Howard & Monrad (2010), J. Chem. Eng. Data 55, 3101–3108 tarafından 25,6–142,7 °C'de ölçülen çözünürlükler (NIST ThermoML kaydı), kg su başına g olarak yüklendi. C uydurması yaklaşık 11,1 verir (yayımlanmış değer 11)."
+    },
+    {
+      "en": "Protocatechuic acid: solubilities measured at 25.6–142.7 °C by Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (NIST ThermoML record), loaded as g per kg water. Fit C gives about 6.5: the published C = 11 over-predicts this compound up to 3-fold.",
+      "ru": "Протокатеховая кислота: растворимости, измеренные при 25,6–142,7 °C Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (запись NIST ThermoML), загружены как г на кг воды. Подгонка C даёт около 6,5: опубликованное C = 11 завышает растворимость этого вещества до 3 раз.",
+      "tr": "Protokateşuik asit: Srinivas vd. (2010), J. Chem. Eng. Data 55, 3101–3108 tarafından 25,6–142,7 °C'de ölçülen çözünürlükler (NIST ThermoML kaydı), kg su başına g olarak yüklendi. C uydurması yaklaşık 6,5 verir: yayımlanmış C = 11 bu bileşiği 3 kata kadar fazla tahmin eder."
+    },
+    {
+      "en": "(+)-Catechin: solubilities measured at 25.6–142.7 °C by Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (NIST ThermoML record), loaded as g per kg water. Fit C gives about 12.9: the published C = 11 under-predicts this compound up to about 2.4-fold.",
+      "ru": "(+)-Катехин: растворимости, измеренные при 25,6–142,7 °C Srinivas et al. (2010), J. Chem. Eng. Data 55, 3101–3108 (запись NIST ThermoML), загружены как г на кг воды. Подгонка C даёт около 12,9: опубликованное C = 11 занижает растворимость этого вещества примерно до 2,4 раза.",
+      "tr": "(+)-Kateşin: Srinivas vd. (2010), J. Chem. Eng. Data 55, 3101–3108 tarafından 25,6–142,7 °C'de ölçülen çözünürlükler (NIST ThermoML kaydı), kg su başına g olarak yüklendi. C uydurması yaklaşık 12,9 verir: yayımlanmış C = 11 bu bileşiği yaklaşık 2,4 kata kadar düşük tahmin eder."
+    },
+    {
+      "en": "Duba (2015, Table 6.2) fitted Eq. 6.2 with F = 0.24 fixed and no degradation term (kd = 0, both set here). On these digitised curves the published 80 and 120 °C sets fit poorly (AARD about 16% and 12%, against the reported 1.2%) and the fit returns roughly their k1 values swapped; at 100 °C k1 and k2 are poorly identified. Do not read this example as a validation of Table 6.2.",
+      "ru": "Duba (2015, табл. 6.2) подгонял ур. 6.2 с фиксированной F = 0,24 и без члена деградации (kd = 0; оба значения заданы здесь). На этих оцифрованных кривых опубликованные наборы для 80 и 120 °C описывают данные плохо (AARD около 16% и 12% против заявленных 1,2%), а подгонка даёт примерно их значения k1, поменянные местами; при 100 °C k1 и k2 определяются плохо. Не рассматривайте этот пример как проверку табл. 6.2.",
+      "tr": "Duba (2015, Tablo 6.2), Denklem 6.2'yi F = 0,24 sabit ve bozunma terimi olmadan uydurmuştur (kd = 0; ikisi de burada ayarlandı). Bu sayısallaştırılmış eğrilerde 80 ve 120 °C için yayımlanmış setler verilere kötü uyar (bildirilen %1,2'ye karşı AARD yaklaşık %16 ve %12) ve uydurma yaklaşık olarak bunların k1 değerlerini yer değiştirmiş olarak verir; 100 °C'de k1 ve k2 iyi belirlenemez. Bu örneği Tablo 6.2'nin doğrulaması olarak yorumlamayın."
+    },
+    {
+      "en": "Duba (2015, Table 6.2) fitted Eq. 6.2 with F = 0.24 fixed and no degradation term (kd = 0, both set here). With these settings k2 agrees closely with the published values and k1 within about 20%.",
+      "ru": "Duba (2015, табл. 6.2) подгонял ур. 6.2 с фиксированной F = 0,24 и без члена деградации (kd = 0; оба значения заданы здесь). При этих настройках k2 близко совпадает с опубликованными значениями, а k1 — в пределах около 20%.",
+      "tr": "Duba (2015, Tablo 6.2), Denklem 6.2'yi F = 0,24 sabit ve bozunma terimi olmadan uydurmuştur (kd = 0; ikisi de burada ayarlandı). Bu ayarlarla k2 yayımlanmış değerlerle yakından, k1 ise yaklaşık %20 içinde uyuşur."
+    },
+    {
+      "en": "Published two-site parameters of the example, for comparison; the site labelling, model and fitting conditions of the source may differ from this fit.",
+      "ru": "Опубликованные параметры двухцентровой модели для примера, для сравнения; нумерация центров, модель и условия подгонки в источнике могут отличаться от этой подгонки.",
+      "tr": "Örneğin yayımlanmış iki bölgeli model parametreleri, karşılaştırma için; kaynaktaki bölge adlandırması, model ve uydurma koşulları bu uydurmadan farklı olabilir."
+    },
+    {
+      "en": "C = 11 is a compromise over three phenolics: fitted to the data of Srinivas et al. (2010) one compound at a time, gallic acid gives C = 11.1, protocatechuic acid 6.5 and catechin 12.9, so the prediction may be off by up to about 3-fold. Fit C to measured data where available.",
+      "ru": "C = 11 — компромисс для трёх фенольных соединений: при подгонке по данным Srinivas et al. (2010) для каждого вещества отдельно галловая кислота даёт C = 11,1, протокатеховая кислота 6,5, катехин 12,9, поэтому прогноз может отличаться примерно до 3 раз. При наличии измеренных данных подгоните C.",
+      "tr": "C = 11, üç fenolik için bir uzlaşmadır: Srinivas vd. (2010) verilerine her bileşik ayrı ayrı uydurulduğunda gallik asit C = 11,1, protokateşuik asit 6,5 ve kateşin 12,9 verir; bu nedenle tahmin yaklaşık 3 kata kadar sapabilir. Ölçülmüş veri varsa C'yi uydurun."
+    },
+    {
+      "en": "Solute liquid at T0 but C > 0: the published constants (Miller 15, Srinivas 11) were fitted to crystalline solids and over-predict liquid solutes by more than an order of magnitude at 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004); the liquids checked give C < 0 in the Miller form (alkylbenzenes: about -4). Use C = 0 or fit C to measured points.",
+      "ru": "Вещество жидкое при T0, но C > 0: опубликованные константы (Миллер 15, Сринивас 11) получены для кристаллических веществ и завышают растворимость жидких веществ более чем на порядок при 200 °C (Miller & Hawthorne 2000; Mathis et al. 2004); для проверенных жидкостей C < 0 в форме Миллера (алкилбензолы: около -4). Используйте C = 0 или подгоните C по измеренным точкам.",
+      "tr": "Çözünen T0'da sıvı ama C > 0: yayımlanmış sabitler (Miller 15, Srinivas 11) kristal katılara uydurulmuştur ve sıvı çözünenleri 200 °C'de bir mertebeden fazla yüksek tahmin eder (Miller & Hawthorne 2000; Mathis vd. 2004); denetlenen sıvılar Miller formunda C < 0 verir (alkilbenzenler: yaklaşık -4). C = 0 kullanın veya C'yi ölçülmüş noktalara uydurun."
+    },
+    {
+      "en": "Solute liquid at T0: the published constants were fitted to crystalline solids and over-predict liquid solutes (C = 15 by about 3-5 times at 100 °C and 25-100 times at 200 °C; Miller & Hawthorne 2000; Mathis et al. 2004). C = 0 is used, ln x = (T0/T) ln x0, which over-predicts measured alkylbenzene and flavour-compound data by up to a factor of about 3.6 (4.9 for tetraethyltin) up to 200 °C; fit C to measured points where available (alkylbenzenes: C of about -4).",
+      "ru": "Вещество жидкое при T0: опубликованные константы получены для кристаллических веществ и завышают растворимость жидких веществ (C = 15 — примерно в 3–5 раз при 100 °C и в 25–100 раз при 200 °C; Miller & Hawthorne 2000; Mathis et al. 2004). Используется C = 0, ln x = (T0/T) ln x0; это завышает измеренные данные для алкилбензолов и ароматических веществ максимум примерно в 3,6 раза (4,9 для тетраэтилолова) до 200 °C; при наличии измеренных точек подгоните C (алкилбензолы: C около -4).",
+      "tr": "Çözünen T0'da sıvı: yayımlanmış sabitler kristal katılara uydurulmuştur ve sıvı çözünenleri yüksek tahmin eder (C = 15, 100 °C'de yaklaşık 3-5 kat, 200 °C'de 25-100 kat; Miller & Hawthorne 2000; Mathis vd. 2004). C = 0 kullanılır, ln x = (T0/T) ln x0; bu, ölçülmüş alkilbenzen ve aroma bileşiği verilerini 200 °C'ye kadar en fazla yaklaşık 3,6 kat (tetraetilkalay için 4,9) yüksek tahmin eder; ölçülmüş nokta varsa C'yi uydurun (alkilbenzenler: C yaklaşık -4)."
+    },
+    {
+      "en": "Some temperatures lie above 473 K, the upper limit of the liquid-solute data against which the estimate was checked (Miller & Hawthorne 2000; Mathis et al. 2004): the values there are extrapolations.",
+      "ru": "Некоторые температуры выше 473 K — верхней границы данных для жидких веществ, по которым проверена оценка (Miller & Hawthorne 2000; Mathis et al. 2004): значения там являются экстраполяцией.",
+      "tr": "Bazı sıcaklıklar, tahminin denetlendiği sıvı çözünen verilerinin üst sınırı olan 473 K'nin üzerindedir (Miller & Hawthorne 2000; Mathis vd. 2004): oradaki değerler ekstrapolasyondur."
     }
   ]
 }

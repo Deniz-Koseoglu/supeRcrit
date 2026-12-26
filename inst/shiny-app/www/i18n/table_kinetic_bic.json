@@ -479,6 +479,36 @@
       "en": "percent dry weight",
       "ru": "процент сухой массы",
       "tr": "kuru ağırlık yüzdesi"
+    },
+    {
+      "en": "Mass of insoluble material (kg)",
+      "ru": "Масса нерастворимого материала (кг)",
+      "tr": "Çözünmeyen madde kütlesi (kg)"
+    },
+    {
+      "en": "Product of kf and a0 (1/s)",
+      "ru": "Произведение kf и a0 (1/с)",
+      "tr": "kf ve a0'ın çarpımı (1/s)"
+    },
+    {
+      "en": "Solid phase mass transfer coefficient (m/s)",
+      "ru": "Коэффициент массопереноса в твердой фазе (м/с)",
+      "tr": "Katı faz kütle transfer katsayısı (m/s)"
+    },
+    {
+      "en": "Product of ks and as (1/s; simplified model, Sovova 2005 Eq. 57)",
+      "ru": "Произведение ks и as (1/с; упрощённая модель, Sovova 2005, ур. 57)",
+      "tr": "ks ve as'ın çarpımı (1/s; basitleştirilmiş model, Sovova 2005 Denk. 57)"
+    },
+    {
+      "en": "Product of ks and a0 (1/s; complete model = Sovova 1994, Sovova 2005 Eq. 58)",
+      "ru": "Произведение ks и a0 (1/с; полная модель = Sovova 1994, Sovova 2005, ур. 58)",
+      "tr": "ks ve a0'ın çarpımı (1/s; tam model = Sovova 1994, Sovova 2005 Denk. 58)"
+    },
+    {
+      "en": "ksa0 x (1 - r): complete-model equivalent of ks*as (1/s)",
+      "ru": "ksa0 x (1 - r): эквивалент ks*as для полной модели (1/с)",
+      "tr": "ksa0 x (1 - r): tam modelin ks*as eşdeğeri (1/s)"
     }
   ]
 }

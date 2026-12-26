@@ -220,8 +220,119 @@ test_that("Cost Analysis: a unit change converts the shown values; the report ho
 })
 
 
+# SWE example of the Cost Analysis module (Todd & Baroutian 2017, J. Clean. Prod. 158:349-358): the loader reads
+# extdata/examples/com_swe_todd2017.json (found next to the app directory in the source tree and when installed)
+um_swe_example <- function() file.path(dirname(shiny_app_dir), "extdata", "examples", "com_swe_todd2017.json")
+
+test_that("Cost Analysis: Load SWE example sets the Todd & Baroutian (2017) case; Calculate gives NZ$89.6/kg", {
+  skip_if_not(file.exists(um_swe_example()), "com_swe_todd2017.json not found")
+  v <- jsonlite::read_json(um_swe_example(), simplifyVector = TRUE)$inputs
+  um_com_run(BAR_C, function(session) {
+    session$setInputs(input_type = "csv", comode = "sfe", pres = 300, temp = 40, flow = 3000, load = 9, volex = 30,
+                      single_time = 180, single_yield = 7, recp = 60, rect = 10, sept = 55)
+  }, function(session, e, output) {
+    assign("swe_example_path", um_swe_example, envir = e)
+    session$setInputs(load_example_swe = 1)
+    expect_identical(um_sent(session, "comode"), "swe")
+    expect_identical(um_sent(session, "input_type"), "single")
+    expect_equal(um_sent_num(session, "pres"), 100); expect_equal(um_sent_num(session, "temp"), 125)
+    expect_equal(um_sent_num(session, "flow"), 336700); expect_equal(um_sent_num(session, "pr_sale_single"), 100)
+    expect_true(shiny::isolate(e$main_flow_mass()))
+    expect_identical(um_sent(session, "currency"), "other"); expect_identical(um_sent(session, "currency_other"), "NZD")
+    # the SWE energy panel is computed at once (pumps 80 %, natural gas, no heat recovery, no water removal)
+    en <- shiny::isolate(e$fin_state$swe_energy)
+    expect_false(is.null(en))
+    q <- en$duties$thermal_kWh[en$duties$unit == "Water heater"] * 3.6 / en$inputs$extract_kg
+    expect_equal(q, 348.36, tolerance = 1e-3)                                   # Table 5: 355.0 MJ/kg
+    expect_identical(en$inputs$heat_source, "natural_gas"); expect_equal(en$inputs$hx_eff, 0)
+    expect_equal(um_sent_num(session, "sw_hx_eff"), 0); expect_identical(um_sent(session, "sw_evap"), "none")
+    # the client echoes the values back; Calculate in SWE mode
+    session$setInputs(input_type = "single", comode = "swe", single_time = v$single_time, single_yield = v$single_yield,
+                      response_unit_single = "percent", dilfac_single = 1, pr_sale_single = v$pr_sale,
+                      volex = v$volex, load = v$load, pres = v$pres, temp = v$temp, flow = v$flow, extime = v$extime,
+                      csol_flow = 0, bh = v$bh, id = v$id, pr_mat = v$pr_mat, pr_msol = v$pr_msol, pr_csol = 0,
+                      pw_main = v$pw_main, pr_kwh = v$pr_kwh, pw_dry = 0, pw_com = 0, pw_evap = 0, cap_dry = 1,
+                      cap_com = 1, cap_evap = 1, oper = v$oper, whr = v$whr, shifts = v$shifts, wage = v$wage,
+                      wdays = v$wdays, capex = v$capex, maint = 0, other = 0, depr = v$depr, taxrate = v$taxrate,
+                      use_coefs = TRUE, currency = "other", currency_other = "NZD")
+    session$setInputs(calculate = 1)
+    r <- e$results$com_result
+    expect_false(is.null(r))
+    expect_identical(e$results$calc_args$comode, "swe")
+    expect_equal(r$simple_output$SC_per_kg, 89.6, tolerance = 1e-3)
+    expect_equal(r$simple_output$monthly_cycles, 660)
+    expect_equal(um_sent_num(session, "pres"), 100)                             # the SWE guard did not fire
+    # after Calculate the SWE panel is filled from the process inputs (same plant)
+    expect_equal(um_sent_num(session, "sw_flow"), 20202)
+    expect_equal(um_sent_num(session, "sw_extract"), 12.6263, tolerance = 1e-4)
+    expect_true(nchar(paste(as.character(output$sw_kpis$html), collapse = "")) > 100)
+    # multiple-effect evaporator with TVR, steam below 100 degC
+    session$setInputs(sw_temp = 125, sw_pres = 100, sw_inlet_temp = 20, sw_flow = 20202, sw_time = 30, sw_load = 505.05,
+                      sw_extract = 12.626, sw_hx_eff = 70, sw_cool_temp = 40, sw_eff_pump = 80, sw_eff_motor = 92,
+                      sw_heat = "natural_gas", sw_boiler_eff = 80, sw_ro = FALSE, sw_evap = "tvr", sw_effects = 3,
+                      sw_economy = 0.85, sw_tvr_gain = 2, sw_steam_temp = 80, sw_evap_conc = 40, sw_dryer = "spray",
+                      sw_moist = 5, sw_grid = "EU")
+    session$setInputs(sw_run = 1)
+    en2 <- shiny::isolate(e$fin_state$swe_energy)
+    expect_true("Multiple-effect evaporator with TVR" %in% en2$duties$unit)
+    expect_equal(en2$inputs$steam_economy, 5.1)
+    expect_equal(en2$inputs$steam_temp, 80)
+    um_expect_report(session, "com_analysis")
+    # heat pump: COP = 50 % of the Carnot COP of each duty; a fixed COP above the Carnot limit is flagged
+    session$setInputs(sw_heat = "heat_pump", sw_hp_eta = 50, sw_hp_src = 20, sw_hp_cop = NA, sw_spray_air = 200, sw_run = 2)
+    en3 <- shiny::isolate(e$fin_state$swe_energy)
+    expect_equal(en3$heat_pump$cop[en3$heat_pump$unit == "Water heater"], 0.5 * (125 + 273.15) / 105)
+    expect_true(any(grepl("supply limit", en3$warnings)))                       # spray-dryer air at 200 degC
+    expect_match(paste(as.character(output$sw_hp_note$html), collapse = ""), "Carnot COP 3.79", fixed = TRUE)
+    session$setInputs(sw_hp_cop = 5, sw_run = 3)
+    expect_match(paste(as.character(output$sw_hp_note$html), collapse = ""), "Carnot limit")
+    expect_true(any(grepl("Carnot limit", shiny::isolate(e$fin_state$swe_energy)$warnings)))
+    # global sensitivity: odd Morris levels are rounded up to even
+    session$setInputs(gsa_levels = 5)
+    expect_equal(um_sent_num(session, "gsa_levels"), 6)
+    expect_equal(shiny::isolate(e$gsa_setup())$levels, 6L)
+  })
+})
+
+test_that("Cost Analysis: switching to SWE above 220 bar sets the SWE pressure / temperature (bar and psi / degF)", {
+  um_com_run(BAR_C, function(session) {
+    session$setInputs(input_type = "single", comode = "sfe", pres = 300, temp = 40)
+  }, function(session, e, output) {
+    session$setInputs(comode = "swe")
+    expect_equal(um_sent_num(session, "pres"), 50); expect_equal(um_sent_num(session, "temp"), 150)
+  })
+  um_com_run(BAR_C, function(session) {
+    session$setInputs(input_type = "single", comode = "sfe", pres = 100, temp = 150)
+  }, function(session, e, output) {
+    session$setInputs(comode = "swe")
+    expect_null(um_sent(session, "pres"))                                       # SWE-compatible: left as entered
+  })
+  um_com_run(PSI_F, function(session) {
+    session$setInputs(input_type = "single", comode = "sfe", pres = um_com_P(300), temp = um_com_T(40))
+  }, function(session, e, output) {
+    session$setInputs(comode = "swe")
+    expect_equal(um_sent_num(session, "pres"), signif(um_com_P(50), 6)); expect_equal(um_sent_num(session, "temp"), 302)
+  })
+})
+
+test_that("Cost Analysis: Load SWE example with psi / degF shows converted inputs; internal values unchanged", {
+  skip_if_not(file.exists(um_swe_example()), "com_swe_todd2017.json not found")
+  um_com_run(PSI_F, function(session) {
+    session$setInputs(input_type = "single", comode = "swe", pres = um_com_P(50), temp = 302)
+  }, function(session, e, output) {
+    assign("swe_example_path", um_swe_example, envir = e)
+    session$setInputs(load_example_swe = 1)
+    expect_equal(um_sent_num(session, "pres"), signif(um_com_P(100), 6))
+    expect_equal(um_sent_num(session, "temp"), 257)
+    expect_equal(um_sent_num(session, "sw_temp"), 257); expect_equal(um_sent_num(session, "sw_inlet_temp"), 68)
+    en <- shiny::isolate(e$fin_state$swe_energy)
+    expect_equal(en$inputs$ext_temp, 125); expect_equal(en$inputs$ext_pres, 100)
+  })
+})
+
+
 # ---- Two-Site Desorption (kinetic_tws) -------------------------------------------------------------------------
-# Defaults: 15 bar / 100 degC (subcritical water); volumetric flow (mL/min), so ktsmod() uses P and T for the
+# Defaults: 100 bar / 100 degC (subcritical water, Duba 2015 example); volumetric flow (mL/min), so ktsmod() uses P and T for the
 # water density and a wrong pressure / temperature changes the fit.
 tws_fit_inputs <- function(session, pres, temp) {
   session$setInputs(input_type = "csv", oec_x_var = "Time_min", oec_y_var = "Yield_100C", use_solvent = FALSE,
@@ -233,7 +344,7 @@ tws_fit_inputs <- function(session, pres, temp) {
 tws_direct_fit <- function() {
   oec <- utils::read.csv(system.file("extdata", "examples", "gui-kinetic_tws_oec-1.csv", package = "supeRcrit"))
   supeRcrit::ktsmod(oec = oec, oec_vars = c(x = "Time_min", y = "Yield_100C"),
-                    pars = c(pres = 15, temp = 100, m_in = 2, c0 = 77, flow = 2, f = NA),
+                    pars = c(pres = 15, temp = 100, m_in = 2, c0 = 77, flow = 2, f = 0.24),   # Load Example fixes F = 0.24 (Duba 2015)
                     units = c(flow = "mL/min", resp = "permille"), opt_est = c(k1 = 0.1, k2 = 0.1, f = 0.24),
                     plot_units = c(x = "q", y = "abs"), flowpar = c(NA, NA), ro_h2o = NULL, tmax = NA, qmax = NA,
                     cumulative = TRUE, mass_flow = FALSE, draw = FALSE, optmet = "nlopt", k1_0 = 0.1, k2_0 = 0.1, nfits = 1L)
@@ -248,16 +359,21 @@ test_that("kinetic_tws: default units give the same fit as before (and as a dire
       e <- env$.cap$tws
       session$flushReact()
       h <- output$pres_ui$html
-      expect_match(h, "Pressure (bar)", fixed = TRUE); expect_match(h, 'value="15"', fixed = TRUE)
+      expect_match(h, "Pressure (bar)", fixed = TRUE); expect_match(h, 'value="100"', fixed = TRUE)
       expect_match(output$temp_ui$html, "(°C)", fixed = TRUE)
-      expect_match(output$flowpar_pres_ui$html, "(15 bar)", fixed = TRUE)
+      expect_match(output$flowpar_pres_ui$html, "(100 bar)", fixed = TRUE)
       expect_false(shiny::isolate(get("kinetic_tws", envir = session$userData$report_hooks)$available()))
       tws_fit_inputs(session, 15, 100)
+      # Load Example (Duba 2015): 100 bar, bed volume 100 mL, porosity cleared (0.4 assumed)
+      expect_equal(um_sent_num(session, "pres"), 100); expect_equal(um_sent_num(session, "bed_vol"), 100)
+      expect_identical(um_sent(session, "bed_porosity"), "NA")
       session$setInputs(calculate = 1)
       fit <- e$full_model_result()
       expect_false(is.null(fit))
       expect_equal(unname(fit$input[["pres"]]), 15); expect_equal(unname(fit$input[["temp"]]), 100)
       expect_equal(fit$tws$mod_pars, ref$tws$mod_pars)
+      session$setInputs(bed_vol = 100, bed_porosity = NA)
+      expect_equal(e$tws_residence()$tau, 20, tolerance = 1e-9); expect_true(e$tws_residence()$eps_assumed)
       # the Model Validity text (Predictions tab) is unchanged
       e$prediction_results$description_text <- "x"; session$flushReact()
       h <- output$prediction_description$html
@@ -279,7 +395,7 @@ test_that("kinetic_tws: psi / degF inputs reach ktsmod() as bar / degC; outputs 
       session$flushReact()
       # renderUI inputs: converted default values, relabelled
       h <- output$pres_ui$html
-      expect_match(h, "Pressure (psi)", fixed = TRUE); expect_match(h, 'value="217.557"', fixed = TRUE)
+      expect_match(h, "Pressure (psi)", fixed = TRUE); expect_match(h, 'value="1450.38"', fixed = TRUE)
       h <- output$temp_ui$html
       expect_match(h, "Temperature (°F)", fixed = TRUE); expect_match(h, 'value="212"', fixed = TRUE)
       expect_match(output$flowpar_pres_ui$html, "Flow Meas. Pressure (psi)", fixed = TRUE)
@@ -291,9 +407,11 @@ test_that("kinetic_tws: psi / degF inputs reach ktsmod() as bar / degC; outputs 
       expect_equal(unname(fit$input[["pres"]]), 15, tolerance = 1e-12)
       expect_equal(unname(fit$input[["temp"]]), 100, tolerance = 1e-12)
       expect_equal(fit$tws$mod_pars[c("k1", "k2", "f")], ref$tws$mod_pars[c("k1", "k2", "f")], tolerance = 1e-8)
-      # the untouched (rounded) display value 217.557 psi reads back as exactly 15 bar
-      session$setInputs(pres = 217.557, calculate = 2)
-      expect_identical(unname(e$full_model_result()$input[["pres"]]), 15)
+      # Load Example set the pressure of the Duba example, 100 bar, shown as 1450.38 psi: the untouched (rounded)
+      # display value reads back as exactly 100 bar
+      expect_equal(um_sent_num(session, "pres"), 1450.38)
+      session$setInputs(pres = 1450.38, calculate = 2)
+      expect_identical(unname(e$full_model_result()$input[["pres"]]), 100)
       # a typed 217.56 psi is 15.0002 bar
       session$setInputs(pres = 217.56, calculate = 3)
       expect_equal(unname(e$full_model_result()$input[["pres"]]), 15, tolerance = 1e-4)
@@ -314,8 +432,30 @@ test_that("kinetic_tws: psi / degF inputs reach ktsmod() as bar / degC; outputs 
       um_expect_report(session, "kinetic_tws")
       # programmatic update with an internal value (Reset) is shown in psi
       session$setInputs(reset = 1)
-      expect_equal(um_sent_num(session, "pres"), 217.557)
+      expect_equal(um_sent_num(session, "pres"), 1450.38)
       expect_equal(um_sent_num(session, "temp"), 212)
+    })))
+})
+
+test_that("kinetic_tws: flow-measurement P / T typed in psi / degF are read in those units", {
+  env <- um_env("kinetic_tws")
+  defs <- um_defaults()$kinetic_tws
+  utils::capture.output(suppressWarnings(shiny::testServer(
+    um_module(env, "kinetic_tws_server", "tws", defs, units = PSI_F), args = list(id = "kinetic_tws"), {
+      e <- env$.cap$tws
+      session$flushReact()
+      tws_fit_inputs(session, 1450.38, 212)   # Load Example: 100 bar = 1450.38 psi; 100 degC = 212 degF
+      # Flow measured at 25 degC (77 degF) and 100 bar: the newly shown (empty) inputs read typed values in psi / degF
+      session$setInputs(toggle_flowpar_temp = 1, toggle_flowpar_pres = 1)
+      expect_match(output$flowpar_temp_ui$html, "Flow Meas. Temp. (\u00B0F)", fixed = TRUE)
+      expect_match(output$flowpar_pres_ui$html, "Flow Meas. Pressure (psi)", fixed = TRUE)
+      session$setInputs(flowpar_temp = 77, flowpar_pres = 1450.38, bed_vol = 100, bed_porosity = NA, calculate = 1)
+      expect_equal(e$.tws_pt("flowpar_temp"), 25, tolerance = 1e-12)
+      expect_equal(e$.tws_pt("flowpar_pres"), 100, tolerance = 1e-5)   # 1450.38 psi = 100.0002 bar
+      # residence time of the help's example: 20 min x rho(100 degC) / rho(25 degC) = 19.2 min
+      tau <- 20 * supeRcrit::h2o_dens(temp = 100, pres = 100) / supeRcrit::h2o_dens(temp = 25, pres = 100)
+      expect_equal(e$tws_residence()$tau, tau, tolerance = 1e-5)
+      expect_equal(round(e$tws_residence()$tau, 1), 19.2)
     })))
 })
 
@@ -326,7 +466,7 @@ test_that("kinetic_tws: changing the unit preference converts the shown values a
     um_module(env, "kinetic_tws_server", "tws", defs, units = BAR_C), args = list(id = "kinetic_tws"), {
       e <- env$.cap$tws
       session$flushReact()
-      expect_match(output$pres_ui$html, 'value="15"', fixed = TRUE)
+      expect_match(output$pres_ui$html, 'value="100"', fixed = TRUE)
       tws_fit_inputs(session, 15, 100)
       session$setInputs(calculate = 1)
       k_bar <- e$full_model_result()$tws$mod_pars

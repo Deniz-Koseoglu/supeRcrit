@@ -156,7 +156,8 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
 
   # ---- Example / reset ----------------------------------------------------------------------------------
   # Dimic et al. (2021) cherry-seed oil: 130 g in a 37 mm x 120 mm vessel, 0.4 kg/h CO2, 350 bar / 70 °C.
-  observeEvent(input$load_example, {
+  # The bed porosity 0.5 is the dataset's value; no particle or solid density is given for this example.
+  load_dimic <- function() {
     ex <- supeRcrit::sfex[["dimic"]][["data"]]
     updateRadioButtons(session, "lab_geom", selected = "V")
     updateNumericInput(session, "lab_V", value = round(pi * 0.037^2 / 4 * 0.12 * 1000, 4))
@@ -167,6 +168,7 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
     updateNumericInput(session, "lab_dp_mm", value = 1)
     updateNumericInput(session, "lab_porosity", value = 0.5)
     updateNumericInput(session, "lab_particle_density", value = NA)
+    updateNumericInput(session, "lab_solid_density", value = NA)
     updateSelectInput(session, "lab_flow_unit", selected = "kg/h")
     updateNumericInput(session, "lab_flow", value = 0.4)
     updateNumericInput(session, "lab_time", value = 240)
@@ -183,10 +185,48 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
     updateNumericInput(session, "target_time", value = NA)
     set_curve(data.frame(time = ex$time_min, yield = ex$yield_percent), src = "(Dimic et al. 2021)")
     showNotification(tr("Example data loaded successfully!"), type = "message")
-  })
+  }
+  # Prado et al. (2012) J. Food Eng. 109, 249, Table 1: grape seed, lab 290 mL vessel (280 g at a bed density of
+  # 966 kg/m3, Hb/db 2.31 -> D = (4 V / (pi H/D))^(1/3) = 0.0543 m, H = 0.1254 m; 0.128e-3 kg/s CO2 = 0.4608 kg/h;
+  # S/F 8.4 reached in 300 min) -> pilot 5.15 L vessel (4.677 kg at 908 kg/m3, Hb/db 5.94); dp 0.779 mm, true
+  # density 1408 kg/m3 (He pycnometry), 313 K / 35 MPa. The constant-S/F criterion should give the published pilot
+  # flow 2.14e-3 kg/s = 7.70 kg/h. The paper's extraction curves are figure-only, so no curve is loaded.
+  load_prado <- function() {
+    updateRadioButtons(session, "lab_geom", selected = "V")
+    updateNumericInput(session, "lab_V", value = 0.29)
+    updateNumericInput(session, "lab_D", value = 0.0543)
+    updateNumericInput(session, "lab_H", value = 0.1254)
+    updateNumericInput(session, "lab_mass", value = 0.28)
+    updateNumericInput(session, "lab_bed_density", value = 966)
+    updateNumericInput(session, "lab_dp_mm", value = 0.779)
+    updateNumericInput(session, "lab_porosity", value = NA)
+    updateNumericInput(session, "lab_particle_density", value = NA)
+    updateNumericInput(session, "lab_solid_density", value = 1408)
+    updateSelectInput(session, "lab_flow_unit", selected = "kg/h")
+    updateNumericInput(session, "lab_flow", value = 0.4608)
+    updateNumericInput(session, "lab_time", value = 300)
+    kin_u_update(session, ust, "pres", "P", 350)
+    kin_u_update(session, ust, "temp", "T", 40)
+    updateNumericInput(session, "etoh_pct", value = 0)
+    updateRadioButtons(session, "tgt_geom", selected = "V")
+    updateNumericInput(session, "tgt_V", value = 5.15)
+    updateNumericInput(session, "tgt_HD", value = 5.94)
+    updateNumericInput(session, "n_vessels", value = 1)
+    updateNumericInput(session, "tgt_mass", value = 4.677)
+    updateNumericInput(session, "tgt_bed_density", value = 908)
+    updateNumericInput(session, "pump_max", value = NA)
+    updateNumericInput(session, "target_time", value = NA)
+    updateRadioButtons(session, "criterion", selected = "sf")
+    set_curve(NULL)
+    showNotification(tr("Example: grape-seed scale-up of Prado et al. (2012), Table 1, from a 290 mL laboratory vessel to a 5.15 L pilot vessel at 35 MPa and 40 °C. With the constant S/F criterion the plant CO₂ flow should match the published 7.70 kg/h. The paper gives no tabulated extraction curve."),
+                     type = "message", duration = 12)
+  }
+  observeEvent(input$load_example, load_dimic())
+  observeEvent(input$example_dimic, load_dimic())
+  observeEvent(input$example_prado, load_prado())
   observeEvent(input$reset, {
     for (k in c("lab_V", "lab_D", "lab_H", "lab_mass", "lab_bed_density", "lab_dp_mm", "lab_porosity",
-                "lab_particle_density", "lab_flow", "lab_time", "pres", "temp", "etoh_pct", "tgt_V", "tgt_HD",
+                "lab_particle_density", "lab_solid_density", "lab_flow", "lab_time", "pres", "temp", "etoh_pct", "tgt_V", "tgt_HD",
                 "tgt_D", "tgt_H", "n_vessels", "tgt_mass", "tgt_bed_density", "pump_max", "target_time", "D12", "solubility")) {
       if (k %in% c("pres", "temp")) kin_u_update(session, ust, k, if (k == "pres") "P" else "T", dflt(k))
       else updateNumericInput(session, k, value = dflt(k))
@@ -197,6 +237,8 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
     updateSelectInput(session, "lab_flow_unit", selected = dflt("lab_flow_unit", "kg/h"))
     updateSelectInput(session, "mt_method", selected = dflt("mt_method", "wakao_kaguei"))
     updateTextInput(session, "solute_formula", value = dflt("solute_formula", "C57H104O6"))
+    updateNumericInput(session, "sphericity", value = dflt("sphericity", 1))
+    updateRadioButtons(session, "flow_dir", selected = dflt("flow_dir", "down"))
     set_curve(NULL); rv$res <- NULL
     showNotification(tr("Inputs reset to defaults."), type = "message")
   })
@@ -207,7 +249,8 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
     lab <- list(D = .ksu_pos(input$lab_D), mass = .ksu_pos(input$lab_mass),
                 bed_density = .ksu_pos(input$lab_bed_density), dp = .ksu_pos(input$lab_dp_mm) / 1000,
                 time = .ksu_pos(input$lab_time), porosity = .ksu_pos(input$lab_porosity),
-                particle_density = .ksu_pos(input$lab_particle_density))
+                particle_density = .ksu_pos(input$lab_particle_density),
+                solid_density = .ksu_pos(input$lab_solid_density))
     if (identical(geom, "V")) lab$V <- .ksu_pos(input$lab_V) else lab$H <- .ksu_pos(input$lab_H)
     fl <- .ksu_pos(input$lab_flow)
     lab$flow <- if (identical(input$lab_flow_unit, "g/min")) fl * 60 / 1000 else fl
@@ -236,7 +279,10 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
     if (!is.finite(pres) || !is.finite(temp)) stop(tr("Enter the extraction pressure and temperature."))
     etoh <- .ksu_num(input$etoh_pct); etoh <- if (is.finite(etoh)) etoh / 100 else 0
     if (etoh < 0 || etoh > 0.5) stop(tr("The ethanol fraction must lie between 0 and 50%."))
+    sph <- .ksu_num(input$sphericity); if (!is.finite(sph)) sph <- 1
+    if (sph <= 0 || sph > 1) stop(tr("The particle sphericity must lie between 0 and 1."))
     list(lab = lab, target = tgt, pres = pres, temp = temp, etoh = etoh,
+         sphericity = sph, direction = if (identical(input$flow_dir, "up")) "up" else "down",
          criterion = input$criterion %||% "sf", pump = .ksu_pos(input$pump_max), ttime = .ksu_pos(input$target_time),
          D12_in = .ksu_pos(input$D12), formula = trimws(input$solute_formula %||% ""),
          mt_method = input$mt_method %||% "wakao_kaguei", solubility = .ksu_pos(input$solubility),
@@ -257,7 +303,8 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
     if (!is.finite(D12)) { D12 <- 1e-8; D12_src <- tr("default value") }
     su <- muffle(.ksu_pkg("sfe_scaleup")(a$lab, a$target, criterion = a$criterion, temp = a$temp, pres = a$pres,
       etoh_frac = a$etoh, curve = a$curve, pump_max = if (is.finite(a$pump)) a$pump else NULL,
-      target_time = if (is.finite(a$ttime)) a$ttime else NULL, D12 = D12, mt_method = a$mt_method))
+      target_time = if (is.finite(a$ttime)) a$ttime else NULL, D12 = D12, mt_method = a$mt_method,
+      sphericity = a$sphericity, direction = a$direction))
     sm <- su$summary
     # Mass transfer, lab vs plant (chosen criterion), all correlations
     meths <- c("tan_liou", "wakao_kaguei", "puiggene", "king", "wilson_geankoplis", if (is.finite(a$solubility)) "mixed")
@@ -307,11 +354,25 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
       c("u_ratio", tr("Velocity ratio vs lab")), c("kf_ratio", tr("kf ratio vs lab")),
       c("flow_ratio", tr("Total flow ratio vs lab")), c("pump_ok", tr("Pump sufficient")),
       c("time_at_pump_min", tr("Time at max. pump flow (min)")))
+    # Total porosity (from the solid density; it sets the residence time): shown only when it is known
+    if ("porosity_total" %in% names(sm) && any(is.finite(sm$porosity_total)))
+      rows <- append(rows, list(c("porosity_total", tr("Total porosity (bed + particle pores)"))), after = 9)
+    # Bed hydraulics (per vessel; pressures in the displayed unit). Older results without these columns skip them.
+    if ("dP_bar" %in% names(sm)) {
+      up <- identical(r$args$direction, "up")
+      rows <- c(rows, list(
+        c("dP_bar", kin_u_relabel(tr("Pressure drop (bar)")), "P"),
+        c("dPdL_bar_m", if (kin_u_is_default()) tr("Pressure gradient (bar/m)") else paste0(tr("Pressure gradient"), " (", u_lab("P"), "/m)"), "P"),
+        c("drho_pct", tr("Density drop across the bed (%)")),
+        c("lift_ratio", if (up) tr("Drag / bed weight (lift at 1)") else tr("Drag / bed weight (compaction load)"))),
+        if (up) list(c("flow_lift_kg_h", tr("Bed-lift flow per vessel (kg/h)"))))
+    }
     cols <- vapply(seq_len(nrow(sm)), function(i) crit_label(sm$criterion[i]), "")
     out <- data.frame(q = vapply(rows, `[`, "", 2), stringsAsFactors = FALSE)
     for (i in seq_len(nrow(sm))) {
       out[[cols[i]]] <- vapply(rows, function(rw) {
         v <- sm[[rw[1]]][i]
+        if (length(rw) > 2 && identical(rw[3], "P")) v <- u_out(v, "P")
         if (rw[1] == "pump_ok") { if (is.na(v)) "—" else if (isTRUE(v)) tr("Yes") else tr("No") } else .ksu_fmt(v)
       }, "")
     }
@@ -365,6 +426,13 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
       list(label = tr("u / u lab"), value = .ksu_fmt(ch$u_ratio, 3),
            color = if (ch$u_ratio > 2 || ch$u_ratio < 0.5) "#f9a825" else "#2e7d32"))
     if (pl) k <- c(k, list(list(label = tr("Time at pump max. (min)"), value = .ksu_fmt(ch$time_at_pump_min), color = "#c62828")))
+    if (isTRUE(is.finite(ch$dP_bar))) {
+      lr <- ch$lift_ratio; up <- identical(r$args$direction, "up")
+      bad <- (isTRUE(lr >= 1)) || isTRUE(ch$drho_pct >= 1)
+      near <- up && isTRUE(lr >= 0.8)
+      k <- c(k, list(list(label = kin_u_relabel(tr("Pressure drop (bar)")), value = .ksu_fmt(u_out(ch$dP_bar, "P"), 3),
+                          color = if (bad) "#c62828" else if (near) "#f9a825" else "#00838f")))
+    }
     k
   }
   output$kpi_ui <- renderUI({
@@ -485,11 +553,18 @@ kin_scaleup_server <- function(input, output, session, defaults, i18n, tablang) 
       kv(tr("Ethanol co-solvent (% w/w)"), a$etoh * 100),
       kv(paste(tr("Laboratory"), "-", tr("Vessel volume (L)")), lb$V), kv(paste(tr("Laboratory"), "-", tr("Inner diameter (m)")), lb$D),
       kv(paste(tr("Laboratory"), "-", tr("Vessel height (m)")), lb$H), kv(paste(tr("Laboratory"), "-", tr("Loaded mass (kg)")), lb$mass),
-      kv(paste(tr("Laboratory"), "-", tr("Particle size (mm)")), lb$dp * 1000), kv(paste(tr("Laboratory"), "-", "CO₂ (kg/h)"), lb$flow),
+      kv(paste(tr("Laboratory"), "-", tr("Particle size (mm)")), lb$dp * 1000),
+      kv(paste(tr("Laboratory"), "-", tr("Bed density (kg/m³)")), lb$bed_density),
+      kv(paste(tr("Laboratory"), "-", tr("Bed porosity")), lb$porosity),
+      kv(paste(tr("Laboratory"), "-", tr("Particle density (kg/m³)")), lb$particle_density),
+      kv(paste(tr("Laboratory"), "-", tr("Solid density (kg/m³)")), lb$solid_density),
+      kv(paste(tr("Laboratory"), "-", "CO₂ (kg/h)"), lb$flow),
       kv(paste(tr("Laboratory"), "-", tr("Extraction time (min)")), lb$time),
       kv(paste(tr("Plant"), "-", tr("Vessel volume (L)")), tg$V), kv(paste(tr("Plant"), "-", tr("Inner diameter (m)")), tg$D),
       kv(paste(tr("Plant"), "-", tr("Vessel height (m)")), tg$H), kv(paste(tr("Plant"), "-", tr("Number of vessels")), tg$n_vessels),
       kv(tr("Max. pump capacity (kg/h)"), a$pump),
+      kv(tr("Particle sphericity"), a$sphericity),
+      if (!is.null(a$direction)) list(label = tr("Flow direction"), value = if (identical(a$direction, "up")) tr("Upflow") else tr("Downflow")),
       list(label = tr("Diffusivity D12 (m²/s)"), value = paste0(.ksu_fmt(r$D12), " (", r$D12_src, ")"))))
   }
   curve_export_df <- function(r) {

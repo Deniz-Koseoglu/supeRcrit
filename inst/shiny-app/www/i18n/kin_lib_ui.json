@@ -974,6 +974,486 @@
       "en": "Error exporting:",
       "ru": "Ошибка экспорта:",
       "tr": "Dışa aktarma hatası:"
+    },
+    {
+      "en": "Partition models (Sovová 2005, K_D)",
+      "ru": "Модели распределения (Sovová 2005, K_D)",
+      "tr": "Dağılım modelleri (Sovová 2005, K_D)"
+    },
+    {
+      "en": "With a time abscissa the solvent-to-feed ratio is q = flow × time / loaded mass; with the q abscissa the flow and mass are not used.",
+      "ru": "При абсциссе «время» отношение растворитель/сырьё равно q = расход × время / загруженная масса; при абсциссе q расход и масса не используются.",
+      "tr": "Zaman apsisinde çözücü-besleme oranı q = akış × süre / yüklenen kütle olarak hesaplanır; q apsisinde akış ve kütle kullanılmaz."
+    },
+    {
+      "en": "Continuous",
+      "ru": "Непрерывная",
+      "tr": "Sürekli"
+    },
+    {
+      "en": "Stepwise (per fraction)",
+      "ru": "Ступенчатая (по фракциям)",
+      "tr": "Kademeli (fraksiyon bazında)"
+    },
+    {
+      "en": "Curves",
+      "ru": "Кривые",
+      "tr": "Eğriler"
+    },
+    {
+      "en": "Regime Test",
+      "ru": "Тест режима",
+      "tr": "Rejim Testi"
+    },
+    {
+      "en": "Runs at Different Flow Rates",
+      "ru": "Опыты при разных расходах",
+      "tr": "Farklı Akış Hızlarındaki Deneyler"
+    },
+    {
+      "en": "Uses the curves of the Global Fit tab: the same material extracted at two or more solvent flow rates. Enter the flow rate and the loaded mass of each run, in the same units for all runs.",
+      "ru": "Используются кривые вкладки «Глобальная подгонка»: один и тот же материал, экстрагированный при двух или более расходах растворителя. Введите расход и загруженную массу для каждого опыта в одних и тех же единицах для всех опытов.",
+      "tr": "Global Uydurma sekmesindeki eğriler kullanılır: aynı malzemenin iki veya daha fazla çözücü akış hızında ekstraksiyonu. Her deneyin akış hızını ve yüklenen kütlesini, tüm deneyler için aynı birimlerle girin."
+    },
+    {
+      "en": "Load Example (3 flow rates)",
+      "ru": "Загрузить пример (3 расхода)",
+      "tr": "Örnek Yükle (3 akış hızı)"
+    },
+    {
+      "en": "Subcritical water extraction of anthraquinones from Heterophyllaea pustulata at 3, 5 and 7 mL/min with 1 g of plant (swex: vasquez). Replaces the curves of the Global Fit tab.",
+      "ru": "Экстракция антрахинонов из Heterophyllaea pustulata субкритической водой при 3, 5 и 7 мл/мин с 1 г растительного сырья (swex: vasquez). Заменяет кривые вкладки «Глобальная подгонка».",
+      "tr": "Heterophyllaea pustulata bitkisinden antrakinonların 3, 5 ve 7 mL/dk akışta, 1 g bitki ile subkritik su ekstraksiyonu (swex: vasquez). Global Uydurma sekmesindeki eğrilerin yerini alır."
+    },
+    {
+      "en": "Regime Test Settings",
+      "ru": "Настройки теста режима",
+      "tr": "Rejim Testi Ayarları"
+    },
+    {
+      "en": "Run Regime Test",
+      "ru": "Выполнить тест режима",
+      "tr": "Rejim Testini Çalıştır"
+    },
+    {
+      "en": "Superposition Statistics",
+      "ru": "Статистика совмещения кривых",
+      "tr": "Çakışma İstatistikleri"
+    },
+    {
+      "en": "Initial Slopes",
+      "ru": "Начальные наклоны",
+      "tr": "Başlangıç Eğimleri"
+    },
+    {
+      "en": "Download CSV",
+      "ru": "Скачать CSV",
+      "tr": "CSV İndir"
+    },
+    {
+      "en": "K_D model form",
+      "ru": "Форма модели K_D",
+      "tr": "K_D modeli biçimi"
+    },
+    {
+      "en": "Continuous: e = S0 (1 - exp(-q/K_D)). Stepwise: the published form of Kubátová et al. (2002), in which each collected fraction equilibrates with the sample; the fraction boundaries are the data points.",
+      "ru": "Непрерывная: e = S0 (1 - exp(-q/K_D)). Ступенчатая: опубликованная форма Kubátová et al. (2002), в которой каждая собранная фракция приходит в равновесие с образцом; границы фракций — точки данных.",
+      "tr": "Sürekli: e = S0 (1 - exp(-q/K_D)). Kademeli: Kubátová et al. (2002) tarafından yayımlanan biçim; toplanan her fraksiyon numuneyle dengeye gelir, fraksiyon sınırları veri noktalarıdır."
+    },
+    {
+      "en": "Solvent flow (g/min)",
+      "ru": "Расход растворителя (г/мин)",
+      "tr": "Çözücü akışı (g/dk)"
+    },
+    {
+      "en": "Solvent mass flow rate of the run (for subcritical water a volume flow in mL/min gives q in mL/g).",
+      "ru": "Массовый расход растворителя в опыте (для субкритической воды объёмный расход в мл/мин даёт q в мл/г).",
+      "tr": "Deneydeki çözücünün kütlesel akış hızı (subkritik su için mL/dk cinsinden hacimsel akış, q değerini mL/g olarak verir)."
+    },
+    {
+      "en": "Solvent held in the bed γ (kg/kg)",
+      "ru": "Растворитель в слое γ (кг/кг)",
+      "tr": "Yatakta tutulan çözücü γ (kg/kg)"
+    },
+    {
+      "en": "Mass of solvent in the bed voids per unit mass of feed (Sovová models). 0 neglects the fluid hold-up.",
+      "ru": "Масса растворителя в пустотах слоя на единицу массы сырья (модели Sovová). 0 — удерживание жидкости не учитывается.",
+      "tr": "Besleme kütlesi başına yatak boşluklarındaki çözücü kütlesi (Sovová modelleri). 0, akışkan tutulmasını ihmal eder."
+    },
+    {
+      "en": "Solubility limit ys",
+      "ru": "Предел растворимости ys",
+      "tr": "Çözünürlük sınırı ys"
+    },
+    {
+      "en": "Optional solubility of the broken-cell extract, in yield units per unit of q (e.g. 0.5 for 0.005 g/g with the yield in %). Blank = no solubility limit (pure partition).",
+      "ru": "Необязательная растворимость экстракта разрушенных клеток в единицах выхода на единицу q (например, 0,5 для 0,005 г/г при выходе в %). Пусто — без ограничения растворимостью (чистое распределение).",
+      "tr": "Kırık hücre ekstraktının isteğe bağlı çözünürlüğü, q birimi başına verim birimi cinsinden (ör. verim % olarak verildiğinde 0,005 g/g için 0,5). Boş = çözünürlük sınırı yok (yalnızca dağılım)."
+    },
+    {
+      "en": "Significance level",
+      "ru": "Уровень значимости",
+      "tr": "Anlamlılık düzeyi"
+    },
+    {
+      "en": "Level of the F-tests of superposition (common curve vs separate fits of each run).",
+      "ru": "Уровень F-тестов совмещения (общая кривая против раздельных подгонок каждого опыта).",
+      "tr": "Çakışma F-testlerinin düzeyi (ortak eğriye karşı her deneyin ayrı uydurması)."
+    },
+    {
+      "en": "Preference ratio",
+      "ru": "Отношение предпочтения",
+      "tr": "Tercih oranı"
+    },
+    {
+      "en": "Ratio of the residual sums of squares of the two common fits (time / S/F) regarded as a clear preference for one abscissa.",
+      "ru": "Отношение остаточных сумм квадратов двух общих подгонок (время / S/F), считающееся явным предпочтением одной абсциссы.",
+      "tr": "İki ortak uydurmanın artık kareler toplamları oranı (zaman / S/F); bu değer bir apsisin açıkça tercih edildiğini gösterir."
+    },
+    {
+      "en": "Decisive ratio",
+      "ru": "Решающее отношение",
+      "tr": "Belirleyici oran"
+    },
+    {
+      "en": "Ratio regarded as decisive when the F-test rejects the superposition on both abscissas (deviations small compared with the difference between the abscissas).",
+      "ru": "Отношение, считающееся решающим, когда F-тест отвергает совмещение по обеим абсциссам (отклонения малы по сравнению с различием между абсциссами).",
+      "tr": "F-testi her iki apsiste de çakışmayı reddettiğinde belirleyici kabul edilen oran (sapmalar apsisler arasındaki farka göre küçüktür)."
+    },
+    {
+      "en": "Initial period (fraction)",
+      "ru": "Начальный период (доля)",
+      "tr": "Başlangıç dönemi (kesir)"
+    },
+    {
+      "en": "Fraction of the final yield that delimits the initial period used for the initial slopes de/dq.",
+      "ru": "Доля конечного выхода, ограничивающая начальный период, по которому вычисляются начальные наклоны de/dq.",
+      "tr": "Başlangıç eğimleri de/dq için kullanılan başlangıç dönemini sınırlayan nihai verim kesri."
+    },
+    {
+      "en": "Partition BIC, plug flow",
+      "ru": "BIC с распределением, идеальное вытеснение",
+      "tr": "Dağılımlı BIC, piston akış"
+    },
+    {
+      "en": "Partition BIC, ideal mixing",
+      "ru": "BIC с распределением, идеальное смешение",
+      "tr": "Dağılımlı BIC, ideal karışım"
+    },
+    {
+      "en": "Partition coefficient K_D",
+      "ru": "Коэффициент распределения K_D",
+      "tr": "Dağılım katsayısı K_D"
+    },
+    {
+      "en": "Enter the solvent flow and the loaded mass (Model Constants) for the partition models with a time abscissa.",
+      "ru": "Введите расход растворителя и загруженную массу (Константы моделей) для моделей распределения при абсциссе «время».",
+      "tr": "Zaman apsisiyle dağılım modelleri için çözücü akışını ve yüklenen kütleyi (Model Sabitleri) girin."
+    },
+    {
+      "en": "Loaded mass",
+      "ru": "Загруженная масса",
+      "tr": "Yüklenen kütle"
+    },
+    {
+      "en": "Common-curve model",
+      "ru": "Модель общей кривой",
+      "tr": "Ortak eğri modeli"
+    },
+    {
+      "en": "Empirical model fitted to all runs together (common curve) and to each run separately, on each abscissa. Automatic: the parallel kinetic model with at least 7 points per curve, otherwise the single exponential.",
+      "ru": "Эмпирическая модель, подгоняемая ко всем опытам вместе (общая кривая) и к каждому опыту отдельно, по каждой абсциссе. Автоматически: параллельная кинетическая модель при не менее чем 7 точках на кривую, иначе одноэкспоненциальная.",
+      "tr": "Her apsiste tüm deneylere birlikte (ortak eğri) ve her deneye ayrı ayrı uydurulan ampirik model. Otomatik: eğri başına en az 7 nokta varsa paralel kinetik model, aksi halde tek üstel model."
+    },
+    {
+      "en": "Enter a positive flow rate and loaded mass for every curve.",
+      "ru": "Введите положительные расход и загруженную массу для каждой кривой.",
+      "tr": "Her eğri için pozitif bir akış hızı ve yüklenen kütle girin."
+    },
+    {
+      "en": "Running the regime test...",
+      "ru": "Выполняется тест режима...",
+      "tr": "Rejim testi çalıştırılıyor..."
+    },
+    {
+      "en": "Partition / solubility controlled (S/F)",
+      "ru": "Контроль распределением / растворимостью (S/F)",
+      "tr": "Dağılım / çözünürlük kontrollü (S/F)"
+    },
+    {
+      "en": "Kinetically controlled (time)",
+      "ru": "Кинетический контроль (время)",
+      "tr": "Kinetik kontrollü (zaman)"
+    },
+    {
+      "en": "Mixed regime",
+      "ru": "Смешанный режим",
+      "tr": "Karma rejim"
+    },
+    {
+      "en": "Inconclusive",
+      "ru": "Неопределённый результат",
+      "tr": "Sonuçsuz"
+    },
+    {
+      "en": "The curves superimpose against the solvent-to-feed ratio but not against time: extraction is controlled by partition (thermodynamic elution) or by the solubility. Scale up at constant S/F (Scale-up module of the Kinetic Modeling menu, criterion 'Constant S/F'); a higher flow rate shortens the extraction proportionally.",
+      "ru": "Кривые совпадают при построении в зависимости от отношения растворитель/сырьё, но не от времени: экстракция контролируется распределением (термодинамическим элюированием) или растворимостью. Масштабируйте при постоянном S/F (модуль «Масштабирование» в меню «Кинетическое моделирование», критерий «Постоянное S/F»); более высокий расход пропорционально сокращает экстракцию.",
+      "tr": "Eğriler çözücü-besleme oranına karşı çakışıyor ancak zamana karşı çakışmıyor: ekstraksiyon dağılım (termodinamik elüsyon) veya çözünürlük kontrollüdür. Sabit S/F ile ölçek büyütün (Kinetik Modelleme menüsündeki Ölçek Büyütme modülü, 'Sabit S/F' kriteri); daha yüksek akış hızı ekstraksiyonu orantılı olarak kısaltır."
+    },
+    {
+      "en": "The curves superimpose against time but not against the solvent-to-feed ratio: extraction is controlled by internal diffusion or desorption kinetics. Scale up at constant residence (extraction) time with the same particle size (Scale-up module of the Kinetic Modeling menu, criterion 'Constant residence time'); a higher flow rate mostly wastes solvent.",
+      "ru": "Кривые совпадают в зависимости от времени, но не от отношения растворитель/сырьё: экстракция контролируется внутренней диффузией или кинетикой десорбции. Масштабируйте при постоянном времени пребывания (экстракции) и том же размере частиц (модуль «Масштабирование» в меню «Кинетическое моделирование», критерий «Постоянное время пребывания»); более высокий расход в основном расходует растворитель впустую.",
+      "tr": "Eğriler zamana karşı çakışıyor ancak çözücü-besleme oranına karşı çakışmıyor: ekstraksiyon iç difüzyon veya desorpsiyon kinetiği kontrollüdür. Aynı parçacık boyutuyla sabit kalma (ekstraksiyon) süresinde ölçek büyütün (Kinetik Modelleme menüsündeki Ölçek Büyütme modülü, 'Sabit kalma süresi' kriteri); daha yüksek akış hızı çoğunlukla çözücüyü boşa harcar."
+    },
+    {
+      "en": "The curves superimpose on neither abscissa: the regime is mixed (e.g. a solubility-limited first period followed by diffusion from intact cells). Neither scale-up criterion is exact: fit a partition model (Sovová) to the runs, or scale up on S/F for the fast period and on time for the slow period.",
+      "ru": "Кривые не совпадают ни по одной абсциссе: режим смешанный (например, первый период, ограниченный растворимостью, за которым следует диффузия из неразрушенных клеток). Ни один критерий масштабирования не точен: подгоните модель распределения (Sovová) к опытам или масштабируйте по S/F для быстрого периода и по времени для медленного.",
+      "tr": "Eğriler hiçbir apsiste çakışmıyor: rejim karmadır (ör. çözünürlükle sınırlı bir ilk dönemi sağlam hücrelerden difüzyon izler). Hiçbir ölçek büyütme kriteri tam doğru değildir: deneylere bir dağılım modeli (Sovová) uydurun ya da hızlı dönem için S/F'ye, yavaş dönem için zamana göre ölçek büyütün."
+    },
+    {
+      "en": "The test cannot discriminate the regimes: the curves superimpose equally well on both abscissas, or the flow rates are too similar. Use flow rates differing by a factor of 2 or more and more points per curve.",
+      "ru": "Тест не позволяет различить режимы: кривые одинаково хорошо совпадают по обеим абсциссам, или расходы слишком близки. Используйте расходы, различающиеся в 2 раза и более, и больше точек на кривую.",
+      "tr": "Test rejimleri ayırt edemiyor: eğriler her iki apsiste de eşit derecede iyi çakışıyor veya akış hızları birbirine çok yakın. En az 2 kat farklı akış hızları ve eğri başına daha fazla nokta kullanın."
+    },
+    {
+      "en": "S/F superimposes better than time.",
+      "ru": "По S/F кривые совпадают лучше, чем по времени.",
+      "tr": "S/F'ye karşı çakışma zamana göre daha iyidir."
+    },
+    {
+      "en": "Time superimposes better than S/F.",
+      "ru": "По времени кривые совпадают лучше, чем по S/F.",
+      "tr": "Zamana karşı çakışma S/F'ye göre daha iyidir."
+    },
+    {
+      "en": "Solvent-to-feed ratio S/F",
+      "ru": "Отношение растворитель/сырьё S/F",
+      "tr": "Çözücü-besleme oranı S/F"
+    },
+    {
+      "en": "Common fit",
+      "ru": "Общая подгонка",
+      "tr": "Ortak uydurma"
+    },
+    {
+      "en": "Two-flow-rate regime test",
+      "ru": "Тест режима по двум расходам",
+      "tr": "İki akış hızlı rejim testi"
+    },
+    {
+      "en": "SSE (common)",
+      "ru": "SSE (общая)",
+      "tr": "SSE (ortak)"
+    },
+    {
+      "en": "AICc (common)",
+      "ru": "AICc (общая)",
+      "tr": "AICc (ortak)"
+    },
+    {
+      "en": "R² (common)",
+      "ru": "R² (общая)",
+      "tr": "R² (ortak)"
+    },
+    {
+      "en": "Overlap RMS (% of max. yield)",
+      "ru": "СКО расхождения (% от макс. выхода)",
+      "tr": "Çakışma RMS (maks. verimin %'si)"
+    },
+    {
+      "en": "Superimposes",
+      "ru": "Совпадают",
+      "tr": "Çakışıyor"
+    },
+    {
+      "en": "Specific flow q'",
+      "ru": "Удельный расход q'",
+      "tr": "Özgül akış q'"
+    },
+    {
+      "en": "Initial slope de/d(S/F)",
+      "ru": "Начальный наклон de/d(S/F)",
+      "tr": "Başlangıç eğimi de/d(S/F)"
+    },
+    {
+      "en": "Initial slope de/dt",
+      "ru": "Начальный наклон de/dt",
+      "tr": "Başlangıç eğimi de/dt"
+    },
+    {
+      "en": "Verdict",
+      "ru": "Заключение",
+      "tr": "Sonuç"
+    },
+    {
+      "en": "Initial-slope exponent n",
+      "ru": "Показатель начального наклона n",
+      "tr": "Başlangıç eğimi üssü n"
+    },
+    {
+      "en": "Solubility extrapolated to zero flow",
+      "ru": "Растворимость, экстраполированная к нулевому расходу",
+      "tr": "Sıfır akışa ekstrapole edilmiş çözünürlük"
+    },
+    {
+      "en": "The initial slopes could not be compared.",
+      "ru": "Начальные наклоны сравнить не удалось.",
+      "tr": "Başlangıç eğimleri karşılaştırılamadı."
+    },
+    {
+      "en": "The initial slopes de/d(S/F) are nearly equal (n = %.2f): the first extract leaves the bed saturated (equilibrium-limited first period) and the slope is the apparent solubility.",
+      "ru": "Начальные наклоны de/d(S/F) почти равны (n = %.2f): первый экстракт выходит из слоя насыщенным (первый период ограничен равновесием), а наклон равен кажущейся растворимости.",
+      "tr": "Başlangıç eğimleri de/d(S/F) neredeyse eşittir (n = %.2f): ilk ekstrakt yataktan doymuş olarak çıkar (dengeyle sınırlı ilk dönem) ve eğim görünür çözünürlüktür."
+    },
+    {
+      "en": "The initial slopes de/dt are nearly equal (n = %.2f): the first period is rate (time) controlled.",
+      "ru": "Начальные наклоны de/dt почти равны (n = %.2f): первый период контролируется скоростью (временем).",
+      "tr": "Başlangıç eğimleri de/dt neredeyse eşittir (n = %.2f): ilk dönem hız (zaman) kontrollüdür."
+    },
+    {
+      "en": "Intermediate exponent (n = %.2f): the first period is partly limited by mass transfer.",
+      "ru": "Промежуточный показатель (n = %.2f): первый период частично ограничен массопереносом.",
+      "tr": "Ara değerde üs (n = %.2f): ilk dönem kısmen kütle transferiyle sınırlıdır."
+    },
+    {
+      "en": "Solubility extrapolated to zero flow (ideal mixing): %s yield units per unit of S/F.",
+      "ru": "Растворимость, экстраполированная к нулевому расходу (идеальное смешение): %s единиц выхода на единицу S/F.",
+      "tr": "Sıfır akışa ekstrapole edilmiş çözünürlük (ideal karışım): S/F birimi başına %s verim birimi."
+    },
+    {
+      "en": "Regime test data",
+      "ru": "Данные теста режима",
+      "tr": "Rejim testi verileri"
+    },
+    {
+      "en": "Published extraction curves bundled with the package: SFE curves (sfex) and kim120, a subcritical-water curve that validates the K_D model against a published value. Load one to try the models.",
+      "ru": "Опубликованные кривые экстракции, входящие в пакет: кривые СФЭ (sfex) и kim120 — кривая экстракции субкритической водой, проверяющая модель K_D по опубликованному значению. Загрузите одну из них, чтобы опробовать модели.",
+      "tr": "Paketle birlikte gelen yayımlanmış ekstraksiyon eğrileri: SFE eğrileri (sfex) ve K_D modelini yayımlanmış bir değerle doğrulayan subkritik su eğrisi kim120. Modelleri denemek için birini yükleyin."
+    },
+    {
+      "en": "Solvent mass flow rate of the run. For subcritical water enter the mass flow, volume flow (mL/min) × water density at the extraction temperature and pressure (g/mL), so that K_D is on the mass basis of the literature; a volume flow gives q and K_D in mL/g.",
+      "ru": "Массовый расход растворителя в опыте. Для субкритической воды вводите массовый расход — объёмный расход (мл/мин) × плотность воды при температуре и давлении экстракции (г/мл), чтобы K_D был на массовой основе, как в литературе; объёмный расход даёт q и K_D в мл/г.",
+      "tr": "Deneyin çözücü kütle akış hızı. Subkritik su için kütle akışını girin: hacimsel akış (mL/dk) × ekstraksiyon sıcaklığı ve basıncındaki su yoğunluğu (g/mL); böylece K_D literatürdeki gibi kütle bazında olur. Hacimsel akış, q ve K_D değerlerini mL/g cinsinden verir."
+    },
+    {
+      "en": "Optional solubility of the broken-cell extract, in yield units per unit of q (e.g. 0.5 for 0.005 g/g with the yield in %). Give it for seed oils (solubility-limited, Sovová 2005 Type A), e.g. from the initial slope. Blank = no solubility limit (pure partition, Type D, e.g. essential oils).",
+      "ru": "Необязательная растворимость экстракта разрушенных клеток в единицах выхода на единицу q (например, 0,5 для 0,005 г/г при выходе в %). Задавайте её для масел семян (ограничение растворимостью, тип A по Sovová 2005), например по начальному наклону. Пусто = без ограничения растворимостью (чистое распределение, тип D, например эфирные масла).",
+      "tr": "Kırık hücre ekstraktının isteğe bağlı çözünürlüğü, q birimi başına verim birimi cinsinden (örn. verim % olarak verildiğinde 0,005 g/g için 0,5). Tohum yağları için verin (çözünürlükle sınırlı, Sovová 2005 Tip A), örneğin başlangıç eğiminden. Boş = çözünürlük sınırı yok (saf dağılım, Tip D, örn. uçucu yağlar)."
+    },
+    {
+      "en": "Stepwise (default): the published form of Kubátová et al. (2002), in which each collected fraction equilibrates with the sample; the fraction boundaries are the data points unless given below. Every published K_D was fitted with it. Continuous: e = S0 (1 - exp(-q/K_D)), the limit for very small fractions, for curves whose points are not collected fractions; its K_D is larger than the published value by about half a fraction (Δq/2).",
+      "ru": "Ступенчатая (по умолчанию): опубликованная форма Kubátová et al. (2002), в которой каждая собранная фракция приходит в равновесие с образцом; границы фракций — точки данных, если они не заданы ниже. Все опубликованные значения K_D получены по этой форме. Непрерывная: e = S0 (1 - exp(-q/K_D)), предел для очень малых фракций, для кривых, точки которых не являются собранными фракциями; её K_D больше опубликованного примерно на половину фракции (Δq/2).",
+      "tr": "Kademeli (varsayılan): Kubátová ve ark. (2002) tarafından yayımlanan biçim; toplanan her fraksiyon numuneyle dengeye gelir; aşağıda verilmedikçe fraksiyon sınırları veri noktalarıdır. Yayımlanmış tüm K_D değerleri bu biçimle uydurulmuştur. Sürekli: e = S0 (1 - exp(-q/K_D)), çok küçük fraksiyonlar için limit; noktaları toplanan fraksiyonlar olmayan eğriler içindir; K_D değeri yayımlanmış değerden yaklaşık yarım fraksiyon (Δq/2) büyüktür."
+    },
+    {
+      "en": "Fraction boundaries (optional)",
+      "ru": "Границы фракций (необязательно)",
+      "tr": "Fraksiyon sınırları (isteğe bağlı)"
+    },
+    {
+      "en": "Abscissa values (in the unit of the abscissa) at which the extract fractions were collected, separated by commas or spaces, e.g. 2.5, 5, 7.5. Blank = the data points. Used by the stepwise K_D model.",
+      "ru": "Значения абсциссы (в её единицах), при которых собирались фракции экстракта, через запятую или пробел, например 2.5, 5, 7.5. Пусто = точки данных. Используется ступенчатой моделью K_D.",
+      "tr": "Ekstrakt fraksiyonlarının toplandığı apsis değerleri (apsis biriminde), virgül veya boşlukla ayrılmış, örn. 2.5, 5, 7.5. Boş = veri noktaları. Kademeli K_D modeli tarafından kullanılır."
+    },
+    {
+      "en": "S0 known (fix, K_D model)",
+      "ru": "Известное S0 (фиксировать, модель K_D)",
+      "tr": "Bilinen S0 (sabitle, K_D modeli)"
+    },
+    {
+      "en": "Measured total content of the analyte in the sample (extract plus exhaustive extraction of the residue), in yield units. Published K_D values are fitted with S0 fixed at this value (Kubátová et al. 2002). Blank = S0 is fitted; the K_D is then not comparable with published values.",
+      "ru": "Измеренное общее содержание аналита в образце (экстракт плюс исчерпывающая экстракция остатка) в единицах выхода. Опубликованные значения K_D получены при S0, зафиксированном на этом значении (Kubátová et al. 2002). Пусто = S0 подбирается; тогда K_D несопоставим с опубликованными значениями.",
+      "tr": "Numunedeki analitin ölçülen toplam içeriği (ekstrakt artı kalıntının tüketici ekstraksiyonu), verim birimi cinsinden. Yayımlanmış K_D değerleri S0 bu değere sabitlenerek uydurulmuştur (Kubátová ve ark. 2002). Boş = S0 uydurulur; bu durumda K_D yayımlanmış değerlerle karşılaştırılamaz."
+    },
+    {
+      "en": "Multi-flow-rate example. vasquez: measured curves of Barrera Vázquez et al. (2015). jamaludin2021: curves regenerated from the published fit parameters of Jamaludin et al. (2021), not measured points. Loading replaces the curves of the Global Fit tab.",
+      "ru": "Пример с несколькими расходами. vasquez: измеренные кривые Barrera Vázquez et al. (2015). jamaludin2021: кривые, восстановленные по опубликованным параметрам подгонки Jamaludin et al. (2021), а не измеренные точки. Загрузка заменяет кривые вкладки «Глобальная подгонка».",
+      "tr": "Çoklu akış hızı örneği. vasquez: Barrera Vázquez ve ark. (2015) ölçülmüş eğrileri. jamaludin2021: Jamaludin ve ark. (2021) yayımlanmış uydurma parametrelerinden yeniden üretilmiş eğriler, ölçülmüş noktalar değil. Yükleme, Global Uydurma sekmesindeki eğrilerin yerini alır."
+    },
+    {
+      "en": "Dead volume",
+      "ru": "Мёртвый объём",
+      "tr": "Ölü hacim"
+    },
+    {
+      "en": "Void volume between the extraction cell and the collection vessel, in the volume (or mass) unit of the flow rates. Each curve's time axis is shifted by dead volume / flow rate (Kubátová et al. 2002 shifted their curves by 5 min at 0.25 mL/min for a 1.25 mL void volume). An uncorrected dead volume biases the verdict towards partition. 0 = no correction.",
+      "ru": "Свободный объём между экстракционной ячейкой и сборником в единицах объёма (или массы) расходов. Ось времени каждой кривой сдвигается на мёртвый объём / расход (Kubátová et al. 2002 сдвигали свои кривые на 5 мин при 0,25 мл/мин для свободного объёма 1,25 мл). Неучтённый мёртвый объём смещает вывод в сторону распределения. 0 = без поправки.",
+      "tr": "Ekstraksiyon hücresi ile toplama kabı arasındaki boşluk hacmi, akış hızlarının hacim (veya kütle) biriminde. Her eğrinin zaman ekseni ölü hacim / akış hızı kadar kaydırılır (Kubátová ve ark. 2002, 1,25 mL boşluk hacmi için eğrilerini 0,25 mL/dk'da 5 dk kaydırmıştır). Düzeltilmemiş ölü hacim, kararı dağılım yönünde saptırır. 0 = düzeltme yok."
+    },
+    {
+      "en": "Cherry seed oil, SFE at 350 bar, 70 °C and 0.4 kg/h CO₂ (6.67 g/min), 130 g (Dimić et al. 2021). A seed oil is solubility limited (Sovová 2005, Type A): loading sets the solubility limit ys of the partition models from the initial slope (about 1.12 % per kg/kg).",
+      "ru": "Масло косточек вишни, СФЭ при 350 бар, 70 °C и 0,4 кг/ч CO₂ (6,67 г/мин), 130 г (Dimić et al. 2021). Масло семян ограничено растворимостью (Sovová 2005, тип A): при загрузке предел растворимости ys моделей распределения задаётся по начальному наклону (около 1,12 % на кг/кг).",
+      "tr": "Kiraz çekirdeği yağı, 350 bar, 70 °C ve 0,4 kg/sa CO₂ (6,67 g/dk) ile SFE, 130 g (Dimić ve ark. 2021). Tohum yağı çözünürlükle sınırlıdır (Sovová 2005, Tip A): yükleme, dağılım modellerinin ys çözünürlük sınırını başlangıç eğiminden ayarlar (kg/kg başına yaklaşık %1,12)."
+    },
+    {
+      "en": "Validation of the K_D model with real data: hesperidin from citrus peel (Kim 2020; swex: kim), 120 °C, 50 bar, 1.5 mL/min water entered as a mass flow (1.5 × 0.9455 = 1.418 g/min), 1.0 g, stepwise form, S0 fixed at the measured content (50 027 µg/g). Expected K_D ≈ 62.6; published 62.2 ± 2.6 (Kim and Lim 2020, Sep. Purif. Technol. 250, 117259, Table 1).",
+      "ru": "Проверка модели K_D на реальных данных: гесперидин из кожуры цитрусовых (Kim 2020; swex: kim), 120 °C, 50 бар, 1,5 мл/мин воды, введённые как массовый расход (1,5 × 0,9455 = 1,418 г/мин), 1,0 г, ступенчатая форма, S0 зафиксировано на измеренном содержании (50 027 мкг/г). Ожидаемое K_D ≈ 62,6; опубликовано 62,2 ± 2,6 (Kim and Lim 2020, Sep. Purif. Technol. 250, 117259, табл. 1).",
+      "tr": "K_D modelinin gerçek verilerle doğrulanması: turunçgil kabuğundan hesperidin (Kim 2020; swex: kim), 120 °C, 50 bar, kütle akışı olarak girilen 1,5 mL/dk su (1,5 × 0,9455 = 1,418 g/dk), 1,0 g, kademeli biçim, S0 ölçülen içeriğe sabitlendi (50 027 µg/g). Beklenen K_D ≈ 62,6; yayımlanan 62,2 ± 2,6 (Kim ve Lim 2020, Sep. Purif. Technol. 250, 117259, Tablo 1)."
+    },
+    {
+      "en": "Lipids from microalgae, SFE at 300 bar and 45 °C with CO₂ + ethanol at a variable volumetric flow, 0.5125 g (Rizza 2014); per-interval yields. The partition models need a constant specific flow: enter the solvent flow and the loaded mass under Model Constants, or use the q abscissa.",
+      "ru": "Липиды из микроводорослей, СФЭ при 300 бар и 45 °C смесью CO₂ + этанол с переменным объёмным расходом, 0,5125 г (Rizza 2014); выходы по интервалам. Моделям распределения нужен постоянный удельный расход: введите расход растворителя и загруженную массу в разделе «Константы моделей» или используйте абсциссу q.",
+      "tr": "Mikroalglerden lipitler, 300 bar ve 45 °C'de değişken hacimsel akışlı CO₂ + etanol ile SFE, 0,5125 g (Rizza 2014); aralık başına verimler. Dağılım modelleri sabit bir özgül akış gerektirir: Model Sabitleri altında çözücü akışını ve yüklenen kütleyi girin ya da q apsisini kullanın."
+    },
+    {
+      "en": "The partition models need a constant specific flow: enter the solvent flow and the loaded mass (Model Constants), or use the q abscissa.",
+      "ru": "Моделям распределения нужен постоянный удельный расход: введите расход растворителя и загруженную массу («Константы моделей») или используйте абсциссу q.",
+      "tr": "Dağılım modelleri sabit bir özgül akış gerektirir: çözücü akışını ve yüklenen kütleyi girin (Model Sabitleri) ya da q apsisini kullanın."
+    },
+    {
+      "en": "K_D model: S0 was fitted. Published K_D values are fitted with S0 fixed at the measured content of the analyte; enter 'S0 known' (Model Constants) to reproduce them.",
+      "ru": "Модель K_D: S0 подбиралось. Опубликованные значения K_D получены при S0, зафиксированном на измеренном содержании аналита; чтобы их воспроизвести, введите «Известное S0» («Константы моделей»).",
+      "tr": "K_D modeli: S0 uyduruldu. Yayımlanmış K_D değerleri, S0 analitin ölçülen içeriğine sabitlenerek uydurulmuştur; bunları yeniden üretmek için 'Bilinen S0' değerini girin (Model Sabitleri)."
+    },
+    {
+      "en": "This example comes from a batch (static) reactor without solvent flow: the flow-through partition models (Sovová, K_D) do not apply to it.",
+      "ru": "Этот пример получен в периодическом (статическом) реакторе без потока растворителя: проточные модели распределения (Sovová, K_D) к нему неприменимы.",
+      "tr": "Bu örnek çözücü akışı olmayan kesikli (statik) bir reaktörden gelmektedir: akışlı dağılım modelleri (Sovová, K_D) buna uygulanamaz."
+    },
+    {
+      "en": "Example file not found.",
+      "ru": "Файл примера не найден.",
+      "tr": "Örnek dosyası bulunamadı."
+    },
+    {
+      "en": "regenerated",
+      "ru": "восстановлено",
+      "tr": "yeniden üretilmiş"
+    },
+    {
+      "en": "Regenerated from published fit parameters, not measured points: scopoletin from 2 g of noni fruit at 140 °C, 50 bar and 1, 2 and 3 mL/min, computed from the two-site parameters of Jamaludin et al. (2021, Foods 10, 2260, Table S1). The measured curves overlap against the water volume (Fig. 3b). Flows entered as mass flows (mL/min × 0.929 g/mL). Expected verdict: partition.",
+      "ru": "Восстановлено по опубликованным параметрам подгонки, а не измеренные точки: скополетин из 2 г плодов нони при 140 °C, 50 бар и 1, 2 и 3 мл/мин, рассчитано по параметрам двухцентровой модели Jamaludin et al. (2021, Foods 10, 2260, табл. S1). Измеренные кривые совпадают при построении от объёма воды (рис. 3b). Расходы введены как массовые (мл/мин × 0,929 г/мл). Ожидаемый вывод: контроль распределением.",
+      "tr": "Ölçülmüş noktalar değil, yayımlanmış uydurma parametrelerinden yeniden üretilmiştir: 140 °C, 50 bar ve 1, 2 ve 3 mL/dk'da 2 g noni meyvesinden skopoletin, Jamaludin ve ark. (2021, Foods 10, 2260, Tablo S1) iki bölgeli model parametrelerinden hesaplanmıştır. Ölçülen eğriler su hacmine karşı çakışır (Şekil 3b). Akışlar kütle akışı olarak girilmiştir (mL/dk × 0,929 g/mL). Beklenen karar: dağılım kontrollü."
+    },
+    {
+      "en": "Measured curves: subcritical water extraction of anthraquinones from 1 g of Heterophyllaea pustulata stems (Barrera Vázquez et al. 2015, J. Supercrit. Fluids 101, 170-175; the 1 g charge is stated on p.171) at 170 °C, 60 bar and 3, 5 and 7 mL/min (swex: vasquez). Flows entered as mass flows (mL/min × 0.900 g/mL). Expected verdict: mixed (the curves do not overlap against the water volume, Fig. 5b).",
+      "ru": "Измеренные кривые: экстракция антрахинонов субкритической водой из 1 г стеблей Heterophyllaea pustulata (Barrera Vázquez et al. 2015, J. Supercrit. Fluids 101, 170-175; загрузка 1 г указана на с. 171) при 170 °C, 60 бар и 3, 5 и 7 мл/мин (swex: vasquez). Расходы введены как массовые (мл/мин × 0,900 г/мл). Ожидаемый вывод: смешанный режим (кривые не совпадают при построении от объёма воды, рис. 5b).",
+      "tr": "Ölçülmüş eğriler: 1 g Heterophyllaea pustulata gövdesinden subkritik su ile antrakinon ekstraksiyonu (Barrera Vázquez ve ark. 2015, J. Supercrit. Fluids 101, 170-175; 1 g yükleme s. 171'de belirtilmiştir), 170 °C, 60 bar ve 3, 5 ve 7 mL/dk (swex: vasquez). Akışlar kütle akışı olarak girilmiştir (mL/dk × 0,900 g/mL). Beklenen karar: karma rejim (eğriler su hacmine karşı çakışmaz, Şekil 5b)."
+    },
+    {
+      "en": "Example loaded: curves regenerated from published fit parameters (not measured points).",
+      "ru": "Пример загружен: кривые восстановлены по опубликованным параметрам подгонки (не измеренные точки).",
+      "tr": "Örnek yüklendi: eğriler yayımlanmış uydurma parametrelerinden yeniden üretildi (ölçülmüş noktalar değil)."
+    },
+    {
+      "en": "The curves have different sampling points: the fraction boundaries of the first curve were used for the predicted K_D curve.",
+      "ru": "Кривые имеют разные точки отбора: для прогнозируемой кривой K_D использованы границы фракций первой кривой.",
+      "tr": "Eğrilerin örnekleme noktaları farklıdır: tahmin edilen K_D eğrisi için ilk eğrinin fraksiyon sınırları kullanıldı."
+    },
+    {
+      "en": "No stored curves and no fraction boundaries: the predicted K_D curve uses the continuous form. Published (stepwise) K_D values then predict too fast an extraction; enter the fraction boundaries under Model Constants.",
+      "ru": "Нет сохранённых кривых и границ фракций: прогнозируемая кривая K_D использует непрерывную форму. Опубликованные (ступенчатые) значения K_D тогда предсказывают слишком быструю экстракцию; введите границы фракций в разделе «Константы моделей».",
+      "tr": "Saklanan eğri ve fraksiyon sınırı yok: tahmin edilen K_D eğrisi sürekli biçimi kullanır. Yayımlanmış (kademeli) K_D değerleri bu durumda gereğinden hızlı bir ekstraksiyon öngörür; fraksiyon sınırlarını Model Sabitleri altında girin."
+    },
+    {
+      "en": "K_D model: S0 fixed at %s (S0 known).",
+      "ru": "Модель K_D: S0 зафиксировано на %s («Известное S0»).",
+      "tr": "K_D modeli: S0, %s değerine sabitlendi (Bilinen S0)."
+    },
+    {
+      "en": "K_D model: fraction boundaries from 'Fraction boundaries' (%s), not the data points.",
+      "ru": "Модель K_D: границы фракций взяты из поля «Границы фракций» (%s), а не из точек данных.",
+      "tr": "K_D modeli: fraksiyon sınırları veri noktalarından değil, 'Fraksiyon sınırları' alanından alındı (%s)."
     }
   ]
 }

@@ -364,6 +364,76 @@
       "en": "Temperature value is out of valid range (%s to %s %s).",
       "ru": "Значение температуры вне допустимого диапазона (от %s до %s %s).",
       "tr": "Sıcaklık değeri geçerli aralığın dışında (%s ile %s %s arası)."
+    },
+    {
+      "en": "Solvent residence time in the bed",
+      "ru": "Время пребывания растворителя в слое",
+      "tr": "Çözücünün yataktaki kalma süresi"
+    },
+    {
+      "en": "from apparent and real density",
+      "ru": "по кажущейся и истинной плотности",
+      "tr": "görünür ve gerçek yoğunluktan"
+    },
+    {
+      "en": "mean CO₂ flow",
+      "ru": "средний расход CO₂",
+      "tr": "ortalama CO₂ debisi"
+    },
+    {
+      "en": "mL/min at extraction conditions",
+      "ru": "мл/мин при условиях экстракции",
+      "tr": "ekstraksiyon koşullarında mL/dk"
+    },
+    {
+      "en": "incl. co-solvent, CO₂ volume fraction",
+      "ru": "с учётом сорастворителя, объёмная доля CO₂",
+      "tr": "yardımcı çözücü dahil, CO₂ hacim oranı"
+    },
+    {
+      "en": "Solid-phase MT coefficient × particle area (ks·a₀)",
+      "ru": "Коэффициент МП твёрдой фазы × площадь частиц (ks·a₀)",
+      "tr": "Katı faz KA katsayısı × partikül alanı (ks·a₀)"
+    },
+    {
+      "en": "Equivalent ks·as = ks·a₀ × (1 − r)",
+      "ru": "Эквивалентный ks·as = ks·a₀ × (1 − r)",
+      "tr": "Eşdeğer ks·as = ks·a₀ × (1 − r)"
+    },
+    {
+      "en": "Solid phase mass transfer coefficient × area (1/s)",
+      "ru": "Коэффициент массообмена твердой фазы × площадь (1/с)",
+      "tr": "Katı faz kütle transfer katsayısı × alan (1/s)"
+    },
+    {
+      "en": "Solid phase mass transfer coefficient × specific area (1/s)",
+      "ru": "Коэффициент массопереноса твердой фазы × удельная площадь (1/с)",
+      "tr": "Katı faz kütle transfer katsayısı × özgül alan (1/s)"
+    },
+    {
+      "en": "Fluid phase mass transfer coefficient × area (1/s)",
+      "ru": "Коэффициент массообмена жидкой фазы × площадь (1/с)",
+      "tr": "Akışkan faz kütle transfer katsayısı × alan (1/s)"
+    },
+    {
+      "en": "Fluid mass transfer coefficient (m/s)",
+      "ru": "Коэффициент массообмена жидкости (м/с)",
+      "tr": "Akışkan kütle transfer katsayısı (m/s)"
+    },
+    {
+      "en": "Fluid phase mass transfer coefficient (m/s)",
+      "ru": "Коэффициент массопереноса жидкой фазы (м/с)",
+      "tr": "Akışkan faz kütle transfer katsayısı (m/s)"
+    },
+    {
+      "en": "Starting value(s) of ks·as (1/s), the product of the solid-phase mass transfer coefficient and the specific area between intact and broken cells. For the Complete model they are converted to ks·a₀ = ks·as/(1 − r). Multiple starting values enable multi-start optimization for better convergence.",
+      "ru": "Начальные значения ks·as (1/с) — произведения коэффициента массопереноса в твёрдой фазе на удельную площадь между целыми и разрушенными клетками. Для полной модели они пересчитываются в ks·a₀ = ks·as/(1 − r). Несколько начальных значений обеспечивают мультистартовую оптимизацию для лучшей сходимости.",
+      "tr": "ks·as (1/s) başlangıç değer(ler)i: katı faz kütle transfer katsayısı ile sağlam ve kırık hücreler arasındaki özgül alanın çarpımı. Tam model için ks·a₀ = ks·as/(1 − r) değerine dönüştürülür. Birden fazla başlangıç değeri, daha iyi yakınsama için çoklu başlangıç optimizasyonunu etkinleştirir."
+    },
+    {
+      "en": "How to select the result from multiple optimization runs. AARD picks the result with the lowest Average Absolute Relative Deviation (recommended). Mean takes the arithmetic average of the results that fit (AARD at most twice the lowest AARD, or the lowest AARD plus 1 percentage point if that is larger); degenerate robust estimates are excluded.",
+      "ru": "Как выбирать результат из нескольких запусков оптимизации. AARD выбирает результат с наименьшим средним абсолютным относительным отклонением (рекомендуется). Среднее берёт арифметическое среднее результатов, которые описывают данные (AARD не более удвоенного наименьшего AARD или наименьшего AARD плюс 1 процентный пункт, если это больше); вырожденные робастные оценки исключаются.",
+      "tr": "Birden fazla optimizasyon çalışmasından sonucu seçme yöntemi. AARD en düşük Ortalama Mutlak Bağıl Sapma ile sonucu seçer (önerilir). Ortalama, veriye uyan sonuçların aritmetik ortalamasını alır (AARD değeri en düşük AARD'nin iki katını ya da, daha büyükse, en düşük AARD artı 1 yüzde puanını aşmayanlar); dejenere robust tahminler hariç tutulur."
     }
   ]
 }

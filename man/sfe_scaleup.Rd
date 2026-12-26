@@ -18,7 +18,9 @@ sfe_scaleup(
   mt_method = "wakao_kaguei",
   hd_tol = 2,
   u_tol = 2,
-  eos = c("spanwagner", "bender")
+  eos = c("spanwagner", "bender"),
+  sphericity = 1,
+  direction = c("down", "up")
 )
 }
 \arguments{
@@ -32,15 +34,31 @@ assumed full: \code{bed_density = mass / V}. If both are given, the bed may be s
 \item{dp}{Mean particle diameter (m).}
 \item{flow}{CO2 mass flow rate (kg/h).}
 \item{time}{Extraction time (min) at which the lab yield was reached.}
-\item{porosity}{Bed porosity (optional). Otherwise computed as \code{1 - bed_density/particle_density}
-when \code{particle_density} (kg/m3) is given, else assumed 0.4.}
+\item{porosity}{\strong{Inter-particle} bed porosity (optional), as used by the Ergun equation of
+\code{\link{sfe_bed_hydraulics}}. Otherwise computed as \code{1 - bed_density/particle_density} when
+\code{particle_density} is given; else, when \code{solid_density} is given, the total porosity
+\code{1 - bed_density/solid_density} is used in its place (an upper limit, so the Ergun pressure drop is a lower
+bound); else assumed 0.4 (this sets \code{tau_min} and, strongly, the Ergun \code{dP_bar}, \code{dPdL_bar_m} and
+\code{drho_pct}, which scale as \eqn{(1-\varepsilon)^2/\varepsilon^3} in the viscous regime; \code{lift_ratio}
+is then \code{NA}).}
+\item{particle_density}{Particle \strong{envelope} density (kg/m3, optional): dry particle mass per particle
+volume including the internal pores. With it \code{1 - bed_density/particle_density} is the inter-particle
+porosity. Do not enter the helium-pycnometer true density here: with it the same expression gives the total
+porosity of bed plus particles (del Valle et al. 2011, Eq. 17.23), which under-estimates the Ergun pressure drop.}
+\item{solid_density}{Solid (true, skeletal) density (kg/m3, optional), e.g. by helium pycnometry as in Prado
+et al. (2011, 2012). Gives the total porosity \code{1 - bed_density/solid_density} (bed plus open particle pores),
+which is used for the solvent residence time \code{tau_min}, the \code{"residence"} criterion and the buoyant
+bed weight of the lift check. The target inherits it. If it is known for one scale only (e.g. given in
+\code{target} but not in \code{lab}), \code{tau_min} and the \code{"residence"} criterion use the bed porosity
+at both scales, so that the two scales are compared on the same basis.}
 }}
 
 \item{target}{Named \code{list} describing one industrial vessel: \code{V} (L) or \code{D} and
 \code{H} (m) or \code{V} with \code{HD}; optional \code{mass}, \code{bed_density}, \code{dp},
-\code{porosity}, \code{particle_density} (defaults: lab values; with only \code{V} the lab H/D is
-kept, i.e. geometric similarity), and \code{n_vessels} (number of identical vessels extracted
-simultaneously in parallel, sharing the CO2 pump; default 1).}
+\code{porosity}, \code{particle_density}, \code{solid_density} (defaults: lab values; the target porosity
+follows the laboratory route, e.g. it is recomputed from the target bed density when the lab porosity came from a
+density; with only \code{V} the lab H/D is kept, i.e. geometric similarity), and \code{n_vessels} (number of
+identical vessels extracted simultaneously in parallel, sharing the CO2 pump; default 1).}
 
 \item{criterion}{Criterion used for the returned industrial curve and the headline result:
 \code{"sf"} (constant solvent-to-feed ratio and extraction time), \code{"residence"} (constant solvent
@@ -69,6 +87,15 @@ density/viscosity and the reported co-solvent flow; S/F ratios are on a CO2 basi
 \item{u_tol}{Warn when the superficial velocity changes by more than this factor (default 2).}
 
 \item{eos}{CO2 equation of state (see \code{\link{co2dens}}).}
+
+\item{sphericity}{Particle sphericity (0-1] used for the Ergun pressure drop (both scales; see
+\code{\link{sfe_bed_hydraulics}}). Default \code{1}.}
+
+\item{direction}{Flow direction through the beds, \code{"down"} (default) or \code{"up"}; decides whether
+the drag/bed-weight ratio is reported as a bed-lift (upflow) or compaction (downflow) warning, and on which side
+the outlet (and so the sign of the hydrostatic head in \code{drho_pct}) lies. Industrial extractors are often run
+in upflow, usually with a top frit or basket (del Valle et al. 2011, p. 427; Lack & Seidlitz 1993, p. 121); see
+\code{\link{sfe_bed_hydraulics}}.}
 }
 \value{
 An object of class \code{"sfe_scaleup"} (a \code{list}) with:
@@ -80,7 +107,10 @@ An object of class \code{"sfe_scaleup"} (a \code{list}) with:
 \code{u_mm_s} (superficial velocity), \code{tau_min} (residence time), \code{sf_rate_h} (S/F
 per hour), \code{time_min}, \code{sf_end}, \code{sf_at_lab_time}, \code{Re}, \code{kf_m_s},
 \code{HD_ratio}, \code{u_ratio}, \code{Re_ratio}, \code{kf_ratio}, \code{flow_ratio}, \code{pump_ok},
-\code{time_at_pump_min}.}
+\code{time_at_pump_min}, the bed hydraulics \code{dP_bar} (Ergun pressure drop per vessel),
+\code{dPdL_bar_m}, \code{drho_pct}, \code{lift_ratio} and \code{flow_lift_kg_h} (per vessel), and
+\code{porosity_total} (total porosity from the solid density, \code{NA} without it). \code{porosity} is the
+porosity used by the Ergun equation.}
 \item{curve}{\code{NULL} or a \code{data.frame} for the chosen criterion: \code{time_lab_min},
 \code{yield}, \code{sf}, \code{time_ind_min} (S/F-controlled mapping: same yield at same S/F),
 \code{time_ind_diff_min} (diffusion-controlled limit: same yield at same time) and, if the pump is
@@ -102,10 +132,12 @@ changes (H/D, Reynolds number, external mass-transfer coefficient) and pump feas
 }
 \details{
 With \eqn{M} the charge (kg), \eqn{Q} the CO2 mass flow (kg/h), \eqn{A} the vessel cross-section,
-\eqn{L} the bed length, \eqn{\varepsilon} the bed porosity and \eqn{\rho} the solvent density at
-extraction conditions, the scale-up quantities are: S/F \eqn{= Q t / M}; superficial velocity
+\eqn{L} the bed length, \eqn{\varepsilon} the solvent-filled void fraction of the bed and \eqn{\rho} the solvent
+density at extraction conditions, the scale-up quantities are: S/F \eqn{= Q t / M}; superficial velocity
 \eqn{u = Q / (\rho A)}; solvent residence time in the bed \eqn{\tau = \varepsilon A L \rho / Q};
-\eqn{Re = \rho u d_p / \mu}. The criteria fix the industrial flow as follows:
+\eqn{Re = \rho u d_p / \mu}. \eqn{\varepsilon} is the total porosity \code{1 - bed_density/solid_density}
+(\code{porosity_total}; the definition of Prado et al. 2011, 2012) when the solid density is known for both scales,
+otherwise the bed porosity at both scales. The criteria fix the industrial flow as follows:
 \itemize{
 \item \code{"sf"}: \eqn{Q_{ind} = (S/F)_{lab} M_{ind} / t_{ind}} with \eqn{t_{ind}} = \code{target_time}
 (default lab time). This is the criterion validated by Prado et al. (2012) and Martinez & Rosa
@@ -128,6 +160,23 @@ Equal particle size, pre-treatment, moisture, T, P and flow direction are assume
 
 When \code{pump_max} is exceeded, the summary also reports \code{time_at_pump_min}, the time to reach
 the lab S/F if the pump runs at its maximum.
+
+Bed hydraulics are evaluated for every row with \code{\link{sfe_bed_hydraulics}} (per vessel): the Ergun
+pressure drop \code{dP_bar} (frictional) and gradient \code{dPdL_bar_m} with the inter-particle porosity, the
+solvent density drop across the bed \code{drho_pct} (evaluated at the outlet pressure, which includes the
+hydrostatic head: lower at the top outlet in upflow, higher at the bottom outlet in downflow), the ratio of
+frictional pressure gradient to the buoyant bed weight \code{lift_ratio} and the flow at which an upflow bed would
+lift, \code{flow_lift_kg_h}. The buoyant bed weight is \eqn{\rho_b (1-\rho/\rho_s) g} when the solid density is
+given (open pores filled with solvent), else \eqn{(1-\varepsilon)(\rho_p-\rho)g} with the particle (envelope)
+density \code{particle_density} or its estimate \eqn{\rho_b/(1-\varepsilon)} when the porosity is given (a lower
+bound for open pores); with the assumed porosity of 0.4 the ratio is \code{NA}. With the assumed porosity of 0.4,
+\code{dP_bar}, \code{dPdL_bar_m} and \code{drho_pct} are computed with \eqn{\varepsilon = 0.4} and are only
+indicative. Ergun's constants were fitted to rigid particles: compressible or agglomerating plant beds can show
+higher gradients (Lack & Seidlitz 1993, p. 134), so treat \code{dP_bar} as an estimate that may be low and
+\code{flow_lift_kg_h} as an upper limit. Hydraulic warnings (bed lift in upflow, compaction in downflow, large
+pressure or density drop) are added for the laboratory row and the chosen criterion. Tall industrial beds at low
+pressure can extract markedly slower than the isobaric laboratory bed because of the pressure (density) drop
+(del Valle et al. 2019).
 }
 \examples{
 lab <- list(V = 0.1, D = 0.03, mass = 0.05, dp = 5e-4, flow = 0.6, time = 180)
@@ -137,6 +186,16 @@ res <- sfe_scaleup(lab, target = list(V = 100, HD = 4, n_vessels = 2),
                    criterion = "sf", temp = 40, pres = 300, curve = oec, pump_max = 1000)
 res
 res$curve
+
+# Validation: grape-seed scale-up of Prado et al. (2012), Table 1, from a 290 mL laboratory vessel (280 g at
+# 966 kg/m3, H/D 2.31, 0.128e-3 kg/s CO2, 300 min) to a 5.15 L pilot vessel (4.677 kg at 908 kg/m3, H/D 5.94),
+# 35 MPa / 313 K, dp 0.779 mm, solid density 1408 kg/m3 (helium pycnometry). The constant-S/F criterion gives
+# 7.70 kg/h CO2, the published pilot flow (2.14e-3 kg/s); the laboratory residence time is 11 min as in the paper.
+pr <- suppressWarnings(sfe_scaleup(
+  lab = list(V = 0.290, HD = 2.31, mass = 0.280, bed_density = 966, dp = 7.79e-4, flow = 0.128e-3 * 3600,
+             time = 300, solid_density = 1408),
+  target = list(V = 5.15, HD = 5.94, mass = 4.677, bed_density = 908), criterion = "sf", temp = 40, pres = 350))
+pr$summary[, c("scale", "criterion", "flow_kg_h", "u_mm_s", "tau_min", "porosity_total", "dP_bar")]
 
 }
 \references{
@@ -156,7 +215,20 @@ Applications, trends and future perspectives of a convincing green technology', 
 del Valle, J.M. (2015), 'Extraction of natural compounds using supercritical CO2: Going from the laboratory
 to the industrial application', \emph{J. Supercrit. Fluids} \strong{96}, pp. 180-199,
 DOI: \url{https://doi.org/10.1016/j.supflu.2014.10.001}.
+
+del Valle, J.M., Calderon, D., Nunez, G.A. (2019), 'Pressure drop may negatively impact supercritical CO2
+extraction of citrus peel essential oils in an industrial-size extraction vessel', \emph{J. Supercrit. Fluids}
+\strong{144}, pp. 108-121, DOI: \url{https://doi.org/10.1016/j.supflu.2018.09.005}.
+
+del Valle, J.M., de la Fuente, J.C., Uquiche, E., Zetzl, C., Brunner, G. (2011), 'Mass transfer and equilibrium
+parameters on high-pressure CO2 extraction of plant essential oils', in Aguilera, J.M. et al. (eds.),
+\emph{Food Engineering Interfaces}, Springer, New York, pp. 393-470, DOI:
+\url{https://doi.org/10.1007/978-1-4419-7475-4_17}.
+
+Lack, E., Seidlitz, H. (1993), 'Commercial scale decaffeination of coffee and tea using supercritical CO2', in
+King, M.B., Bott, T.R. (eds.), \emph{Extraction of Natural Products Using Near-Critical Solvents}, Blackie
+Academic & Professional, Glasgow, pp. 101-139.
 }
 \seealso{
-\code{\link{mt_correlation}}, \code{\link{sfe_fluid_props}}, \code{\link{bicmod}}
+\code{\link{mt_correlation}}, \code{\link{sfe_fluid_props}}, \code{\link{sfe_bed_hydraulics}}, \code{\link{bicmod}}
 }

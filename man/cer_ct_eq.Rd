@@ -7,13 +7,15 @@
 cer_ct_eq(delta, t1, ys, qspec)
 }
 \arguments{
-\item{delta}{External mass transfer resistance (\eqn{\theta_e}; dimeonsionless).}
+\item{delta}{External mass transfer resistance (\eqn{\theta_e}; dimensionless).}
 
-\item{t1}{Extraction time \eqn{t_1} at the end of the CER period (s).}
+\item{t1}{Extraction time \eqn{t_1} at the end of the CER period (min in \code{\link{bicmod}}; any time unit
+consistent with \code{qspec}).}
 
 \item{ys}{Extract solubility in CO2 (\eqn{y_s}; g/g).}
 
-\item{qspec}{Specific solvent flow rate (\eqn{q' \text{ in } kg_{solvent}/kg_{solid}/s}).}
+\item{qspec}{Specific solvent flow rate (\eqn{q' \text{ in } kg_{solvent}/kg_{solid}/min};
+\code{\link{bic_ct}} uses \eqn{\dot{Q}/N \times 60} with \eqn{\dot{Q}} in kg/s; any rate per time unit of \code{t1}).}
 }
 \value{
 The single \code{numeric} result of the evaluated equation - specifically, the extraction yield (g/g insoluble solid).

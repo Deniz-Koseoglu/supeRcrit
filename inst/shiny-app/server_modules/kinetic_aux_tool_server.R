@@ -661,6 +661,449 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
   })
   outputOptions(output, "kinetic_aux_tool_water_props_HELP", suspendWhenHidden = FALSE)
 
+  # =========================================================================
+  # Bed hydraulics (sfe_bed_hydraulics): superficial velocity, Reynolds
+  # number, solvent residence time, Ergun pressure drop, density drop across
+  # the bed and bed-lift check, plus a pressure-drop-versus-flow curve with the
+  # lift limit and the operating point. The package works in bar / degC / kg/h;
+  # pressure and temperature are shown in the preferred display units.
+  # =========================================================================
+  bh_state <- reactiveValues(op = NULL, curve = NULL, args = NULL, flow_unit = "kg/h")
+  bh_d <- function(key, fallback) { v <- defaults[[key]]; if (is.null(v) || (length(v) == 1 && is.na(v))) fallback else v }
+  bh_num <- function(x) { v <- suppressWarnings(as.numeric(x)[1]); if (length(v) == 0 || !is.finite(v)) NA_real_ else v }
+  bh_fmt <- function(x, digits = 4) {
+    v <- suppressWarnings(as.numeric(x)[1])
+    if (!length(v) || !is.finite(v)) return("—")
+    format(signif(v, digits), trim = TRUE, scientific = (abs(v) < 1e-3 || abs(v) >= 1e7) && v != 0, drop0trailing = TRUE)
+  }
+  # Default values of the inputs (settings key -> fallback); used for the first render and for Reset
+  bh_defaults <- list(bh_fluid = "co2", bh_etoh_pct = 5, bh_pres = 300, bh_temp = 40, bh_flow = 100, bh_flow_unit = "kg/h",
+                      bh_geom = "DL", bh_D = 0.2, bh_L = 1, bh_V = 30, bh_HD = 4, bh_mass = 15, bh_bed_density = NA,
+                      bh_porosity = 0.4, bh_particle_density = 1200, bh_solid_density = NA, bh_dp_mm = 0.5,
+                      bh_sphericity = 1, bh_direction = "down", bh_pores = "open")
+  bh_def <- function(id) bh_d(id, bh_defaults[[id]])
+
+  output$bh_inputs_ui <- renderUI({
+    t <- function(x) i18n_r()$t(x)
+    lab <- function(txt, help) tags$span(txt, input_help(t(help), title = txt, buttonLabel = t("OK")))
+    cur <- function(id) { v <- isolate(input[[id]]); if (is.null(v)) bh_def(id) else v }
+    sv <- function(id, q) kin_u_show(ust, id, q, isolate(input[[id]]), bh_def(id))
+    fluid <- cur("bh_fluid")
+    etoh_in <- numericInput(ns("bh_etoh_pct"), lab(t("Ethanol co-solvent (% w/w)"),
+      "Ethanol mass fraction in the total solvent (0-50%). The ethanol flow is added to the CO₂ flow."),
+      value = cur("bh_etoh_pct"), min = 0, max = 50, step = 1)
+    if (!identical(fluid, "co2_etoh")) etoh_in <- shinyjs::disabled(etoh_in)
+    tagList(
+      fluidRow(
+        column(2, selectInput(ns("bh_fluid"), lab(t("Fluid"),
+          "Solvent flowing through the bed: CO₂ (Span-Wagner density, Fenghour viscosity), CO₂ + ethanol (mixing rules), or liquid water (IAPWS-95 density, IAPWS 2008 viscosity)."),
+          choices = stats::setNames(c("co2", "co2_etoh", "water"), c(t("CO₂"), t("CO₂ + ethanol"), t("Water"))),
+          selected = fluid)),
+        column(2, etoh_in),
+        column(2, numericInput(ns("bh_pres"), lab(kin_u_relabel(t("Inlet pressure (bar)")),
+          "Pressure at the bed inlet. For water it must keep the water liquid (above the saturation pressure, at most 220 bar)."),
+          value = sv("bh_pres", "P"), min = 0, step = 5)),
+        column(2, numericInput(ns("bh_temp"), lab(kin_u_relabel(t("Temperature (°C)")), "Temperature of the bed (isothermal)."),
+          value = sv("bh_temp", "T"), step = 1)),
+        column(2, numericInput(ns("bh_flow"), lab(t("Mass flow"),
+          "Mass flow of CO₂ (or water) through one bed. With a co-solvent, the ethanol is added on top."),
+          value = cur("bh_flow"), min = 0, step = 10)),
+        column(2, selectInput(ns("bh_flow_unit"), t("Flow unit"), choices = c("kg/h", "g/min"), selected = cur("bh_flow_unit")))
+      ),
+      fluidRow(
+        column(3, radioButtons(ns("bh_geom"), lab(t("Bed geometry"),
+          "How the bed is described: inner diameter and bed length; bed volume and length-to-diameter ratio; or charge mass, inner diameter and bed density."),
+          choices = stats::setNames(c("DL", "VHD", "MD"), c(t("Diameter + bed length"), t("Bed volume + L/D"), t("Charge mass + diameter"))),
+          selected = cur("bh_geom"))),
+        column(2,
+          conditionalPanel("input.bh_geom != 'VHD'", ns = ns,
+            numericInput(ns("bh_D"), lab(t("Inner diameter (m)"), "Inner diameter of the extraction vessel (or basket) in metres."),
+              value = cur("bh_D"), min = 0, step = 0.01)),
+          conditionalPanel("input.bh_geom == 'VHD'", ns = ns,
+            numericInput(ns("bh_V"), lab(t("Bed volume (L)"), "Volume occupied by the packed bed, in litres."),
+              value = cur("bh_V"), min = 0, step = 1))),
+        column(2,
+          conditionalPanel("input.bh_geom == 'DL'", ns = ns,
+            numericInput(ns("bh_L"), lab(t("Bed length (m)"), "Height of the packed bed (not of the vessel) in metres."),
+              value = cur("bh_L"), min = 0, step = 0.05)),
+          conditionalPanel("input.bh_geom == 'VHD'", ns = ns,
+            numericInput(ns("bh_HD"), lab(t("Bed L/D ratio"), "Bed length divided by the inner diameter."),
+              value = cur("bh_HD"), min = 0, step = 0.5)),
+          conditionalPanel("input.bh_geom == 'MD'", ns = ns,
+            numericInput(ns("bh_mass"), lab(t("Charge mass (kg)"), "Mass of raw material in the bed (as loaded)."),
+              value = cur("bh_mass"), min = 0, step = 1))),
+        column(2, numericInput(ns("bh_bed_density"), lab(t("Bed density (kg/m³)"),
+          "Bulk density of the packed bed (as loaded). Required with the charge-mass geometry; otherwise optional: with the particle density it gives the porosity, with the solid density the total porosity, and with the porosity alone it estimates the particle density for the lift check."),
+          value = cur("bh_bed_density"), min = 0, step = 10)),
+        column(3, numericInput(ns("bh_porosity"), lab(t("Bed porosity"),
+          "Inter-particle bed porosity (0-1), as used by the Ergun equation. Leave empty to compute it from the bed density and the particle (envelope) density; with only the solid density the total porosity is used instead (an upper limit: the pressure drop is then a lower bound). The pressure drop is very sensitive to it."),
+          value = cur("bh_porosity"), min = 0, max = 1, step = 0.05))
+      ),
+      # Densities: particle (envelope) density -> inter-particle porosity; solid (true) density -> total porosity
+      # and, with open pores, the buoyant bed weight
+      fluidRow(
+        column(2, numericInput(ns("bh_particle_density"), lab(t("Particle (envelope) density (kg/m³)"),
+          "Particle (envelope) density: dry particle mass per particle volume including the internal pores. Leave empty to estimate it from the bed density and porosity. Do not enter the helium-pycnometer true density here: use Solid density."),
+          value = cur("bh_particle_density"), min = 0, step = 50)),
+        column(2, numericInput(ns("bh_solid_density"), lab(t("Solid density (kg/m³)"),
+          "Solid (true, skeletal) density, e.g. by helium pycnometry. Optional. Open pores (as in milled plant material) fill with solvent, so the buoyant bed weight is bed density x (1 - fluid density / solid density) x g; with the bed density it also gives the total porosity used for the residence time."),
+          value = cur("bh_solid_density"), min = 0, step = 50)),
+        column(2, numericInput(ns("bh_dp_mm"), lab(t("Particle size (mm)"),
+          "Mean (volume-equivalent or sieve) particle diameter in millimetres. For a Sauter (surface-volume) mean diameter use sphericity 1, as it already contains the particle shape."),
+          value = cur("bh_dp_mm"), min = 0, step = 0.05)),
+        column(2, numericInput(ns("bh_sphericity"), lab(t("Particle sphericity"),
+          "Sphericity of the particles (0-1]: 1 for spheres. Values for milled plant material are not tabulated in the SFE literature, so values below 1 are an estimate; 1 gives the lowest pressure drop. Use 1 if the particle size is a Sauter (surface-volume) mean diameter. The Ergun equation uses sphericity x particle size."),
+          value = cur("bh_sphericity"), min = 0.1, max = 1, step = 0.05)),
+        column(4, radioButtons(ns("bh_direction"), lab(t("Flow direction"),
+          "Downflow (usual in laboratory extractors): the drag presses the bed down (compaction check). Upflow (frequent in industrial extractors, with a top frit or basket): the drag can lift (fluidise) the bed when it exceeds the buoyant bed weight."),
+          choices = stats::setNames(c("down", "up"), c(t("Downflow"), t("Upflow"))), selected = cur("bh_direction"), inline = TRUE))
+      ),
+      fluidRow(
+        column(6, radioButtons(ns("bh_pores"), lab(t("Particle pores"),
+          "Open pores (milled plant material) fill with solvent: the buoyant bed weight then follows from the solid density. Choose Closed when the particle density entered is already an effective, solvent-filled density (as in the del Valle et al. 2019 example) or when the pores are sealed."),
+          choices = stats::setNames(c("open", "closed"), c(t("Open (fill with solvent)"), t("Closed (empty)"))), selected = cur("bh_pores"), inline = TRUE))
+      ),
+      # Buttons in their own row. Load Example loads the validated default (Prado et al. 2011); the caret menu
+      # offers both examples.
+      fluidRow(
+        column(12, div(style = "display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 10px;",
+          div(style = "flex: 0 1 260px;", actionButton(ns("bh_calc"), t("Calculate Hydraulics"), icon = icon("calculator"),
+            class = "btn btn-primary btn-block", style = "color: white !important;")),
+          div(style = "flex: 0 0 auto;", div(class = "btn-group",
+            actionButton(ns("bh_example"), t("Load Example"), icon = icon("flask"), class = "btn btn-info"),
+            tags$button(type = "button", class = "btn btn-info dropdown-toggle", `data-toggle` = "dropdown",
+              `aria-haspopup` = "true", `aria-expanded` = "false", tags$span(class = "caret")),
+            tags$ul(class = "dropdown-menu dropdown-menu-right",
+              tags$li(actionLink(ns("bh_example_prado"), t("Prado et al. (2011): clove pilot bed, 5.15 L (validated residence time)"),
+                style = "padding: 5px 15px; display: block;")),
+              tags$li(actionLink(ns("bh_example_dv"), t("del Valle et al. (2019): 3.6 m industrial upflow bed (lift check)"),
+                style = "padding: 5px 15px; display: block;"))))),
+          div(style = "flex: 0 0 auto;", actionButton(ns("bh_reset"), t("Reset"), icon = icon("undo"), class = "btn btn-default"))))
+      )
+    )
+  })
+  outputOptions(output, "bh_inputs_ui", suspendWhenHidden = FALSE)
+  observeEvent(input$bh_fluid, {
+    shinyjs::toggleState("bh_etoh_pct", condition = identical(input$bh_fluid, "co2_etoh"))
+  }, ignoreInit = TRUE)
+
+  output$bh_has_results <- reactive({ !is.null(bh_state$op) })
+  outputOptions(output, "bh_has_results", suspendWhenHidden = FALSE)
+
+  # Inputs -> sfe_bed_hydraulics() arguments (internal units: bar, degC, kg/h, m, kg/m3)
+  bh_args <- function() {
+    t <- function(x) i18n_r()$t(x)
+    num <- function(id) bh_num(input[[id]])
+    pos <- function(id) { v <- num(id); if (is.finite(v) && v > 0) v else NA_real_ }
+    fluid <- input$bh_fluid %||% "co2"
+    pres <- bh_num(uin("bh_pres", "P")); temp <- bh_num(uin("bh_temp", "T"))
+    if (!is.finite(pres) || pres <= 0 || !is.finite(temp)) stop(t("Enter the inlet pressure and the temperature."))
+    flow <- pos("bh_flow")
+    if (!is.finite(flow)) stop(t("Enter a positive mass flow."))
+    if (identical(input$bh_flow_unit, "g/min")) flow <- flow * 60 / 1000
+    dp <- pos("bh_dp_mm")
+    if (!is.finite(dp)) stop(t("Enter the particle size."))
+    sph <- num("bh_sphericity"); if (!is.finite(sph)) sph <- 1
+    if (sph <= 0 || sph > 1) stop(t("The particle sphericity must lie between 0 and 1."))
+    etoh <- 0
+    if (identical(fluid, "co2_etoh")) {
+      etoh <- num("bh_etoh_pct"); etoh <- if (is.finite(etoh)) etoh / 100 else 0
+      if (etoh < 0 || etoh > 0.5) stop(t("The ethanol fraction must lie between 0 and 50%."))
+    }
+    a <- list(temp = temp, pres = pres, fluid = if (identical(fluid, "water")) "water" else "co2", etoh_frac = etoh,
+              dp = dp / 1000, sphericity = sph, direction = if (identical(input$bh_direction, "up")) "up" else "down",
+              bed_density = pos("bh_bed_density"), porosity = pos("bh_porosity"), particle_density = pos("bh_particle_density"),
+              solid_density = pos("bh_solid_density"), pores = if (identical(input$bh_pores, "closed")) "closed" else "open")
+    if (is.finite(a$porosity) && a$porosity >= 1) stop(t("Bed porosity must lie between 0 and 1."))
+    geom <- input$bh_geom %||% "DL"
+    if (identical(geom, "DL")) {
+      a$D <- pos("bh_D"); a$L <- pos("bh_L")
+      if (!is.finite(a$D) || !is.finite(a$L)) stop(t("Enter the inner diameter and the bed length."))
+    } else if (identical(geom, "VHD")) {
+      a$V <- pos("bh_V"); a$HD <- pos("bh_HD")
+      if (!is.finite(a$V) || !is.finite(a$HD)) stop(t("Enter the bed volume and the L/D ratio."))
+    } else {
+      a$mass <- pos("bh_mass"); a$D <- pos("bh_D")
+      if (!is.finite(a$mass) || !is.finite(a$D) || !is.finite(a$bed_density))
+        stop(t("Enter the charge mass, the inner diameter and the bed density."))
+    }
+    if (!is.finite(a$porosity) && !(is.finite(a$bed_density) && (is.finite(a$particle_density) || is.finite(a$solid_density))))
+      stop(t("Enter the bed porosity, or the bed density with the particle density or the solid density."))
+    list(args = a[!vapply(a, function(v) is.numeric(v) && is.na(v), logical(1))], flow = flow)
+  }
+
+  observeEvent(input$bh_calc, {
+    b <- tryCatch(bh_args(), error = function(e) {
+      showNotification(conditionMessage(e), type = "error", duration = 6); NULL })
+    if (is.null(b)) return()
+    run <- function(flow) do.call(sfe_bed_hydraulics, c(list(flow = flow), b$args, list(quiet = TRUE)))
+    res <- withProgress(message = i18n$t("Calculating bed hydraulics..."), {
+      op <- tryCatch(run(b$flow), error = function(e) e)
+      incProgress(0.5)
+      cv <- NULL
+      if (!inherits(op, "error")) {
+        ql <- op$results$flow_lift_kg_h
+        qmax <- max(2 * b$flow, if (is.finite(ql)) min(1.25 * ql, 10 * b$flow) else 0)
+        cv <- tryCatch(run(sort(unique(c(seq(0, qmax, length.out = 81)[-1], b$flow)))), error = function(e) NULL)
+      }
+      list(op = op, cv = cv)
+    })
+    if (inherits(res$op, "error")) {
+      showNotification(paste(i18n$t("Error calculating bed hydraulics:"), conditionMessage(res$op)), type = "error", duration = 8)
+      return()
+    }
+    bh_state$op <- res$op; bh_state$curve <- res$cv; bh_state$args <- b$args
+    bh_state$flow_unit <- if (identical(input$bh_flow_unit, "g/min")) "g/min" else "kg/h"
+  })
+
+  # Flow in the unit chosen for the input (results are kg/h)
+  bh_flow_out <- function(q) if (identical(bh_state$flow_unit, "g/min")) q * 1000 / 60 else q
+  bh_p_lab <- function(key) kin_u_relabel(i18n_r()$t(key))
+
+  # Translated warnings from the result flags (all conditions grow with the flow)
+  bh_warn_lines <- function() {
+    op <- bh_state$op; if (is.null(op)) return(character(0))
+    t <- function(x) i18n_r()$t(x)
+    r <- op$results; f <- op$fluid; b <- op$bed
+    fu <- t(bh_state$flow_unit)
+    w <- character(0)
+    # input consistency (porosity versus the densities)
+    if (identical(b$porosity_source, "given") && isTRUE(is.finite(b$bed_density)) && isFALSE(b$particle_density_estimated) &&
+        isTRUE(abs(b$porosity - (1 - b$bed_density / b$particle_density)) > 0.02))
+      w <- c(w, sprintf(t("The bed porosity (%s) and 1 - bed density / particle density (%s) disagree: the porosity is used for the pressure drop and the particle density for the bed weight."),
+                        bh_fmt(b$porosity, 3), bh_fmt(1 - b$bed_density / b$particle_density, 3)))
+    if (isTRUE(b$porosity > b$porosity_total + 1e-6))
+      w <- c(w, sprintf(t("The inter-particle porosity (%s) exceeds the total porosity from the bed and solid densities (%s): check the densities and the porosity."),
+                        bh_fmt(b$porosity, 3), bh_fmt(b$porosity_total, 3)))
+    if (isTRUE(is.infinite(r$lift_ratio)))   # only when the skeleton is not denser than the fluid
+      w <- c(w, sprintf(t("The particles (%s kg/m³) are not denser than the solvent (%s kg/m³): buoyancy lifts the bed unless a top frit or basket lid restrains it."),
+                        bh_fmt(if (identical(b$weight_basis, "solid")) b$solid_density else b$particle_density, 4), bh_fmt(f$rho, 4)))
+    if (isTRUE(r$lift))
+      w <- c(w, sprintf(t("Upflow: the drag exceeds the buoyant bed weight (ratio %s): the bed lifts / fluidises or is pressed against the top frit. Keep the flow below %s %s (Ergun estimate; compressible or agglomerating plant beds can lift at a lower flow, Lack & Seidlitz 1993) or use downflow."),
+                        bh_fmt(r$lift_ratio, 3), bh_fmt(bh_flow_out(r$flow_lift_kg_h), 4), fu))
+    if (isTRUE(r$near_lift))
+      w <- c(w, sprintf(t("Upflow: the drag carries %s%% of the buoyant bed weight; the bed lifts at %s %s (Ergun estimate; compressible or agglomerating plant beds can lift at a lower flow, Lack & Seidlitz 1993)."),
+                        bh_fmt(100 * r$lift_ratio, 3), bh_fmt(bh_flow_out(r$flow_lift_kg_h), 4), fu))
+    if (isTRUE(r$compaction))
+      w <- c(w, sprintf(t("Downflow: the drag exceeds the buoyant bed weight; the bottom of the bed carries %s times its own weight, so compressible plant beds may compact (heuristic threshold, not a validated criterion)."),
+                        bh_fmt(1 + r$lift_ratio, 3)))
+    if (isTRUE(r$flashing))
+      w <- c(w, if (f$fluid == "water" && r$P_out_bar > 0)
+        t("The outlet pressure is below the saturation pressure of water: the water would flash to steam. Raise the back-pressure.")
+        else if (f$fluid == "co2" && r$P_out_bar > 0)
+          t("The outlet pressure is below the vapour pressure of liquid CO₂: the CO₂ would boil in the bed. Raise the back-pressure.")
+        else t("The outlet pressure (inlet pressure minus the pressure drop, with the hydrostatic head) is not positive: this flow is not feasible."))
+    if (isTRUE(r$high_dp) && !isTRUE(r$flashing))
+      w <- c(w, sprintf(t("The pressure drop is %s%% of the inlet pressure."), bh_fmt(r$dP_pct, 3)))
+    if (isTRUE(r$high_drho))
+      w <- c(w, sprintf(t("The solvent density falls by %s%% across the bed: solubility falls more steeply than density, so tall beds at low pressure extract more slowly (del Valle et al. 2019)."),
+                        bh_fmt(r$drho_pct, 3)))
+    if (isTRUE(r$Re_high))
+      w <- c(w, sprintf(t("The Ergun Reynolds number (%s) exceeds 1000: Ergun's constants are uncertain in this range."), bh_fmt(r$Re_m, 4)))
+    w
+  }
+  # Translated notes on the basis of the result (porosity route, bed-weight basis, residence time, outlet state)
+  bh_note_lines <- function() {
+    op <- bh_state$op; if (is.null(op)) return(character(0))
+    t <- function(x) i18n_r()$t(x)
+    b <- op$bed; r <- op$results
+    n <- character(0)
+    if (identical(b$porosity_source, "solid_density"))
+      n <- c(n, t("Inter-particle porosity not given: the total porosity from the bed and solid densities is used in the Ergun equation. It is an upper limit of the inter-particle porosity, so the pressure drop and the drag / bed weight ratio are lower bounds and the bed-lift flow is an upper bound."))
+    if (identical(b$weight_basis, "envelope"))
+      n <- c(n, t("Bed weight from the particle (envelope) density with empty pores. Open pores fill with solvent, so the real buoyant weight is higher and the drag / bed weight ratio is an upper bound; enter the solid density for the exact value."))
+    if (!is.null(b$weight_basis) && is.na(b$weight_basis) && isTRUE(b$particle_density <= op$fluid$rho))
+      n <- c(n, t("The particle (envelope) density is not above the solvent density. With open pores the bed still sinks if the solid (true) density is higher than the solvent density: enter the solid density to compute the bed weight and the lift check."))
+    if (isTRUE(is.finite(b$porosity_total)) && identical(b$pores, "open") && isTRUE(b$porosity_total > b$porosity))
+      n <- c(n, t("Residence time from the total porosity (solvent in the open particle pores included)."))
+    c(n, t("Outlet pressure and density include the hydrostatic head (outlet at the top in upflow: lower pressure; at the bottom in downflow: higher pressure). The pressure drop and the lift check are frictional only."))
+  }
+  output$bh_warnings_ui <- renderUI({
+    req(bh_state$op)
+    w <- bh_warn_lines()
+    nt <- bh_note_lines()
+    tagList(
+      if (length(w)) div(class = "alert alert-warning", style = "padding: 8px 12px;",
+        tags$strong(icon("triangle-exclamation"), " ", i18n_r()$t("Warnings")),
+        tags$ul(style = "margin: 4px 0 0 0; padding-left: 18px;", lapply(w, tags$li)))
+      else div(class = "alert alert-success", style = "padding: 8px 12px;", icon("check"), " ", i18n_r()$t("No hydraulic warnings.")),
+      if (length(nt)) div(class = "text-muted", style = "font-size: 12px; margin-bottom: 8px;",
+        tags$strong(i18n_r()$t("Notes")), tags$ul(style = "padding-left: 18px; margin: 2px 0;", lapply(nt, tags$li))))
+  })
+
+  # Results table: Quantity / Value (pressures in the display unit)
+  bh_df <- function() {
+    op <- bh_state$op; if (is.null(op)) return(NULL)
+    t <- function(x) i18n_r()$t(x)
+    r <- op$results; b <- op$bed; f <- op$fluid
+    up <- identical(b$direction, "up")
+    fu <- t(bh_state$flow_unit)
+    pg_lab <-if (kin_u_is_default()) t("Pressure gradient (bar/m)") else paste0(t("Pressure gradient"), " (", u_lab("P"), "/m)")
+    rows <- list(
+      c(t("Fluid density at the inlet (kg/m³)"), bh_fmt(f$rho)),
+      c(t("Fluid viscosity (µPa·s)"), bh_fmt(f$mu * 1e6)),
+      c(t("Inner diameter (m)"), bh_fmt(b$D)), c(t("Bed length (m)"), bh_fmt(b$L)), c(t("Bed L/D ratio"), bh_fmt(b$HD, 3)),
+      c(t("Bed volume (L)"), bh_fmt(b$V_L)), c(t("Bed porosity"), bh_fmt(b$porosity, 3)),
+      # porosity from the solid density (total porosity): rho_b/(1 - eps) would just return the solid density, not an
+      # envelope density, so the particle-density row is left out (as in print.sfe_bed_hydraulics)
+      if (!identical(b$porosity_source, "solid_density"))
+        c(t("Particle density (kg/m³)"), paste0(bh_fmt(b$particle_density), if (isTRUE(b$particle_density_estimated)) paste0(" (", t("estimated"), ")") else "")))
+    rows <- Filter(Negate(is.null), rows)
+    # solid density and total porosity (bed + open particle pores), when the solid density is given
+    if (isTRUE(is.finite(b$solid_density)))
+      rows <- c(rows, list(c(t("Solid density (kg/m³)"), bh_fmt(b$solid_density)),
+                           c(t("Total porosity (bed + particle pores)"), bh_fmt(b$porosity_total, 3))))
+    rows <- c(rows, list(
+      c(t("Superficial velocity (mm/s)"), bh_fmt(r$u_mm_s)), c(t("Interstitial velocity (mm/s)"), bh_fmt(r$u_int_mm_s)),
+      c(t("Reynolds number"), bh_fmt(r$Re, 3)), c(t("Ergun Reynolds number"), bh_fmt(r$Re_m, 3)),
+      c(t("Solvent residence time (min)"), bh_fmt(r$tau_min)),
+      c(pg_lab, bh_fmt(u_out(r$dPdL_bar_m, "P"))),
+      c(bh_p_lab("Pressure drop (bar)"), bh_fmt(u_out(r$dP_bar, "P"))),
+      c(t("Pressure drop (% of inlet)"), bh_fmt(r$dP_pct, 3)),
+      c(t("Viscous share of the pressure drop (%)"), bh_fmt(100 * r$visc_frac, 3)),
+      c(bh_p_lab("Outlet pressure (bar)"), bh_fmt(u_out(r$P_out_bar, "P"), 6)),
+      c(t("Fluid density at the outlet (kg/m³)"), bh_fmt(r$rho_out)),
+      c(t("Density drop across the bed (%)"), bh_fmt(r$drho_pct, 3)),
+      c(bh_p_lab("Hydrostatic head (bar)"), bh_fmt(u_out(r$dP_static_bar, "P"))),
+      c(if (up) t("Drag / bed weight (lift at 1)") else t("Drag / bed weight (compaction load)"), bh_fmt(r$lift_ratio, 3))))
+    if (up) rows <- c(rows, list(
+      c(paste0(t("Bed-lift flow"), " (", fu, ")"), bh_fmt(bh_flow_out(r$flow_lift_kg_h))),
+      c(bh_p_lab("Pressure drop at bed lift (bar)"), bh_fmt(u_out(r$dP_lift_bar, "P")))))
+    df <- data.frame(q = vapply(rows, `[`, "", 1), v = vapply(rows, `[`, "", 2), stringsAsFactors = FALSE)
+    names(df) <- c(t("Quantity"), t("Value"))
+    df
+  }
+  output$bh_table <- DT::renderDataTable({
+    df <- bh_df(); req(df)
+    DT::datatable(df, rownames = FALSE, selection = "none",
+      options = list(dom = "t", pageLength = 50, ordering = FALSE, language = tablang(),
+                     columnDefs = list(list(className = "dt-right", targets = 1))))
+  })
+
+  # Pressure drop versus flow with the lift limit and the operating point (ggplot; shown via quiet_ggplotly)
+  bh_plot_gg <- function() {
+    op <- bh_state$op; cv <- bh_state$curve
+    if (is.null(op) || is.null(cv)) return(NULL)
+    t <- function(x) i18n_r()$t(x)
+    r <- op$results; up <- identical(op$bed$direction, "up")
+    d <- data.frame(x = bh_flow_out(cv$results$flow_kg_h), y = u_out(cv$results$dP_bar, "P"))
+    pt <- data.frame(x = bh_flow_out(r$flow_kg_h), y = u_out(r$dP_bar, "P"))
+    p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$x, y = .data$y)) +
+      ggplot2::geom_line(colour = "#1f5f8b", linewidth = 1)
+    if (is.finite(r$dP_lift_bar)) {
+      yl <- u_out(r$dP_lift_bar, "P")
+      p <- p + ggplot2::geom_hline(yintercept = yl, linetype = "dashed", colour = "#c62828") +
+        ggplot2::annotate("text", x = min(d$x), y = yl, vjust = -0.6, hjust = 0, colour = "#c62828", size = 3.4,
+                          label = if (up) t("Bed-lift limit (buoyant bed weight)") else t("Drag = buoyant bed weight"))
+      if (up && is.finite(r$flow_lift_kg_h) && bh_flow_out(r$flow_lift_kg_h) <= max(d$x))
+        p <- p + ggplot2::geom_vline(xintercept = bh_flow_out(r$flow_lift_kg_h), linetype = "dotted", colour = "#c62828")
+    }
+    p + ggplot2::geom_point(data = pt, colour = "#e65100", size = 3.5) +
+      ggplot2::labs(x = paste0(t("Mass flow"), " (", t(bh_state$flow_unit), ")"), y = bh_p_lab("Pressure drop (bar)"),
+                    title = t("Pressure drop versus flow"),
+                    subtitle = paste0(t("Ergun equation"), "; ", if (up) t("Upflow") else t("Downflow"),
+                                      "; ", t("operating point in orange"))) +
+      ggplot2::theme_bw()
+  }
+  output$bh_plot <- renderPlotly({
+    p <- bh_plot_gg(); req(p)
+    quiet_ggplotly(p)
+  })
+  output$bh_plot_note <- renderUI({
+    req(bh_state$op)
+    tags$p(class = "text-muted", style = "font-size: 12px; margin-top: 6px;",
+      i18n_r()$t("Frictional pressure drop of the packed bed (Ergun, inlet properties). Dashed line: the pressure drop at which the drag equals the buoyant weight of the bed; in upflow the bed lifts above it, in downflow the drag doubles the load on the bottom of the bed."))
+  })
+
+  output$bh_export_csv <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("bed_hydraulics"), ".csv"),
+    content = function(file) {
+      df <- bh_df(); req(df)
+      con <- file(file, "wb"); on.exit(close(con), add = TRUE)
+      writeBin(as.raw(c(0xEF, 0xBB, 0xBF)), con)
+      wblock <- function(title, d) {
+        if (is.null(d) || !nrow(d)) return(invisible())
+        writeBin(charToRaw(enc2utf8(paste0('"', gsub('"', '""', title), '"\r\n'))), con)
+        tmp <- tempfile(fileext = ".csv"); on.exit(unlink(tmp), add = TRUE)
+        utils::write.csv(d, tmp, row.names = FALSE, na = "", fileEncoding = "UTF-8")
+        writeBin(readBin(tmp, "raw", n = file.info(tmp)$size), con); writeBin(charToRaw("\r\n"), con)
+      }
+      wblock(i18n_r()$t("Results"), df)
+      w <- bh_warn_lines()
+      if (length(w)) wblock(i18n_r()$t("Warnings"), stats::setNames(data.frame(w, stringsAsFactors = FALSE), i18n_r()$t("Warnings")))
+      cv <- bh_state$curve
+      if (!is.null(cv)) {
+        cr <- cv$results
+        pu <- if (kin_u_is_default()) "bar" else u_lab("P")
+        cd <- data.frame(signif(bh_flow_out(cr$flow_kg_h), 5), signif(u_out(cr$dP_bar, "P"), 5), signif(u_out(cr$dPdL_bar_m, "P"), 5),
+                         signif(cr$drho_pct, 4), signif(cr$tau_min, 5), signif(cr$lift_ratio, 4))
+        names(cd) <- c(paste0("flow_", bh_state$flow_unit), paste0("dP_", pu), paste0("dPdL_", pu, "_per_m"), "drho_pct",
+                       "tau_min", "lift_ratio")
+        wblock(i18n_r()$t("Pressure drop versus flow"), cd)
+      }
+    },
+    contentType = "text/csv")
+  .bh_write_pdf <- function(file) {
+    p <- bh_plot_gg(); req(p)
+    ggplot2::ggsave(file, plot = p, device = cairo_pdf, width = 9, height = 6, units = "in")
+  }
+  output$bh_export_plot <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("bed_hydraulics_plot"), ".pdf"),
+    content = function(file) .bh_write_pdf(file),
+    contentType = "application/pdf")
+  if (exists("register_report"))
+    register_report(session, id = "kinetic_aux_tool_bed", title = i18n$t("Bed Hydraulics"),
+                    fn = function(file) isolate(.bh_write_pdf(file)),
+                    available = function() isolate(!is.null(bh_state$op)))
+
+  output$kinetic_aux_tool_bed_hydraulics_HELP <- renderUI({
+    helper(shiny_tag = "", buttonLabel = "OK", content = i18n_r()$t("kinetic_aux_tool_bed_hydraulics_help_en"),
+      type = "markdown", size = "l",
+      style = "color:white; font-size:20px; vertical-align:middle ; margin-top: 0; margin-right: 3%;")
+  })
+  outputOptions(output, "kinetic_aux_tool_bed_hydraulics_HELP", suspendWhenHidden = FALSE)
+
+  # Examples.
+  # (1) Default, validated: clove pilot run PS1 of Prado et al. (2011) J. Supercrit. Fluids 56, 231, Table 1
+  #     (p. 233): 3.434 kg in the 5.15 L Thar vessel at a bed density of 670 kg/m3 (bed volume 5.125 L, Hb/db 5.94),
+  #     true density 1389 kg/m3 (He pycnometry), dp 0.884 mm (ASAE), 313 K / 15 MPa, 1.45e-3 kg/s = 5.22 kg/h CO2.
+  #     Check: published solvent residence time 24 min (total porosity 0.518). The inter-particle porosity and the
+  #     flow direction are not reported (downflow assumed; the lift ratio is ~0.002 either way).
+  # (2) del Valle et al. (2019) industrial upflow bed (abstract only): 3.6 m, 10 MPa, 50 degC, dp 0.5 mm, porosity
+  #     0.30, CO2 flux 4.54 kg/(s m2) at incipient fluidisation; per 1 m2 of cross-section (D = sqrt(4/pi), a
+  #     normalisation) -> 16344 kg/h. The particle density is NOT in the paper: 1625 kg/m3 is back-calculated so that
+  #     this flux is the minimum-fluidisation flux (rho + (dP/L)/[(1 - eps) g]); the ~0.31 bar is this tool's Ergun value.
+  bh_set <- function(vals) {
+    for (id in names(vals)) {
+      v <- vals[[id]]
+      if (id %in% c("bh_pres", "bh_temp")) kin_u_update(session, ust, id, if (id == "bh_pres") "P" else "T", v)
+      else if (id %in% c("bh_fluid", "bh_flow_unit")) updateSelectInput(session, id, selected = v)
+      else if (id %in% c("bh_geom", "bh_direction", "bh_pores")) updateRadioButtons(session, id, selected = v)
+      else updateNumericInput(session, id, value = v)
+    }
+  }
+  bh_load_prado <- function() {
+    bh_set(list(bh_fluid = "co2", bh_pres = 150, bh_temp = 40, bh_flow = 5.22, bh_flow_unit = "kg/h", bh_geom = "VHD",
+                bh_V = 5.125, bh_HD = 5.94, bh_bed_density = 670, bh_porosity = NA, bh_particle_density = NA,
+                bh_solid_density = 1389, bh_dp_mm = 0.884, bh_sphericity = 1, bh_direction = "down", bh_pores = "open"))
+    showNotification(i18n_r()$t("Example: clove pilot run PS1 of Prado et al. (2011), Table 1: 3.434 kg in a 5.15 L vessel at 15 MPa and 40 °C, 5.22 kg/h CO₂, solid density 1389 kg/m³. Check: the published solvent residence time is 24 min. The inter-particle porosity and the flow direction are not reported: the total porosity is used, so the pressure drop is a lower bound."),
+                     type = "message", duration = 12)
+  }
+  bh_load_delvalle <- function() {
+    bh_set(list(bh_fluid = "co2", bh_pres = 100, bh_temp = 50, bh_flow = 16344, bh_flow_unit = "kg/h", bh_geom = "DL",
+                bh_D = round(sqrt(4 / pi), 4), bh_L = 3.6, bh_bed_density = NA, bh_porosity = 0.3, bh_particle_density = 1625,
+                bh_solid_density = NA, bh_dp_mm = 0.5, bh_sphericity = 1, bh_direction = "up", bh_pores = "closed"))
+    showNotification(i18n_r()$t("Example: 3.6 m industrial citrus-peel bed at 10 MPa and 50 °C in upflow (del Valle et al. 2019), per 1 m² of cross-section at the published incipient-fluidisation flux of 4.54 kg/(s·m²). The particle density (1625 kg/m³) is not given in the paper: it is back-calculated so that this flux is the minimum-fluidisation flux. The pressure drop is this tool's Ergun value, not a published one."),
+                     type = "message", duration = 12)
+  }
+  observeEvent(input$bh_example, bh_load_prado())
+  observeEvent(input$bh_example_prado, bh_load_prado())
+  observeEvent(input$bh_example_dv, bh_load_delvalle())
+  observeEvent(input$bh_reset, {
+    bh_set(lapply(stats::setNames(names(bh_defaults), names(bh_defaults)), bh_def))
+    bh_state$op <- NULL; bh_state$curve <- NULL; bh_state$args <- NULL
+  })
+
   # Reset button handler
   observeEvent(input$reset, {
     sub <- input$substance %||% "co2"

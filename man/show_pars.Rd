@@ -18,7 +18,22 @@ A \code{data.frame} with types, names, units, and descriptions of model paramete
 Displays names, units, and descriptions of kinetic model and Cost of Manufacturing
 calculation parameters implemented in \pkg{supeRcrit}.
 }
+\details{
+Units of the BIC mass-transfer parameters follow Sovova (2005, Tables 3-5 and p. 48): the coefficients
+\eqn{k_f} and \eqn{k_s} are in m/s, the specific areas \eqn{a_0} and \eqn{a_s} in 1/m, and the products
+\eqn{k_fa_0}, \eqn{k_sa_s} and \eqn{k_sa_0} in 1/s. (The nomenclature on p. 36 of Sovova 2005, copied by
+Rizza 2014, lists \eqn{k_f} and \eqn{k_s} in 1/s, which is inconsistent with the paper's own tables.)
+\code{"ksas"} is \eqn{k_sa_s} of the simplified model (Sovova 2005, Eq. 57); \code{"ksa0"} is \eqn{k_sa_0} of the
+complete model (Sovova 1994, written as Sovova 2005, Eq. 58) and \code{"ksas_equiv"} = \eqn{k_sa_0(1-r)} is its
+equivalent \eqn{k_sa_s} (Sovova 2005, p. 47). The insoluble mass \eqn{N_m} in \code{\link{bicmod}} output is in kg.
+}
 \examples{
 #Show parameter list for the Broken and Intact Cells (BIC) model
 show_pars("bic")
+}
+\references{
+Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+\emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
+
+Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
 }

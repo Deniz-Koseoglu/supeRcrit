@@ -41,7 +41,7 @@ bic_cmp(
 
 \item{qaver}{Average solvent flow rate (kg/s).}
 
-\item{Nm}{Mass of insoluble material (g).}
+\item{Nm}{Mass of insoluble material (\strong{kg}, consistent with \code{qaver} in kg/s).}
 
 \item{ys}{Extract solubility in CO2 (g/g).}
 
@@ -49,11 +49,12 @@ bic_cmp(
 
 \item{r0}{Initial estimate of the grinding efficiency (fraction of broken cells).}
 
-\item{ksas0}{Initial estimate(s) of the product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s)
-and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.
+\item{ksas0}{Initial estimate(s) of the complete-model solid-phase parameter \eqn{k_sa_0} (1/s; the argument name is
+kept for backward compatibility). \code{\link{bicmod}} passes \eqn{k_sa_s/(1-r)} of the simplified model and the user
+start values divided by \eqn{1-r} (Sovova 2005, p. 47).
 Can be a single value or a \code{numeric} vector for multi-start optimization (max 6 values recommended).}
 
-\item{kf0}{An initial estimate of the fluid phase mass transfer coefficient (1/s). Defaults to \code{0.001}.}
+\item{kf0}{An initial estimate of the fluid phase mass transfer coefficient (m/s). Defaults to \code{0.001}.}
 
 \item{qc0}{Initial estimate of solvent expended at the end of the CER (kg/kg CO2). Defaults to \code{400}.}
 
@@ -67,7 +68,8 @@ One or more of: \code{"MM"}, \code{"tau"}, \code{"CM"}, and/or \code{"mtl"} (\st
 
 \item{aggreg}{A string specifying how the "best" results of non-linear optimization (\code{nlsm}) should be chosen.
 One of \code{"aard"} (default; value with minimum Average Absolute Relative Deviation is chosen) or \code{"mean"}
-(the arithmetic mean of all results is taken).}
+(the arithmetic mean of the results that fit, i.e. of those whose AARD is at most max(2 x AARD_min, AARD_min + 1 \%);
+degenerate candidates returned by the robust estimators are excluded).}
 
 \item{const_flow}{A \code{logical} specifying whether the flow rate is constant throughout the extraction.
 If set to \code{TRUE}, the solvent-material ratio (S/M) is \strong{not} converted to extraction time (min).}
@@ -86,23 +88,48 @@ the product of the fluid phase mass transfer coefficient \eqn{k_f} and specific 
 (\eqn{k_fa_0}; \code{"kfa0"}), the relative amount of expended solvent (kg/kg insoluble solid) at the end of the CER (\eqn{q_m}; \code{"qm"}),
 FER for the 3-period model (\eqn{q_n}; \code{"qn"}), and DC for the 2-period model (\eqn{q_{cmp}}; \code{"qs"}),
 coefficient \eqn{\beta} (\code{"beta"}), initial fraction of solute in broken cells (\eqn{G}; \code{"G"}),
-the fluid mass transfer coefficient (\eqn{k_f}; \code{"kf"}), grinding efficiency (\eqn{r}; \code{"r"}), as well as the product
-of the solid phase mass transfer coefficient \eqn{k_s} and the specific area between intact and broken cells \eqn{a_s}
-(\eqn{k_sa_s}; \code{"ksas"}). See \code{\link{show_pars}} for detailed description of these parameters.
+the fluid mass transfer coefficient (\eqn{k_f}; m/s; \code{"kf"}), grinding efficiency (\eqn{r}; \code{"r"}), the product
+of the solid phase mass transfer coefficient \eqn{k_s} and the specific surface area \eqn{a_0}
+(\eqn{k_sa_0}; 1/s; \code{"ksa0"}), and its equivalent \eqn{k_sa_s = k_sa_0(1-r)} (1/s; \code{"ksas_equiv"}) for
+comparison with \code{"ksas"} of the simplified model (Sovova 2005, p. 47 and Table 3).
+See \code{\link{show_pars}} for detailed description of these parameters.
 \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
 AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
 }
 }
 \description{
-Derives, summarises, and visualises the results of the complete Broken-and-Intact Cells (BIC) model of Sovova (2005).
+Derives, summarises, and visualises the results of the complete Broken-and-Intact Cells (BIC) model:
+the approximate analytical solution of the Sovova (1994) model, in the notation of Sovova (2005, Eqs. 58-59; called
+the "complete model" by Rizza, 2014, Eqs. 3.22-3.29).
 Part of the \code{\link{bicmod}} workflow.
 }
 \details{
-For a detailed description of this variant of the Broken and Intact Cells (BIC) model, refer to \code{\link{bicmod}}.
+The model is the approximate solution of the Sovova (1994) model in Sovova (2005, Eqs. 58-59; see
+\code{\link{fer_cmp_eq}}): CER, FER and DC periods separated at \eqn{q_m} and \eqn{q_n}, with
+\eqn{\theta_e = \varepsilon\dot{Q}/(\gamma k_fa_0N_m)} and \eqn{\theta_i = (1-\varepsilon)\dot{Q}/(\gamma k_sa_0N_m)}.
+Its solid-phase parameter is \eqn{k_sa_0} (related to the whole particle volume), not \eqn{k_sa_s} of the simplified
+model; \eqn{k_sa_s \approx k_sa_0(1-r)} (Sovova 2005, p. 47). It is \strong{not} the numerical "complete model" of
+Sovova (2005) (n mixers, extraction Types A-D), which is not implemented here.
+
+Fitting: \eqn{k_f} is fitted to points 2 to \eqn{n} with the CER expression; \eqn{r} and \eqn{k_sa_0} are then fitted
+to points \eqn{n} to \eqn{m} with the \strong{whole piecewise} Eq. 58 (CER, FER or DC expression according to
+\eqn{q_m} and \eqn{q_n} of the trial parameters), as Sovova (2005, p. 48) fitted the extraction curves with Eq. 58.
+(Rizza's 2014 MATLAB code fitted the DC expression alone to these points; that bias is removed.) The fitted, the
+reported (\code{$ordt}) and the scored (\code{$resid}) curves are the same function. \eqn{r} is bounded to
+\eqn{[r_0/2, \min(2r_0, 1)]} and \eqn{k_sa_0} to \eqn{[k/5, 5k]} around each start value \eqn{k}. The 2-region variant
+(\code{"cmp2"}; CER and DC only, joined at \code{"qs"}) combines Rizza (2014) Eqs. 3.27 and 3.29 and is not part of
+Sovova (1994, 2005).
 }
 \references{
+Martinez, J., Martinez, J.M. (2008), 'Fitting the Sovova's supercritical fluid extraction model by means of a global
+optimization tool', \emph{Computers & Chemical Engineering} \strong{32}, pp. 1735-1745,
+DOI: \url{https://doi.org/10.1016/j.compchemeng.2007.08.016}.
+
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
+
+Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+\emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
 
 Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
 

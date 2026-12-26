@@ -9,14 +9,14 @@ fer_cmp_cu(r, ksas, xu, x, kf, ys, porosity, qaver, gam, a0, Ng)
 \arguments{
 \item{r}{Grinding efficiency \eqn{r} (fraction of broken cells).}
 
-\item{ksas}{The product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s).
-and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.}
+\item{ksas}{The complete-model solid-phase parameter \eqn{k_sa_0} (1/s; Sovova 1994), as in \code{\link{fer_cmp_eq}}
+(argument name kept for backward compatibility).}
 
 \item{xu}{Weight fraction (concentration) in the untreated solid \eqn{x_u}.}
 
 \item{x}{Relative amount of expended solvent spanning the DC (\eqn{q}; kg/kg insoluble solid).}
 
-\item{kf}{Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).}
+\item{kf}{Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).}
 
 \item{ys}{Extract solubility in CO2 (\eqn{y_s}; g/g).}
 

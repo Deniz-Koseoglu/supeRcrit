@@ -153,7 +153,12 @@ com_analysis_ui <- function(id, defaults, i18n) {
                 icon = icon("flask"),
                 class = "btn btn-info btn-sm",
                 style = "margin-bottom: 15px;"
-              )
+              ),
+              # Published SWE plant (Todd & Baroutian 2017): sets the whole cost case and the SWE energy panel
+              with_tooltip(div(style = "display: inline-block; margin-bottom: 15px;",
+                actionButton(ns("load_example_swe"), i18n$t("Load SWE example"),
+                  icon = icon("tint"), class = "btn btn-info btn-sm")),
+                "Subcritical water extraction plant of Todd & Baroutian (2017, J. Clean. Prod. 158:349): 100 t/y of grape-marc extract at 125 °C and 100 bar. Sets the process, cost and SWE energy inputs (single value, SWE).")
             ),
 
             # Note shown while the Manual Input table holds a curve sent from a Kinetic Modeling module
@@ -1040,14 +1045,71 @@ com_analysis_ui <- function(id, defaults, i18n) {
               plotlyOutput(ns("mc_hist"), height = "300px"),
               plotlyOutput(ns("mc_cdf"), height = "300px"),
               DT::dataTableOutput(ns("mc_table"))
+            ),
+            # Global sensitivity (com_gsa): Morris screening or Sobol indices on the same inputs / distributions
+            box(
+              title = i18n$t("Global sensitivity (Morris / Sobol)"),
+              width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
+              tags$p(style = "color: #555; font-size: 13px;",
+                i18n$t("All selected inputs vary together over their ranges, so interactions are captured. Morris screening ranks the inputs with few model runs; Sobol indices give the share of the output variance due to each input alone (S1) and including its interactions (ST).")),
+              fluidRow(
+                column(6, selectizeInput(ns("gsa_vars"),
+                  tags$span(i18n$t("Inputs to vary"), hlp("Each selected input varies uniformly between its base value minus and plus the variation, all at the same time. With Monte Carlo distributions, the inputs and distributions of the Monte Carlo panel are used instead.", "Inputs to vary")),
+                  choices = NULL, multiple = TRUE, options = list(maxItems = 10), width = "100%")),
+                column(3, radioButtons(ns("gsa_method"), i18n$t("Method"),
+                  choiceNames = list(i18n$t("Sobol indices"), i18n$t("Morris screening")),
+                  choiceValues = c("sobol", "morris"), selected = defaults$gsa_method %||% "sobol")),
+                column(3, radioButtons(ns("gsa_metric"), i18n$t("Metric"),
+                  choiceNames = list(i18n$t("NPV"), i18n$t("Specific cost"), i18n$t("Monthly profit")),
+                  choiceValues = c("NPV", "SC_per_kg", "monthly_profit"), selected = defaults$gsa_metric %||% "NPV"))
+              ),
+              fluidRow(
+                column(3, radioButtons(ns("gsa_source"),
+                  tags$span(i18n$t("Input ranges"), hlp("Uniform ±%: each input is uniform between base × (1 − variation) and base × (1 + variation). Monte Carlo distributions: the uncertain inputs and the uniform, triangular or normal distributions set in the Monte Carlo panel.", "Input ranges")),
+                  choiceNames = list(i18n$t("Uniform ±%"), i18n$t("Monte Carlo distributions")),
+                  choiceValues = c("uniform", "mc"), selected = defaults$gsa_source %||% "uniform")),
+                column(2, conditionalPanel(condition = "input.gsa_source != 'mc'", ns = ns,
+                  numericInput(ns("gsa_delta"), i18n$t("Variation (±%)"), value = defaults$gsa_delta %||% 20,
+                               min = 1, max = 90, step = 5))),
+                column(2,
+                  conditionalPanel(condition = "input.gsa_method != 'morris'", ns = ns,
+                    numericInput(ns("gsa_n"),
+                      tags$span(i18n$t("Base sample size N"), hlp("Sobol design size: the analysis needs N × (number of inputs + 2) model evaluations. 512 is usually enough for stable total-effect indices; larger N narrows the confidence intervals.", "Base sample size N")),
+                      value = defaults$gsa_n %||% 512, min = 16, max = 8192, step = 64)),
+                  conditionalPanel(condition = "input.gsa_method == 'morris'", ns = ns,
+                    numericInput(ns("gsa_r"),
+                      tags$span(i18n$t("Trajectories r"), hlp("Number of Morris trajectories: r × (number of inputs + 1) model evaluations. 10–50 is typical for screening.", "Trajectories r")),
+                      value = defaults$gsa_r %||% 20, min = 4, max = 500, step = 1))),
+                column(2, conditionalPanel(condition = "input.gsa_method == 'morris'", ns = ns,
+                  numericInput(ns("gsa_levels"),
+                    tags$span(i18n$t("Grid levels p"), hlp("Number of levels of the Morris grid; the step is p / (2 (p − 1)) of each input range. It must be even (4 to 8 is typical), because only then does the step land on the grid; an odd entry is rounded up.", "Grid levels p")),
+                    value = defaults$gsa_levels %||% 4, min = 2, max = 20, step = 2))),
+                column(3, numericInput(ns("gsa_seed"), i18n$t("Random seed"), value = defaults$gsa_seed %||% 1, step = 1))
+              ),
+              uiOutput(ns("gsa_eval_note")),
+              actionButton(ns("gsa_run"), i18n$t("Run global sensitivity"), icon = icon("project-diagram"),
+                           class = "btn btn-primary", style = "color: white; margin-bottom: 10px;"),
+              conditionalPanel(
+                condition = "output.gsa_done",
+                ns = ns,
+                uiOutput(ns("gsa_kpis")),
+                div(style = "margin: 6px 0;",
+                    plot_box_title(i18n$t("Global sensitivity indices"), "gsa_plot", "export_gsa_csv")),
+                plotlyOutput(ns("gsa_plot"), height = "380px"),
+                DT::dataTableOutput(ns("gsa_table"))
+              )
             )
           )
         ),
 
-        # Tab 7 - Energy and carbon footprint of the SFE cycle (sfe_energy / sfe_energy_to_cut)
+        # Tab 7 - Energy and carbon footprint: the SFE cycle (sfe_energy / sfe_energy_to_cut) for SFE and CC-SFE,
+        # the SWE heating + water-removal model (swe_energy / swe_energy_to_cut) when the process type is SWE
         tabPanel(
           title = i18n$t("Energy & CO2"),
           value = "energy",
+          conditionalPanel(
+          condition = "input.comode != 'swe'",
+          ns = ns,
           box(
             title = i18n$t("Energy & CO2 footprint"),
             width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
@@ -1071,8 +1133,12 @@ com_analysis_ui <- function(id, defaults, i18n) {
               column(4, numericInput(ns("en_base_kw"), i18n$t("Base electrical load (kW)"), value = defaults$en_base_kw %||% 0, min = 0)),
               column(4, numericInput(ns("en_loss"),
                 tags$span(i18n$t("CO2 losses (% of circulated)"), hlp("Leaks and purge per batch as a share of the circulated CO2; the vessel vent is added separately from the extractor volume and the separator pressure.", "CO2 losses")),
-                value = defaults$en_loss %||% 1, min = 0, max = 100, step = 0.5))
+                value = defaults$en_loss %||% 1, min = 0, max = 100, step = 0.5)),
+              column(4, numericInput(ns("en_porosity"),
+                tags$span(i18n$t("Bed porosity (void fraction)"), hlp("Fraction of the extractor volume filled by the solvent (inter-particle voids), used only for the residence time. Typical packed beds of milled plant material: 0.3–0.5; estimate as 1 − bulk density / particle density.", "Bed porosity")),
+                value = defaults$en_porosity %||% 0.4, min = 0.05, max = 1, step = 0.05))
             ),
+            uiOutput(ns("en_residence")),
             tags$h5(tags$strong(i18n$t("Equipment and utilities"))),
             fluidRow(
               column(4, radioButtons(ns("en_recycle"), i18n$t("CO2 recycle"),
@@ -1132,6 +1198,161 @@ com_analysis_ui <- function(id, defaults, i18n) {
                   actionButton(ns("en_apply"), i18n$t("Use as utility power inputs"), icon = icon("plug"),
                                class = "btn btn-success", style = "color: white;")),
                 uiOutput(ns("en_apply_note")))
+          )
+          ),
+          # SWE: water heating with feed-effluent heat recovery + water removal (swe_energy / swe_energy_to_cut)
+          conditionalPanel(
+            condition = "input.comode == 'swe'",
+            ns = ns,
+            box(
+              title = i18n$t("SWE energy & CO2 footprint"),
+              width = NULL, status = "primary", solidHeader = TRUE, collapsible = TRUE,
+              tags$p(style = "color: #555; font-size: 13px;",
+                i18n$t("Energy balance of one batch of subcritical water extraction (IAPWS-95 water properties): high-pressure pump, water heater with feed-effluent heat recovery and extract cooler, then removal of the water of the aqueous extract by reverse osmosis, evaporation and drying, converted into electricity, fuel and CO2-equivalent emissions.")),
+              actionLink(ns("sw_fill"), tagList(icon("sync"), " ", i18n$t("Fill from process inputs"))),
+              tags$h5(tags$strong(i18n$t("Process")), style = "margin-top: 12px;"),
+              fluidRow(
+                column(4, numericInput(ns("sw_temp"), i18n$t("Extraction temperature (°C)"), value = defaults$sw_temp %||% 150, min = 1)),
+                column(4, numericInput(ns("sw_pres"), i18n$t("Extraction pressure (bar)"), value = defaults$sw_pres %||% 50, min = 1)),
+                column(4, numericInput(ns("sw_inlet_temp"), i18n$t("Water inlet temperature (°C)"), value = defaults$sw_inlet_temp %||% 20)),
+                column(4, numericInput(ns("sw_flow"),
+                  tags$span(i18n$t("Water flow (kg/h)"), hlp("Mass flow of water through the extractor. Filled from the main solvent flow (volumetric flows are converted with the water density at the flow measurement conditions).", "Water flow")),
+                  value = NA, min = 0)),
+                column(4, numericInput(ns("sw_time"), i18n$t("Extraction time (min)"), value = NA, min = 1)),
+                column(4, numericInput(ns("sw_load"), i18n$t("Raw material load (kg)"), value = defaults$load, min = 0)),
+                column(4, numericInput(ns("sw_extract"),
+                  tags$span(i18n$t("Extract per batch (kg)"), hlp("Dry extract (dissolved solids) per batch, without any dilution factor. It sets the solids content of the aqueous extract and so the water to remove.", "Extract per batch")),
+                  value = NA, min = 0)),
+                column(4, numericInput(ns("sw_volex"), i18n$t("Extractor Volume (L)"), value = defaults$volex, min = 0)),
+                column(4, numericInput(ns("sw_porosity"),
+                  tags$span(i18n$t("Bed porosity (void fraction)"), hlp("Fraction of the extractor volume filled by the solvent (inter-particle voids), used only for the residence time. Typical packed beds of milled plant material: 0.3–0.5; estimate as 1 − bulk density / particle density.", "Bed porosity")),
+                  value = defaults$sw_porosity %||% 0.4, min = 0.05, max = 1, step = 0.05)),
+                column(4, numericInput(ns("sw_base_kw"), i18n$t("Base electrical load (kW)"), value = defaults$sw_base_kw %||% 0, min = 0))
+              ),
+              uiOutput(ns("sw_residence")),
+              tags$h5(tags$strong(i18n$t("Heating and heat recovery"))),
+              fluidRow(
+                column(4, numericInput(ns("sw_hx_eff"),
+                  tags$span(i18n$t("Heat recovery (exchanger effectiveness, %)"), hlp("Share of the largest possible heat that the feed-effluent exchanger transfers from the hot extract to the fresh water. 0 = no heat recovery. Regenerative sections of dairy pasteurisers reach 90–95% (Tetra Pak Dairy Processing Handbook); the default 70% is a design option, conservative for a hot, pressurised and possibly fouling extract. The published SWE techno-economic study (Todd & Baroutian 2017) and pilot SWE plants have no heat recovery: enter 0 to compare with them (70% cuts the heater duty by 70%).", "Heat recovery")),
+                  value = defaults$sw_hx_eff %||% 70, min = 0, max = 99, step = 5)),
+                column(4, numericInput(ns("sw_cool_temp"),
+                  tags$span(i18n$t("Extract cooling temperature (°C)"), hlp("Temperature to which the extract is cooled after the heat exchanger, before depressurisation and collection (cooling water, or the chiller below 30 °C).", "Extract cooling temperature")),
+                  value = defaults$sw_cool_temp %||% 40)),
+                column(2, numericInput(ns("sw_eff_pump"), i18n$t("Pump efficiency (%)"), value = defaults$sw_eff_pump %||% 65, min = 1, max = 100)),
+                column(2, numericInput(ns("sw_eff_motor"), i18n$t("Motor efficiency (%)"), value = defaults$sw_eff_motor %||% 92, min = 1, max = 100))
+              ),
+              fluidRow(
+                column(6, radioButtons(ns("sw_heat"), i18n$t("Heating"),
+                  choiceNames = list(i18n$t("Electric"), i18n$t("Heat pump"), i18n$t("Natural gas"), i18n$t("LPG"), i18n$t("Fuel oil")),
+                  choiceValues = c("electric", "heat_pump", "natural_gas", "lpg", "fuel_oil"),
+                  selected = defaults$sw_heat %||% "electric", inline = TRUE)),
+                column(3, conditionalPanel(condition = "input.sw_heat == 'heat_pump'", ns = ns,
+                  numericInput(ns("sw_hp_eta"),
+                    tags$span(i18n$t("Heat pump efficiency (% of Carnot)"), hlp("Second-law efficiency of the heat pump: its COP is this share of the Carnot COP T_sink / (T_sink − T_source) of each heating duty (sink = extraction temperature, heating-steam temperature or spray-dryer air temperature). Industrial high-temperature heat pumps reach 40–60% (COP 1.6–5.8 at lifts of 130–25 K; Arpagaus et al. 2018).", "Heat pump efficiency")),
+                    value = defaults$sw_hp_eta %||% 50, min = 10, max = 100, step = 5),
+                  numericInput(ns("sw_hp_src"),
+                    tags$span(i18n$t("Heat pump source temperature (°C)"), hlp("Temperature of the heat source of the heat pump: ambient air or cooling water (about 20 °C), or a waste-heat stream such as the effluent leaving the heat exchanger.", "Heat pump source temperature")),
+                    value = defaults$sw_hp_src %||% 20),
+                  numericInput(ns("sw_hp_cop"),
+                    tags$span(i18n$t("Fixed heat pump COP (optional)"), hlp("Leave empty to compute the COP of each duty from its temperature. A value entered here is used for every heating duty (water heater, evaporator steam, spray dryer); a COP of 3 suits low-lift duties (up to about 60 K) but exceeds the Carnot limit above about 167 °C with a 20 °C source. Heat pumps supply at most about 160 °C (Arpagaus et al. 2018): with the computed COP, hotter duties are heated electrically; a fixed COP is applied to them with a warning.", "Heat pump COP")),
+                    value = defaults$sw_hp_cop %||% NA, min = 0.5, step = 0.1))),
+                column(3, conditionalPanel(condition = "['natural_gas','lpg','fuel_oil'].indexOf(input.sw_heat) >= 0", ns = ns,
+                  numericInput(ns("sw_boiler_eff"), i18n$t("Boiler efficiency (%)"), value = 90, min = 1, max = 100),
+                  numericInput(ns("sw_pr_fuel"),
+                    tags$span(i18n$t("Fuel price (USD/kWh)"), hlp("Price per kWh of fuel (net calorific value). Needed to express fuel as electricity-equivalent utility inputs, because the cost model prices all utilities per kWh of electricity.", "Fuel price")),
+                    value = defaults$sw_pr_fuel %||% 0.05, min = 0, step = 0.01)))
+              ),
+              conditionalPanel(condition = "input.sw_heat == 'heat_pump'", ns = ns, uiOutput(ns("sw_hp_note"))),
+              fluidRow(
+                column(6, radioButtons(ns("sw_grid"),
+                  tags$span(i18n$t("Electricity emission factor"), hlp("Indicative grid factors (kg CO2e/kWh): EU-27 0.251 (EEA 2022), Turkey 0.45 (Ember 2023), World 0.48 (Ember 2023), USA 0.373 (EPA eGRID2022), UK 0.207 (DESNZ 2024). Use your supplier's value when known.", "Electricity emission factor")),
+                  choiceNames = list("EU", "TR", i18n$t("World"), "US", "UK", i18n$t("Custom")),
+                  choiceValues = c("EU", "TR", "World", "US", "UK", "custom"),
+                  selected = defaults$sw_grid %||% "EU", inline = TRUE)),
+                column(3, conditionalPanel(condition = "input.sw_grid == 'custom'", ns = ns,
+                  numericInput(ns("sw_grid_custom"), i18n$t("kg CO2e/kWh"), value = defaults$sw_grid_custom %||% 0.4, min = 0, step = 0.01)))
+              ),
+              tags$h5(tags$strong(i18n$t("Water removal"))),
+              tags$p(style = "color: #666; font-size: 12px;",
+                i18n$t("Specific energies are editable indicative values: RO 4–8 kWh/m³ permeate (Alfa Laval); steam economy 0.75–0.95 kg/kg per effect (Hackett 2018); MVR 10–15 kWh/t evaporated (Tetra Pak, GEA); spray drying 3–20 MJ/kg water, mean 4.87 (Baker & McKenzie 2005); freeze drying 2.5–6 kWh/kg water (Delaveau 2020).")),
+              fluidRow(
+                column(4, checkboxInput(ns("sw_ro"), i18n$t("Reverse osmosis pre-concentration"), value = isTRUE(defaults$sw_ro %||% FALSE))),
+                conditionalPanel(condition = "input.sw_ro", ns = ns,
+                  column(4, numericInput(ns("sw_ro_conc"),
+                    tags$span(i18n$t("RO concentrate solids (%)"), hlp("Solids content reached by reverse osmosis. Osmotic pressure limits single-stage RO to about 25–30% soluble solids for fruit juices (Jiao et al. 2004).", "RO concentrate solids")),
+                    value = defaults$sw_ro_conc %||% 20, min = 1, max = 60)),
+                  column(4, numericInput(ns("sw_ro_kwh"), i18n$t("RO specific energy (kWh/m³ permeate)"), value = defaults$sw_ro_kwh %||% 6, min = 0, step = 0.5)))
+              ),
+              fluidRow(
+                column(6, radioButtons(ns("sw_evap"), i18n$t("Evaporation"),
+                  choiceNames = list(i18n$t("None"), i18n$t("Single-effect"), i18n$t("Multiple-effect"), i18n$t("Multiple-effect + TVR"), i18n$t("MVR")),
+                  choiceValues = c("none", "single", "multi", "tvr", "mvr"), selected = defaults$sw_evap %||% "multi", inline = TRUE)),
+                conditionalPanel(condition = "input.sw_evap != 'none'", ns = ns,
+                  column(3, numericInput(ns("sw_evap_conc"), i18n$t("Concentrate solids (%)"), value = defaults$sw_evap_conc %||% 40, min = 1, max = 90)))
+              ),
+              fluidRow(
+                conditionalPanel(condition = "input.sw_evap == 'multi' || input.sw_evap == 'tvr'", ns = ns,
+                  column(3, numericInput(ns("sw_effects"), i18n$t("Number of effects"), value = defaults$sw_effects %||% 3, min = 1, max = 10, step = 1))),
+                conditionalPanel(condition = "input.sw_evap == 'tvr'", ns = ns,
+                  column(3, numericInput(ns("sw_tvr_gain"),
+                    tags$span(i18n$t("TVR economy gain (×)"), hlp("Factor by which the thermocompressor multiplies the steam economy: steam = water evaporated / (gain × economy × number of effects). 2 (default): a thermocompressor approximately doubles the economy of a three-effect evaporator (Hackett 2018; triple effect with TVR: steam economy 4–8). Lower bound (N + 1)/N: TVR worth one extra effect (Hackett 2018). Dairy falling-film evaporators with thermal recompression: 0.13 kg steam per kg water for three effects (Tetra Pak, Table 7.6.2), a gain of about 3.", "TVR economy gain")),
+                    value = defaults$sw_tvr_gain %||% 2, min = 1, max = 4, step = 0.1))),
+                conditionalPanel(condition = "input.sw_evap == 'single' || input.sw_evap == 'multi' || input.sw_evap == 'tvr'", ns = ns,
+                  column(3, numericInput(ns("sw_economy"),
+                    tags$span(i18n$t("Steam economy per effect (kg/kg)"), hlp("Water evaporated per kg of heating steam in one effect, typically 0.75–0.95 (Hackett 2018). The evaporator uses water evaporated / (economy × number of effects) of steam; a triple effect gives 2.4–2.8 kg/kg (Hackett 2018). With a thermocompressor choose Multiple-effect + TVR (triple effect with TVR: 4–8 kg/kg).", "Steam economy")),
+                    value = defaults$sw_economy %||% 0.85, min = 0.3, max = 1.2, step = 0.05)),
+                  column(3, numericInput(ns("sw_steam_temp"),
+                    tags$span(i18n$t("Heating steam temperature (°C)"), hlp("Saturation temperature of the heating steam (with TVR, of the motive steam); vacuum evaporators are heated with vapour below 100 °C. Its latent heat is taken as the boiler heat per kg of steam, i.e. the condensate returns to the boiler; with fresh feed water at 20 °C the boiler heat is about 19% higher at 120 °C.", "Heating steam temperature")),
+                    value = defaults$sw_steam_temp %||% 120, min = 50, max = 250))),
+                conditionalPanel(condition = "input.sw_evap == 'mvr'", ns = ns,
+                  column(3, numericInput(ns("sw_mvr"),
+                    tags$span(i18n$t("MVR electricity (kWh/t evaporated)"), hlp("Electricity of mechanical vapour recompression per tonne of water evaporated: about 10–12.5 kWh/t (Tetra Pak) to 15 kWh/t (GEA) for dairy liquids; more for liquids with a large boiling-point elevation.", "MVR electricity")),
+                    value = defaults$sw_mvr %||% 12, min = 0, step = 1)))
+              ),
+              fluidRow(
+                column(6, radioButtons(ns("sw_dryer"), i18n$t("Drying"),
+                  choiceNames = list(i18n$t("None"), i18n$t("Spray dryer"), i18n$t("Freeze dryer")),
+                  choiceValues = c("none", "spray", "freeze"), selected = defaults$sw_dryer %||% "spray", inline = TRUE)),
+                conditionalPanel(condition = "input.sw_dryer != 'none'", ns = ns,
+                  column(3, numericInput(ns("sw_moist"), i18n$t("Product moisture (%)"), value = defaults$sw_moist %||% 5, min = 0, max = 50)))
+              ),
+              fluidRow(
+                conditionalPanel(condition = "input.sw_dryer == 'spray'", ns = ns,
+                  column(3, numericInput(ns("sw_spray_mj"),
+                    tags$span(i18n$t("Spray dryer heat (MJ/kg water)"), hlp("Heat per kg of water evaporated. Industrial spray dryers use about 3–20 MJ/kg, mean 4.87 MJ/kg with a fuel-to-electricity ratio of about 27 (Baker & McKenzie 2005), giving 4.7 MJ/kg heat and 0.05 kWh/kg electricity. Pilot or small dryers need more, on average about 7 MJ/kg (range about 4–11 MJ/kg; thermal efficiency 28–73% on a pilot dryer; Bordón et al. 2021).", "Spray dryer heat")),
+                    value = defaults$sw_spray_mj %||% 4.7, min = 0, step = 0.1)),
+                  column(3, numericInput(ns("sw_spray_kwh"), i18n$t("Spray dryer electricity (kWh/kg water)"), value = defaults$sw_spray_kwh %||% 0.05, min = 0, step = 0.01)),
+                  conditionalPanel(condition = "input.sw_heat == 'heat_pump'", ns = ns,
+                    column(3, numericInput(ns("sw_spray_air"),
+                      tags$span(i18n$t("Spray dryer inlet air temperature (°C)"), hlp("Inlet-air temperature of the spray dryer: the heat-sink temperature of a heat pump that heats the drying air. Above the heat-pump supply limit (about 160 °C) the air is heated electrically.", "Spray dryer inlet air temperature")),
+                      value = defaults$sw_spray_air %||% 200, min = 50, max = 400)))),
+                conditionalPanel(condition = "input.sw_dryer == 'freeze'", ns = ns,
+                  column(3, numericInput(ns("sw_freeze_kwh"),
+                    tags$span(i18n$t("Freeze dryer electricity (kWh/kg water)"), hlp("Electricity per kg of water removed (freezing, vacuum, condenser refrigeration, shelf heating): typically 2.5–6 kWh/kg for industrial freeze dryers (Delaveau 2020). Sublimation alone needs about 0.8 kWh/kg. The range is an order of magnitude from the background of a patent, which does not state whether it is electricity or primary energy.", "Freeze dryer electricity")),
+                    value = defaults$sw_freeze_kwh %||% 4, min = 0, step = 0.5)))
+              ),
+              actionButton(ns("sw_run"), i18n$t("Calculate energy balance"), icon = icon("bolt"),
+                           class = "btn btn-primary", style = "color: white;")
+            ),
+            uiOutput(ns("sw_kpis")),
+            fluidRow(
+              box(title = plot_box_title(i18n$t("Energy and emissions by unit operation"), "sw_plot", "export_swe_energy_csv"),
+                  width = NULL, status = "primary", solidHeader = TRUE,
+                  plotlyOutput(ns("sw_plot"), height = "360px"))
+            ),
+            fluidRow(
+              box(title = i18n$t("Duties per batch"), width = NULL, status = "primary", solidHeader = TRUE,
+                  DT::dataTableOutput(ns("sw_table")),
+                  div(style = "margin-top: 10px;",
+                    actionButton(ns("sw_apply"), i18n$t("Use as utility power inputs"), icon = icon("plug"),
+                                 class = "btn btn-success", style = "color: white;")),
+                  uiOutput(ns("sw_apply_note")))
+            ),
+            fluidRow(
+              box(title = i18n$t("Water removal mass balance"), width = NULL, status = "primary", solidHeader = TRUE,
+                  collapsible = TRUE,
+                  DT::dataTableOutput(ns("sw_mass_table")))
+            )
           )
         )
       )

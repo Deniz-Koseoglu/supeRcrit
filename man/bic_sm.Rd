@@ -38,7 +38,8 @@ Must be provided only when \code{est_cu} is \code{FALSE}.}
 
 \item{qaver}{Average solvent flow rate (\eqn{\dot{Q}}; kg/s).}
 
-\item{Nm}{Mass of insoluble material (\eqn{N_m}; g). Must be provided only when \code{est_cu} is \code{FALSE}.}
+\item{Nm}{Mass of insoluble material (\eqn{N_m}; \strong{kg}, consistent with \code{qaver} in kg/s).
+Must be provided only when \code{est_cu} is \code{FALSE}.}
 
 \item{porosity}{Bed porosity (\eqn{\varepsilon}; dimensionless).}
 
@@ -58,15 +59,17 @@ Defaults to 120\% of the maximum \code{q} value.}
 
 \item{r0}{Initial estimate of the grinding efficiency \eqn{r} (fraction of broken cells).}
 
-\item{ksas0}{Initial estimate(s) of the product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s)
-and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.
-Can be a single value or a \code{numeric} vector for multi-start optimization (max 6 values recommended).}
+\item{ksas0}{Initial estimate(s) of the product of the solid phase mass transfer coefficient \eqn{k_s} (m/s)
+and the specific area between intact and broken cells \eqn{a_s} (1/m), in 1/s.
+Can be a single value or a \code{numeric} vector for multi-start optimization (max 6 values recommended).
+In the simplified model each value only widens the search range of \eqn{C_2}.}
 
 \item{qc0}{Initial estimate of solvent expended at the end of the CER (\eqn{q_m}; kg/kg CO2).}
 
 \item{aggreg}{A string specifying how the "best" results of non-linear optimization (\code{nlsm}) should be chosen.
 One of \code{"aard"} (default; value with minimum Average Absolute Relative Deviation is chosen) or \code{"mean"}
-(the arithmetic mean of all results is taken).}
+(the arithmetic mean of the results that fit, i.e. of those whose AARD is at most max(2 x AARD_min, AARD_min + 1 \%);
+degenerate candidates returned by the robust estimators are excluded).}
 
 \item{modpts}{A single \code{numeric} value specifying how many points should be modelled throughout the OEC curve range (\code{100} by default).}
 
@@ -88,17 +91,27 @@ up to \code{maxq}.
 \item \strong{$mod_pars}: The model parameters including the constants \eqn{C_1} and \eqn{C_2} (\code{"c1"} and \code{"c2"}),
 the relative amount of expended solvent (kg/kg insoluble solid) at the end of the CER (\eqn{q_m}; \code{"qm"}),
 the grinding efficiency (\eqn{r}; \code{"r"}), the product of the solid phase mass transfer coefficient \eqn{k_s}
-and the specific area between intact and broken cells \eqn{a_s} (\eqn{k_sa_s}; \code{"ksas"}), and the initial
+and the specific area between intact and broken cells \eqn{a_s} (\eqn{k_sa_s}; \code{"ksas"}; 1/s), and the initial
 fraction of solute in broken cells (\eqn{G}; \code{"G"}).
 See \code{\link{show_pars}} for detailed description of these parameters.
 \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}), over the points after the CER (\eqn{n} to \eqn{m}).
 }
 }
 \description{
 Derives, summarises, and visualises the results of the simplified Broken-and-Intact Cells (BIC) model of Sovova (2005).
 Part of the \code{\link{bicmod}} workflow.
+}
+\details{
+The simplified model follows Sovova (2005, \strong{Eqs. 55-57}): a straight line of slope \eqn{y_s} through the
+origin (Eq. 55) and \eqn{e = x_u[1 - C_1\exp(-C_2q)]} for \eqn{q > q_c} (Eq. 56). As in Sovova (2005, p. 47), Eq. 56 is
+fitted only to the second part of the curve, i.e. to points \eqn{n} to \eqn{m} (at least 3 points are required);
+\eqn{q_c} (\code{"qm"}) is the crossing point of the two parts, \eqn{r = 1 - C_1\exp(-C_2q_c/2)} and
+\eqn{k_sa_s = (1-r)(1-\varepsilon)\dot{Q}C_2/N_m} (Eq. 57). The modelled yields in \code{$ordt} use Eq. 55 for
+\eqn{q \le q_c} and Eq. 56 above it. (Rizza's 2014 MATLAB listing fitted Eq. 56 to all points, CER included,
+contrary to her Eq. 3.19; this biased \eqn{C_1}, \eqn{C_2} and hence \eqn{r} and \eqn{k_sa_s}.)
+With \code{est_cu = TRUE}, Eq. 56 with \eqn{c_u} as a third parameter is likewise fitted to points \eqn{n} to \eqn{m}.
 }
 \references{
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.

@@ -46,7 +46,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
   com_ust <- kin_u_tracker()
   com_pt_ids <- c(pres = "P", temp = "T", recp = "P", rect = "T", sept = "T", flowpar_pres = "P", flowpar_temp = "T",
                   bio_pres = "P", bio_temp = "T", en_ext_pres = "P", en_ext_temp = "T", en_sep_pres = "P",
-                  en_sep_temp = "T", cx_pressure = "P")
+                  en_sep_temp = "T", cx_pressure = "P", sw_temp = "T", sw_pres = "P", sw_inlet_temp = "T",
+                  sw_cool_temp = "T", sw_steam_temp = "T", sw_hp_src = "T", sw_spray_air = "T")
   # Internal (bar / degC) value of a P/T input (v = its value as shown); any other input passes through
   com_pt <- function(id, v = input[[id]]) {
     if (!id %in% names(com_pt_ids) || is.null(v) || identical(v, "")) return(v)
@@ -74,7 +75,22 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     list(id = "en_ext_pres", q = "P", key = "Extraction pressure (bar)", min = 1),
     list(id = "en_ext_temp", q = "T", key = "Extraction temperature (°C)"),
     list(id = "en_sep_pres", q = "P", key = "Separator pressure (bar)", min = 1),
-    list(id = "en_sep_temp", q = "T", key = "Separator temperature (°C)")), i18n)
+    list(id = "en_sep_temp", q = "T", key = "Separator temperature (°C)"),
+    list(id = "sw_temp", q = "T", key = "Extraction temperature (°C)"),
+    list(id = "sw_pres", q = "P", key = "Extraction pressure (bar)", min = 1),
+    list(id = "sw_inlet_temp", q = "T", key = "Water inlet temperature (°C)"),
+    list(id = "sw_cool_temp", q = "T", key = "Extract cooling temperature (°C)",
+         help = "Temperature to which the extract is cooled after the heat exchanger, before depressurisation and collection (cooling water, or the chiller below 30 °C).",
+         title = "Extract cooling temperature"),
+    list(id = "sw_steam_temp", q = "T", key = "Heating steam temperature (°C)",
+         help = "Saturation temperature of the heating steam (with TVR, of the motive steam); vacuum evaporators are heated with vapour below 100 °C. Its latent heat is taken as the boiler heat per kg of steam, i.e. the condensate returns to the boiler; with fresh feed water at 20 °C the boiler heat is about 19% higher at 120 °C.",
+         title = "Heating steam temperature"),
+    list(id = "sw_hp_src", q = "T", key = "Heat pump source temperature (°C)",
+         help = "Temperature of the heat source of the heat pump: ambient air or cooling water (about 20 °C), or a waste-heat stream such as the effluent leaving the heat exchanger.",
+         title = "Heat pump source temperature"),
+    list(id = "sw_spray_air", q = "T", key = "Spray dryer inlet air temperature (°C)",
+         help = "Inlet-air temperature of the spray dryer: the heat-sink temperature of a heat pump that heats the drying air. Above the heat-pump supply limit (about 160 °C) the air is heated electrically.",
+         title = "Spray dryer inlet air temperature")), i18n)
 
   # Load Example button: rendered server-side so i18n_r()$t() returns a plain
   # string (rather than a shiny.i18n <span> wrapper) for the title attribute.
@@ -1872,6 +1888,90 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       showNotification(i18n$t("Example data file not found."), type = "error")
     }
   })
+
+  # ---- "Load SWE example": the subcritical water extraction plant of Todd & Baroutian (2017) -------------------
+  # J. Clean. Prod. 158:349-358. inst/extdata/examples/com_swe_todd2017.json holds the inputs with their sources:
+  # $inputs (single value, process, prices, labour, capital; P/T in bar / degC) and $swe_energy (the SWE energy
+  # panel, ids as in the UI; P/T in bar / degC, percentages as entered). The case runs as a single value in SWE mode;
+  # the energy balance of the panel is computed at once (no heat recovery, no water removal, as in the paper).
+  # The existing "Load Example" (SFE extraction curve) is unchanged.
+  swe_example_path <- function() system.file("extdata", "examples", "com_swe_todd2017.json", package = "supeRcrit")
+  swe_guard_skip <- FALSE   # one-shot: the example sets SWE conditions itself (see the comode observer below)
+  observeEvent(input$load_example_swe, {
+    path <- swe_example_path()
+    ex <- if (nzchar(path) && file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = TRUE), error = function(e) NULL) else NULL
+    if (is.null(ex) || !is.list(ex$inputs)) {
+      showNotification(i18n$t("Example data file not found."), type = "error")
+      return()
+    }
+    v <- ex$inputs
+    if (!is.null(kin_curve())) kin_clear(restore = FALSE)
+    cur_type <- isolate(input$input_type) %||% "single"
+    # process type first: comode_ui re-renders when the input type switches, so make that re-render keep SWE
+    if (!identical(isolate(input$comode), v$comode)) swe_guard_skip <<- TRUE
+    if (!identical(cur_type, "single")) kin_force_comode <<- v$comode
+    updateRadioButtons(session, "comode", selected = v$comode)
+    if (!identical(cur_type, "single")) updateRadioButtons(session, "input_type", selected = "single")
+    upd <- function(id, val) if (!is.null(val) && length(val) == 1) updateNumericInput(session, id, value = val)
+    upd("single_time", v$single_time); upd("single_yield", v$single_yield)
+    updateSelectInput(session, "response_unit_single", selected = v$response_unit %||% "percent")
+    if (!is.null(v$response_name)) updateTextInput(session, "response_name", value = v$response_name)
+    upd("dilfac_single", v$dilfac); upd("pr_sale_single", v$pr_sale); upd("dilfac", v$dilfac); upd("pr_sale", v$pr_sale)
+    # renderUI-backed inputs keep their values through re-renders via the stored_*() values
+    stored_load(v$load); stored_extime(v$extime); stored_id(v$id); stored_bh(v$bh)
+    for (id in c("volex", "load", "flow", "extime", "csol_flow", "bh", "id", "pr_mat", "pr_msol", "pr_csol",
+                 "pw_main", "pr_kwh", "pw_dry", "pw_com", "pw_evap", "cap_dry", "cap_com", "cap_evap",
+                 "oper", "whr", "shifts", "wage", "wdays", "capex", "maint", "other", "depr", "taxrate"))
+      upd(id, v[[id]])
+    kin_u_update(session, com_ust, "pres", "P", v$pres)                 # bar / degC -> display unit
+    kin_u_update(session, com_ust, "temp", "T", v$temp)
+    main_flow_mass(isTRUE(v$mass_flow))
+    updateCheckboxInput(session, "use_coefs", value = isTRUE(v$use_coefs))
+    if (!is.null(v$currency)) {
+      std <- c("USD", "EUR", "TRY", "RUB", "GBP", "CNY")
+      if (v$currency %in% std) updateRadioButtons(session, "currency", selected = v$currency)
+      else { updateRadioButtons(session, "currency", selected = "other"); updateTextInput(session, "currency_other", value = v$currency) }
+    }
+    aux_materials$materials <- list(); additional_responses$responses <- list()
+    # SWE energy panel
+    s <- ex$swe_energy
+    if (is.list(s)) {
+      for (id in names(s)) {
+        val <- s[[id]]
+        if (id %in% names(com_pt_ids)) kin_u_update(session, com_ust, id, com_pt_ids[[id]], val)
+        else if (is.character(val)) updateRadioButtons(session, id, selected = val)
+        else if (is.logical(val)) updateCheckboxInput(session, id, value = val)
+        else updateNumericInput(session, id, value = val)
+      }
+      args <- sw_args(s)
+      if (!is.null(args)) sw_compute(args)
+    }
+    showNotification(paste(i18n$t("SWE example loaded (Todd & Baroutian 2017, NZ$). Press Calculate to run the cost analysis; the SWE energy balance is on the Energy & CO2 tab."),
+                           i18n$t("Volume, bed size and inlet water temperature are assumed (not in the paper).")),
+                     type = "message", duration = 10)
+  })
+
+  # Switching to SWE with SFE conditions: calcom() accepts SWE up to 220 bar, so a pressure above that (e.g. the SFE
+  # default of 300 bar) would make Calculate fail. The pressure (and a temperature below 100 degC) is then set to the
+  # SWE defaults; a temperature below 100 degC alone is only reported (it may come from a kinetic run on purpose).
+  observeEvent(input$comode, {
+    if (!identical(input$comode, "swe")) return()
+    if (isTRUE(swe_guard_skip)) { swe_guard_skip <<- FALSE; return() }
+    P <- num_in("pres", NA); Tt <- num_in("temp", NA)
+    tlab <- function(x) paste(fmt_num(u_out(x, "T"), 0), u_lab("T"))
+    plab <- function(x) paste(fmt_num(u_out(x, "P"), 1), u_lab("P"))
+    if (isTRUE(P > 220)) {
+      P2 <- defaults$sw_pres %||% 50
+      kin_u_update(session, com_ust, "pres", "P", P2)
+      T2 <- if (isTRUE(Tt < 100)) defaults$sw_temp %||% 150 else Tt
+      if (isTRUE(Tt < 100)) kin_u_update(session, com_ust, "temp", "T", T2)
+      showNotification(sprintf(i18n$t("Subcritical water extraction is calculated up to 220 bar: the pressure was set to %s and the temperature to %s. Check the process conditions."),
+                               plab(P2), tlab(T2)), type = "warning", duration = 8)
+    } else if (isTRUE(Tt < 100)) {
+      showNotification(sprintf(i18n$t("Subcritical water extraction normally runs between %s and %s; the temperature is %s."),
+                               tlab(100), tlab(374), tlab(Tt)), type = "message", duration = 6)
+    }
+  }, ignoreInit = TRUE)
 
   # Reset example data when user uploads a file
   observeEvent(input$csv_file, {
@@ -4697,6 +4797,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     if (is.null(current_val) || length(current_val) != 2) {
       current_val <- c(range_min, range_max)
     }
+    current_val <- pmin(pmax(current_val, range_min), range_max)   # a new result can shrink the range
+    if (current_val[1] >= current_val[2]) current_val <- c(range_min, range_max)
     
     div(
       style = "margin-top: 10px; padding: 0 10px;",
@@ -4814,6 +4916,8 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     if (is.null(current_val) || length(current_val) != 2) {
       current_val <- c(range_min, range_max)
     }
+    current_val <- pmin(pmax(current_val, range_min), range_max)   # a new result can shrink the range
+    if (current_val[1] >= current_val[2]) current_val <- c(range_min, range_max)
     
     div(
       style = "margin-top: 10px; padding: 0 10px;",
@@ -5768,11 +5872,11 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     v <- suppressWarnings(as.numeric(input[[id]]))
     if (length(v) != 1 || !is.finite(v)) default else com_pt(id, v)   # P/T ids: display unit -> bar / degC
   }
-  fin_state <- reactiveValues(sens = NULL, mc = NULL, energy = NULL, energy_cut = NULL, bio = NULL,
-                              capex = NULL, schedule = NULL)
+  fin_state <- reactiveValues(sens = NULL, mc = NULL, gsa = NULL, energy = NULL, energy_cut = NULL,
+                              swe_energy = NULL, swe_energy_cut = NULL, bio = NULL, capex = NULL, schedule = NULL)
   # A new calculation makes the stored analyses stale
   observeEvent(results$calc_id, {
-    fin_state$sens <- NULL; fin_state$mc <- NULL; fin_state$bio <- NULL
+    fin_state$sens <- NULL; fin_state$mc <- NULL; fin_state$gsa <- NULL; fin_state$bio <- NULL
   }, ignoreInit = TRUE)
   fmt_num <- function(v, d = 2) if (isTRUE(is.finite(v))) formatC(v, format = "f", digits = d, big.mark = ",") else "—"
   export_dt <- function(df, file_base, caption = NULL, round_cols = NULL, digits = 0) {
@@ -5961,6 +6065,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                                                   "col.wage", "fci.capex", "fin.rate")))
     updateSelectizeInput(session, "mc_vars", choices = ch,
       selected = keep(isolate(input$mc_vars), c("gen.pr_sale", "yield", "crm.pr_mat")))
+    updateSelectizeInput(session, "gsa_vars", choices = ch,
+      selected = keep(isolate(input$gsa_vars), c("gen.pr_sale", "yield", "crm.pr_mat", "crm.pr_msol", "cut.pr_kwh",
+                                                 "fci.capex", "fin.rate")))
   })
 
   observeEvent(input$sens_run, {
@@ -6088,6 +6195,123 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
     m <- fin_state$mc; req(m)
     export_dt(com_mc_table(m$summary, tr, cur_now()), "supercrit_com_montecarlo", round_cols = 2:8, digits = 2)
   }, server = FALSE)
+
+  # ---- Global sensitivity (com_gsa: Morris screening / Sobol indices) -----------------------------------
+  # Same operating point, investment assumptions and inputs as the tornado / Monte Carlo above. Inputs vary
+  # uniformly by ±% (tornado convention) or follow the Monte Carlo distributions. Runs synchronously with a
+  # progress bar, like the Monte Carlo: the fast vectorised engine handles ~3000 evaluations per second;
+  # several products or CC-SFE need full calcom() re-runs (~0.04 s each).
+  mc_dists_now <- function(args, fa) {
+    vars <- input$mc_vars
+    if (!length(vars)) return(NULL)
+    stats::setNames(lapply(vars, function(v) {
+      id <- mc_id(v)
+      com_mc_spec(v, input[[paste0(id, "_dist")]] %||% "triangular", (input[[paste0(id, "_mode")]] %||% "pct") == "pct",
+                  input[[paste0(id, "_p1")]] %||% 20, input[[paste0(id, "_p2")]] %||% 20, com_fin_var_base(args, v, fa))
+    }), vars)
+  }
+  gsa_setup <- reactive({
+    method <- input$gsa_method %||% "sobol"
+    src <- input$gsa_source %||% "uniform"
+    vars <- if (identical(src, "mc")) input$mc_vars else input$gsa_vars
+    n <- as.integer(max(16, min(8192, round(num_in("gsa_n", defaults$gsa_n %||% 512)))))
+    r <- as.integer(max(4, min(500, round(num_in("gsa_r", defaults$gsa_r %||% 20)))))
+    lv <- as.integer(max(2, min(20, round(num_in("gsa_levels", defaults$gsa_levels %||% 4)))))
+    lv <- 2L * as.integer(ceiling(lv / 2))                                # Morris needs an even p (20, the cap, is even)
+    list(method = method, source = src, vars = vars, k = length(vars), n = n, r = r, levels = lv)
+  })
+  # The input only holds even values: an odd entry is rounded up (Morris 1991; Campolongo et al. 2007)
+  observeEvent(input$gsa_levels, {
+    v <- num_in("gsa_levels", NA)
+    if (!isTRUE(is.finite(v))) return()
+    ev <- 2L * as.integer(ceiling(max(2, min(20, round(v))) / 2))
+    if (!isTRUE(all.equal(v, ev))) {
+      updateNumericInput(session, "gsa_levels", value = ev)
+      showNotification(sprintf(tr("The number of Morris grid levels must be even: %s was changed to %s."),
+                               format(v), format(ev)), type = "warning", duration = 5)
+    }
+  }, ignoreInit = TRUE)
+  output$gsa_eval_note <- renderUI({
+    req(results$calc_args)
+    s <- gsa_setup()
+    if (!s$k) return(tags$p(class = "text-muted", style = "font-size: 12.5px;",
+      if (identical(s$source, "mc")) tr("Select the uncertain inputs in the Monte Carlo panel above.") else tr("Select the inputs to vary.")))
+    fast <- com_gsa_fast(risk_args())
+    ne <- com_gsa_n_eval(s$method, s$k, s$n, s$r)
+    secs <- max(0.1, ne * if (fast) 4e-4 else 0.04)
+    tags$p(style = "color: #555; font-size: 12.5px;", icon("info-circle"), " ",
+      sprintf(tr("%s model evaluations (%s method); estimated run time about %s s."), format(ne, big.mark = ","),
+              if (fast) tr("fast") else tr("full"), fmt_num(secs, 1)))
+  })
+  observeEvent(input$gsa_run, {
+    req(results$calc_args)
+    s <- gsa_setup()
+    args <- risk_args(); fa <- inv_cf_args()
+    if (!s$k) {
+      showNotification(if (identical(s$source, "mc")) tr("Select the uncertain inputs in the Monte Carlo panel above.") else tr("Select the inputs to vary."),
+                       type = "warning")
+      return()
+    }
+    dists <- if (identical(s$source, "mc")) mc_dists_now(args, fa) else NULL
+    delta <- min(max(num_in("gsa_delta", defaults$gsa_delta %||% 20), 1), 90) / 100
+    sd_ <- num_in("gsa_seed", NA); seed <- if (is.finite(sd_)) as.integer(sd_) else NULL
+    fast <- com_gsa_fast(args)
+    ne <- com_gsa_n_eval(s$method, s$k, s$n, s$r)
+    if (!fast && ne > 300)
+      showNotification(sprintf(tr("Several products or CC-SFE: each evaluation re-runs the full cost model (about %s s for %s evaluations)."),
+                               format(round(0.04 * ne)), format(ne, big.mark = ",")), type = "warning", duration = 8)
+    t0 <- Sys.time()
+    res <- NULL
+    withProgress(message = tr("Running global sensitivity analysis..."), value = 0, {
+      res <- tryCatch(suppressWarnings(com_gsa(args, vars = if (is.null(dists)) s$vars else NULL, dists = dists, delta = delta,
+                                               method = s$method, n = s$n, r = s$r, levels = s$levels,
+                                               boot = defaults$gsa_boot %||% 300, seed = seed, cf_args = fa,
+                                               progress = function(f) setProgress(value = f, detail = sprintf("%d%%", round(100 * f))))),
+                      error = function(e) e)
+    })
+    if (inherits(res, "error")) {
+      showNotification(paste(tr("Global sensitivity analysis failed:"), conditionMessage(res)), type = "error", duration = 8)
+      return()
+    }
+    fin_state$gsa <- list(res = res, source = s$source, delta = delta, time = inv_time_sel(),
+                          elapsed = as.numeric(difftime(Sys.time(), t0, units = "secs")))
+  })
+  output$gsa_done <- reactive(!is.null(fin_state$gsa))
+  outputOptions(output, "gsa_done", suspendWhenHidden = FALSE)
+  gsa_metric <- reactive(input$gsa_metric %||% "NPV")
+  output$gsa_kpis <- renderUI({
+    g <- fin_state$gsa; req(g)
+    r <- g$res; met <- gsa_metric()
+    d <- r$indices[r$indices$output == met, , drop = FALSE]
+    eng <- if (identical(r$engine, "fast")) tr("fast") else tr("full")
+    head_txt <- sprintf(tr("%s model evaluations (%s method) in %s s."), format(r$n_eval, big.mark = ","), eng, fmt_num(g$elapsed, 2))
+    extra <- if (identical(r$method, "sobol")) {
+      s1 <- sum(d$S1, na.rm = TRUE)
+      if (all(is.na(d$S1))) tr("This output does not depend on the selected inputs.")
+      else sprintf(tr("Sum of first-order indices: %s (1 = additive model; the rest, %s, comes from interactions)."),
+                   fmt_num(s1, 2), fmt_num(max(0, 1 - s1), 2))
+    } else tr("Inputs far to the right matter most; a large σ relative to μ* (points above the dotted line) signals non-linear effects or interactions.")
+    src <- if (identical(g$source, "mc")) tr("Inputs follow the Monte Carlo distributions.")
+           else sprintf(tr("Each input varies uniformly by ±%s%% around its base value."), format(100 * g$delta))
+    tags$p(style = "color: #555; font-size: 12.5px;", icon("info-circle"), " ", paste(head_txt, src, extra))
+  })
+  output$gsa_plot <- renderPlotly({
+    g <- fin_state$gsa; req(g)
+    p <- com_plot_gsa(g$res, gsa_metric(), tr, cur_now()); req(p)
+    plotly_tidy(quiet_ggplotly(p), legend_top = FALSE)
+  })
+  output$gsa_table <- DT::renderDataTable({
+    g <- fin_state$gsa; req(g)
+    df <- com_gsa_table(g$res, gsa_metric(), tr, cur_now()); req(df)
+    export_dt(df, "supercrit_com_global_sensitivity",
+              caption = if (identical(g$res$method, "sobol"))
+                tr("S1: share of the output variance due to the input alone; ST: including all its interactions. Intervals: bootstrap percentiles.")
+              else tr("μ*: mean absolute elementary effect over the input range; μ: mean effect (sign); σ: spread of the effects (non-linearity or interactions)."))
+  }, server = FALSE)
+  observeEvent(input$gsa_plot_img, export_plot_png("gsa_plot", "supercrit_global_sensitivity"))
+  output$export_gsa_csv <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("global_sensitivity_data"), ".csv"),
+    content = function(file) { g <- fin_state$gsa; req(g); write_utf8_csv(com_gsa_table_all(g$res, tr, cur_now()), file) })
 
   # ---- Energy & CO2 footprint (sfe_energy) -------------------------------------------------------------
   # Fills the energy inputs from the process inputs and the latest result (selected extraction time)
@@ -6218,6 +6442,217 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                if ("pw_evap" %in% names(cut)) sprintf("%s = %s kWh/kg (%s = 1)", tr("Evaporation Power (kW)"), fmt_num(cut[["pw_evap"]], 4), tr("Evaporation Capacity (kg/h)")))
     tags$p(style = "color: #555; font-size: 12px; margin-top: 8px;", paste0(paste(parts, collapse = "; "), ". "),
            tr("Main power covers the CO2 cycle (pump or compressor, heaters, separators, condenser, base load) per on-stream hour; fuel is converted to electricity-equivalent kWh at the fuel and electricity prices. Drying and evaporation are expressed per kg processed with a capacity of 1 kg/h."))
+  })
+
+  # ---- Solvent residence time (informational): tau = porosity x V x rho / Q --------------------------------
+  residence_note <- function(tau, rho, water = FALSE) {
+    fmt <- if (water) tr("Water residence time in the extractor: %s min (τ = ε·V·ρ/Q, water density %s kg/m³).")
+           else tr("CO2 residence time in the extractor: %s min (τ = ε·V·ρ/Q, CO2 density %s kg/m³).")
+    tags$p(style = "color: #555; font-size: 12.5px; margin: -4px 0 8px 0;", icon("hourglass-half"), " ",
+      sprintf(fmt, fmt_num(tau, 2), fmt_num(rho, 1)))
+  }
+  output$en_residence <- renderUI({
+    v <- num_in("en_volex", NA); q <- num_in("en_flow", NA); eps <- num_in("en_porosity", 0.4)
+    P <- num_in("en_ext_pres", NA); Tt <- num_in("en_ext_temp", NA)
+    req(is.finite(v), v > 0, is.finite(q), q > 0, is.finite(P), is.finite(Tt))
+    rho <- tryCatch(co2_props(P, Tt)$rho, error = function(e) NA_real_)
+    tau <- com_residence_time(v, q, rho, eps); req(is.finite(tau))
+    residence_note(tau, rho)
+  })
+  output$sw_residence <- renderUI({
+    v <- num_in("sw_volex", NA); q <- num_in("sw_flow", NA); eps <- num_in("sw_porosity", 0.4)
+    P <- num_in("sw_pres", NA); Tt <- num_in("sw_temp", NA)
+    req(is.finite(v), v > 0, is.finite(q), q > 0, is.finite(P), is.finite(Tt))
+    rho <- tryCatch(h2o_dens(temp = Tt, pres = P), error = function(e) NA_real_)
+    if (!is.finite(rho)) return(tags$p(class = "text-muted", style = "font-size: 12.5px;", icon("exclamation-triangle"), " ",
+                                       tr("Water is not liquid at this temperature and pressure: raise the pressure above the saturation pressure.")))
+    tau <- com_residence_time(v, q, rho, eps); req(is.finite(tau))
+    residence_note(tau, rho, water = TRUE)
+  })
+
+  # ---- SWE energy & CO2 (swe_energy / swe_energy_to_cut) -----------------------------------------------------
+  # Shown instead of the SFE panel when the process type is SWE. Prefilled from the process inputs and the latest
+  # result (selected extraction time); the extract per batch is the dry extract (dilution factor removed).
+  sw_fill_inputs <- function() {
+    P <- num_in("pres", defaults$pres); Tt <- num_in("temp", defaults$temp)
+    flow <- num_in("flow", defaults$flow)
+    kgh <- if (isTRUE(main_flow_mass())) flow * 60 / 1000 else {
+      fp <- if (isFALSE(as.logical(input$flowpar_auto %||% TRUE)))
+        c(num_in("flowpar_pres", defaults$flowpar_pres %||% 60), num_in("flowpar_temp", defaults$flowpar_temp %||% 10)) else c(P, Tt)
+      rho <- tryCatch(h2o_dens(temp = fp[2], pres = fp[1]), error = function(e) NA_real_)
+      flow * 1e-6 * rho * 60
+    }
+    sd_all <- isolate(results$simple_data)
+    t_eval <- tryCatch(isolate(inv_time_sel()), error = function(e) NULL)
+    sel <- if (!is.null(sd_all) && nrow(sd_all))
+      sd_all[if (is.null(t_eval)) 1L else which.min(abs(sd_all$time - t_eval)), , drop = FALSE] else NULL
+    tm <- if (!is.null(sel)) as.numeric(sel$time) else num_in("single_time", NA)
+    ext <- if (!is.null(sel) && isTRUE(as.numeric(sel$monthly_cycles) > 0))
+      as.numeric(sel$extract_made) / as.numeric(sel$monthly_cycles) else NA_real_
+    g0 <- isolate(results$calc_args)$gen
+    dl <- if (!is.null(g0) && "dilfac" %in% names(g0)) suppressWarnings(as.numeric(g0[["dilfac"]])) else NA_real_
+    if (isTRUE(is.finite(dl) && dl > 0)) ext <- ext / dl
+    upd <- function(id, v, d = 3) if (isTRUE(is.finite(v))) {
+      if (id %in% names(com_pt_ids)) kin_u_update(session, com_ust, id, com_pt_ids[[id]], round(v, d))   # bar/degC -> shown
+      else updateNumericInput(session, id, value = round(v, d))
+    }
+    upd("sw_temp", Tt, 1); upd("sw_pres", P, 1); upd("sw_flow", kgh, 2); upd("sw_time", tm, 1)
+    upd("sw_load", num_in("load", defaults$load), 3); upd("sw_extract", ext, 4); upd("sw_volex", num_in("volex", defaults$volex), 2)
+  }
+  observeEvent(input$sw_fill, sw_fill_inputs())
+  observeEvent(results$calc_id, { if (identical(isolate(input$comode), "swe")) sw_fill_inputs() }, ignoreInit = TRUE)
+  observeEvent(input$results_tabs, {
+    if (identical(input$results_tabs, "energy") && identical(input$comode, "swe") && !is.finite(num_in("sw_time", NA))) sw_fill_inputs()
+  }, ignoreInit = TRUE)
+
+  # swe_energy() arguments from the panel inputs. `ov` (optional, named list by input id) overrides the inputs with
+  # INTERNAL values (bar / degC; percentages as entered), e.g. the SWE example, whose update*Input() calls reach the
+  # inputs only after a client round trip. NULL when the water flow or the extraction time is missing.
+  sw_args <- function(ov = list()) {
+    nv <- function(id, d) { x <- ov[[id]]; if (!is.null(x)) suppressWarnings(as.numeric(x)[1]) else num_in(id, d) }
+    cv <- function(id, d) { x <- ov[[id]]; if (!is.null(x)) as.character(x)[1] else (input[[id]] %||% d) }
+    lv <- function(id) { x <- ov[[id]]; if (!is.null(x)) isTRUE(as.logical(x)) else isTRUE(input[[id]]) }
+    flow <- nv("sw_flow", NA); tm <- nv("sw_time", NA)
+    if (!isTRUE(is.finite(flow) && is.finite(tm) && flow > 0 && tm > 0)) return(NULL)
+    heat <- cv("sw_heat", "electric")
+    eff <- list(pump = nv("sw_eff_pump", 65) / 100, motor = nv("sw_eff_motor", 92) / 100)
+    hp <- list()
+    if (heat == "heat_pump") {
+      # COP = efficiency x Carnot COP of each duty (swe_energy); a fixed COP, when entered, overrides it
+      eff$heat_pump_eta <- min(max(nv("sw_hp_eta", defaults$sw_hp_eta %||% 50), 1), 100) / 100
+      cop <- nv("sw_hp_cop", NA)
+      if (isTRUE(is.finite(cop) && cop > 0)) eff$heat_pump_cop <- cop
+      hp <- list(hp_source_temp = nv("sw_hp_src", defaults$sw_hp_src %||% 20),
+                 spray_air_temp = nv("sw_spray_air", defaults$sw_spray_air %||% 200))
+    }
+    if (heat %in% c("natural_gas", "lpg", "fuel_oil")) eff$boiler <- nv("sw_boiler_eff", 90) / 100
+    grid <- if (identical(cv("sw_grid", "EU"), "custom")) nv("sw_grid_custom", 0.4) else cv("sw_grid", "EU")
+    ext <- nv("sw_extract", NA); vol <- nv("sw_volex", NA); ld <- nv("sw_load", NA)
+    c(list(ext_temp = nv("sw_temp", 150), ext_pres = nv("sw_pres", 50), inlet_temp = nv("sw_inlet_temp", 20),
+           flow = flow, time = tm,
+           extract_kg = if (is.finite(ext) && ext > 0) ext else NULL,
+           load_kg = if (is.finite(ld) && ld > 0) ld else NULL,
+           hx_eff = min(max(nv("sw_hx_eff", 70), 0), 99) / 100, cool_temp = nv("sw_cool_temp", 40),
+           eff = eff, heat_source = heat, grid_ef = grid,
+           ro = lv("sw_ro"), ro_conc = nv("sw_ro_conc", 20), ro_kwh_m3 = max(0, nv("sw_ro_kwh", 6)),
+           evap = cv("sw_evap", "multi"), effects = max(1, round(nv("sw_effects", 3))),
+           economy = nv("sw_economy", 0.85), tvr_gain = min(max(nv("sw_tvr_gain", defaults$sw_tvr_gain %||% 2), 1), 4),
+           steam_temp = nv("sw_steam_temp", 120),
+           mvr_kwh_t = max(0, nv("sw_mvr", 12)), evap_conc = nv("sw_evap_conc", 40),
+           dryer = cv("sw_dryer", "spray"), product_moist = nv("sw_moist", 5),
+           spray_mj_kg = max(0, nv("sw_spray_mj", 4.7)), spray_kwh_kg = max(0, nv("sw_spray_kwh", 0.05)),
+           freeze_kwh_kg = max(0, nv("sw_freeze_kwh", 4)),
+           volex = if (is.finite(vol) && vol > 0) vol else NULL, porosity = nv("sw_porosity", 0.4),
+           base_kw = max(0, nv("sw_base_kw", 0))), hp)
+  }
+  # Runs swe_energy(); warnings are kept for the KPI panel. TRUE on success.
+  sw_compute <- function(args) {
+    warns <- character(0)
+    en <- withCallingHandlers(tryCatch(do.call(swe_energy, args), error = function(e) e),
+                              warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
+    if (inherits(en, "error")) {
+      showNotification(paste(tr("Energy balance failed:"), conditionMessage(en)), type = "error", duration = 8)
+      return(invisible(FALSE))
+    }
+    en$warnings <- unique(warns)
+    fin_state$swe_energy <- en
+    fin_state$swe_energy_cut <- NULL
+    invisible(TRUE)
+  }
+  observeEvent(input$sw_run, {
+    args <- sw_args()
+    if (is.null(args)) {
+      showNotification(tr("Enter the water flow and the extraction time (or use Fill from process inputs)."), type = "warning")
+      return()
+    }
+    sw_compute(args)
+  })
+  # Heat pump: Carnot COP of the water heater and the COP used, next to the inputs; a fixed COP at or above the
+  # Carnot limit is flagged (swe_energy() also warns per duty)
+  sw_hp_carnot <- function() {
+    Tx <- num_in("sw_temp", NA); Ts <- num_in("sw_hp_src", defaults$sw_hp_src %||% 20)
+    if (!isTRUE(is.finite(Tx) && is.finite(Ts) && Tx > Ts)) return(NULL)
+    Tsk <- min(Tx, 160)                                                   # heat-pump supply limit (swe_energy hp_max_temp)
+    list(Tx = Tx, Ts = Ts, Tsk = Tsk, carnot_ext = (Tx + 273.15) / (Tx - Ts), carnot = (Tsk + 273.15) / (Tsk - Ts))
+  }
+  output$sw_hp_note <- renderUI({
+    req(identical(input$sw_heat, "heat_pump"))
+    cc <- sw_hp_carnot(); req(cc)
+    eta <- min(max(num_in("sw_hp_eta", defaults$sw_hp_eta %||% 50), 1), 100) / 100
+    cop <- num_in("sw_hp_cop", NA)
+    tl <- function(x) paste(fmt_num(u_out(x, "T"), 0), u_lab("T"))
+    txt <- if (isTRUE(is.finite(cop) && cop > 0))
+      sprintf(tr("Water heater at %s: Carnot COP %s; fixed COP %s."), tl(cc$Tx), fmt_num(cc$carnot_ext, 2), fmt_num(cop, 2))
+    else sprintf(tr("Water heater at %s: Carnot COP %s; COP used %s (%s%% of Carnot)."), tl(cc$Tsk), fmt_num(cc$carnot, 2),
+                 fmt_num(eta * cc$carnot, 2), fmt_num(100 * eta, 0))
+    over <- !(isTRUE(is.finite(cop) && cop > 0)) && cc$Tx > 160
+    bad <- isTRUE(is.finite(cop) && cop >= cc$carnot_ext)
+    tags$p(style = paste0("font-size: 12px; margin: -4px 0 8px 0; color: ", if (bad) "#a94442" else "#555", ";"),
+           icon(if (bad) "exclamation-triangle" else "info-circle"), " ", txt,
+           if (over) paste0(" ", sprintf(tr("Above %s the water is heated electrically (heat-pump supply limit)."), tl(160))),
+           if (bad) paste0(" ", tr("The fixed COP is at or above the Carnot limit, which no heat pump can reach.")))
+  })
+  observeEvent(input$sw_hp_cop, {
+    cop <- num_in("sw_hp_cop", NA); cc <- sw_hp_carnot()
+    if (identical(input$sw_heat, "heat_pump") && !is.null(cc) && isTRUE(is.finite(cop) && cop >= cc$carnot_ext))
+      showNotification(sprintf(tr("The heat pump COP %s exceeds the Carnot limit %s at %s."), fmt_num(cop, 2), fmt_num(cc$carnot_ext, 2),
+                               paste(fmt_num(u_out(cc$Tx, "T"), 0), u_lab("T"))), type = "warning", duration = 8)
+  }, ignoreInit = TRUE)
+  output$sw_kpis <- renderUI({
+    en <- fin_state$swe_energy; req(en)
+    k <- com_swe_energy_kpis(en)
+    tagList(
+      fluidRow(
+        valueBox(if (is.finite(k$kwh_per_kg)) fmt_num(k$kwh_per_kg, 1) else "—", tr("kWh per kg extract"),
+                 icon = icon("bolt"), color = "blue", width = 3),
+        valueBox(if (is.finite(k$co2e_per_kg)) fmt_num(k$co2e_per_kg, 2) else "—", tr("kg CO2e per kg extract"),
+                 icon = icon("smog"), color = "olive", width = 3),
+        valueBox(fmt_num(k$final_kwh, 1), tr("kWh per batch"), icon = icon("plug"), color = "aqua", width = 3),
+        valueBox(if (is.finite(k$removal_share)) paste0(fmt_num(100 * k$removal_share, 0), "%") else "—",
+                 tagList(tr("of the energy for water removal"), tags$br(),
+                         tags$small(sprintf(tr("%s kg water per batch; %s kWh recovered"), fmt_num(k$water_kg, 1), fmt_num(k$heat_recovered, 1)))),
+                 icon = icon("tint"), color = "teal", width = 3)), kpi_clear(),
+      if (length(en$warnings)) div(class = "alert alert-warning", style = "font-size: 12px;",
+                                   icon("exclamation-triangle"), " ", paste(en$warnings, collapse = " ")),
+      if (!is.finite(k$kwh_per_kg)) tags$p(class = "text-muted", tr("Enter the extract per batch to obtain per-kg results.")))
+  })
+  output$sw_plot <- renderPlotly({ en <- fin_state$swe_energy; req(en); plotly_tidy(quiet_ggplotly(com_plot_energy(en, tr)), legend_top = FALSE) })
+  output$sw_table <- DT::renderDataTable({
+    en <- fin_state$swe_energy; req(en)
+    export_dt(com_energy_table(en, tr), "supercrit_com_swe_energy",
+              caption = tr("Thermal duty: + heating, - cooling. Final energy = electricity + fuel."), round_cols = 2:6, digits = 2)
+  }, server = FALSE)
+  output$sw_mass_table <- DT::renderDataTable({
+    en <- fin_state$swe_energy; req(en)
+    export_dt(com_swe_mass_table(en, tr), "supercrit_com_swe_mass_balance", round_cols = 2:3, digits = 2)
+  }, server = FALSE)
+  observeEvent(input$sw_plot_img, export_plot_png("sw_plot", "supercrit_swe_energy_breakdown"))
+  output$export_swe_energy_csv <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("swe_energy_balance_data"), ".csv"),
+    content = function(file) { en <- fin_state$swe_energy; req(en); write_utf8_csv(com_energy_table(en, tr), file) })
+
+  observeEvent(input$sw_apply, {
+    en <- fin_state$swe_energy
+    if (is.null(en)) { showNotification(tr("Calculate the energy balance first."), type = "warning"); return() }
+    fuel <- en$inputs$heat_source %in% c("natural_gas", "lpg", "fuel_oil")
+    cut <- tryCatch(swe_energy_to_cut(en, pr_kwh = num_in("pr_kwh", defaults$pr_kwh),
+                                      pr_fuel = if (fuel) num_in("sw_pr_fuel", 0.05) else NULL), error = function(e) e)
+    if (inherits(cut, "error")) {
+      showNotification(paste(tr("Could not convert the energy balance:"), conditionMessage(cut)), type = "error", duration = 8)
+      return()
+    }
+    for (nm in intersect(c("pw_main", "pw_evap", "cap_evap"), names(cut)))
+      updateNumericInput(session, nm, value = round(cut[[nm]], 4))
+    fin_state$swe_energy_cut <- cut
+    showNotification(tr("Utility power inputs updated from the energy model. Press Calculate to update the costs."),
+                     type = "message", duration = 6)
+  })
+  output$sw_apply_note <- renderUI({
+    cut <- fin_state$swe_energy_cut; req(cut)
+    parts <- c(sprintf("%s = %s kW", tr("Main Power (kW)"), fmt_num(cut[["pw_main"]], 3)),
+               if ("pw_evap" %in% names(cut)) sprintf("%s = %s kWh/kg (%s = 1)", tr("Evaporation Power (kW)"), fmt_num(cut[["pw_evap"]], 4), tr("Evaporation Capacity (kg/h)")))
+    tags$p(style = "color: #555; font-size: 12px; margin-top: 8px;", paste0(paste(parts, collapse = "; "), ". "),
+           tr("Main power covers the water pump, heater, extract cooler and base load per on-stream hour; evaporation power covers the whole water removal (reverse osmosis, evaporation and drying) per kg of water used, with a capacity of 1 kg/h. Fuel is converted to electricity-equivalent kWh at the fuel and electricity prices."))
   })
 
   # ---- CAPEX estimate (capex_estimate) -----------------------------------------------------------------
@@ -6426,9 +6861,22 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
                                             hist = com_plot_mc_hist(m$draws, tr, cur), cdf = com_plot_mc_cdf(m$draws, tr, cur),
                                             table = com_mc_table(m$summary, tr, cur), inputs = com_mc_inputs_table(m$dists, tr),
                                             draws = m$draws)
+    g <- fin_state$gsa
+    if (!is.null(g)) {
+      met <- gsa_metric()
+      out$gsa <- list(method = g$res$method, metric = met, source = g$source, delta = g$delta, time = g$time,
+                      n_eval = g$res$n_eval, engine = g$res$engine, n = g$res$n, r = g$res$r, levels = g$res$levels,
+                      conf = g$res$conf, elapsed = g$elapsed,
+                      plot = com_plot_gsa(g$res, met, tr, cur, labels = TRUE), table = com_gsa_table(g$res, met, tr, cur),
+                      table_all = com_gsa_table_all(g$res, tr, cur), inputs = com_gsa_inputs_table(g$res, tr))
+    }
     en <- fin_state$energy
     if (!is.null(en)) out$energy <- list(kpis = com_energy_kpis(en), plot = com_plot_energy(en, tr),
                                          table = com_energy_table(en, tr), inputs = en$inputs, cut = fin_state$energy_cut)
+    sw <- fin_state$swe_energy
+    if (!is.null(sw)) out$swe_energy <- list(kpis = com_swe_energy_kpis(sw), plot = com_plot_energy(sw, tr),
+                                             table = com_energy_table(sw, tr), mass = com_swe_mass_table(sw, tr),
+                                             inputs = sw$inputs, water = sw$water, cut = fin_state$swe_energy_cut)
     b <- fin_state$bio
     if (!is.null(b)) out$biorefinery <- list(table = com_bio_table(b$res, tr), plot = com_plot_bio(b$res, tr, cur),
                                              residue = b$res$residue, time = b$time)
@@ -6461,7 +6909,9 @@ com_analysis_server <- function(input, output, session, defaults, i18n, tablang)
       w(ex$montecarlo$table, "monte_carlo_summary.csv"); w(ex$montecarlo$inputs, "monte_carlo_inputs.csv")
       w(ex$montecarlo$draws, "monte_carlo_draws.csv")
     }
+    if (!is.null(ex$gsa)) { w(ex$gsa$table_all, "global_sensitivity_indices.csv"); w(ex$gsa$inputs, "global_sensitivity_inputs.csv") }
     if (!is.null(ex$energy)) w(ex$energy$table, "energy_balance.csv")
+    if (!is.null(ex$swe_energy)) { w(ex$swe_energy$table, "swe_energy_balance.csv"); w(ex$swe_energy$mass, "swe_water_removal_mass_balance.csv") }
     if (!is.null(ex$biorefinery)) w(ex$biorefinery$table, "biorefinery_two_stage.csv")
     if (!is.null(ex$capex)) w(ex$capex$table, "capex_estimate.csv")
     if (!is.null(ex$schedule)) w(ex$schedule$table, "plant_schedule.csv")

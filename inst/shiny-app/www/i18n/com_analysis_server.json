@@ -339,6 +339,161 @@
       "en": "Valid range: %s to %s %s",
       "ru": "Допустимый диапазон: от %s до %s %s",
       "tr": "Geçerli aralık: %s – %s %s"
+    },
+    {
+      "en": "Select the uncertain inputs in the Monte Carlo panel above.",
+      "ru": "Выберите неопределённые параметры в панели Монте-Карло выше.",
+      "tr": "Yukarıdaki Monte Carlo panelinde belirsiz girdileri seçin."
+    },
+    {
+      "en": "Select the inputs to vary.",
+      "ru": "Выберите изменяемые параметры.",
+      "tr": "Değiştirilecek girdileri seçin."
+    },
+    {
+      "en": "%s model evaluations (%s method); estimated run time about %s s.",
+      "ru": "%s вычислений модели (метод: %s); ожидаемое время расчёта около %s с.",
+      "tr": "%s model değerlendirmesi (%s yöntem); tahmini çalışma süresi yaklaşık %s s."
+    },
+    {
+      "en": "Several products or CC-SFE: each evaluation re-runs the full cost model (about %s s for %s evaluations).",
+      "ru": "Несколько продуктов или CC-SFE: каждое вычисление заново выполняет полную модель затрат (около %s с на %s вычислений).",
+      "tr": "Birden çok ürün veya CC-SFE: her değerlendirme tam maliyet modelini yeniden çalıştırır (yaklaşık %s s / %s değerlendirme)."
+    },
+    {
+      "en": "Running global sensitivity analysis...",
+      "ru": "Выполняется глобальный анализ чувствительности...",
+      "tr": "Global duyarlılık analizi çalışıyor..."
+    },
+    {
+      "en": "Global sensitivity analysis failed:",
+      "ru": "Ошибка глобального анализа чувствительности:",
+      "tr": "Global duyarlılık analizi başarısız oldu:"
+    },
+    {
+      "en": "%s model evaluations (%s method) in %s s.",
+      "ru": "%s вычислений модели (метод: %s) за %s с.",
+      "tr": "%s model değerlendirmesi (%s yöntem) %s s içinde."
+    },
+    {
+      "en": "This output does not depend on the selected inputs.",
+      "ru": "Этот результат не зависит от выбранных параметров.",
+      "tr": "Bu çıktı seçilen girdilere bağlı değildir."
+    },
+    {
+      "en": "Sum of first-order indices: %s (1 = additive model; the rest, %s, comes from interactions).",
+      "ru": "Сумма индексов первого порядка: %s (1 — аддитивная модель; остаток, %s, приходится на взаимодействия).",
+      "tr": "Birinci derece indekslerin toplamı: %s (1 = toplamsal model; kalan %s etkileşimlerden gelir)."
+    },
+    {
+      "en": "Inputs far to the right matter most; a large σ relative to μ* (points above the dotted line) signals non-linear effects or interactions.",
+      "ru": "Наиболее важны параметры, расположенные правее; большое σ относительно μ* (точки выше пунктирной линии) указывает на нелинейность или взаимодействия.",
+      "tr": "En sağdaki girdiler en önemlidir; μ*'a göre büyük σ (noktalı çizginin üstündeki noktalar) doğrusal olmayan etkilere veya etkileşimlere işaret eder."
+    },
+    {
+      "en": "Inputs follow the Monte Carlo distributions.",
+      "ru": "Параметры следуют распределениям Монте-Карло.",
+      "tr": "Girdiler Monte Carlo dağılımlarını izler."
+    },
+    {
+      "en": "Each input varies uniformly by ±%s%% around its base value.",
+      "ru": "Каждый параметр равномерно изменяется на ±%s%% вокруг базового значения.",
+      "tr": "Her girdi temel değeri etrafında ±%s%% düzgün olarak değişir."
+    },
+    {
+      "en": "S1: share of the output variance due to the input alone; ST: including all its interactions. Intervals: bootstrap percentiles.",
+      "ru": "S1: доля дисперсии результата, обусловленная только данным параметром; ST: с учётом всех его взаимодействий. Интервалы: бутстреп-процентили.",
+      "tr": "S1: çıktı varyansının yalnızca girdiden kaynaklanan payı; ST: tüm etkileşimleri dahil. Aralıklar: bootstrap yüzdelikleri."
+    },
+    {
+      "en": "μ*: mean absolute elementary effect over the input range; μ: mean effect (sign); σ: spread of the effects (non-linearity or interactions).",
+      "ru": "μ*: средний абсолютный элементарный эффект на диапазоне параметра; μ: средний эффект (знак); σ: разброс эффектов (нелинейность или взаимодействия).",
+      "tr": "μ*: girdi aralığı üzerinde ortalama mutlak temel etki; μ: ortalama etki (işaret); σ: etkilerin yayılımı (doğrusal olmama veya etkileşimler)."
+    },
+    {
+      "en": "CO2 residence time in the extractor: %s min (τ = ε·V·ρ/Q, CO2 density %s kg/m³).",
+      "ru": "Время пребывания CO2 в экстракторе: %s мин (τ = ε·V·ρ/Q, плотность CO2 %s кг/м³).",
+      "tr": "CO2'nin ekstraktörde kalış süresi: %s dk (τ = ε·V·ρ/Q, CO2 yoğunluğu %s kg/m³)."
+    },
+    {
+      "en": "Water residence time in the extractor: %s min (τ = ε·V·ρ/Q, water density %s kg/m³).",
+      "ru": "Время пребывания воды в экстракторе: %s мин (τ = ε·V·ρ/Q, плотность воды %s кг/м³).",
+      "tr": "Suyun ekstraktörde kalış süresi: %s dk (τ = ε·V·ρ/Q, su yoğunluğu %s kg/m³)."
+    },
+    {
+      "en": "Water is not liquid at this temperature and pressure: raise the pressure above the saturation pressure.",
+      "ru": "При этих температуре и давлении вода не жидкая: повысьте давление выше давления насыщения.",
+      "tr": "Bu sıcaklık ve basınçta su sıvı değildir: basıncı doyma basıncının üzerine çıkarın."
+    },
+    {
+      "en": "Enter the water flow and the extraction time (or use Fill from process inputs).",
+      "ru": "Введите расход воды и время экстракции (или используйте «Заполнить из параметров процесса»).",
+      "tr": "Su debisini ve ekstraksiyon süresini girin (veya Proses girdilerinden doldur seçeneğini kullanın)."
+    },
+    {
+      "en": "of the energy for water removal",
+      "ru": "доля энергии на удаление воды",
+      "tr": "enerjinin su uzaklaştırma payı"
+    },
+    {
+      "en": "%s kg water per batch; %s kWh recovered",
+      "ru": "%s кг воды на загрузку; рекуперировано %s кВтч",
+      "tr": "Parti başına %s kg su; %s kWh geri kazanıldı"
+    },
+    {
+      "en": "Main power covers the water pump, heater, extract cooler and base load per on-stream hour; evaporation power covers the whole water removal (reverse osmosis, evaporation and drying) per kg of water used, with a capacity of 1 kg/h. Fuel is converted to electricity-equivalent kWh at the fuel and electricity prices.",
+      "ru": "Основная мощность включает водяной насос, нагреватель, охладитель экстракта и базовую нагрузку на час работы; мощность испарения — всё удаление воды (обратный осмос, выпаривание и сушку) на кг использованной воды при производительности 1 кг/ч. Топливо пересчитывается в эквивалентные кВтч электроэнергии по ценам топлива и электроэнергии.",
+      "tr": "Ana güç, çalışma saati başına su pompasını, ısıtıcıyı, ekstrakt soğutucusunu ve temel yükü kapsar; buharlaşma gücü, kullanılan kg su başına tüm su uzaklaştırmayı (ters ozmoz, buharlaştırma ve kurutma) 1 kg/sa kapasiteyle kapsar. Yakıt, yakıt ve elektrik fiyatlarına göre elektrik eşdeğeri kWh'ye dönüştürülür."
+    },
+    {
+      "en": "SWE example loaded (Todd & Baroutian 2017, NZ$). Press Calculate to run the cost analysis; the SWE energy balance is on the Energy & CO2 tab.",
+      "ru": "Пример SWE загружен (Todd & Baroutian 2017, NZ$). Нажмите «Рассчитать», чтобы выполнить анализ затрат; энергобаланс SWE — на вкладке «Энергия и CO2».",
+      "tr": "SWE örneği yüklendi (Todd & Baroutian 2017, NZ$). Maliyet analizini çalıştırmak için Hesapla'ya basın; SWE enerji dengesi Enerji ve CO2 sekmesindedir."
+    },
+    {
+      "en": "Volume, bed size and inlet water temperature are assumed (not in the paper).",
+      "ru": "Объём, размеры слоя и температура входящей воды приняты (в статье не указаны).",
+      "tr": "Hacim, yatak boyutları ve giriş suyu sıcaklığı varsayımdır (makalede yok)."
+    },
+    {
+      "en": "Subcritical water extraction is calculated up to 220 bar: the pressure was set to %s and the temperature to %s. Check the process conditions.",
+      "ru": "Субкритическая водная экстракция рассчитывается до 220 бар: давление установлено на %s, температура — на %s. Проверьте условия процесса.",
+      "tr": "Kritik altı su ekstraksiyonu 220 bar'a kadar hesaplanır: basınç %s, sıcaklık %s olarak ayarlandı. İşlem koşullarını kontrol edin."
+    },
+    {
+      "en": "Subcritical water extraction normally runs between %s and %s; the temperature is %s.",
+      "ru": "Субкритическая водная экстракция обычно проводится в диапазоне от %s до %s; температура составляет %s.",
+      "tr": "Kritik altı su ekstraksiyonu normalde %s ile %s arasında yürütülür; sıcaklık %s."
+    },
+    {
+      "en": "Water heater at %s: Carnot COP %s; fixed COP %s.",
+      "ru": "Нагреватель воды при %s: COP Карно %s; фиксированный COP %s.",
+      "tr": "Su ısıtıcısı (%s): Carnot COP %s; sabit COP %s."
+    },
+    {
+      "en": "Water heater at %s: Carnot COP %s; COP used %s (%s%% of Carnot).",
+      "ru": "Нагреватель воды при %s: COP Карно %s; используемый COP %s (%s%% от Карно).",
+      "tr": "Su ısıtıcısı (%s): Carnot COP %s; kullanılan COP %s (Carnot'nun %%%s'i)."
+    },
+    {
+      "en": "Above %s the water is heated electrically (heat-pump supply limit).",
+      "ru": "Выше %s вода нагревается электрически (предел подачи теплового насоса).",
+      "tr": "%s üzerinde su elektrikle ısıtılır (ısı pompası besleme sınırı)."
+    },
+    {
+      "en": "The fixed COP is at or above the Carnot limit, which no heat pump can reach.",
+      "ru": "Фиксированный COP равен пределу Карно или превышает его, что недостижимо для теплового насоса.",
+      "tr": "Sabit COP, hiçbir ısı pompasının ulaşamayacağı Carnot sınırına eşit veya üzerindedir."
+    },
+    {
+      "en": "The heat pump COP %s exceeds the Carnot limit %s at %s.",
+      "ru": "COP теплового насоса %s превышает предел Карно %s при %s.",
+      "tr": "Isı pompası COP'si %s, Carnot sınırı %s değerini aşıyor (%s)."
+    },
+    {
+      "en": "The number of Morris grid levels must be even: %s was changed to %s.",
+      "ru": "Число уровней сетки Морриса должно быть чётным: %s заменено на %s.",
+      "tr": "Morris ızgara düzeyi sayısı çift olmalıdır: %s, %s olarak değiştirildi."
     }
   ]
 }

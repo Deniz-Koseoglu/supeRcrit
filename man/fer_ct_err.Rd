@@ -4,25 +4,37 @@
 \alias{fer_ct_err}
 \title{RMSE: Second extraction period (FER) of the characteristic times BIC model}
 \usage{
-fer_ct_err(zeta, t2, y2, cu, t1)
+fer_ct_err(zeta, t2, y2, cu, t1, ys = NULL, qspec = NULL, thetaf = NULL)
 }
 \arguments{
-\item{zeta}{A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i} (s) and
+\item{zeta}{A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i}
+(min in \code{\link{bicmod}}; any time unit consistent with \code{qspec}) and
 the initial fraction of solute in open (broken) cells \eqn{G}, \strong{in that order}.}
 
-\item{t2}{Extraction time at the end of the second extraction period (\eqn{t}; s).}
+\item{t2}{Extraction time at the end of the second extraction period (\eqn{t}; min in \code{\link{bicmod}}; any
+time unit consistent with \code{qspec}).}
 
 \item{y2}{A \code{numeric} vector of \strong{observed} yields \eqn{e'} after the CER.}
 
 \item{cu}{Solute content in the untreated solid (\eqn{c_u}; kg/kg), i.e. maximum possible yield as a \strong{fraction}.}
 
-\item{t1}{Extraction time at the end of the CER (\eqn{t_1}; s).}
+\item{t1}{Extraction time at the end of the CER (\eqn{t_1}; min in \code{\link{bicmod}}; any time unit consistent
+with \code{qspec}). Used only when \code{ys}, \code{qspec} and \code{thetaf} are not all given.}
+
+\item{ys, qspec, thetaf}{\strong{Optional} extract solubility (\eqn{y_s}; g/g), specific solvent flow rate
+(\eqn{q'}; kg/kg/min in \code{\link{bicmod}}) and external mass transfer resistance (\eqn{\theta_f}). When all
+three are given, \eqn{t_1} is tied to \eqn{G} as in Sovova (2012, Eq. 16), \eqn{t_1 = Gc_u/(y_s[1 - \exp(-1/\theta_f)]q')}, and points with
+\eqn{t \le t_1} are predicted with the CER line (\code{\link{cer_ct_eq}}). Values of \eqn{G} outside (0, 1) or
+\eqn{t_i \le 0} then return a large error (\code{1e10}).}
 }
 \value{
-The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+The Average Absolute Relative Deviation (AARD, \%) of the model from \code{y2} as a single \code{numeric} value.
 }
 \description{
 Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
+}
+\references{
+Sovova, H. (2012), 'Steps of supercritical fluid extraction of natural products and their characteristic times', \emph{The Journal of Supercritical Fluids} \strong{66}, pp. 73-79, DOI: \url{https://doi.org/10.1016/j.supflu.2011.11.004}.
 }
 \seealso{
 \code{\link{fer_ct_eq}}, \code{\link{bicmod}}, \code{\link{show_pars}}

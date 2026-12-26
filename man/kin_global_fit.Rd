@@ -26,7 +26,7 @@ kin_global_fit(
 \code{y}, or a \code{list(x = , y = )}.}
 
 \item{model}{One of \code{"logistic"}, \code{"esquivel"}, \code{"zekovic"}, \code{"pkm"}, \code{"hot_ball"},
-\code{"shrinking_core"} (the spline is not supported).}
+\code{"shrinking_core"}, \code{"sovova_plug"}, \code{"sovova_mix"}, \code{"kubatova"} (the spline is not supported).}
 
 \item{shared}{\code{character} vector of parameters common to all curves (e.g. \code{"De"}); others are curve-specific.}
 
@@ -37,7 +37,12 @@ kin_global_fit(
 \item{const}{Either a named \code{list} of constants used for all curves, or a \code{list} of such lists named as \code{curves}
 (e.g. different particle radii per curve).}
 
-\item{fixed}{Optional named \code{numeric} vector of parameters fixed for all curves.}
+\item{fixed}{Optional named \code{numeric} vector of parameters fixed for all curves. For the one-\eqn{K_D} test of
+Kubatova et al. (2002) with the content known (Eq. 1, p.178-179: "The parameter of fit was KD"; Table 1, p.183, gives
+per-flow \eqn{K_D}; Fig. 5, p.184, predicts all flows with one \eqn{K_D}), as also done by Kim and Lim (2020, Eq. 1,
+Table 1) and Jamaludin et al. (2021, Eq. 1, Table 2), use \code{model = "kubatova"}, \code{shared = "K_D"} and
+\code{fixed = c(S0 = C0)} (\eqn{C_0}: measured content in yield units); the sharing F-test then tests whether \eqn{K_D} is the same at
+all flows (with per-curve \code{const} holding each run's \code{qprime}).}
 
 \item{scale_curves}{If \code{TRUE}, residuals of each curve are divided by its maximum response so that curves of very
 different magnitude contribute comparably. Defaults to \code{FALSE}.}

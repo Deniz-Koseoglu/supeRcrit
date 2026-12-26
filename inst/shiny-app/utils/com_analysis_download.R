@@ -553,6 +553,24 @@ com_pdf_extra_blocks <- function(extras, i18n, pal = rp_palette(), currency = "U
     if (is.data.frame(mc$table)) add(rp_table_block(mc$table, title = t("Percentiles"), pal = pal))
   }
 
+  gs <- extras$gsa
+  if (!is.null(gs)) {
+    add(rp_section_block(t("Global sensitivity (Morris / Sobol)")))
+    meth <- if (identical(gs$method, "morris"))
+      sprintf(t("Morris screening: %s trajectories, %s grid levels."), gs$r, gs$levels) else
+      sprintf(t("Sobol indices (Saltelli/Jansen estimators): base sample N = %s."), gs$n)
+    src <- if (identical(gs$source, "mc")) t("Inputs follow the Monte Carlo distributions.") else
+      sprintf(t("Each input varies uniformly by ±%s%% around its base value."), format(100 * gs$delta))
+    add(rp_paragraph_block(paste(meth, src,
+                                 sprintf(t("%s model evaluations (%s method) in %s s."), format(gs$n_eval, big.mark = ","),
+                                         if (identical(gs$engine, "fast")) t("fast") else t("full"), f2(gs$elapsed, 2)),
+                                 paste0(t("Metric"), ": ", com_metric_label(gs$metric, t, currency), ".")),
+                           size = 8.5, col = pal$muted))
+    if (is.data.frame(gs$inputs)) add(rp_table_block(gs$inputs, title = t("Input ranges"), pal = pal))
+    if (inherits(gs$plot, "ggplot")) add(pb(gs$plot, height = max(2.4, 0.34 * nrow(gs$table %||% data.frame()) + 1.4)))
+    if (is.data.frame(gs$table)) add(rp_table_block(gs$table, pal = pal, continued = cont))
+  }
+
   en <- extras$energy
   if (!is.null(en)) {
     k <- en$kpis; ip <- en$inputs
@@ -572,6 +590,35 @@ com_pdf_extra_blocks <- function(extras, i18n, pal = rp_palette(), currency = "U
                                    t("Electricity emission factor"), f2(ip$grid_ef, 3)), size = 8.5, col = pal$muted, keep_prev = TRUE))
     if (inherits(en$plot, "ggplot")) add(pb(en$plot, height = 2.8))
     if (is.data.frame(en$table)) add(rp_table_block(en$table, pal = pal, continued = cont))
+  }
+
+  sw <- extras$swe_energy
+  if (!is.null(sw)) {
+    k <- sw$kpis; ip <- sw$inputs
+    add(rp_section_block(t("SWE energy & CO2 footprint")))
+    add(rp_kpi_block(list(
+      list(label = t("kWh per kg extract"), value = f2(k$kwh_per_kg, 1), sub = t("final energy"), color = "#2980b9"),
+      list(label = t("kg CO2e per kg extract"), value = f2(k$co2e_per_kg, 2), sub = t("emissions"), color = "#16a085"),
+      list(label = t("kWh per batch"), value = f2(k$final_kwh, 1), sub = t("electricity + fuel"), color = "#34495e"),
+      list(label = t("Water removal"), value = if (isTRUE(is.finite(k$removal_share))) paste0(f2(100 * k$removal_share, 0), "%") else "—",
+           sub = t("share of the energy"), color = "#7f8c8d"))))
+    # swe_energy() inputs are bar / degC: shown in the display units
+    pu <- .com_ulab("P"); tu <- .com_ulab("T")
+    evl <- c(none = t("None"), single = t("Single-effect"), multi = t("Multiple-effect"), tvr = t("Multiple-effect + TVR"),
+             mvr = t("MVR"))[[ip$evap]]
+    if (identical(ip$evap, "multi")) evl <- paste0(evl, " (", ip$effects, ")")
+    if (identical(ip$evap, "tvr")) evl <- paste0(evl, " (", ip$effects, ", x", format(ip$tvr_gain), ")")
+    drl <- c(none = t("None"), spray = t("Spray dryer"), freeze = t("Freeze dryer"))[[ip$dryer]]
+    add(rp_paragraph_block(sprintf(paste0("%s: %s ", tu, " / %s ", pu, "; %s: %s kg (%s kg/h, %s min); %s: %s%%; %s: %s; %s: %s; %s: %s; %s: %s kg CO2e/kWh."),
+                                   t("Process"), f2(.com_uo(ip$ext_temp, "T"), 0), f2(.com_uo(ip$ext_pres, "P"), 0),
+                                   t("Water"), f2(ip$water_kg, 1), f2(ip$flow, 1), f2(ip$time, 0),
+                                   t("Heat recovery"), f2(100 * ip$hx_eff, 0),
+                                   t("Reverse osmosis"), if (isTRUE(ip$ro)) paste0(f2(ip$ro_conc, 0), "%") else t("None"),
+                                   t("Evaporation"), evl, t("Drying"), drl,
+                                   t("Electricity emission factor"), f2(ip$grid_ef, 3)), size = 8.5, col = pal$muted, keep_prev = TRUE))
+    if (inherits(sw$plot, "ggplot")) add(pb(sw$plot, height = 2.8))
+    if (is.data.frame(sw$table)) add(rp_table_block(sw$table, pal = pal, continued = cont))
+    if (is.data.frame(sw$mass)) add(rp_table_block(sw$mass, title = t("Water removal mass balance"), pal = pal, continued = cont))
   }
 
   bio <- extras$biorefinery

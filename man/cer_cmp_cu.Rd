@@ -7,7 +7,7 @@
 cer_cmp_cu(iota, q1, y1, a0, gam, porosity, qaver, Ng, ys, xup)
 }
 \arguments{
-\item{iota}{Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).}
+\item{iota}{Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).}
 
 \item{q1}{Relative amount of passed solvent at the end of the CER (\eqn{q \text{ in } kg_{solvent}/kg_{insoluble solid}}).}
 
@@ -28,7 +28,7 @@ cer_cmp_cu(iota, q1, y1, a0, gam, porosity, qaver, Ng, ys, xup)
 \item{xup}{Weight fraction (concentration) in the untreated solid \eqn{x_u}.}
 }
 \value{
-The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+The Average Absolute Relative Deviation (AARD, \%) as a single \code{numeric} value.
 }
 \description{
 Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}

@@ -634,6 +634,142 @@ com_energy_kpis <- function(en) {
        co2e_per_kg = if (!is.null(pk)) pk[["co2e_kg"]] else NA_real_)
 }
 
+# Solvent residence time in the bed (min): tau = porosity x V x rho / Q (V in L, rho in kg/m3, Q in kg/h).
+# Informational; NA when an input is missing.
+com_residence_time <- function(volex_L, flow_kgh, rho, porosity = 0.4) {
+  v <- suppressWarnings(as.numeric(c(volex_L, flow_kgh, rho, porosity)))
+  if (length(v) != 4 || !all(is.finite(v)) || any(v[1:3] <= 0) || v[4] <= 0 || v[4] > 1) return(NA_real_)
+  v[4] * v[1] / 1000 * v[3] / v[2] * 60
+}
+
+# ---- SWE energy (swe_energy / swe_energy_to_cut) ---------------------------------------------------------
+# The duties table and the breakdown plot are com_energy_table() / com_plot_energy() (same columns as
+# sfe_energy()); these add the KPIs and the water-removal mass balance.
+com_swe_energy_kpis <- function(en) {
+  k <- com_energy_kpis(en); tt <- en$totals
+  c(k, list(water_kg = en$water[["water_kg"]], water_per_kg = en$water[["water_per_kg_extract"]],
+            heat_recovered = tt[["heat_recovered_kWh"]], removal_kwh = tt[["water_removal_final_kWh"]],
+            removal_share = if (isTRUE(tt[["final_kWh"]] > 0)) tt[["water_removal_final_kWh"]] / tt[["final_kWh"]] else NA_real_))
+}
+
+com_swe_mass_table <- function(en, tr = identity) {
+  m <- en$mass
+  if (is.null(m) || !nrow(m)) return(NULL)
+  out <- data.frame(vapply(m$stream, tr, character(1), USE.NAMES = FALSE), round(m$mass_kg, 3), round(m$solids_pct, 2),
+                    stringsAsFactors = FALSE, check.names = FALSE)
+  names(out) <- c(tr("Stream"), tr("Mass (kg/batch)"), tr("Solids (%)"))
+  out
+}
+
+# ---- Global sensitivity (com_gsa: Morris / Sobol) ----------------------------------------------------------
+# Model evaluations of a run: Sobol N (k + 2), Morris r (k + 1).
+com_gsa_n_eval <- function(method, k, n = 512, r = 20) if (identical(method, "morris")) r * (k + 1) else n * (k + 2)
+
+# TRUE when com_gsa() can use its fast vectorised engine: every input offered by com_fin_var_choices() is a fast
+# input, but several products and CC-SFE need full calcom() re-runs.
+com_gsa_fast <- function(args) is.null(args$additional_responses) && !identical(args$comode, "cc_sfe")
+
+.com_ci_txt <- function(lo, hi, d = 3) ifelse(is.finite(lo) & is.finite(hi),
+  paste0(formatC(lo, format = "f", digits = d), " – ", formatC(hi, format = "f", digits = d)), "—")
+
+# Indices of one output, sorted by importance (ST or mu*), with translated headers.
+com_gsa_table <- function(g, metric = "NPV", tr = identity, cur = "USD") {
+  d <- g$indices[g$indices$output == metric, , drop = FALSE]
+  if (!nrow(d)) return(NULL)
+  lab <- com_fin_var_label(d$variable, tr)
+  if (identical(g$method, "morris")) {
+    o <- order(-d$mu_star); d <- d[o, , drop = FALSE]; lab <- lab[o]
+    dg <- if (metric == "SC_per_kg") 2 else 0
+    out <- data.frame(lab, round(d$mu_star, dg), .com_ci_txt(d$mu_star_low, d$mu_star_high, dg), round(d$mu, dg),
+                      round(d$sigma, dg), round(d$mu_star_rel, 3), stringsAsFactors = FALSE, check.names = FALSE)
+    u <- com_metric_label(metric, tr, cur)
+    names(out) <- c(tr("Input"), paste0("μ* – ", u), sprintf(tr("%s%% interval"), format(100 * g$conf)),
+                    paste0("μ – ", u), paste0("σ – ", u), tr("Relative μ*"))
+  } else {
+    o <- order(-d$ST, na.last = TRUE); d <- d[o, , drop = FALSE]; lab <- lab[o]
+    ci <- sprintf(tr("%s%% interval"), format(100 * g$conf))
+    out <- data.frame(lab, round(d$S1, 3), .com_ci_txt(d$S1_low, d$S1_high), round(d$ST, 3), .com_ci_txt(d$ST_low, d$ST_high),
+                      round(pmax(d$ST - d$S1, 0), 3), stringsAsFactors = FALSE, check.names = FALSE)
+    names(out) <- c(tr("Input"), tr("First-order index S1"), paste0("S1: ", ci), tr("Total-effect index ST"), paste0("ST: ", ci),
+                    tr("Interactions (ST − S1)"))
+  }
+  out
+}
+
+# All outputs in one long table (CSV export).
+com_gsa_table_all <- function(g, tr = identity, cur = "USD") {
+  d <- g$indices
+  if (is.null(d) || !nrow(d)) return(NULL)
+  out <- d
+  out$output <- vapply(d$output, function(m) com_metric_label(m, tr, cur), character(1), USE.NAMES = FALSE)
+  out$variable <- com_fin_var_label(d$variable, tr)
+  keep <- setdiff(names(out), c("mean", "variance"))
+  out <- out[, keep, drop = FALSE]
+  names(out)[1:2] <- c(tr("Output"), tr("Input"))
+  num <- vapply(out, is.numeric, logical(1))
+  out[num] <- lapply(out[num], function(v) signif(v, 5))
+  out
+}
+
+# Input ranges / distributions used by the run.
+com_gsa_inputs_table <- function(g, tr = identity) {
+  ip <- g$inputs
+  if (is.null(ip) || !nrow(ip)) return(NULL)
+  dl <- c(uniform = "Uniform", triangular = "Triangular", normal = "Normal")
+  fm <- function(v, x) if (v == "yield") sprintf("×%.3f", x) else if (startsWith(v, "fin.")) paste0(formatC(100 * x, format = "f", digits = 2), "%")
+                       else format(signif(x, 4), big.mark = ",", scientific = FALSE)
+  out <- data.frame(com_fin_var_label(ip$variable, tr), vapply(ip$dist, function(d) tr(dl[[d]] %||% d), character(1), USE.NAMES = FALSE),
+                    mapply(fm, ip$variable, ip$base), mapply(fm, ip$variable, ip$p5), mapply(fm, ip$variable, ip$p95),
+                    stringsAsFactors = FALSE, check.names = FALSE)
+  names(out) <- c(tr("Input"), tr("Distribution"), tr("Base value"), "P5", "P95")
+  rownames(out) <- NULL
+  out
+}
+
+# S1 / ST bars with bootstrap intervals (Sobol), or the mu*-sigma plane (Morris). `labels = TRUE` writes the
+# input names next to the Morris points (static/PDF); the on-screen plotly version uses a colour legend.
+com_plot_gsa <- function(g, metric = "NPV", tr = identity, cur = "USD", labels = FALSE) {
+  d <- g$indices[g$indices$output == metric, , drop = FALSE]
+  if (!nrow(d)) return(NULL)
+  d$label <- com_fin_var_label(d$variable, tr)
+  if (identical(g$method, "morris")) {
+    u <- com_metric_label(metric, tr, cur)
+    fmt <- function(v) if (metric == "SC_per_kg") com_money(v, cur, 2) else com_money_abbr(v, cur)
+    p <- ggplot2::ggplot(d, ggplot2::aes(x = .data[["mu_star"]], y = .data[["sigma"]])) +
+      ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dotted", colour = "grey60") +
+      ggplot2::scale_x_continuous(labels = function(v) fmt(v), expand = ggplot2::expansion(mult = c(0.05, 0.15))) +
+      ggplot2::scale_y_continuous(labels = function(v) fmt(v), expand = ggplot2::expansion(mult = c(0.05, 0.15))) +
+      ggplot2::labs(x = paste0("μ* – ", u), y = paste0("σ – ", u), colour = NULL) +
+      ggplot2::theme_minimal(base_size = 10) +
+      ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank())
+    if (labels) {
+      p <- p + ggplot2::geom_point(colour = "#2C7FB8", size = 2.6) +
+        ggrepel::geom_text_repel(ggplot2::aes(label = .data[["label"]]), size = 3, min.segment.length = 0,
+                                 segment.colour = "grey60", seed = 1)
+    } else {
+      p <- p + ggplot2::geom_point(ggplot2::aes(colour = .data[["label"]]), size = 3)
+    }
+    return(p)
+  }
+  s1 <- tr("First-order (S1)"); st <- tr("Total effect (ST)")
+  lv <- d$label[order(d$ST, na.last = FALSE)]
+  lng <- rbind(data.frame(label = d$label, index = s1, value = d$S1, low = d$S1_low, high = d$S1_high),
+               data.frame(label = d$label, index = st, value = d$ST, low = d$ST_low, high = d$ST_high))
+  lng$label <- factor(lng$label, levels = unique(lv))
+  lng$index <- factor(lng$index, levels = c(s1, st))
+  pd <- ggplot2::position_dodge(width = 0.75)
+  ggplot2::ggplot(lng, ggplot2::aes(x = .data[["label"]], y = .data[["value"]], fill = .data[["index"]])) +
+    ggplot2::geom_col(position = pd, width = 0.7) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data[["low"]], ymax = .data[["high"]]), position = pd, width = 0.25,
+                           na.rm = TRUE, colour = "grey25") +
+    ggplot2::geom_hline(yintercept = 0, linewidth = 0.3) +
+    ggplot2::coord_flip() +
+    ggplot2::scale_fill_manual(values = stats::setNames(c("#2C7FB8", "#D95F0E"), c(s1, st))) +
+    ggplot2::labs(x = NULL, y = paste0(tr("Sobol index"), " – ", com_metric_label(metric, tr, cur)), fill = NULL) +
+    ggplot2::theme_minimal(base_size = 10) +
+    ggplot2::theme(legend.position = "bottom", panel.grid.minor = ggplot2::element_blank())
+}
+
 # ---- CAPEX estimate and plant schedule ----------------------------------------------------------------
 com_capex_items <- c(extractors = "Extractors", separators = "Separators", co2_pump_recycle = "CO2 pump & recycle",
                      heat_exchangers_chiller = "Heat exchangers & chiller", co2_storage_makeup = "CO2 storage & make-up",

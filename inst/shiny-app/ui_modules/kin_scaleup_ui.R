@@ -25,8 +25,17 @@ kin_scaleup_ui <- function(id, defaults, i18n) {
           span(i18n$t("SFE Scale-up")),
           div(uiOutput(ns("kin_scaleup_HELP")))),
         width = NULL, status = "success", solidHeader = TRUE, collapsible = TRUE,
+        # Load Example: the button loads the default example (Dimic et al. 2021); the caret menu offers both examples
         div(style = "display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 5px;",
-          actionButton(ns("load_example"), i18n$t("Load Example"), icon = icon("flask"), class = "btn btn-info btn-sm")),
+          div(class = "btn-group",
+            actionButton(ns("load_example"), i18n$t("Load Example"), icon = icon("flask"), class = "btn btn-info btn-sm"),
+            tags$button(type = "button", class = "btn btn-info btn-sm dropdown-toggle", `data-toggle` = "dropdown",
+              `aria-haspopup` = "true", `aria-expanded` = "false", tags$span(class = "caret")),
+            tags$ul(class = "dropdown-menu",
+              tags$li(actionLink(ns("example_dimic"), i18n$t("Dimic et al. (2021): cherry seed, 0.13 L → 2 × 100 L"),
+                style = "padding: 5px 15px; display: block;")),
+              tags$li(actionLink(ns("example_prado"), i18n$t("Prado et al. (2012): grape seed, 290 mL → 5.15 L (validated)"),
+                style = "padding: 5px 15px; display: block;"))))),
         shinydashboardPlus::accordion(
           id = ns("su_accordion"),
           accordionItem(
@@ -51,28 +60,31 @@ kin_scaleup_ui <- function(id, defaults, i18n) {
                 value = d("lab_bed_density"), min = 0)),
               column(4, numericInput(ns("lab_dp_mm"), lbl("Particle size (mm)", "Mean particle diameter of the ground raw material in millimetres."),
                 value = d("lab_dp_mm"), min = 0, step = 0.05)),
-              column(4, numericInput(ns("lab_porosity"), lbl("Bed porosity", "Inter-particle bed porosity (0-1). Optional: computed from the particle density if given, otherwise 0.4 is assumed."),
+              column(4, numericInput(ns("lab_porosity"), lbl("Bed porosity", "Inter-particle bed porosity (0-1), as used by the Ergun pressure drop. Optional: computed from the particle (envelope) density if given; otherwise the total porosity from the solid density is used (an upper limit, so the pressure drop is then a lower bound); otherwise 0.4 is assumed."),
                 value = d("lab_porosity"), min = 0, max = 1, step = 0.05))
             ),
+            # Densities: particle (envelope) density -> inter-particle porosity; solid (true) density -> total porosity
             fluidRow(
-              column(4, numericInput(ns("lab_particle_density"), lbl("Particle density (kg/m³)", "Real (particle) density of the raw material. Optional: used to compute the bed porosity when the porosity is not given."),
+              column(4, numericInput(ns("lab_particle_density"), lbl("Particle (envelope) density (kg/m³)", "Particle (envelope) density: dry particle mass per particle volume including the internal pores. Optional: gives the inter-particle porosity when the porosity is not entered. Do not enter the helium-pycnometer true density here (use Solid density): with it, 1 - bed density / density is the total porosity and the Ergun pressure drop would be too low."),
                 value = d("lab_particle_density"), min = 0)),
+              column(4, numericInput(ns("lab_solid_density"), lbl("Solid density (kg/m³)", "Solid (true, skeletal) density of the raw material, e.g. by helium pycnometry as reported in SFE scale-up studies. Optional: with the bed density it gives the total porosity (bed + particle pores), used for the solvent residence time and for the bed weight of the lift check (open pores filled with solvent)."),
+                value = d("lab_solid_density"), min = 0)),
+              column(4, numericInput(ns("etoh_pct"), lbl("Ethanol co-solvent (% w/w)", "Ethanol mass fraction in the total solvent (0-50%). Affects the fluid density and viscosity; S/F ratios are on a CO₂ basis."),
+                value = d("etoh_pct", 0), min = 0, max = 50, step = 1))
+            ),
+            fluidRow(
               column(4, numericInput(ns("lab_flow"), lbl("CO₂ flow", "Mass flow rate of CO₂ through the laboratory vessel."),
                 value = d("lab_flow"), min = 0, step = 0.1)),
               column(4, selectInput(ns("lab_flow_unit"), i18n$t("Flow unit"), choices = c("kg/h", "g/min"),
-                selected = d("lab_flow_unit", "kg/h")))
+                selected = d("lab_flow_unit", "kg/h"))),
+              column(4, numericInput(ns("lab_time"), lbl("Extraction time (min)", "Duration of the laboratory extraction at which the lab yield was reached."),
+                value = d("lab_time"), min = 0, step = 5))
             ),
             fluidRow(
-              column(4, numericInput(ns("lab_time"), lbl("Extraction time (min)", "Duration of the laboratory extraction at which the lab yield was reached."),
-                value = d("lab_time"), min = 0, step = 5)),
               column(4, numericInput(ns("pres"), lbl("Pressure (bar)", "Extraction pressure, identical at both scales."),
                 value = d("pres", 300), min = 74, step = 10)),
               column(4, numericInput(ns("temp"), lbl("Temperature (°C)", "Extraction temperature, identical at both scales."),
                 value = d("temp", 40), min = 31, step = 1))
-            ),
-            fluidRow(
-              column(4, numericInput(ns("etoh_pct"), lbl("Ethanol co-solvent (% w/w)", "Ethanol mass fraction in the total solvent (0-50%). Affects the fluid density and viscosity; S/F ratios are on a CO₂ basis."),
-                value = d("etoh_pct", 0), min = 0, max = 50, step = 1))
             )
           ),
           accordionItem(
@@ -142,6 +154,18 @@ kin_scaleup_ui <- function(id, defaults, i18n) {
                 selected = d("mt_method", "wakao_kaguei"))),
               column(6, numericInput(ns("solubility"), lbl("Solubility (g/g)", "Solute solubility as a mass fraction in the solvent. Optional: enables the natural-convection (mixed) correlation."),
                 value = d("solubility"), min = 0, max = 0.5, step = 0.001))
+            )
+          ),
+          accordionItem(
+            title = div(i18n$t("Bed hydraulics")), value = "hyd_section", collapsed = TRUE,
+            tags$p(class = "text-muted", style = "font-size: 12px;",
+              i18n$t("Ergun pressure drop, density drop across the bed (hydrostatic head included) and bed-lift check for every row of the summary. The bed weight uses the solid density if given, otherwise the particle (envelope) density or its estimate from the bed density and porosity.")),
+            fluidRow(
+              column(6, numericInput(ns("sphericity"), lbl("Particle sphericity", "Sphericity of the particles (0-1]: 1 for spheres. Values for milled plant material are not tabulated in the SFE literature, so values below 1 are an estimate; 1 gives the lowest pressure drop. Use 1 if the particle size is a Sauter (surface-volume) mean diameter. The Ergun equation uses sphericity x particle size."),
+                value = d("sphericity", 1), min = 0.1, max = 1, step = 0.05)),
+              column(6, radioButtons(ns("flow_dir"), lbl("Flow direction", "Downflow (usual in laboratory extractors): the drag presses the bed down (compaction check). Upflow (frequent in industrial extractors, with a top frit or basket): the drag can lift (fluidise) the bed when it exceeds the buoyant bed weight."),
+                choiceNames = list(i18n$t("Downflow"), i18n$t("Upflow")), choiceValues = c("down", "up"),
+                selected = d("flow_dir", "down"), inline = TRUE))
             )
           )
         )

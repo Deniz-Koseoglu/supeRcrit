@@ -31,12 +31,14 @@ or a two-column \code{data.frame} (abscissa, response) when \code{y} is \code{NU
 \item{y}{A \code{numeric} vector of the response (yield, any consistent unit) or a column name of \code{data}.}
 
 \item{model}{One of \code{"logistic"}, \code{"esquivel"}, \code{"zekovic"}, \code{"pkm"}, \code{"spline"},
-\code{"hot_ball"} or \code{"shrinking_core"} (see \strong{Details} and \code{\link{kin_models}}).}
+\code{"hot_ball"}, \code{"shrinking_core"}, or the partition-regime models \code{"sovova_plug"}, \code{"sovova_mix"}
+and \code{"kubatova"} (see \strong{Details} and \code{\link{kin_models}}).}
 
 \item{data}{Optional \code{data.frame} holding the columns named in \code{x} and \code{y}.}
 
 \item{x_type}{Either \code{"time"} (default) or \code{"q"} (specific solvent amount). The physically based
-models (\code{"hot_ball"}, \code{"shrinking_core"}) require time.}
+models (\code{"hot_ball"}, \code{"shrinking_core"}) require time. The partition-regime models accept both; with a time
+abscissa they need the specific solvent flow (see \code{const}).}
 
 \item{const}{A named \code{list} of model constants. \code{time_unit} (\code{"s"}, \code{"min"} (default)
 or \code{"h"}) gives the unit of a time abscissa. \code{"hot_ball"} needs the particle radius \code{r} (m)
@@ -48,10 +50,24 @@ kg/m3, from which porosity is computed as in \code{\link{bicmod}}), and either t
 (kg/m3) or \code{pres} (bar) and \code{temp} (degC), from which CO2 density is computed with
 \code{\link{co2dens}} (EoS in \code{eos}, default \code{"bender"}). Optional numerical settings: \code{nz}
 (axial cells, default 20), \code{nt} (time steps of a graded grid, t proportional to s^2, default 300) and \code{tmax} (time-grid horizon in
-\code{x} units; defaults to the prediction range).}
+\code{x} units; defaults to the prediction range).
+The partition-regime models (\code{"sovova_plug"}, \code{"sovova_mix"}, \code{"kubatova"}) need, with a time abscissa,
+the specific solvent flow \code{qprime} (kg solvent per kg feed per time unit) or the solvent mass flow \code{flow} (g/min)
+and the loaded mass \code{mass_in} (g); with \code{x_type = "q"} nothing is required. Optional for the Sovova models:
+\code{gamma}, the mass of solvent held in the bed per unit feed mass (kg/kg, default 0), and \code{y_sat}, the solubility
+\eqn{y_s} limiting the fluid concentration of the broken-cell solute, in yield units per unit of \eqn{q} (e.g. 0.5 for
+0.005 g/g with the yield in \%; default: no limit; named differently from the \code{ys} of \code{"shrinking_core"},
+which is in g/g). Optional for \code{"kubatova"}: \code{kd_form} (\code{"stepwise"}, the published form and the
+default, or \code{"continuous"}), \code{fractions} (abscissa values at which the extract fractions were collected;
+defaults to the data abscissae, which are then stored in the fit; continued at the size of the last fraction beyond the
+last value) and \code{c0} (measured total content of the analyte,
+in yield units; gives the derived ratio \code{S0_C0}). For subcritical water give the mass flow, volume flow times
+\code{\link{h2o_dens}}\eqn{(T, P)/1000} g/mL, so that \eqn{K_D} is on the mass basis of the literature.
+The abscissa type is stored in \code{const$x_type} of the result (used by \code{\link{kin_predict}}).}
 
 \item{fixed}{Optional named \code{numeric} vector of parameters held fixed (e.g. \code{c(e_lim = 5)} for the
-one-parameter Zekovic form, or \code{c(y_inf = 4.2)} for the physical models when the extractable content is known).}
+one-parameter Zekovic form, or \code{c(y_inf = 4.2)} for the physical models when the extractable content is known).
+For \code{"kubatova"} use \code{fixed = c(S0 = C0)} with the measured content to reproduce published \eqn{K_D} values.}
 
 \item{start}{Optional named \code{numeric} vector of starting values (added to the multi-start candidates).}
 
@@ -147,6 +163,166 @@ core equation is integrated with a midpoint scheme on a graded time grid (fine n
 \eqn{e = y_{inf} F(t)} with \eqn{F = 1 - \overline{\xi^3}} the recovered fraction. Parameters: \eqn{D_e} (m2/s),
 \eqn{k_f} (m/s) and \eqn{y_{inf}}; fix \eqn{y_{inf}} (and possibly \eqn{k_f} from a correlation) when known,
 as \eqn{D_e}, \eqn{k_f} and \eqn{y_{inf}} are often strongly correlated.}
+\item{\code{"sovova_plug"}, \code{"sovova_mix"}}{Broken/intact-cell partition model after Sovova (2005), with first-order
+intact-cell release, for plug flow and ideal mixing (lumped parameter) of the solvent. A fraction \eqn{G} of the
+extractable content \eqn{x_u} lies in broken cells; it forms, with the solvent held in the bed (\eqn{\gamma} kg per kg
+feed), the pool \eqn{P = x_b + \gamma y}, in local equilibrium with the fluid (zero fluid-film resistance, see below):
+\deqn{y = \min(y_s, K x_b) = \min(y_s, \beta P),\quad \beta = \frac{K}{1+\gamma K}}
+(linear partition coefficient \eqn{K}, kg feed per kg solvent, with an optional solubility limit \eqn{y_s}).
+\strong{Equilibrium.} Sovova (2005, Eq. 6, Fig. 1) and Sovova et al. (2016, Eq. 4), after Perrut et al. (1997), use the
+discontinuous isotherm \eqn{y = y_s} for \eqn{x_b > x_t}, \eqn{y = K x_b} for \eqn{x_b \le x_t}, with \eqn{K x_t < y_s}.
+The present models implement only its continuous limit \eqn{x_t = y_s/K} (\eqn{K x_t = y_s}). In that limit there is no
+washout period and no intermediate level \eqn{y = K x_t}, so only the extraction-curve Types A and D of Sovova (2005,
+Eq. 6a) are represented: Type A (solubility-limited start, \eqn{y_0 = y_s}, when \code{y_sat} is given and the broken
+cells saturate the solvent) and Type D (pure partition, \eqn{y_0 = KGx_u/(1+\gamma K)}). Type B (two straight sections in
+plug flow; Sovova 2005, Eqs. 38-39; Mouahid et al. 2021, Eqs. 8-10) and Type C (dissolved solute washed out after one
+bed volume, \eqn{q = \gamma}, in plug flow; exponential washout in the mixer, Sovova 2005, Eq. 24 middle line; Sovova et
+al. 2016, Eqs. 13-14) are not represented.
+\strong{Intact cells.} They hold \eqn{X_k = (1-G)x_u e^{-k_i t}} and release it to the pool at the rate \eqn{s = k_iX_k},
+first order in the intact-cell content alone, from \eqn{t = 0} throughout the bed. This simplifies the published models:
+Sovova (2005, Eq. 13) uses \eqn{j_s = k_s a_s \rho_s (x_2 - x_1)}, whose driving force is small while the broken cells
+are still loaded (initially \eqn{x_{2,0} - x_{1,0} = \gamma y_0/r}, Eqs. 7-8); the 1994 model (Sovova 2005, Eq. 58;
+Sovova 2017, Eqs. 28-35; the complete model of \code{\link{bicmod}}) starts the flux \eqn{k_s a_0 \rho_s x(1 - y/y_s)}
+only after the local broken cells are empty; and the simplified curves of Sovova (2012, Eqs. 16, 18, 20) start the
+intact-cell exponential at \eqn{t_1} or \eqn{t_2}. The release used here is Sovova's second-period approximation (2005,
+Eq. 45, \eqn{x_1 \ll x_2}) applied to the whole run; the ideal-mixing form has the structure of Sovova (2012, Eq. 20a),
+where both exponentials start at \eqn{t = 0}, with an added pool lag. Consequences: release also takes place in the
+unswept zone; there is no retardation factor \eqn{1 + 1/(\bar{K}\Gamma\Theta_i r)} (Sovova 2005, Eqs. 48-49) and no shift
+\eqn{\tau_r} (Eqs. 50-51); the plug-flow tail is about \eqn{x_u - (1-G)x_u\exp[-k_i(t - t_f/2)]} with
+\eqn{t_f = 1/(q'\beta)}. With the parameters of Sovova (2005, Figs. 6-7) the curves differ by up to 0.08 \eqn{x_u} (Type A)
+and 0.14 \eqn{x_u} (Type D), and refitting gives \eqn{G} = 0.29-0.46 for \eqn{r} = 0.5. \eqn{G} and \eqn{k_i} (and, for
+solubility-limited data, \eqn{K}) are therefore effective parameters, not identical to Sovova's grinding efficiency
+\eqn{r} and to \eqn{k_s a_s}. \eqn{k_i} corresponds to \eqn{1/t_i} of Sovova (2012, Eqs. 9, 16) for an inert matrix and to
+\eqn{1/t_{comb,i}} (Eq. 14, which includes the external resistance neglected here) with solute-matrix interaction; in
+Sovova (2005) notation, with \eqn{x_1 \to 0}, \eqn{k_i = k_s a_s/((1-\varepsilon)(1-r))} per unit time (Eqs. 3, 13), or
+\eqn{C_2 = k_s a_s N_m/((1-r)(1-\varepsilon)\dot{Q})} per unit \eqn{q} (Eq. 57).
+\strong{Solution.} With the specific flow \eqn{q'} (\eqn{q = q't}; for a solvent-amount abscissa \eqn{t \equiv q} and
+\eqn{q' = 1}) and \eqn{e = x_u - P - X_k} (mass balance):
+\itemize{
+\item Ideal mixing: \eqn{dP/dt = s - q'y}. In a saturated period \eqn{P = P_a + X_k(t_a) - X_k(t) - q'y_s(t - t_a)}; in a
+partition period \deqn{P = P_a e^{-a(t-t_a)} + (1-G)x_u k_i \frac{e^{-k_i t} - e^{-k_i t_a - a(t-t_a)}}{a - k_i},\quad a = q'\beta,}
+the periods changing where \eqn{P = y_s/\beta} (located by root finding). Without intact cells this reduces to Sovova et al.
+(2016) with \eqn{t_c = 0} in the continuous limit (\eqn{y_1 = K x_t}, so the washout period of their Eqs. 13-14 is
+absent): \eqn{e = y_s q} up to \eqn{q_1 = (x_u - x_t)/y_s - \gamma} (their Eqs. 11-12), then
+\eqn{e = x_u - (x_u - e_1)\exp[-K(q - q_1)/(1 + \gamma K)]} (their Eq. 25); with no solubility limit
+\eqn{e = x_u[1 - \exp(-Kq/(1+\gamma K))]}.
+\item Plug flow (no axial dispersion, solved along the characteristics): the partition front crosses the bed at
+\eqn{t_f = 1/(q'\beta)}, i.e. \eqn{q_f = 1/K + \gamma}. While the outlet still sees the unswept bed (\eqn{t \le t_c}),
+\eqn{e = q'\int_0^t \min(y_s, \beta P_R)\,d\tau} with \eqn{P_R = Gx_u + (1-G)x_u(1 - e^{-k_i\tau})}; afterwards
+\deqn{e = x_u - (1-G)x_u\frac{q'\beta}{k_i}\left[e^{-k_i(t - t_f)} - e^{-k_i t}\right].} Without a saturated zone
+\eqn{t_c = t_f}; otherwise the front is a slower shock and \eqn{t_c} closes the mass balance (root finding). With
+\eqn{G = 1} the first period is \eqn{e = Kx_uq/(1+\gamma K)} (Sovova et al. 2016, Eq. 8 for \eqn{\gamma = 0}), and the
+two periods are the straight line \eqn{e = C_0 q} and the exponential \eqn{e = x_u[1 - C_1\exp(-k_i t)]} of the simplified
+evaluation of Sovova (2005) applied by Coelho et al. (2012, Eqs. 8-9), with \eqn{C_0 = KGx_u/(1+\gamma K)}.
+}
+\strong{Basis of \eqn{K}, \eqn{\gamma} and \eqn{x_t}.} Here \eqn{K} relates \eqn{y} to the broken-cell solute per kg feed,
+\eqn{x_b} (\eqn{x_{b,0} = Gx_u}): the \eqn{K} and \eqn{x} of Sovova et al. (2016, Eq. 4 and Abbreviations), where
+\eqn{G = 1}. Sovova (2005, Eqs. 2, 6, 11, 53) refers \eqn{K} to the local broken-cell concentration and \eqn{x_u}, \eqn{q},
+\eqn{e} and \eqn{\gamma} to the insoluble solid: \eqn{K_{2005} = G(1 - c_u)K} (\eqn{c_u} = solute mass fraction of the feed;
+about \eqn{GK}, the derived \code{K_2005}), \eqn{\gamma_{2005} = \gamma/(1 - c_u)} and \eqn{x_{u,2005} = x_u/(1 - x_u)}
+(\eqn{x_u} as a mass fraction). The initial slope \eqn{KGx_u/(1+\gamma K)} then equals that of Sovova (2005, Eq. 62),
+\eqn{Kx_u/(1 + K\gamma/r)} (printed under the heading Type C; it is the initial slope of the Type D state of Eq. 11).
+Examples: pennyroyal (Sovova 2005, Table 5: \eqn{K} = 0.063, \eqn{r} = 0.88, \eqn{x_u} = 0.026) corresponds to
+\eqn{G} = 0.88 and \eqn{K} = 0.073 (0.072 without the \eqn{1 - c_u} factor); orange naveline (Example 2: \eqn{K} = 0.09,
+\eqn{r} = 0.70, \eqn{x_u} = 0.126) to \eqn{K} = 0.145. The mass-related \eqn{K_m} of Sovova (2012, Eq. 2) equals \eqn{GK} when
+read from the plug-flow Eq. 20 (\eqn{t_1 = G/(K_m q'[1 - \exp(-1/\Theta_f)])}) but \eqn{K} in the mixed-cell Eq. 20a
+(term \eqn{G\exp(-q'K_m t/(1+\Theta_f))}): check which equation a literature \eqn{K_m} came from before converting. The
+solid/fluid coefficient of Coelho et al. (2012, Eq. 12), \eqn{K' = q_0/C_0 - \gamma/r} referred to the broken-cell
+matter, is \eqn{1/(GK)}. The derived \code{x_t} \eqn{= y_s/K} is the continuous-limit transition content of broken-cell
+solute per kg feed (\eqn{= r x_t} of Sovova 2005, whose \eqn{x_t} is per kg insoluble solid in the broken cells); it equals
+\eqn{G(1 - c_u)} times Sovova's \eqn{x_t} only when Sovova's equilibrium is continuous (\eqn{y_s = Kx_t}), so it is not
+comparable with Type B/C values such as \eqn{x_t} = 0.052 for orange (Sovova 2005, Example 2). \eqn{\gamma} is the solvent
+held in the bed per kg feed, \eqn{\gamma = \rho_f\varepsilon/[\rho_p(1-\varepsilon)]} (\eqn{\rho_p}: feed particle density;
+Sovova 2012). With the default \eqn{\gamma = 0} the fitted \eqn{K} is the apparent \eqn{\beta = K/(1+\gamma K)}, from which
+\eqn{K = \beta/(1 - \gamma\beta)} when \eqn{\gamma} is known: pass \code{gamma} when comparing \eqn{K} with the literature.
+\strong{Fluid-phase resistance.} Local equilibrium means zero external (film) resistance, \eqn{\Theta_e = 0}, with
+\eqn{\Theta_e = \varepsilon/(k_f a_0 t_r) = \varepsilon\dot{Q}/(\gamma k_f a_0 N_m)} (Sovova 2005, Eqs. 15, 54)
+\eqn{= u_s/(k_f a_0 H)}, where \eqn{u_s} is the superficial velocity, \eqn{H} the bed length and
+\eqn{a_0 = 6(1-\varepsilon)/d_p} for spheres (\eqn{k_f} from \code{\link{mt_correlation}}; \eqn{u_s} and the residence time
+from \code{\link{sfe_bed_hydraulics}}). With \eqn{\Theta_e > 0} the initial slope is reduced by \eqn{R_s = 1/(1+\Theta_e)}
+(ideal mixing, Eq. 31) or \eqn{R_s = 1 - \exp(-1/\Theta_e)} (plug flow, Eq. 40). The equilibrium model is valid: for free
+(solubility-limited) solute in plug flow, for \eqn{\Theta_e < 0.2} (slope reduced by less than 1\%, p.43); in ideal mixing,
+with a slope reduced by 2\% at \eqn{\Theta_e} = 0.02 and 17\% at 0.2; for solute-matrix interaction (partition \eqn{K}) in
+plug flow, only for \eqn{\Theta_e < 0.02}, as the curve shape changes already at small \eqn{\Theta_e} (the mixer model
+applies above \eqn{\Theta_e} = 2 and the complete model in between; Poletto and Reverchon, as cited by Sovova 2005,
+p.43-44 and Eq. 42). \eqn{\Theta_e} is usually below 0.2 in SFE (p.46). Outside these limits the fitted \eqn{K} and an
+imposed \code{y_sat} are apparent, flow-dependent values: in ideal mixing \eqn{K_{app} = K/(1+\Theta_e)} and
+\eqn{y_{s,app} = y_s/(1+\Theta_e)}, with no visible lack of fit; in plug flow the fitted \eqn{K} is about 0.8, 0.62,
+0.49 and 0.38 times the true one at \eqn{\Theta_e} = 0.2, 0.5, 1 and 2, with visible lack of fit. As \eqn{\Theta_e} grows
+with the flow (\eqn{\propto \dot{Q}/k_f}, \eqn{k_f \propto u^{0.5-0.8}}), the apparent \eqn{K} falls as the flow rises:
+Coelho et al. (2020, Table 7) report \eqn{K} = 0.536, 0.294 and 0.202 kg/kg at 1.5, 1.8 and 2.2 g/min (40 MPa, 313 K;
+their model already includes \eqn{k_f}). Then set \code{y_sat} to the apparent solubility (the initial slope) rather than
+the thermodynamic solubility, check the regime by comparing runs at different \eqn{\Theta_e} (flow, charge or particle
+size; Sovova 2005, p.46-47; \code{\link{kin_regime}}), and do not use \eqn{K} to scale up at another superficial velocity.
+\strong{Seed oils and essential oils.} When the solute content is high, as for vegetable oil in seeds, the fluid
+concentration equals the solubility (Type A; Sovova 2005, p.35, p.47 and Example 1, p.48): give \code{y_sat}, e.g. from
+the initial straight section (Eq. 55, \eqn{e = q y_s}) or the apparent solubility of \code{\link{kin_regime}}, or use
+\code{\link{bicmod}}; \eqn{K} is then hardly identifiable, as Type A curves do not depend on the solute-matrix interaction
+(p.47). Without \code{y_sat} the model is pure partition (Type D: \eqn{y_0} well below \eqn{y_s}), meant for solute-matrix
+interaction at a solute content of a few per cent or less, typically essential oils (Sovova 2005, Example 3, pennyroyal:
+\eqn{y_0} = 0.0015, \eqn{K} = 0.063); fitted to a seed oil, \eqn{K} is only an apparent constant.
+\strong{Correspondence with the complete BIC model} (\code{\link{bicmod}}; Sovova 2005, Eq. 58, Type A,
+\eqn{\Theta_e \to 0}): \code{"sovova_plug"} with \eqn{K \to \infty}, \eqn{\gamma = 0}, \code{y_sat} \eqn{= y_s}, \eqn{G = r}
+and \eqn{k_i = k_s a_0/(1-\varepsilon)} per unit time (\eqn{= 1/t_s}, Sovova 2017, Eq. 29, \eqn{= k_s a_s/((1-r)(1-\varepsilon))}).
+The two agree on the constant-rate period but not after it: at equal parameters (\eqn{x_u} = 0.25, \eqn{y_s} = 0.005,
+\eqn{r} = 0.3-0.9) the largest difference is about 0.5-14\% of \eqn{x_u}, largest at \eqn{q} about 1.0-1.5 \eqn{q_n} for low
+\eqn{r} and \eqn{\beta_{58} = \gamma\Theta_i y_s/x_u} about 0.3-1; far down the tail the decay rates are equal but Eq. 58
+lags by \eqn{\Delta q = \gamma\Theta_i\ln[\beta_{58}(e^{1/\beta_{58}} - 1)] + q_m}. Fitted \eqn{G} and \eqn{k_i} therefore
+match \code{bicmod}'s \eqn{r} and \eqn{k_s a_0} only when \eqn{\beta_{58} \gg 1}. \code{bicmod} works per kg insoluble solid
+(\eqn{N_m = (1-c_u)m_{in}(1 - w)}, \eqn{x_u = c_u/(1-c_u)}), \code{kin_fit} per kg loaded feed \eqn{m_{in}}:
+\eqn{q_{bic} = q\,m_{in}/N_m}, \eqn{e_{bic} = e\,m_{in}/N_m} (yield in g/g feed), \eqn{\gamma = \gamma_{bic}N_m/m_{in}}.
+The \code{ksas} of the simplified model (Eq. 57) is \eqn{k_s a_s} (\eqn{k_i = } ksas\eqn{/((1-r)(1-\varepsilon))}); the complete
+model reports \eqn{k_s a_0} as \code{ksa0} (\eqn{k_i = } ksa0\eqn{/(1-\varepsilon)}; \code{ksas_equiv} \eqn{= k_s a_0(1-r)}).
+\strong{Parameters:} \eqn{x_u} (yield units), \eqn{G} (0-1), \eqn{K} (kg feed/kg solvent) and \eqn{k_i} (1/abscissa unit).
+For \eqn{G = 1} and \eqn{\gamma = 0} the ideal-mixing form equals the continuous \code{"kubatova"} model with
+\eqn{K_D = 1/K}. Derived: \code{y0} (initial outlet concentration, yield units per unit \eqn{q}), \code{slope0} (initial
+rate per abscissa unit), \code{q_front}, \code{x_front} (front transit / elution time constant), \code{x_t} (see above),
+\code{K_D_equiv} (\eqn{1/K}) and \code{K_2005} (\eqn{GK}).}
+\item{\code{"kubatova"}}{Thermodynamic elution model of Kubatova et al. (2002) for extraction controlled by fast partitioning of
+the solute between matrix and solvent, \eqn{K_D} = concentration in the matrix / concentration in the fluid (mass basis).
+Each collected fraction (solvent volume \eqn{V_a} to \eqn{V_b}) is in equilibrium with the sample (mass \eqn{m}, fluid
+density \eqn{\rho}), giving the published stepwise form (Kubatova et al. 2002, Eq. 1, p.178; also Kim and Lim 2020, Eq. 1;
+Jamaludin et al. 2021, Eq. 1):
+\deqn{\frac{S_b}{S_0} = \frac{S_a}{S_0} + \frac{1 - S_a/S_0}{K_D m/[\rho(V_b - V_a)] + 1}}
+where \eqn{(V_b, S_b)} is the data point following \eqn{(V_a, S_a)}. With \eqn{q = \rho V/m} (solvent-to-feed mass ratio) the
+remaining fraction is multiplied by \eqn{K_D/(K_D + \Delta q)} per fraction. \code{kd_form = "stepwise"} (default) is this
+published form: the fraction boundaries are \code{fractions} or, by default, the data abscissae, stored in the fit so that
+the fitted curve and \code{\link{kin_predict}} use them (between boundaries the same expression is used with \eqn{V_b} at the
+requested abscissa; beyond the last boundary the collection continues with fractions of the size of the last one, so that
+extrapolations keep the sampling scheme of the data instead of treating the rest as one single fraction). Its limit for very small fractions (\code{kd_form = "continuous"}) is
+\deqn{e = S_0\left[1 - \exp(-q/K_D)\right].} For equal fractions \eqn{\Delta q = \rho\Delta V/m} the two forms coincide at the
+fraction boundaries when \eqn{K_{D,cont} = \Delta q/\ln(1 + \Delta q/K_{D,step}) \approx K_{D,step} + \Delta q/2}: a continuous
+\eqn{K_D} exceeds the published one by about half a fraction, which matters when \eqn{K_D} is of the order of one fraction
+(Jamaludin et al. 2021, scopoletin, 100 C, 2 mL/min, 2 g: 10.6 continuous, 8.95 stepwise, published 9.1 +/- 0.5; a
+\eqn{K_D} of 2.2 with 2 g soil and 5-20 mL fractions is fitted as 3.2 by the continuous form). Every published \eqn{K_D}
+was fitted with the stepwise equation (Kubatova et al. 2002, p.179 and Table 1, footnote b; Kim and Lim 2020; Jamaludin et
+al. 2021). Use the continuous form for curves whose points are not the collected fractions (on-line measurements,
+digitised curves) or for data pooled from runs with different sampling; the derived \code{K_D_continuous} (stepwise fits)
+or \code{K_D_stepwise} (continuous fits) converts between the forms at the mean fraction size \code{dq_mean}.
+\strong{Known content \eqn{S_0}.} In the published model \eqn{S_0} is the measured total content of the analyte (extract
+plus exhaustive extraction of the residue; Kubatova et al. 2002, p.177, and Eq. 1, p.178) and \eqn{K_D} is the only fitted
+parameter ("The parameter of fit was KD", p.179); likewise Kim and Lim (2020, Eq. 1: \eqn{C_0} = initial solute content),
+Jamaludin et al. (2021, Eq. 1: initial solute in the raw material) and Barrera Vazquez et al. (2015, \eqn{m_0} = 24 mg/g
+fixed). To reproduce literature values use \code{fixed = c(S0 = C0)}. With \eqn{S_0} free the model is a one-site
+first-order curve in \eqn{q}: \eqn{S_0} absorbs any unextracted or slowly desorbing fraction and \eqn{K_D} is not
+comparable with published values. Example (\code{swex$kim}, hesperidin, 120 C, 1.5 mL/min water, 1.0 g, mass-basis
+\eqn{q}): \eqn{K_D} = 62.6 with \eqn{S_0} fixed at the content, 50027 ppm (Kim and Lim 2020, Table 1: 62.2 +/- 2.6), but
+about 11 with \eqn{S_0} free (fitted \eqn{S_0} = 42\% of the content). Give the measured content as \code{const$c0} to obtain
+the derived ratio \code{S0_C0} and a warning when the fitted \eqn{S_0} is below 90\% of it.
+\strong{Units and density.} \eqn{K_D} is dimensionless on a mass basis (kg solvent/kg feed). With a time abscissa
+\eqn{q = q't}, \eqn{q'} = solvent mass flow/loaded mass; for a volume abscissa use \eqn{q = \rho V/m}. Published
+subcritical-water \eqn{K_D} values use the water density at the extraction conditions (Kim and Lim 2020 and Jamaludin et
+al. 2021, Eq. 1, \eqn{\rho} in mg/mL): enter the mass flow \eqn{Q_V\rho_w(T, P)} (\code{\link{h2o_dens}}/1000 g/mL). A volume
+flow in mL/min gives \eqn{K_D} in mL/g, \eqn{1/\rho_w} times (4-11\% above) the published value at 100-180 C. Kubatova et al.
+(2002, p.178) measured the CO2 flow as liquid at the pump and do not state the density used for their CO2 \eqn{K_D}.
+\strong{Related forms.} The "measured" \eqn{K_D} of Kubatova et al. (2002, Table 1, footnote a), from the initial slope at
+the lowest flow, is the stepwise equation for one first fraction, \eqn{K_D = q_1(S_0 - e_1)/e_1}. Partition with external
+mass transfer (Khajenoori et al. 2009, Eq. 9; Kim and Lim 2019, Eq. 3), \eqn{S_t/S_0 = 1 - \exp(-k_{eap}t/K_D)}, is the
+single exponential in time (\code{"zekovic"} with \eqn{k = k_{eap}/K_D}); the two-site kinetic model of Kubatova et al.
+(2002, Eq. 2, printed without the minus sign of the second exponent) is \code{"pkm"} (see also \code{\link{ktsmod}}).
+\strong{Parameters:} \eqn{K_D} (kg solvent/kg feed) and \eqn{S_0} (yield units). Derived: \code{q_half}, \code{x_half}
+(\eqn{K_D\ln 2}, continuous form), \code{K_equiv} (\eqn{1/K_D}), \code{dq_mean}, \code{K_D_continuous} or
+\code{K_D_stepwise}, and \code{S0_C0} (with \code{c0}).}
 }
 Information criteria use \eqn{K = k + 1} (the error variance counts): \eqn{AIC = n\ln(SSE/n) + 2K},
 \eqn{AIC_c = AIC + 2K(K+1)/(n-K-1)}, \eqn{BIC = n\ln(SSE/n) + K\ln n}. AARD, RMSE and R2 are from \code{\link{moderr}}.
@@ -164,11 +340,39 @@ kin_fit(oec$time_min, oec$yield_percent, model = "zekovic", fixed = c(e_lim = 6)
 hb <- kin_fit(oec$time_min, oec$yield_percent, model = "hot_ball", const = list(dp = 0.001))
 hb$pars
 
+#Partition models after Sovova (2005) on the solvent-to-feed ratio q (kg CO2/kg feed). Cherry seed oil is a
+#seed oil: free (solubility-limited) solute, Type A of Sovova (2005), initial slope y0 ~ y_s. Give the
+#solubility from the initial straight section (Sovova 2005, Eq. 55: e = q*y_s), in yield units per unit q:
+q <- oec$solvent_kg / 0.130
+ys <- unname(coef(lm(yield_percent ~ 0 + q, data = data.frame(q = q, oec)[2:4, ])))  # ~1.12 \%, i.e. 0.0112 g/g
+sv <- kin_fit(q, oec$yield_percent, model = "sovova_plug", x_type = "q", const = list(y_sat = ys))
+sv$pars     # K is hardly identifiable for Type A curves (Sovova 2005, p.47)
+sv$derived
+#Without y_sat the model is pure partition (Type D: y0 = K*G*x_u, well below y_s), meant for essential oils
+#(Sovova 2005, Example 3, pennyroyal: y0 = 0.0015, K = 0.063); on seed oils K is then an apparent constant.
+
+#Kubatova et al. (2002) K_D model (published stepwise form, the default), validated against Kim and Lim (2020):
+#hesperidin from citrus peel, 120 C, 1.5 mL/min water, 1.0 g, 50 bar (swex$kim). Mass-basis specific flow:
+kw <- swex[["kim"]]
+qp <- 1.5 * h2o_dens(temp = 120, pres = 50) / 1000 / 1.0      # g water per g feed per min
+kd <- kin_fit(kw$data$Time_min, kw$data$Yield_120C, model = "kubatova", const = list(qprime = qp),
+              fixed = c(S0 = kw$input_pars[["c0"]]))
+kd$pars     # K_D ~ 62.6 (Kim and Lim 2020, Table 1: 62.2 +/- 2.6); S0 fixed at the measured content
+#With S0 free, S0 absorbs the slowly extracted fraction and K_D is not the published quantity:
+kin_fit(kw$data$Time_min, kw$data$Yield_120C, model = "kubatova",
+        const = list(qprime = qp, c0 = kw$input_pars[["c0"]]))$derived
+
 }
 \references{
 Akgun, M., Akgun, N.A., Dincer, S. (2000), 'Extraction and modeling of lavender flower essential oil using supercritical carbon dioxide', \emph{Industrial & Engineering Chemistry Research} \strong{39} (2), pp. 473-477, DOI: \url{https://doi.org/10.1021/ie990570i}.
 
+Barrera Vazquez, M.F., Comini, L.R., Milanesio, J.M., Nunez Montoya, S.C., Cabrera, J.L., Bottini, S., Martini, R.E. (2015), 'Pressurized hot water extraction of anthraquinones from Heterophyllaea pustulata Hook f. (Rubiaceae)', \emph{The Journal of Supercritical Fluids} \strong{101}, pp. 170-175, DOI: \url{https://doi.org/10.1016/j.supflu.2015.02.029}.
+
 Bartle, K.D., Clifford, A.A., Hawthorne, S.B., Langenfeld, J.J., Miller, D.J., Robinson, R. (1990), 'A model for dynamic extraction using a supercritical fluid', \emph{The Journal of Supercritical Fluids} \strong{3} (3), pp. 143-149, DOI: \url{https://doi.org/10.1016/0896-8446(90)90039-O}.
+
+Coelho, J.P., Cristino, A.F., Matos, P.G., Rauter, A.P., Nobre, B.P., Mendes, R.L., Barroso, J.G., Mainar, A., Urieta, J.S., Fareleira, J.M.N.A., Sovova, H., Palavra, A.F. (2012), 'Extraction of volatile oil from aromatic plants with supercritical carbon dioxide: experiments and modeling', \emph{Molecules} \strong{17} (9), pp. 10550-10573, DOI: \url{https://doi.org/10.3390/molecules170910550}.
+
+Coelho, J.P., Filipe, R.M., Robalo, M.P., Boyadzhieva, S., Cholakov, G.St., Stateva, R.P. (2020), 'Supercritical CO2 extraction of spent coffee grounds. Influence of co-solvents and characterization of the extracts', \emph{The Journal of Supercritical Fluids} \strong{161}, article 104825, DOI: \url{https://doi.org/10.1016/j.supflu.2020.104825}.
 
 Crank, J. (1975), \emph{The Mathematics of Diffusion}, 2nd ed., Oxford University Press, Oxford (Chapter 6, sphere).
 
@@ -176,17 +380,39 @@ Esquivel, M.M., Bernardo-Gil, M.G., King, M.B. (1999), 'Mathematical models for 
 
 Goto, M., Roy, B.C., Kodama, A., Hirose, T. (1998), 'Modeling supercritical fluid extraction process involving solute-solid interaction', \emph{Journal of Chemical Engineering of Japan} \strong{31} (2), pp. 171-177.
 
+Haghighi Asl, A., Khajenoori, M. (2013), 'Subcritical water extraction', In: \emph{Mass Transfer - Advances in Sustainable Energy and Environment Oriented Numerical Modeling}, InTech, Rijeka, DOI: \url{https://doi.org/10.5772/54993}.
+
+Jamaludin, R., Kim, D.-S., Salleh, L.M., Lim, S.-B. (2021), 'Kinetic study of subcritical water extraction of scopoletin, alizarin, and rutin from Morinda citrifolia', \emph{Foods} \strong{10} (10), article 2260, DOI: \url{https://doi.org/10.3390/foods10102260}.
+
+Khajenoori, M., Haghighi Asl, A., Hormozi, F. (2009), 'Proposed models for subcritical water extraction of essential oils', \emph{Chinese Journal of Chemical Engineering} \strong{17} (3), pp. 359-365.
+
+Kim, D.-S., Lim, S.-B. (2019), 'Subcritical water extraction of rutin from the aerial parts of common buckwheat', \emph{The Journal of Supercritical Fluids} \strong{152}, article 104561.
+
+Kim, D.-S., Lim, S.-B. (2020), 'Kinetic study of subcritical water extraction of flavonoids from citrus unshiu peel', \emph{Separation and Purification Technology} \strong{250}, article 117259, DOI: \url{https://doi.org/10.1016/j.seppur.2020.117259}.
+
+Kubatova, A., Jansen, B., Vaudoisot, J.-F., Hawthorne, S.B. (2002), 'Thermodynamic and kinetic models for the extraction of essential oil from savory and polycyclic aromatic hydrocarbons from soil with hot (subcritical) water and supercritical CO2', \emph{Journal of Chromatography A} \strong{975} (1), pp. 175-188, DOI: \url{https://doi.org/10.1016/S0021-9673(02)01329-8}.
+
 Kitzberger, C.S.G., Lomonaco, R.H., Michielin, E.M.Z., Danielski, L., Correia, J., Ferreira, S.R.S. (2009), 'Supercritical fluid extraction of shiitake oil: curve modeling and extract composition', \emph{Journal of Food Engineering} \strong{90} (1), pp. 35-43.
 
 Martinez, J., Monteiro, A.R., Rosa, P.T.V., Marques, M.O.M., Meireles, M.A.A. (2003), 'Multicomponent model to describe extraction of ginger oleoresin with supercritical carbon dioxide', \emph{Industrial & Engineering Chemistry Research} \strong{42} (5), pp. 1057-1063, DOI: \url{https://doi.org/10.1021/ie020694f}.
 
+Mouahid, A., Bombarda, I., Claeys-Bruno, M., Amat, S., Myotte, E., Nisteron, J.-P., Crampon, C., Badens, E. (2021), 'Supercritical CO2 extraction of Moroccan argan (Argania spinosa L.) oil: extraction kinetics and solubility determination', \emph{Journal of CO2 Utilization} \strong{46}, article 101458.
+
 Patricelli, A., Assogna, A., Casalaina, A., Emmi, E., Sodini, G. (1979), 'Fattori che influenzano l'estrazione dei lipidi da semi decorticati di girasole mediante anidride carbonica supercritica', \emph{La Rivista Italiana delle Sostanze Grasse} \strong{56}, pp. 151-154.
+
+Perrut, M., Clavier, J.Y., Poletto, M., Reverchon, E. (1997), 'Mathematical modeling of sunflower seed extraction by supercritical CO2', \emph{Industrial & Engineering Chemistry Research} \strong{36} (2), pp. 430-435.
 
 Rodrigues, V.M., Sousa, E.M.B.D., Monteiro, A.R., Chiavone-Filho, O., Marques, M.O.M., Meireles, M.A.A. (2002), 'Determination of the solubility of extracts from vegetable raw material in pressurized CO2: a pseudo-ternary mixture formed by cellulosic structure + solute + solvent', \emph{The Journal of Supercritical Fluids} \strong{22} (1), pp. 21-36, DOI: \url{https://doi.org/10.1016/S0896-8446(01)00104-8}.
 
 Roy, B.C., Goto, M., Hirose, T. (1996), 'Extraction of ginger oil with supercritical carbon dioxide: experiments and modeling', \emph{Industrial & Engineering Chemistry Research} \strong{35} (2), pp. 607-612, DOI: \url{https://doi.org/10.1021/ie950357p}.
 
 Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
+
+Sovova, H. (2012), 'Steps of supercritical fluid extraction of natural products and their characteristic times', \emph{The Journal of Supercritical Fluids} \strong{66}, pp. 73-79, DOI: \url{https://doi.org/10.1016/j.supflu.2011.11.004}.
+
+Sovova, H., Nobre, B.P., Palavra, A. (2016), 'Modeling of the kinetics of supercritical fluid extraction of lipids from microalgae with emphasis on extract desorption', \emph{Materials} \strong{9} (6), article 423, DOI: \url{https://doi.org/10.3390/ma9060423}.
+
+Sovova, H. (2017), 'Broken-and-intact cell model for supercritical fluid extraction: its origin and limits', \emph{The Journal of Supercritical Fluids} \strong{129}, pp. 3-8, DOI: \url{https://doi.org/10.1016/j.supflu.2017.02.014}.
 
 Zekovic, Z., Lepojevic, Z., Milosevic, S., Tolic, A. (2003), 'Modeling of the thyme-supercritical carbon dioxide extraction system. I. The influence of CO2 flow rate and grinding degree of thyme', \emph{Separation Science and Technology} \strong{38} (3), pp. 541-552.
 }

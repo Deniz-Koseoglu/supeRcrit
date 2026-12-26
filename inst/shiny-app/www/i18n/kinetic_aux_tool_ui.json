@@ -439,6 +439,376 @@
       "en": "kinetic_aux_tool_water_props_help_en",
       "ru": "kinetic_aux_tool_water_props_help_ru",
       "tr": "kinetic_aux_tool_water_props_help_tr"
+    },
+    {
+      "en": "kinetic_aux_tool_bed_hydraulics_help_en",
+      "ru": "kinetic_aux_tool_bed_hydraulics_help_ru",
+      "tr": "kinetic_aux_tool_bed_hydraulics_help_tr"
+    },
+    {
+      "en": "Bed Hydraulics",
+      "ru": "Гидравлика слоя",
+      "tr": "Yatak Hidroliği"
+    },
+    {
+      "en": "Describe the fluid, the bed and the flow, then click Calculate Hydraulics.",
+      "ru": "Задайте флюид, слой и расход, затем нажмите «Рассчитать гидравлику».",
+      "tr": "Akışkanı, yatağı ve debiyi tanımlayın, ardından Hidroliği Hesapla'ya tıklayın."
+    },
+    {
+      "en": "Calculate Hydraulics",
+      "ru": "Рассчитать гидравлику",
+      "tr": "Hidroliği Hesapla"
+    },
+    {
+      "en": "Ethanol mass fraction in the total solvent (0-50%). The ethanol flow is added to the CO₂ flow.",
+      "ru": "Массовая доля этанола в общем растворителе (0–50%). Расход этанола добавляется к расходу CO₂.",
+      "tr": "Toplam çözücüdeki etanol kütle oranı (%0-50). Etanol debisi CO₂ debisine eklenir."
+    },
+    {
+      "en": "Fluid",
+      "ru": "Флюид",
+      "tr": "Akışkan"
+    },
+    {
+      "en": "Solvent flowing through the bed: CO₂ (Span-Wagner density, Fenghour viscosity), CO₂ + ethanol (mixing rules), or liquid water (IAPWS-95 density, IAPWS 2008 viscosity).",
+      "ru": "Растворитель, проходящий через слой: CO₂ (плотность Span-Wagner, вязкость Fenghour), CO₂ + этанол (правила смешения) или жидкая вода (плотность IAPWS-95, вязкость IAPWS 2008).",
+      "tr": "Yataktan geçen çözücü: CO₂ (Span-Wagner yoğunluğu, Fenghour viskozitesi), CO₂ + etanol (karışım kuralları) veya sıvı su (IAPWS-95 yoğunluğu, IAPWS 2008 viskozitesi)."
+    },
+    {
+      "en": "CO₂ + ethanol",
+      "ru": "CO₂ + этанол",
+      "tr": "CO₂ + etanol"
+    },
+    {
+      "en": "Inlet pressure (bar)",
+      "ru": "Давление на входе (бар)",
+      "tr": "Giriş basıncı (bar)"
+    },
+    {
+      "en": "Pressure at the bed inlet. For water it must keep the water liquid (above the saturation pressure, at most 220 bar).",
+      "ru": "Давление на входе в слой. Для воды оно должно сохранять воду жидкой (выше давления насыщения, не более 220 бар).",
+      "tr": "Yatak girişindeki basınç. Su için suyu sıvı halde tutmalıdır (doyma basıncının üzerinde, en fazla 220 bar)."
+    },
+    {
+      "en": "Temperature of the bed (isothermal).",
+      "ru": "Температура слоя (изотермический режим).",
+      "tr": "Yatak sıcaklığı (izotermal)."
+    },
+    {
+      "en": "Mass flow",
+      "ru": "Массовый расход",
+      "tr": "Kütle debisi"
+    },
+    {
+      "en": "Mass flow of CO₂ (or water) through one bed. With a co-solvent, the ethanol is added on top.",
+      "ru": "Массовый расход CO₂ (или воды) через один слой. При использовании сорастворителя этанол добавляется сверх него.",
+      "tr": "Tek bir yataktan geçen CO₂ (veya su) kütle debisi. Yardımcı çözücü kullanıldığında etanol buna eklenir."
+    },
+    {
+      "en": "Bed geometry",
+      "ru": "Геометрия слоя",
+      "tr": "Yatak geometrisi"
+    },
+    {
+      "en": "How the bed is described: inner diameter and bed length; bed volume and length-to-diameter ratio; or charge mass, inner diameter and bed density.",
+      "ru": "Способ задания слоя: внутренний диаметр и длина слоя; объём слоя и отношение длины к диаметру; или масса загрузки, внутренний диаметр и насыпная плотность слоя.",
+      "tr": "Yatağın tanımlanma şekli: iç çap ve yatak uzunluğu; yatak hacmi ve uzunluk/çap oranı; veya şarj kütlesi, iç çap ve yatak yoğunluğu."
+    },
+    {
+      "en": "Diameter + bed length",
+      "ru": "Диаметр + длина слоя",
+      "tr": "Çap + yatak uzunluğu"
+    },
+    {
+      "en": "Bed volume + L/D",
+      "ru": "Объём слоя + L/D",
+      "tr": "Yatak hacmi + L/D"
+    },
+    {
+      "en": "Charge mass + diameter",
+      "ru": "Масса загрузки + диаметр",
+      "tr": "Şarj kütlesi + çap"
+    },
+    {
+      "en": "Inner diameter of the extraction vessel (or basket) in metres.",
+      "ru": "Внутренний диаметр экстракционного аппарата (или корзины) в метрах.",
+      "tr": "Ekstraksiyon kabının (veya sepetin) metre cinsinden iç çapı."
+    },
+    {
+      "en": "Bed volume (L)",
+      "ru": "Объём слоя (л)",
+      "tr": "Yatak hacmi (L)"
+    },
+    {
+      "en": "Volume occupied by the packed bed, in litres.",
+      "ru": "Объём, занимаемый неподвижным слоем, в литрах.",
+      "tr": "Dolgu yatağının kapladığı hacim, litre cinsinden."
+    },
+    {
+      "en": "Height of the packed bed (not of the vessel) in metres.",
+      "ru": "Высота неподвижного слоя (не аппарата) в метрах.",
+      "tr": "Dolgu yatağının (kabın değil) metre cinsinden yüksekliği."
+    },
+    {
+      "en": "Bed L/D ratio",
+      "ru": "Отношение L/D слоя",
+      "tr": "Yatak L/D oranı"
+    },
+    {
+      "en": "Bed length divided by the inner diameter.",
+      "ru": "Длина слоя, делённая на внутренний диаметр.",
+      "tr": "Yatak uzunluğunun iç çapa bölümü."
+    },
+    {
+      "en": "Charge mass (kg)",
+      "ru": "Масса загрузки (кг)",
+      "tr": "Şarj kütlesi (kg)"
+    },
+    {
+      "en": "Mass of raw material in the bed (as loaded).",
+      "ru": "Масса сырья в слое (в загруженном виде).",
+      "tr": "Yataktaki hammadde kütlesi (yüklendiği haliyle)."
+    },
+    {
+      "en": "Bulk density of the packed bed (as loaded). Required with the charge-mass geometry; otherwise optional: with the particle density it gives the porosity, with the solid density the total porosity, and with the porosity alone it estimates the particle density for the lift check.",
+      "ru": "Насыпная плотность слоя (в загруженном виде). Обязательна при задании через массу загрузки; иначе необязательна: вместе с плотностью частиц даёт порозность, с истинной плотностью — общую порозность, а только с порозностью — оценку плотности частиц для проверки подъёма.",
+      "tr": "Dolgu yatağının yığın yoğunluğu (yüklendiği haliyle). Şarj kütlesi geometrisinde zorunludur; aksi halde isteğe bağlıdır: parçacık yoğunluğuyla gözenekliliği, gerçek yoğunlukla toplam gözenekliliği, yalnızca gözeneklilikle ise kalkma kontrolü için parçacık yoğunluğu tahminini verir."
+    },
+    {
+      "en": "Inter-particle bed porosity (0-1), as used by the Ergun equation. Leave empty to compute it from the bed density and the particle (envelope) density; with only the solid density the total porosity is used instead (an upper limit: the pressure drop is then a lower bound). The pressure drop is very sensitive to it.",
+      "ru": "Межчастичная порозность слоя (0–1), используемая в уравнении Эргуна. Оставьте пустым, чтобы рассчитать её по насыпной плотности и плотности частиц (кажущейся); если задана только истинная плотность, вместо неё используется общая порозность (верхняя граница: перепад давления тогда — нижняя оценка). Перепад давления очень чувствителен к ней.",
+      "tr": "Ergun denkleminde kullanılan parçacıklar arası yatak gözenekliliği (0-1). Yatak yoğunluğu ve parçacık (zarf) yoğunluğundan hesaplanması için boş bırakın; yalnızca gerçek yoğunluk verilmişse yerine toplam gözeneklilik kullanılır (üst sınır: basınç düşüşü bu durumda alt sınırdır). Basınç düşüşü buna çok duyarlıdır."
+    },
+    {
+      "en": "Particle (envelope) density: dry particle mass per particle volume including the internal pores. Leave empty to estimate it from the bed density and porosity. Do not enter the helium-pycnometer true density here: use Solid density.",
+      "ru": "Плотность частиц (кажущаяся): масса сухой частицы, делённая на её объём с учётом внутренних пор. Оставьте пустым, чтобы оценить её по насыпной плотности и порозности. Не вводите сюда истинную плотность, измеренную гелиевым пикнометром: для неё есть поле «Истинная плотность».",
+      "tr": "Parçacık (zarf) yoğunluğu: iç gözenekler dahil parçacık hacmi başına kuru parçacık kütlesi. Yatak yoğunluğu ve gözeneklilikten tahmin edilmesi için boş bırakın. Helyum piknometresiyle ölçülen gerçek yoğunluğu buraya girmeyin: Gerçek yoğunluk alanını kullanın."
+    },
+    {
+      "en": "Mean (volume-equivalent or sieve) particle diameter in millimetres. For a Sauter (surface-volume) mean diameter use sphericity 1, as it already contains the particle shape.",
+      "ru": "Средний (эквивалентный по объёму или ситовой) диаметр частиц в миллиметрах. Для среднего заутеровского (поверхностно-объёмного) диаметра используйте сферичность 1: он уже учитывает форму частиц.",
+      "tr": "Ortalama (hacim eşdeğeri veya elek) parçacık çapı, milimetre cinsinden. Sauter (yüzey-hacim) ortalama çapı için küreselliği 1 alın; bu çap parçacık şeklini zaten içerir."
+    },
+    {
+      "en": "Enter the inlet pressure and the temperature.",
+      "ru": "Введите давление на входе и температуру.",
+      "tr": "Giriş basıncını ve sıcaklığı girin."
+    },
+    {
+      "en": "Enter a positive mass flow.",
+      "ru": "Введите положительный массовый расход.",
+      "tr": "Pozitif bir kütle debisi girin."
+    },
+    {
+      "en": "Enter the particle size.",
+      "ru": "Введите размер частиц.",
+      "tr": "Parçacık boyutunu girin."
+    },
+    {
+      "en": "Enter the inner diameter and the bed length.",
+      "ru": "Введите внутренний диаметр и длину слоя.",
+      "tr": "İç çapı ve yatak uzunluğunu girin."
+    },
+    {
+      "en": "Enter the bed volume and the L/D ratio.",
+      "ru": "Введите объём слоя и отношение L/D.",
+      "tr": "Yatak hacmini ve L/D oranını girin."
+    },
+    {
+      "en": "Enter the charge mass, the inner diameter and the bed density.",
+      "ru": "Введите массу загрузки, внутренний диаметр и насыпную плотность слоя.",
+      "tr": "Şarj kütlesini, iç çapı ve yatak yoğunluğunu girin."
+    },
+    {
+      "en": "Enter the bed porosity, or the bed density with the particle density or the solid density.",
+      "ru": "Введите порозность слоя или насыпную плотность вместе с плотностью частиц или истинной плотностью.",
+      "tr": "Yatak gözenekliliğini veya yatak yoğunluğunu parçacık yoğunluğu ya da gerçek yoğunlukla birlikte girin."
+    },
+    {
+      "en": "Calculating bed hydraulics...",
+      "ru": "Расчёт гидравлики слоя...",
+      "tr": "Yatak hidroliği hesaplanıyor..."
+    },
+    {
+      "en": "Error calculating bed hydraulics:",
+      "ru": "Ошибка расчёта гидравлики слоя:",
+      "tr": "Yatak hidroliği hesaplanırken hata:"
+    },
+    {
+      "en": "The particles (%s kg/m³) are not denser than the solvent (%s kg/m³): buoyancy lifts the bed unless a top frit or basket lid restrains it.",
+      "ru": "Частицы (%s кг/м³) не плотнее растворителя (%s кг/м³): выталкивающая сила поднимает слой, если его не удерживает верхний фильтр или крышка корзины.",
+      "tr": "Parçacıklar (%s kg/m³) çözücüden (%s kg/m³) daha yoğun değildir: üst frit veya sepet kapağı tutmadıkça kaldırma kuvveti yatağı kaldırır."
+    },
+    {
+      "en": "Upflow: the drag exceeds the buoyant bed weight (ratio %s): the bed lifts / fluidises or is pressed against the top frit. Keep the flow below %s %s (Ergun estimate; compressible or agglomerating plant beds can lift at a lower flow, Lack & Seidlitz 1993) or use downflow.",
+      "ru": "Восходящий поток: сила сопротивления превышает вес слоя за вычетом выталкивающей силы (отношение %s): слой поднимается / псевдоожижается или прижимается к верхнему фильтру. Держите расход ниже %s %s (оценка по Эргуну; сжимаемые или слёживающиеся растительные слои могут подниматься при меньшем расходе, Lack & Seidlitz 1993) или используйте нисходящий поток.",
+      "tr": "Yukarı akış: sürükleme kuvveti yatağın kaldırma kuvveti düşülmüş ağırlığını aşıyor (oran %s): yatak kalkar / akışkanlaşır veya üst frite bastırılır. Debiyi %s %s altında tutun (Ergun tahmini; sıkışabilir veya topaklanan bitkisel yataklar daha düşük debide kalkabilir, Lack & Seidlitz 1993) veya aşağı akış kullanın."
+    },
+    {
+      "en": "Upflow: the drag carries %s%% of the buoyant bed weight; the bed lifts at %s %s (Ergun estimate; compressible or agglomerating plant beds can lift at a lower flow, Lack & Seidlitz 1993).",
+      "ru": "Восходящий поток: сила сопротивления несёт %s%% веса слоя за вычетом выталкивающей силы; слой поднимется при %s %s (оценка по Эргуну; сжимаемые или слёживающиеся растительные слои могут подниматься при меньшем расходе, Lack & Seidlitz 1993).",
+      "tr": "Yukarı akış: sürükleme kuvveti, yatağın kaldırma kuvveti düşülmüş ağırlığının yüzde %s kadarını taşıyor; yatak %s %s değerinde kalkar (Ergun tahmini; sıkışabilir veya topaklanan bitkisel yataklar daha düşük debide kalkabilir, Lack & Seidlitz 1993)."
+    },
+    {
+      "en": "Downflow: the drag exceeds the buoyant bed weight; the bottom of the bed carries %s times its own weight, so compressible plant beds may compact (heuristic threshold, not a validated criterion).",
+      "ru": "Нисходящий поток: сила сопротивления превышает вес слоя за вычетом выталкивающей силы; нижняя часть слоя несёт нагрузку, в %s раза превышающую его собственный вес, поэтому сжимаемые растительные слои могут уплотняться (эвристический порог, а не проверенный критерий).",
+      "tr": "Aşağı akış: sürükleme kuvveti yatağın kaldırma kuvveti düşülmüş ağırlığını aşıyor; yatağın alt kısmı kendi ağırlığının %s katını taşır, bu nedenle sıkışabilir bitkisel yataklar sıkışabilir (sezgisel eşik, doğrulanmış bir kriter değildir)."
+    },
+    {
+      "en": "The outlet pressure is below the saturation pressure of water: the water would flash to steam. Raise the back-pressure.",
+      "ru": "Давление на выходе ниже давления насыщения воды: вода вскипит с образованием пара. Повысьте противодавление.",
+      "tr": "Çıkış basıncı suyun doyma basıncının altında: su ani olarak buhara dönüşür. Karşı basıncı artırın."
+    },
+    {
+      "en": "The outlet pressure (inlet pressure minus the pressure drop, with the hydrostatic head) is not positive: this flow is not feasible.",
+      "ru": "Давление на выходе (давление на входе минус перепад давления, с учётом гидростатического напора) не положительно: такой расход неосуществим.",
+      "tr": "Çıkış basıncı (giriş basıncı eksi basınç düşüşü, hidrostatik basınç dahil) pozitif değil: bu debi uygulanamaz."
+    },
+    {
+      "en": "The pressure drop is %s%% of the inlet pressure.",
+      "ru": "Перепад давления составляет %s%% давления на входе.",
+      "tr": "Basınç düşüşü, giriş basıncının yüzde %s kadarıdır."
+    },
+    {
+      "en": "The solvent density falls by %s%% across the bed: solubility falls more steeply than density, so tall beds at low pressure extract more slowly (del Valle et al. 2019).",
+      "ru": "Плотность растворителя снижается на %s%% по слою: растворимость падает круче плотности, поэтому высокие слои при низком давлении экстрагируются медленнее (del Valle et al. 2019).",
+      "tr": "Çözücü yoğunluğu yatak boyunca yüzde %s düşüyor: çözünürlük yoğunluktan daha dik düşer, bu nedenle düşük basınçta yüksek yataklar daha yavaş ekstrakte edilir (del Valle et al. 2019)."
+    },
+    {
+      "en": "The Ergun Reynolds number (%s) exceeds 1000: Ergun's constants are uncertain in this range.",
+      "ru": "Число Рейнольдса Эргуна (%s) превышает 1000: в этой области константы Эргуна ненадёжны.",
+      "tr": "Ergun Reynolds sayısı (%s) 1000'i aşıyor: bu aralıkta Ergun sabitleri belirsizdir."
+    },
+    {
+      "en": "No hydraulic warnings.",
+      "ru": "Гидравлических предупреждений нет.",
+      "tr": "Hidrolik uyarı yok."
+    },
+    {
+      "en": "Bed-lift limit (buoyant bed weight)",
+      "ru": "Предел подъёма слоя (вес слоя за вычетом выталкивающей силы)",
+      "tr": "Yatak kalkma sınırı (kaldırma kuvveti düşülmüş yatak ağırlığı)"
+    },
+    {
+      "en": "Drag = buoyant bed weight",
+      "ru": "Сопротивление = вес слоя за вычетом выталкивающей силы",
+      "tr": "Sürükleme = kaldırma kuvveti düşülmüş yatak ağırlığı"
+    },
+    {
+      "en": "Pressure drop versus flow",
+      "ru": "Перепад давления в зависимости от расхода",
+      "tr": "Debiye karşı basınç düşüşü"
+    },
+    {
+      "en": "Ergun equation",
+      "ru": "Уравнение Эргуна",
+      "tr": "Ergun denklemi"
+    },
+    {
+      "en": "operating point in orange",
+      "ru": "рабочая точка — оранжевая",
+      "tr": "çalışma noktası turuncu"
+    },
+    {
+      "en": "Frictional pressure drop of the packed bed (Ergun, inlet properties). Dashed line: the pressure drop at which the drag equals the buoyant weight of the bed; in upflow the bed lifts above it, in downflow the drag doubles the load on the bottom of the bed.",
+      "ru": "Перепад давления на трение в неподвижном слое (Эргун, свойства на входе). Пунктир: перепад давления, при котором сила сопротивления равна весу слоя за вычетом выталкивающей силы; в восходящем потоке выше него слой поднимается, в нисходящем — сопротивление удваивает нагрузку на нижнюю часть слоя.",
+      "tr": "Dolgu yatağının sürtünme basınç düşüşü (Ergun, giriş özellikleri). Kesikli çizgi: sürükleme kuvvetinin yatağın kaldırma kuvveti düşülmüş ağırlığına eşit olduğu basınç düşüşü; yukarı akışta bunun üzerinde yatak kalkar, aşağı akışta sürükleme yatağın alt kısmındaki yükü iki katına çıkarır."
+    },
+    {
+      "en": "Example: 3.6 m industrial citrus-peel bed at 10 MPa and 50 °C in upflow (del Valle et al. 2019), per 1 m² of cross-section at the published incipient-fluidisation flux of 4.54 kg/(s·m²). The particle density (1625 kg/m³) is not given in the paper: it is back-calculated so that this flux is the minimum-fluidisation flux. The pressure drop is this tool's Ergun value, not a published one.",
+      "ru": "Пример: промышленный слой цитрусовой кожуры высотой 3,6 м при 10 МПа и 50 °C в восходящем потоке (del Valle et al. 2019), на 1 м² сечения при опубликованной плотности потока начала псевдоожижения 4,54 кг/(с·м²). Плотность частиц (1625 кг/м³) в статье не приведена: она рассчитана обратным счётом так, чтобы этот поток был потоком начала псевдоожижения. Перепад давления — значение этого инструмента по Эргуну, а не опубликованное.",
+      "tr": "Örnek: del Valle et al. (2019)'daki 10 MPa ve 50 °C'de yukarı akışta 3,6 m endüstriyel narenciye kabuğu yatağı, yayımlanan akışkanlaşma başlangıcı akısı 4,54 kg/(s·m²) ile 1 m² kesit başına. Parçacık yoğunluğu (1625 kg/m³) makalede verilmemiştir: bu akı minimum akışkanlaşma akısı olacak şekilde geriye doğru hesaplanmıştır. Basınç düşüşü yayımlanmış bir değer değil, bu aracın Ergun değeridir."
+    },
+    {
+      "en": "Solid density (kg/m³)",
+      "ru": "Истинная плотность (кг/м³)",
+      "tr": "Gerçek (katı) yoğunluk (kg/m³)"
+    },
+    {
+      "en": "Solid (true, skeletal) density, e.g. by helium pycnometry. Optional. Open pores (as in milled plant material) fill with solvent, so the buoyant bed weight is bed density x (1 - fluid density / solid density) x g; with the bed density it also gives the total porosity used for the residence time.",
+      "ru": "Истинная (скелетная) плотность, например измеренная гелиевым пикнометром. Необязательно. Открытые поры (как в измельчённом растительном сырье) заполняются растворителем, поэтому вес слоя за вычетом выталкивающей силы равен насыпная плотность × (1 - плотность флюида / истинная плотность) × g; вместе с насыпной плотностью она также даёт общую порозность для расчёта времени пребывания.",
+      "tr": "Gerçek (iskelet) yoğunluk, örneğin helyum piknometresiyle. İsteğe bağlı. Açık gözenekler (öğütülmüş bitkisel materyalde olduğu gibi) çözücüyle dolar, bu nedenle yatağın kaldırma kuvveti düşülmüş ağırlığı yatak yoğunluğu × (1 - akışkan yoğunluğu / gerçek yoğunluk) × g olur; yatak yoğunluğuyla birlikte kalma süresi için kullanılan toplam gözenekliliği de verir."
+    },
+    {
+      "en": "The outlet pressure is below the vapour pressure of liquid CO₂: the CO₂ would boil in the bed. Raise the back-pressure.",
+      "ru": "Давление на выходе ниже давления насыщенных паров жидкого CO₂: CO₂ вскипит в слое. Повысьте противодавление.",
+      "tr": "Çıkış basıncı sıvı CO₂'nin buhar basıncının altında: CO₂ yatakta kaynar. Karşı basıncı artırın."
+    },
+    {
+      "en": "Inter-particle porosity not given: the total porosity from the bed and solid densities is used in the Ergun equation. It is an upper limit of the inter-particle porosity, so the pressure drop and the drag / bed weight ratio are lower bounds and the bed-lift flow is an upper bound.",
+      "ru": "Межчастичная порозность не задана: в уравнении Эргуна используется общая порозность по насыпной и истинной плотности. Это верхняя граница межчастичной порозности, поэтому перепад давления и отношение сопротивление / вес слоя — нижние оценки, а расход подъёма слоя — верхняя.",
+      "tr": "Parçacıklar arası gözeneklilik verilmedi: Ergun denkleminde yatak ve gerçek yoğunluktan toplam gözeneklilik kullanılır. Bu, parçacıklar arası gözenekliliğin üst sınırıdır; bu nedenle basınç düşüşü ve sürükleme / yatak ağırlığı oranı alt sınır, yatak kalkma debisi ise üst sınırdır."
+    },
+    {
+      "en": "Bed weight from the particle (envelope) density with empty pores. Open pores fill with solvent, so the real buoyant weight is higher and the drag / bed weight ratio is an upper bound; enter the solid density for the exact value.",
+      "ru": "Вес слоя рассчитан по плотности частиц (кажущейся) с пустыми порами. Открытые поры заполняются растворителем, поэтому действительный вес за вычетом выталкивающей силы больше, а отношение сопротивление / вес слоя — верхняя оценка; для точного значения введите истинную плотность.",
+      "tr": "Yatak ağırlığı boş gözenekli parçacık (zarf) yoğunluğundan hesaplandı. Açık gözenekler çözücüyle dolar, bu nedenle gerçek kaldırma kuvveti düşülmüş ağırlık daha yüksektir ve sürükleme / yatak ağırlığı oranı üst sınırdır; kesin değer için gerçek yoğunluğu girin."
+    },
+    {
+      "en": "The particle (envelope) density is not above the solvent density. With open pores the bed still sinks if the solid (true) density is higher than the solvent density: enter the solid density to compute the bed weight and the lift check.",
+      "ru": "Плотность частиц (кажущаяся) не выше плотности растворителя. При открытых порах слой всё равно тонет, если истинная плотность больше плотности растворителя: введите истинную плотность, чтобы рассчитать вес слоя и проверку подъёма.",
+      "tr": "Parçacık (zarf) yoğunluğu çözücü yoğunluğundan yüksek değil. Açık gözeneklerde gerçek yoğunluk çözücü yoğunluğundan yüksekse yatak yine de batar: yatak ağırlığını ve kalkma kontrolünü hesaplamak için gerçek yoğunluğu girin."
+    },
+    {
+      "en": "Residence time from the total porosity (solvent in the open particle pores included).",
+      "ru": "Время пребывания рассчитано по общей порозности (с учётом растворителя в открытых порах частиц).",
+      "tr": "Kalma süresi toplam gözeneklilikten hesaplandı (açık parçacık gözeneklerindeki çözücü dahil)."
+    },
+    {
+      "en": "Outlet pressure and density include the hydrostatic head (outlet at the top in upflow: lower pressure; at the bottom in downflow: higher pressure). The pressure drop and the lift check are frictional only.",
+      "ru": "Давление и плотность на выходе учитывают гидростатический напор (в восходящем потоке выход вверху — давление ниже; в нисходящем выход внизу — давление выше). Перепад давления и проверка подъёма учитывают только трение.",
+      "tr": "Çıkış basıncı ve yoğunluğu hidrostatik basıncı içerir (yukarı akışta çıkış üsttedir: basınç daha düşük; aşağı akışta alttadır: basınç daha yüksek). Basınç düşüşü ve kalkma kontrolü yalnızca sürtünmeyi içerir."
+    },
+    {
+      "en": "Prado et al. (2011): clove pilot bed, 5.15 L (validated residence time)",
+      "ru": "Prado et al. (2011): пилотный слой гвоздики, 5,15 л (проверенное время пребывания)",
+      "tr": "Prado et al. (2011): karanfil pilot yatağı, 5,15 L (doğrulanmış kalma süresi)"
+    },
+    {
+      "en": "del Valle et al. (2019): 3.6 m industrial upflow bed (lift check)",
+      "ru": "del Valle et al. (2019): промышленный слой 3,6 м, восходящий поток (проверка подъёма)",
+      "tr": "del Valle et al. (2019): 3,6 m endüstriyel yukarı akış yatağı (kalkma kontrolü)"
+    },
+    {
+      "en": "Example: clove pilot run PS1 of Prado et al. (2011), Table 1: 3.434 kg in a 5.15 L vessel at 15 MPa and 40 °C, 5.22 kg/h CO₂, solid density 1389 kg/m³. Check: the published solvent residence time is 24 min. The inter-particle porosity and the flow direction are not reported: the total porosity is used, so the pressure drop is a lower bound.",
+      "ru": "Пример: пилотный опыт PS1 с гвоздикой из Prado et al. (2011), табл. 1: 3,434 кг в сосуде 5,15 л при 15 МПа и 40 °C, 5,22 кг/ч CO₂, истинная плотность 1389 кг/м³. Проверка: опубликованное время пребывания растворителя — 24 мин. Межчастичная порозность и направление потока не указаны: используется общая порозность, поэтому перепад давления — нижняя оценка.",
+      "tr": "Örnek: Prado et al. (2011), Tablo 1'deki karanfil pilot denemesi PS1: 15 MPa ve 40 °C'de 5,15 L kapta 3,434 kg, 5,22 kg/sa CO₂, gerçek yoğunluk 1389 kg/m³. Kontrol: yayımlanan çözücü kalma süresi 24 dk'dır. Parçacıklar arası gözeneklilik ve akış yönü bildirilmemiştir: toplam gözeneklilik kullanılır, bu nedenle basınç düşüşü alt sınırdır."
+    },
+    {
+      "en": "The bed porosity (%s) and 1 - bed density / particle density (%s) disagree: the porosity is used for the pressure drop and the particle density for the bed weight.",
+      "ru": "Порозность слоя (%s) и 1 - насыпная плотность / плотность частиц (%s) не согласуются: для перепада давления используется порозность, для веса слоя — плотность частиц.",
+      "tr": "Yatak gözenekliliği (%s) ile 1 - yatak yoğunluğu / parçacık yoğunluğu (%s) uyuşmuyor: basınç düşüşü için gözeneklilik, yatak ağırlığı için parçacık yoğunluğu kullanılır."
+    },
+    {
+      "en": "The inter-particle porosity (%s) exceeds the total porosity from the bed and solid densities (%s): check the densities and the porosity.",
+      "ru": "Межчастичная порозность (%s) больше общей порозности по насыпной и истинной плотности (%s): проверьте плотности и порозность.",
+      "tr": "Parçacıklar arası gözeneklilik (%s), yatak ve gerçek yoğunluktan hesaplanan toplam gözenekliliği (%s) aşıyor: yoğunlukları ve gözenekliliği kontrol edin."
+    },
+    {
+      "en": "Particle (envelope) density (kg/m³)",
+      "ru": "Плотность частиц (кажущаяся) (кг/м³)",
+      "tr": "Parçacık (zarf) yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Particle pores",
+      "ru": "Поры частиц",
+      "tr": "Parçacık gözenekleri"
+    },
+    {
+      "en": "Open (fill with solvent)",
+      "ru": "Открытые (заполнены растворителем)",
+      "tr": "Açık (çözücüyle dolu)"
+    },
+    {
+      "en": "Closed (empty)",
+      "ru": "Закрытые (пустые)",
+      "tr": "Kapalı (boş)"
+    },
+    {
+      "en": "Open pores (milled plant material) fill with solvent: the buoyant bed weight then follows from the solid density. Choose Closed when the particle density entered is already an effective, solvent-filled density (as in the del Valle et al. 2019 example) or when the pores are sealed.",
+      "ru": "Открытые поры (измельчённое растительное сырьё) заполняются растворителем: вес слоя с учётом выталкивающей силы тогда рассчитывается по истинной плотности. Выберите «Закрытые», если введённая плотность частиц уже является эффективной плотностью с растворителем в порах (как в примере del Valle et al. 2019) или если поры закрыты.",
+      "tr": "Açık gözenekler (öğütülmüş bitki materyali) çözücüyle dolar: kaldırma kuvveti düşülmüş yatak ağırlığı bu durumda katı yoğunluğundan hesaplanır. Girilen parçacık yoğunluğu zaten çözücüyle dolu etkin bir yoğunluksa (del Valle et al. 2019 örneğindeki gibi) veya gözenekler kapalıysa Kapalı seçeneğini seçin."
     }
   ]
 }

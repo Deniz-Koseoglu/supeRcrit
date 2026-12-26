@@ -157,6 +157,55 @@ kinetic_aux_tool_ui <- function(id, defaults, i18n) {
           )
         )
       )
+    ),
+
+    # ====== BED HYDRAULICS (sfe_bed_hydraulics): Ergun pressure drop, bed lift, residence time ====
+    fluidRow(
+      column(
+        width = 12,
+        box(
+          title = div(
+            style = "display: flex; align-items: center;",
+            span(i18n$t("Bed Hydraulics")),
+            div(uiOutput(ns("kinetic_aux_tool_bed_hydraulics_HELP")))
+          ),
+          status = "success",
+          solidHeader = TRUE,
+          width = NULL,
+          collapsible = TRUE,
+          uiOutput(ns("bh_inputs_ui")),
+          conditionalPanel(
+            condition = "!output.bh_has_results",
+            ns = ns,
+            div(
+              style = "text-align: center; padding: 30px; color: #888;",
+              icon("layer-group", style = "font-size: 40px; margin-bottom: 12px;"),
+              h4(i18n$t("Output data will appear here")),
+              p(i18n$t("Describe the fluid, the bed and the flow, then click Calculate Hydraulics."))
+            )
+          ),
+          conditionalPanel(
+            condition = "output.bh_has_results",
+            ns = ns,
+            fluidRow(
+              column(
+                width = 5,
+                div(style = "display:flex; justify-content:flex-end; gap:8px; margin-bottom:6px;",
+                  downloadButton(ns("bh_export_csv"), i18n$t("Export data (CSV)"), class = "btn btn-success btn-sm", style = "color:white;")),
+                uiOutput(ns("bh_warnings_ui")),
+                DT::dataTableOutput(ns("bh_table"))
+              ),
+              column(
+                width = 7,
+                div(style = "display:flex; justify-content:flex-end; gap:8px; margin-bottom:6px;",
+                  downloadButton(ns("bh_export_plot"), i18n$t("Export plot (PDF)"), class = "btn btn-success btn-sm", style = "color:white;")),
+                plotlyOutput(ns("bh_plot"), height = "480px"),
+                uiOutput(ns("bh_plot_note"))
+              )
+            )
+          )
+        )
+      )
     )
   )
 }

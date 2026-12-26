@@ -7,7 +7,7 @@
 cer_cmp_eq(iota, q1, a0, gam, porosity, qaver, Nm, ys)
 }
 \arguments{
-\item{iota}{Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).}
+\item{iota}{Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).}
 
 \item{q1}{Relative amount of passed solvent at the end of the CER (\eqn{q \text{ in } kg_{solvent}/kg_{insoluble solid}}).}
 
@@ -19,7 +19,7 @@ cer_cmp_eq(iota, q1, a0, gam, porosity, qaver, Nm, ys)
 
 \item{qaver}{Average solvent flow rate (\eqn{\dot{Q}}; kg/s).}
 
-\item{Nm}{Mass of insoluble material (\eqn{N_m}; g).}
+\item{Nm}{Mass of insoluble material (\eqn{N_m}; \strong{kg}, consistent with \code{qaver} in kg/s).}
 
 \item{ys}{Extract solubility in CO2 (\eqn{y_s}; g/g).}
 }
@@ -30,15 +30,18 @@ The single \code{numeric} result of the evaluated equation - specifically, the e
 Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 }
 \details{
-The Constant Extraction Rate (CER) period of the complete Sovova (2005) model is calculated as follows (see also \strong{Eq. 3.27} in
-Rizza, 2014):
+The Constant Extraction Rate (CER) period of the complete model (the approximate solution of Sovova, 1994, written as
+Sovova, 2005, \strong{Eq. 58}) is calculated as follows (see also \strong{Eq. 3.27} in Rizza, 2014):
 \deqn{e = q \times y_s \times (1 - \exp{(-1/\theta_e)}) \text{ for } 0 \leq q \leq q_m}
 
 In the above equation, \eqn{q_m} is the relative amount of passed solvent at the end of the CER
 and the external mass transfer resistance \eqn{\theta_e} is defined as (see also \strong{Eq 3.23} in Rizza, 2014):
-\deqn{\theta_e = (\varepsilon \times \dot{Q})/\gamma \times k_f \times a_0 \times N_m}
+\deqn{\theta_e = (\varepsilon \times \dot{Q})/(\gamma \times k_f \times a_0 \times N_m)}
 }
 \references{
+Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+\emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
+
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
 
 Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.

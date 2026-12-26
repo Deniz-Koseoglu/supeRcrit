@@ -22,14 +22,16 @@ See also \strong{Details} for more information.
 \strong{This function manual is hidden from the Index.}
 }
 \details{
-The relevant equation describes the \strong{second period} of a \strong{simplified} BIC model (Rizza, 2014, \strong{Eq. 3.19}):
+The relevant equation describes the \strong{second period} of a \strong{simplified} BIC model (Sovova, 2005,
+\strong{Eq. 56}; Rizza, 2014, \strong{Eq. 3.19}):
 \deqn{e = x_u \times (1-C_1 \times exp(-C_2 \times q)) \text{ for } q > q_c}
 Here, \eqn{e} is extraction yield, \eqn{x_u} is the fraction of solute in untreated solid, \eqn{q_c} is the relative
 amount of solvent passed at the end of the Constant Extraction Period (CER; kg/kg of \strong{insoluble solid}),
-while \eqn{C_1} and \eqn{C_2} are constants.
+while \eqn{C_1} and \eqn{C_2} are constants. The equation holds only after the CER, so \code{\link{bic_sm}} fits it
+to the points after the CER (points \eqn{n} to \eqn{m}).
 
 Note that the CER period is considered completely linear such that \eqn{e = qy_s} where \eqn{y_s} is extract solubility
-(in g/g; slope of best-fit line).
+(in g/g; slope of best-fit line; Sovova, 2005, Eq. 55).
 }
 \references{
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.

@@ -77,18 +77,22 @@
 #' See \strong{References} for example applications of the TWS model for subcritical water extraction (SWE) studies.
 #'
 #' @references
-#' Abidin, Z.Z., Samadi, M., Biak, D.R.A., Yunus, R. (2024), 'Mathematical Modelling Of Extraction Of Oil From \emph{Aquilaria malacenssis} Wood Employing Subcritical Conditions', \emph{Journal of Applied Science and Engineering} \strong{27} (12), pp. 3725-3738, DOI: \url{http://dx.doi.org/10.6180/jase.202412_27(12).0012}.
+#' Abidin, Z.Z., Samadi, M., Awang Biak, D.R., Yunus, R. (2024), 'Mathematical Modelling Of Extraction Of Oil From \emph{Aquilaria Malacenssis} Wood Employing Subcritical Conditions', \emph{Journal of Applied Science and Engineering} \strong{27} (12), pp. 3725-3738, DOI: \url{https://doi.org/10.6180/jase.202412_27%2812%29.0012}.
 #'
-#' Anepankul, T., Goto, M., Sasaki, M., Pavasant, P., Shotipruk, A. (2007), 'Extraction of anti-cancer damnacanthal from roots of \emph{Morinda citrifolia} by subcritical water', \emph{Separation and Purification Technology} \strong{55}, pp. 343-349, DOI: \url{http://dx.doi.org/10.1016/j.seppur.2007.01.004}.
+#' Anekpankul, T., Goto, M., Sasaki, M., Pavasant, P., Shotipruk, A. (2007), 'Extraction of anti-cancer damnacanthal from roots of \emph{Morinda citrifolia} by subcritical water', \emph{Separation and Purification Technology} \strong{55}, pp. 343-349, DOI: \url{http://dx.doi.org/10.1016/j.seppur.2007.01.004}.
 #'
-#' Jamaludin, R., Kim, D.-S., Salleh, L.M., Lim, S.-B. (2021), 'Kinetic Study of SubcriticalWater Extraction of Scopoletin, Alizarin, and Rutin from \emph{Morinda citrifolia}', \emph{Foods} \strong{2021} (10), article 2260, DOI: \url{https://doi.org/10.3390/foods10102260}.
+#' Duba, K.S., Casazza, A.A., Ben Mohamed, H., Perego, P., Fiori, L. (2015), 'Extraction of polyphenols from grape skins and defatted grape seeds using subcritical water: Experiments and modeling', \emph{Food and Bioproducts Processing} \strong{94}, pp. 29-38, DOI: \url{https://doi.org/10.1016/j.fbp.2015.01.001}.
+#'
+#' Jamaludin, R., Kim, D.-S., Salleh, L.M., Lim, S.-B. (2021), 'Kinetic Study of Subcritical Water Extraction of Scopoletin, Alizarin, and Rutin from \emph{Morinda citrifolia}', \emph{Foods} \strong{10} (10), article 2260, DOI: \url{https://doi.org/10.3390/foods10102260}.
 #'
 #' Pereira, D.T.V., Tarone, A.G., Cazarin, C.B.B., Barbero, G.F., Martinez, J. (2019), 'Pressurized liquid extraction of bioactive compounds from grape marc', \emph{Journal of Food Engineering} \strong{240}, pp. 105-113, DOI: \url{https://doi.org/10.1016/j.jfoodeng.2018.07.019}.
 #'
 #' @examples
+#' #Total polyphenols from grape skins at 100 degrees C (swex$duba1; Duba et al., 2015): 10 MPa (100 bar),
+#' #2 mL/min of water, 2 g of skins, C0 = 77 mg GAE/g (mg/g = permille) and F = 0.24 fixed as in the source
 #' twosite_res <- ktsmod(oec = swex[["duba1"]][["data"]],
 #' oec_vars = c(x = "Time_min", y = "Yield_100C"),
-#' pars = c(pres = 15, temp = 100, flow = 2, c0 = 77, m_in = 2, f = 0.24),
+#' pars = c(pres = 100, temp = 100, flow = 2, c0 = 77, m_in = 2, f = 0.24),
 #' opt_est = "default",
 #' units = c(flow = "mL/min", resp = "permille"),
 #' plot_units = c(x = "q", y = "abs"), #"time" "q" "abs" "cc0"
@@ -201,7 +205,7 @@ ktsmod <- function(oec, oec_vars, pars, units = "default", opt_est = "default",
     mass_slv <- uslv/1000 #Cumulative mass of solvent passed (kg)
   } else {
     pres_flow <- if(is.na(flowpar[1])) pres else flowpar[1] #[bar] Pressure of flow rate measurement
-    temp_flow <- if(is.na(flowpar[2])) temp else flowpar[2] #[°C] Temperature of flow rate measurement
+    temp_flow <- if(is.na(flowpar[2])) temp else flowpar[2] #[degC] Temperature of flow rate measurement
     #A user-supplied density applies at extraction conditions, so it is not used when 'flowpar' is given
     use_ro <- length(ro_h2o)==1 && is.numeric(ro_h2o) && !is.na(ro_h2o) && ro_h2o > 0 && all(is.na(flowpar))
     ro_h2of <- if(use_ro) ro_h2o else h2o_dens(temp = temp_flow, pres = pres_flow) # [kg/m3] Water density of flow rate measurement

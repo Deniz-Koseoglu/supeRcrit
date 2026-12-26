@@ -44,9 +44,10 @@ and the maximum extractable material fraction (\code{"cu"}), which \strong{must 
 
 \item{opt_est}{Either \code{"default"} or a \strong{named} \code{numeric} vector of initial parameter estimates
 for iterative optimization. May include any of grinding efficiency \eqn{r} (\code{"r"}), the product of the solid phase
-mass transfer coefficient (\eqn{k_s}) and the specific area between intact and broken cells (\eqn{a_s}) \eqn{k_sa_s} (\code{"ksas"}),
-external mass transfer coefficient \eqn{\theta_e} (\code{"thetaf"}), extraction duration of FER \eqn{t_i} (\code{"ti"}),
-the fluid phase mass transfer coefficient \eqn{k_f} (\code{"kf"}), and/or the relative amount of solvent expended
+mass transfer coefficient (\eqn{k_s}; m/s) and the specific area between intact and broken cells (\eqn{a_s}; 1/m)
+\eqn{k_sa_s} (\code{"ksas"}; 1/s), the external mass transfer resistance \eqn{\theta_f} (\code{"thetaf"}),
+the characteristic time of the FER \eqn{t_i} (\code{"ti"}; min),
+the fluid phase mass transfer coefficient \eqn{k_f} (\code{"kf"}; m/s), and/or the relative amount of solvent expended
 at the end of CER \eqn{q_m} (\code{"qc"}). An additional parameter \code{"c3"} is related to the maximum extractable material fraction
 \eqn{c_u} and is \strong{only required} when \code{modtype} is set to \code{"cu"}.
 Any values not specified will be set to the following defaults:
@@ -77,7 +78,9 @@ or \strong{volumetric} (\code{FALSE}; default).}
 
 \item{aggreg}{A string specifying how the "best" results of non-linear optimization (\code{nlsm}) should be chosen.
 One of \code{"aard"} (default; value with minimum Average Absolute Relative Deviation is chosen) or \code{"mean"}
-(the arithmetic mean of all results is taken).}
+(the arithmetic mean of the results that fit, i.e. of those whose AARD is at most max(2 x AARD_min, AARD_min + 1 \%);
+degenerate candidates returned by the robust estimators are excluded). Applies to the
+simplified and complete models.}
 
 \item{modtype}{Specifies the type(s) of BIC models to generate. Either \code{"all"} (default) or one or more of:
 \code{"sim"} (simplified), \code{"ct"} (characteristic times), \code{"cmp3"} (complete with 3 OEC regions),
@@ -91,11 +94,13 @@ or \code{"ppb"}). Where not provided, default values are used.}
 
 \item{silent}{Should console output be silenced? Defaults to \code{FALSE}).}
 
-\item{ksas0}{Optional \code{numeric} vector of starting value(s) for \eqn{k_s \cdot a_s}.
+\item{ksas0}{Optional \code{numeric} vector of starting value(s) for \eqn{k_s \cdot a_s} (1/s).
 When a vector of length > 1 is provided, multi-start optimization is performed: each value
 generates its own search bounds, and the best result (lowest AARD) is selected.
 Overrides the \code{ksas} element of \code{opt_est} when provided. Defaults to \code{NULL}
-(uses the single value from \code{opt_est}).}
+(uses the single value from \code{opt_est}). For the complete model, whose parameter is \eqn{k_sa_0}, the start
+values (and \eqn{k_sa_s} of the simplified model) are divided by \eqn{1-r} of the simplified model
+(\eqn{k_sa_0 \approx k_sa_s/(1-r)}, Sovova 2005, p. 47).}
 
 \item{eos}{The equation of state used to calculate CO2 density when \code{ro_co2 = NA}.
 One of: \code{"bender"} (\strong{default}) or \code{"spanwagner"} (the Span-Wagner 1996 reference
@@ -117,7 +122,7 @@ the documentation of \code{\link{bic_sm}}, \code{\link{bic_ct}}, and \code{\link
 some calculated parameters are also included. These are the specific surface area per unit volume of extraction bed \eqn{a_0} (\code{"a0"};
 1/m), the apparent porosity \eqn{\varepsilon} (\code{"porosity"}), the CO2 to insoluble solid ratio in the extraction bed \eqn{\gamma}
 (\code{"gamma"}; kg/kg), the number of experimental points \eqn{m} (\code{"m"}), total \strong{dry} mass of material \eqn{N} (\code{"Ng"}; g),
-mass of \strong{insoluble} material \eqn{N_m} (\code{"Nm"}; g), the ratio of solute to insoluble material \eqn{x_u} (\code{"xu"}; kg/kg),
+mass of \strong{insoluble} material \eqn{N_m} (\code{"Nm"}; \strong{kg}), the ratio of solute to insoluble material \eqn{x_u} (\code{"xu"}; kg/kg),
 and the apparent extract solubility \eqn{y_s} (\code{"ys"}; g/g).
 \item \strong{$call}: The function call.
 }
@@ -130,9 +135,28 @@ other process. Consult \strong{References} and the \strong{See Also} section for
 }
 \details{
 This workflow derives and visualizes three different Broken and Intact Cells (BIC) kinetic models based on the work of
-Sovova (2005, 2012, 2017) and previously utilized by Rizza (2014) and many other authors. These include the \strong{simplified},
+Sovova (1994, 2005, 2012, 2017) and previously utilized by Rizza (2014) and many other authors. These include the \strong{simplified},
 \strong{characteristic times}, and \strong{complete} models - descriptions of associated parameters may be found in the descriptions of
 \code{\link{bic_sm}}, \code{\link{bic_ct}}, and \code{\link{bic_cmp}}, respectively, and their linked functions.
+The model types map to the literature as follows:
+\itemize{
+\item \code{"sim"}: Sovova (2005), Eqs. 55-57 (straight CER line, then \eqn{e = x_u[1 - C_1\exp(-C_2q)]} fitted to
+points \eqn{n} to \eqn{m}; \eqn{r} and \eqn{k_sa_s} from Eq. 57).
+\item \code{"ct"}: Sovova (2012), Eq. 16 (characteristic times, plug flow, solubility-type; the end of the CER is tied
+to \eqn{G} and \eqn{\theta_f}).
+\item \code{"cmp3"}: the approximate analytical solution of the Sovova (1994) model, written as Sovova (2005),
+Eqs. 58-59 (CER, FER, DC); its solid-phase parameter is \eqn{k_sa_0} (reported as \code{"ksa0"}, with
+\code{"ksas_equiv"} = \eqn{k_sa_0(1-r)} for comparison with \code{"ksas"} of \code{"sim"}).
+\item \code{"cmp2"}: the CER and DC expressions of the same model joined at \code{"qs"} (Rizza 2014, Eqs. 3.27 and 3.29).
+}
+
+\strong{Model assumptions.} All modes assume \strong{plug flow} of the solvent and \strong{solubility-type}
+(free) solute: the solute released from broken cells dissolves up to the solubility \eqn{y_s}, with no solute-matrix
+interaction (no partition/sorption equilibrium; Sovova 2005 extraction Type A, "S" in Sovova 2012). This is the
+scope stated by Rizza (2014, p. 40: "plug flow without solute-matrix interaction"). The numerical "complete model"
+of Sovova (2005) with \eqn{n} mixers and extraction Types B-D is not implemented. For a solute-matrix
+\strong{partition} equilibrium and for \strong{ideal mixing} of the solvent in the bed, use \code{\link{kin_fit}}
+with \code{model = "sovova_plug"} or \code{model = "sovova_mix"}.
 }
 \examples{
 bic_res <- bicmod(oec = sfex[[2]][["data"]],
@@ -164,6 +188,9 @@ modtype = "all")
 }
 \references{
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
+
+Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+\emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
 
 Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
 

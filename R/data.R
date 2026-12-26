@@ -120,14 +120,17 @@
 #' Currently, the following Overall Extraction Curves (OEC) and BIC model results are included for SFE of:
 #' \enumerate{
 #'   \item \code{$dimic}: Cherry seed oil (Dimic et al., 2021).
-#'   \item \code{$rizza}: Lipids from microalgae (Rizza, 2014).
+#'   \item \code{$rizza1}: Lipids from the microalga \emph{Scenedesmus obliquus} (Rizza, 2014).
+#'   \item \code{$rizza2}: Lipids from the microalga \emph{Nannochloropsis salina} (Rizza, 2014).
+#'   \item \code{$rizza3}: Lipids from the microalga \emph{Chlorella protothecoides} (Rizza, 2014).
 #' }
+#' The three \code{rizza} curves share the same conditions: 300 bar, 45 degrees C, CO2 with ethanol as co-solvent.
 #'
 #' @references
 #' Dimic et al. (2021), 'Supercritical Fluid Extraction Kinetics of Cherry Seed Oil: Kinetics Modeling and ANN Optimization',
 #' \emph{Foods} \strong{10}, article 1513, DOI: \url{https://doi.org/10.3390/foods10071513}.
 #'
-#' Rizza (2014), Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae, Universita Degli Studi di Padova,
+#' Rizza, C.S. (2014), Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae, Universita Degli Studi di Padova,
 #' Padua, Italy, MSc thesis.
 #'
 #' @seealso \code{\link{show_pars}}
@@ -139,43 +142,71 @@
 #' @description A named nested \code{list} containing extraction curve and two-site kinetic desorption model data from scientific literature.
 #' Each element is itself a \code{list} including the following elements:
 #' \enumerate{
-#' \item \code{$data}: A \code{data.frame} containing the OEC data (time and response).
+#' \item \code{$data}: A \code{data.frame} containing the OEC data (time in min and cumulative response, one column per temperature
+#' or flow rate). The curves were read from figures of the sources, which give no tabulated time-yield data.
 #' \item \code{$resp_unit}: The response value units.
-#' \item \code{$ext_pars}: A vector of extraction parameters such as pressure and temperature.
-#' \item \code{$input_pars}: Input model parameters (use \code{\link{show_pars}} for description and units of all parameters).
-#' \item \code{$output_pars}: Output model parameters (use \code{\link{show_pars}} for description and units of all parameters).
-#' \item \code{$proc_desc}: A short description of the modeled process.
+#' \item \code{$ext_pars}: A named vector of extraction parameters: temperature \code{T} (degrees C; \code{NA} when the curves span
+#' several temperatures), water flow rate \code{F} (mL/min; \code{NA} for batch extraction or when the curves span several flow
+#' rates) and pressure \code{P} (bar; \code{NA} if not reported).
+#' \item \code{$input_pars}: Input model parameters: the maximum extractable yield \code{c0} (in \code{resp_unit}), the fraction of
+#' easily-desorbed solute \code{f} where the source fixed it (else \code{NA}) and, where reported, the mass of raw material \code{m_in}
+#' (g); use \code{\link{show_pars}} for description and units of all parameters.
+#' \item \code{$output_pars}: The two-site model parameters (\code{k1} and \code{k2} in 1/min, \code{f}) published in the source for
+#' each curve (\code{NA} where the source gives none).
+#' \item \code{$proc_desc}: A short description of the modeled process, with the sections, figures and tables of the source that the
+#' curves and parameters come from.
 #' \item \code{$citation}: A reference for the source publication.
 #' }
 #'
 #' Currently, the following Overall Extraction Curves (OEC) and kinetic desorption model results are included for SWE of:
 #' \enumerate{
-#'   \item \code{$abidin}: Cherry seed oil (Dimic et al., 2021).
-#'   \item \code{$duba1}: Grape skins (Duba, 2015).
-#'   \item \code{$duba2}: Grape seeds (Duba, 2015).
-#'   \item \code{$jamaludin1}: Alizarin from \emph{Morinda citrifolia} (Jamaludin et al., 2021).
-#'   \item \code{$jamaludin2}: Scopoletin from \emph{Morinda citrifolia} (Jamaludin et al., 2021).
-#'   \item \code{$kim}: Citrus flavonoids (Kim et al., 2020).
-#'   \item \code{$vasquez}: Anthraquinones from \emph{Heterophyllaea pustulata} (Barrera Vasquez et al., 2015).
+#'   \item \code{$abidin}: Essential (agarwood) oil from \emph{Aquilaria malaccensis} wood, batch (static) SWE in 8 mL reactors at
+#'   115, 182 and 250 degrees C; yield in % v/w (Abidin et al., 2024). Each time point is a separate batch run, so there is no water
+#'   flow; the operating pressure is not reported. \code{c0} = 16.88 % v/w is the maximum observed yield (250 degrees C, 10 min), the
+#'   value that normalises the curves of Fig. 8 of the source. The \code{output_pars} are as printed in Table 3 of the source, where
+#'   \code{k1} < \code{k2} at every temperature, i.e. \code{f} belongs to the slower constant; the same curves in the fast-site-first
+#'   convention of \code{\link{tws_eq}} are \code{k1} = 0.0847/0.232/0.788, \code{k2} = 0.0055/0.0169/0.02 1/min and
+#'   \code{f} = 0.49/0.8991/0.9845.
+#'   \item \code{$duba1}: Total polyphenols from Pinot Nero grape skins (mg GAE/g), semi-continuous SWE at 10 MPa (100 bar),
+#'   2 mL/min and 80, 100 and 120 degrees C, 2 g of substrate between glass beads in a completely filled 100 mL extractor;
+#'   \code{c0} = 77 mg GAE/g and \code{f} = 0.24 fixed, as in the source (Duba, 2015; Duba et al., 2015).
+#'   \item \code{$duba2}: Total polyphenols from Pinot Nero grape seeds defatted with supercritical CO2, same conditions as
+#'   \code{$duba1}; \code{c0} = 124 mg GAE/g and \code{f} = 0.24 fixed (Duba, 2015; Duba et al., 2015).
+#'   \item \code{$jamaludin1}: Alizarin from freeze-dried \emph{Morinda citrifolia} (noni) fruit (ug/g = ppm), 5 MPa, 2 mL/min, 2 g,
+#'   100, 120 and 140 degrees C (Jamaludin et al., 2021). \code{c0} = 78.3 ug/g is the 140 degrees C, 2 mL/min yield of Table 1 of
+#'   the source: for alizarin the source used the maximum cumulative SWE yield at 140 degrees C as C0, not the raw-sample content of
+#'   23.4 ug/g, because hydrolysis of alizarin glycosides makes the yields exceed the raw content.
+#'   \item \code{$jamaludin2}: Scopoletin from the same noni SWE runs (Jamaludin et al., 2021); \code{c0} = 533.4 ug/g is the
+#'   scopoletin content of the raw sample.
+#'   \item \code{$kim}: Hesperidin from \emph{Citrus unshiu} peel (ug/g = ppm), 5 MPa, 1.5 mL/min, 1.0 g of peel mixed with sea sand
+#'   in a 14 mL cell, 120-180 degrees C; \code{c0} = 50027.4 ug/g is the hesperidin content of the raw peel (Kim, 2020).
+#'   \item \code{$vasquez}: Total anthraquinones from stems of \emph{Heterophyllaea pustulata} (mg/g), 170 degrees C, 60 bar,
+#'   3, 5 and 7 mL/min, 1 g of stems in a 10 mL cell; \code{c0} = 24 mg/g (Barrera Vazquez et al., 2015).
 #' }
 #'
 #' @references
-#' Abidin, Z.Z., Samadi, M., Biak, D.R., Awang Yunus, R. (2024), 'Mathematical Modelling of Subcritical Water Extraction of
-#' Essential Oil From Aquilaria Malacenssis Wood', \emph{Journal of Applied Science and Engineering} \strong{27} (12), pp. 3725-3738, DOI:
-#' \url{https://www.doi.org/10.6180/jase.202412_27%2812%29.0012}.
+#' Abidin, Z.Z., Samadi, M., Awang Biak, D.R., Yunus, R. (2024), 'Mathematical Modelling Of Extraction Of Oil From
+#' \emph{Aquilaria Malacenssis} Wood Employing Subcritical Conditions', \emph{Journal of Applied Science and Engineering}
+#' \strong{27} (12), pp. 3725-3738, DOI: \url{https://doi.org/10.6180/jase.202412_27%2812%29.0012}.
 #'
-#' Barrera vazquez, M.F., Comini, L.R., Milanesio, J.M., Nunez Montoya, S.C., Cabrera, J.L., Bottini, S., Martini, R.E. (2015),
+#' Barrera Vazquez, M.F., Comini, L.R., Milanesio, J.M., Nunez Montoya, S.C., Cabrera, J.L., Bottini, S., Martini, R.E. (2015),
 #' 'Pressurized hot water extraction of anthraquinones from \emph{Heterophyllaea pustulata} Hook f. (Rubiaceae)',
-#' \emph{Journal of Supercritical Fluids} \strong{101}, pp. 170-175, DOI: \url{https://dx.doi.org/10.1016/j.supflu.2015.02.029}.
+#' \emph{Journal of Supercritical Fluids} \strong{101}, pp. 170-175, DOI: \url{https://doi.org/10.1016/j.supflu.2015.02.029}.
 #'
-#' Duba (2015), Supercritical Technologies for the Valorization of Wine Industry By Products, University of Trento, PhD thesis.
+#' Duba, K.S. (2015), Supercritical Technologies for the Valorization of Wine Industry By-Products, University of Trento,
+#' Trento, Italy, PhD thesis (Chapter 6).
 #'
-#' Jamaludin, R., Kim, D.-S., Salleh, L.M., Lim, S.-B. (2021), 'Kinetic Study of SubcriticalWater Extraction of Scopoletin, Alizarin,
-#' and Rutin from \emph{Morinda citrifolia}', \emph{Foods} \strong{10}, article 2260, DOI: \url{https://doi.org/10.3390/foods10102260}.
+#' Duba, K.S., Casazza, A.A., Ben Mohamed, H., Perego, P., Fiori, L. (2015), 'Extraction of polyphenols from grape skins and
+#' defatted grape seeds using subcritical water: Experiments and modeling', \emph{Food and Bioproducts Processing} \strong{94},
+#' pp. 29-38, DOI: \url{https://doi.org/10.1016/j.fbp.2015.01.001}.
+#'
+#' Jamaludin, R., Kim, D.-S., Salleh, L.M., Lim, S.-B. (2021), 'Kinetic Study of Subcritical Water Extraction of Scopoletin, Alizarin,
+#' and Rutin from \emph{Morinda citrifolia}', \emph{Foods} \strong{10} (10), article 2260, DOI:
+#' \url{https://doi.org/10.3390/foods10102260}.
 #'
 #' Kim, D.-S. (2020), Subcritical Water Extraction and Hydrolysis of Citrus Flavonoids: Kinetics, Optimization, and Biological Activities,
-#' Jeju National University, South Korea, PhD thesis.
+#' Jeju National University, Jeju, Republic of Korea, PhD thesis.
 #'
-#' @seealso \code{\link{show_pars}}
+#' @seealso \code{\link{show_pars}}, \code{\link{ktsmod}}
 #'
 "swex"

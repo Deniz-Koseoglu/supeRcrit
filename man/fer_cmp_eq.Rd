@@ -24,10 +24,12 @@ fer_cmp_eq(
 \arguments{
 \item{r}{Grinding efficiency (\eqn{r}; fraction of broken cells).}
 
-\item{ksas}{The product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s)
-and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.}
+\item{ksas}{The solid-phase mass transfer parameter of the complete model, \eqn{k_sa_0} (1/s): the product of the
+solid phase mass transfer coefficient \eqn{k_s} (m/s) and the specific surface area \eqn{a_0} (1/m), as in
+Sovova (1994). The argument name is kept for backward compatibility; the value is \strong{not} \eqn{k_sa_s} of the
+simplified model (\eqn{k_sa_s \approx k_sa_0(1-r)}, Sovova 2005, p. 47). \code{\link{bic_cmp}} reports it as \code{"ksa0"}.}
 
-\item{kf}{Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).}
+\item{kf}{Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).}
 
 \item{xu}{Weight fraction (concentration) in the untreated solid \eqn{x_u}.}
 
@@ -39,7 +41,7 @@ and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s
 
 \item{gam}{Solvent to matrix ratio in the bed (\eqn{\gamma \text{ in } kg_{solvent}/kg_{insoluble solid}}).}
 
-\item{Nm}{Mass of insoluble material (\eqn{N_m}; g).}
+\item{Nm}{Mass of insoluble material (\eqn{N_m}; \strong{kg}, consistent with \code{qaver} in kg/s).}
 
 \item{a0}{Specific surface area per unit volume of extraction bed (\eqn{a_0}; 1/m).}
 
@@ -61,33 +63,44 @@ extraction curve, respectively.
 Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 }
 \details{
-The Falling Extraction Rate (FER) and subsequent Diffusion-Controlled (DC) periods are defined by the following equations
-(see also \strong{Eqs. 3.28} and \strong{3.29} in Rizza, 2014):
+The complete model of \code{\link{bicmod}} is the approximate analytical solution of the Sovova (1994)
+broken-and-intact cells model, in the notation of Sovova (2005, \strong{Eqs. 58-59}; the same equations are
+\strong{Eqs. 3.27-3.29} in Rizza, 2014). It is a plug-flow model for solubility-limited (free) solute, in which the
+solid-phase flux is related to the whole particle volume through \eqn{k_sa_0}. It is \strong{not} the numerical
+"complete model" (n mixers, extraction Types A-D) of Sovova (2005). The three periods are
+\deqn{e \text{ (CER)} = q y_s [1 - \exp(-1/\theta_e)] \text{ for } 0 \leq q < q_m}
 \deqn{e \text{ (FER)} = q \times y_s - r \times x_u \times \theta_e \times \exp{(\beta/\theta_e \times \ln{\{1 + 1/r \times (\exp{[\frac{q - q_m}{\gamma \times \theta_i}]}-1)\}}-1/\theta_e)} \text{ for } q_m \leq q< q_n}
-\deqn{e \text{ (DC)} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(\frac{q - q_m}{\gamma \times \theta_i})}\}}] \text{ for } q \geq q_n}
+\deqn{e \text{ (DC)} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(-\frac{q - q_m}{\gamma \times \theta_i})}\}}] \text{ for } q \geq q_n}
 
 Herein, the coefficient \eqn{\beta} is used to simplify equation expression and is defined as
-(see also \strong{Eq. 3.26} in Rizza, 2014):
+(Sovova, 2005, Eq. 59; see also \strong{Eq. 3.26} in Rizza, 2014):
 \deqn{\beta = (\gamma \times \theta_i \times y_s)/x_u}
 
 The internal and external mass transfer resistances (\eqn{\theta_i} and \eqn{\theta_e}, respectively) are defined as
-(see also \strong{Eqs. 3.22} and \strong{3.23} in Rizza, 2014):
-\deqn{\theta_i = ((1-\varepsilon) \times \dot{Q})/(\gamma \times k_sa_s \times N_m)}
-\deqn{\theta_e = (\varepsilon \times \dot{Q})/\gamma \times k_f \times a_0 \times N_m}
+(Sovova, 2005, Eq. 54 with \eqn{k_sa_0} in place of \eqn{k_sa_s}; see also \strong{Eqs. 3.22} and \strong{3.23} in Rizza, 2014):
+\deqn{\theta_i = ((1-\varepsilon) \times \dot{Q})/(\gamma \times k_sa_0 \times N_m)}
+\deqn{\theta_e = (\varepsilon \times \dot{Q})/(\gamma \times k_f \times a_0 \times N_m)}
 
 Finally, the relative amounts of solvent expended at the end of the CER and FER (\eqn{q_m} and \eqn{q_n}, respectively) is calculated via
-(see also \strong{Eqs. 3.24} and \strong{3.25} in Rizza, 2014):
+(Sovova, 2005, Eq. 59; see also \strong{Eqs. 3.24} and \strong{3.25} in Rizza, 2014):
 \deqn{q_m = (r \times x_u \times \theta_e)/y_s}
 \deqn{q_n = q_m + \gamma \times \theta_i \times \ln{[1 - r + r \times \exp{(1/\beta)}]}}
+
+The expressions are evaluated in algebraically equivalent, overflow-free forms (e.g.
+\eqn{\ln[1 - r + r e^{1/\beta}] = 1/\beta + \ln[r + (1-r)e^{-1/\beta}]}), so that small \eqn{\beta}
+(large \eqn{1/\beta}) no longer returns \code{NaN}. The curve is continuous at \eqn{q_m} and \eqn{q_n}.
 }
 \references{
 Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
+
+Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+\emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
 
 Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
 
 Sovova, H. (2017), 'Broken-and-intact cell model for supercritical fluid extraction: Its origin and limits', \emph{The Journal of Supercritical Fluids} \strong{129}, pp. 3-8, DOI: \url{https://doi.org/10.1016/j.supflu.2017.02.014}.
 }
 \seealso{
-\code{\link{bicmod}}, \code{\link{show_pars}}
+\code{\link{bicmod}}, \code{\link{bic_cmp}}, \code{\link{show_pars}}
 }
 \keyword{internal}

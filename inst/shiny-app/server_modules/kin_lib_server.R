@@ -41,21 +41,68 @@
     spline = c(b0 = "Y", a1 = "Y/X", a2 = "Y/X", a3 = "Y/X", x1 = "X", x2 = "X"),
     hot_ball = c(De = "m²/s", y_inf = "Y"),
     shrinking_core = c(De = "m²/s", kf = "m/s", y_inf = "Y"),
+    sovova_plug = c(x_u = "Y", G = "-", K = "kg/kg", k_i = "1/X"),
+    sovova_mix = c(x_u = "Y", G = "-", K = "kg/kg", k_i = "1/X"),
+    kubatova = c(K_D = "kg/kg", S0 = "Y"),
     character(0))
 }
 .klib_derived_units <- c(e_inf = "Y", x_half = "X", x_max_rate = "X", f_wash = "-", x_half_w = "X", x_half_d = "X",
                          x_cer = "X", x_fer = "X", y_cer = "Y", y_fer = "Y", rate_cer = "Y/X", rate_fer = "Y/X",
                          rate_dc = "Y/X", tau_end = "-", x95 = "X", Bi = "-", eps = "-", rho = "kg/m³",
-                         Cs = "kg/m³", q0 = "kg/m³", us = "m/s")
+                         Cs = "kg/m³", q0 = "kg/m³", us = "m/s",
+                         t_i = "X", y0 = "Y/q", slope0 = "Y/X", q_front = "kg/kg", x_front = "X", x_t = "Y",
+                         K_D_equiv = "kg/kg", q_half = "kg/kg", K_equiv = "kg/kg", K_2005 = "kg/kg", dq_mean = "kg/kg",
+                         K_D_continuous = "kg/kg", K_D_stepwise = "kg/kg", S0_C0 = "-")
 # Parameter held fixed by "Fix the asymptotic yield", per model (none for pkm / spline).
-.klib_asym_par <- c(logistic = "m0", esquivel = "e_lim", zekovic = "e_lim", hot_ball = "y_inf", shrinking_core = "y_inf")
+.klib_asym_par <- c(logistic = "m0", esquivel = "e_lim", zekovic = "e_lim", hot_ball = "y_inf", shrinking_core = "y_inf",
+                    sovova_plug = "x_u", sovova_mix = "x_u", kubatova = "S0")
 # Parameters shared by default in a global fit (the rate/diffusion parameters).
 .klib_default_shared <- list(logistic = "b", esquivel = "b", zekovic = "k", pkm = c("k_w", "k_d"),
-                             hot_ball = "De", shrinking_core = "De")
+                             hot_ball = "De", shrinking_core = "De", sovova_plug = c("G", "k_i"),
+                             sovova_mix = c("G", "k_i"), kubatova = "K_D")
 .klib_model_pars <- function(model) {
   km <- .klib_pkg("kin_models")()
   trimws(strsplit(km$parameters[km$model == model], ",")[[1]])
 }
+# Water density (g/mL) at T (degC) and P (bar), for mass flows of subcritical water (NA if unavailable)
+.klib_h2o_rho <- function(T, P) {
+  v <- tryCatch(.klib_pkg("h2o_dens")(temp = T, pres = P) / 1000, error = function(e) NA_real_)
+  if (length(v) == 1 && is.finite(v) && v > 0) v else NA_real_
+}
+# Numbers in a free-text field ("2.5, 5 7.5;10"). Separators: spaces, ';' and ', '. Inside a token a single comma is a
+# decimal comma ("2,5 5 7,5" = 2.5, 5, 7.5); several commas, or a comma next to a decimal point, separate values ("2,5,7").
+.klib_parse_num <- function(txt) {
+  if (is.null(txt) || !length(txt) || !nzchar(trimws(txt[1]))) return(NULL)
+  tok <- strsplit(trimws(gsub(",[[:space:]]+", " ", gsub(";", " ", txt[1], fixed = TRUE))), "[[:space:]]+")[[1]]
+  tok <- unlist(lapply(tok, function(s) {
+    nc <- nchar(gsub("[^,]", "", s))
+    if (nc == 1 && !grepl(".", s, fixed = TRUE)) sub(",", ".", s, fixed = TRUE) else strsplit(s, ",", fixed = TRUE)[[1]]
+  }))
+  v <- suppressWarnings(as.numeric(tok))
+  v <- v[is.finite(v) & v > 0]
+  if (length(v)) sort(unique(v)) else NULL
+}
+# Bundled example file (installed package, or the source tree relative to the app folder)
+.klib_example_file <- function(name) {
+  f <- system.file("extdata", "examples", name, package = "supeRcrit")
+  if (!nzchar(f) || !file.exists(f)) {
+    f2 <- file.path("..", "extdata", "examples", name)
+    if (file.exists(f2)) f <- f2
+  }
+  f
+}
+# Run conditions of the multi-temperature SWE examples (swex) for the partition models: volume flow F (mL/min), loaded
+# mass m (g) and pressure P (bar) from the sources (Kim 2020 thesis Sec. 1.2 / Kim and Lim 2020: 1.5 mL/min, 1.0 g, 5 MPa;
+# Jamaludin et al. 2021 Sec. 2.3: 2 mL/min, 2 g, 5 MPa; Duba et al. 2015: 2 mL/min, 2 g, 10 MPa). The mass flow is
+# F x water density at each curve's T and P, so that K_D is on the mass basis of the literature. abidin is a batch
+# (static) reactor (Abidin et al. 2024, Sec. 3.2): no flow.
+.klib_swex_runs <- list(kim = c(F = 1.5, m = 1, P = 50), jamaludin1 = c(F = 2, m = 2, P = 50), jamaludin2 = c(F = 2, m = 2, P = 50),
+                        duba1 = c(F = 2, m = 2, P = 100), duba2 = c(F = 2, m = 2, P = 100))
+# Measured total content (swex c0) usable as a known S0 of the K_D model: only where c0 is the raw-material content
+# (kim: 50027 ug/g, Kim 2020 thesis p.18; jamaludin2: 533.4 ug/g, Jamaludin et al. 2021 p.4). jamaludin1's c0 is a yield.
+.klib_swex_s0_keys <- c("kim", "jamaludin2")
+# Fractions collected every 2.5 min for 20 min (Jamaludin et al. 2021, Sec. 2.3); the 2.5-min point is not published.
+.klib_swex_fractions <- list(jamaludin1 = "2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20", jamaludin2 = "2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20")
 .klib_empty_curve <- function(n = 12) data.frame(Time_min = rep(NA_real_, n), q_kgkg = NA_real_, Yield = NA_real_)
 .klib_empty_xy <- function(n = 10) data.frame(x = rep(NA_real_, n), y = NA_real_)
 .klib_sig <- function(df, digits = 4) {
@@ -109,7 +156,8 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
   mlabel_full <- function(m) if (m %in% names(mi)) paste0(tr(mi[[m]][["name"]]), " (", mi[[m]][["cite"]], ")") else m
   unit_str <- function(u, xu) {
     yu <- tr("yield units")
-    switch(u, Y = yu, X = xu, "1/X" = paste0("1/", xu), "Y/X" = paste0(yu, "/", xu), "-" = tr("dimensionless"), u)
+    switch(u, Y = yu, X = xu, "1/X" = paste0("1/", xu), "Y/X" = paste0(yu, "/", xu), "Y/q" = paste0(yu, "/(kg/kg)"),
+           "-" = tr("dimensionless"), u)
   }
   x_unit <- function(x_type) if (identical(x_type, "q")) "kg/kg" else "min"
   x_label <- function(x_type) if (identical(x_type, "q")) tr("Specific solvent q (kg/kg)") else tr("Time (min)")
@@ -143,17 +191,20 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     unc = NULL, unc_model = NULL, unc_pending = NULL,
     gcurves = list(), gc_src = .klib_empty_xy(), gc_cur = .klib_empty_xy(),
     glob = NULL, glob_msgs = character(0),
-    pt_src = NULL, pt_cur = NULL, pt = NULL, pt_msgs = character(0), pt_ver = 0
+    pt_src = NULL, pt_cur = NULL, pt = NULL, pt_msgs = character(0), pt_ver = 0,
+    reg_meta = data.frame(curve = character(0), flow = numeric(0), mass = numeric(0), stringsAsFactors = FALSE),
+    reg_src = NULL, reg = NULL, reg_msgs = character(0), gc_key = NULL
   )
 
   # ---- Help, status outputs ----------------------------------------------------------------------------
   output$kin_lib_HELP <- renderUI(create_help_modal(i18n_r, "kin_lib_help_en"))
-  output$has_results <- reactive(!is.null(rv$cmp) || !is.null(rv$glob) || !is.null(rv$pt))
+  output$has_results <- reactive(!is.null(rv$cmp) || !is.null(rv$glob) || !is.null(rv$pt) || !is.null(rv$reg))
   output$has_compare <- reactive(!is.null(rv$cmp))
   output$has_uncertainty <- reactive(!is.null(rv$unc))
   output$has_global <- reactive(!is.null(rv$glob))
   output$has_pt <- reactive(!is.null(rv$pt))
-  for (o in c("has_results", "has_compare", "has_uncertainty", "has_global", "has_pt"))
+  output$has_regime <- reactive(!is.null(rv$reg))
+  for (o in c("has_results", "has_compare", "has_uncertainty", "has_global", "has_pt", "has_regime"))
     outputOptions(output, o, suspendWhenHidden = FALSE)
 
   # ---- Main curve: table, upload, example -------------------------------------------------------------
@@ -199,10 +250,36 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
       showNotification(paste(tr("Error loading file:"), conditionMessage(e)), type = "error"); NULL })
     if (is.null(d)) return()
     set_curve(d)
+    clear_part_example()   # S0 known / fraction boundaries of a previously loaded example do not apply to new data
     showNotification(tr("Data loaded. Check the abscissa and yield columns."), type = "message")
   })
+  # Empty the example-specific K_D inputs ('S0 known', 'Fraction boundaries')
+  clear_part_example <- function() {
+    updateNumericInput(session, "part_s0", value = NA)
+    updateTextInput(session, "part_fractions", value = "")
+  }
 
+  # Validation example of the K_D model with real data: hesperidin, 120 degC (swex$kim; Kim and Lim 2020, Table 1: 62.2)
+  load_kd_validation <- function() {
+    ex <- supeRcrit::swex[["kim"]]
+    if (is.null(ex)) return(invisible(FALSE))
+    set_curve(data.frame(Time_min = ex$data$Time_min, Yield_120C = ex$data$Yield_120C), "Time_min", "Yield_120C")
+    updateCheckboxInput(session, "cumulative", value = TRUE)
+    updateRadioButtons(session, "x_type", selected = "time")
+    kin_u_update(session, ust, "pres", "P", 50); kin_u_update(session, ust, "temp", "T", 120)   # bar / degC
+    rho <- .klib_h2o_rho(120, 50)
+    updateNumericInput(session, "part_flow", value = if (is.finite(rho)) round(1.5 * rho, 4) else 1.5)
+    updateNumericInput(session, "part_mass", value = 1)
+    updateNumericInput(session, "part_s0", value = as.numeric(ex$input_pars[["c0"]]))
+    updateNumericInput(session, "part_ys", value = NA)
+    updateTextInput(session, "part_fractions", value = "")
+    updateRadioButtons(session, "part_kd_form", selected = "stepwise")
+    updateCheckboxInput(session, "fix_yinf", value = FALSE)
+    updateCheckboxGroupInput(session, "models", selected = c("kubatova", "zekovic"))
+    invisible(TRUE)
+  }
   load_example <- function(key) {
+    if (identical(key, "kim120")) return(load_kd_validation())
     ex <- supeRcrit::sfex[[key]]
     if (is.null(ex)) return(invisible(FALSE))
     d <- ex$data
@@ -232,14 +309,38 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     por <- suppressWarnings(as.numeric(ip[["porosity"]]))
     if (isTRUE(is.finite(por) && por > 0 && por < 1)) updateNumericInput(session, "sc_eps", value = por)
     if (key == "dimic") updateNumericInput(session, "sc_flow", value = round(as.numeric(ep[["flow"]]) * 1000 / 60, 3))
+    # Partition models: run flow and mass; seed oil = solubility-limited (Sovova 2005, Type A): solubility limit from the
+    # initial straight section e = q*ys (Eq. 55), in yield units per unit q (about 1.12 for cherry seed oil)
+    updateNumericInput(session, "part_s0", value = NA)
+    updateTextInput(session, "part_fractions", value = "")
+    if (key == "dimic") {
+      updateNumericInput(session, "part_flow", value = round(as.numeric(ep[["flow"]]) * 1000 / 60, 3))
+      if (isTRUE(is.finite(m_in))) updateNumericInput(session, "part_mass", value = m_in)
+      ys <- tryCatch(unname(stats::coef(stats::lm(yield_percent ~ 0 + q_kgkg, data = d[2:4, ]))), error = function(e) NA_real_)
+      updateNumericInput(session, "part_ys", value = if (isTRUE(is.finite(ys) && ys > 0)) signif(ys, 3) else NA)
+    } else {
+      updateNumericInput(session, "part_ys", value = NA)
+      if (any(.klib_partition_models %in% (input$models %||% character(0))))   # Rizza et al.: variable volumetric flow
+        showNotification(tr("The partition models need a constant specific flow: enter the solvent flow and the loaded mass (Model Constants), or use the q abscissa."),
+                         type = "warning", duration = 10)
+    }
     invisible(TRUE)
   }
+  output$example_desc <- renderUI({
+    key <- input$example %||% "dimic"
+    txt <- switch(key,
+      dimic = tr("Cherry seed oil, SFE at 350 bar, 70 °C and 0.4 kg/h CO₂ (6.67 g/min), 130 g (Dimić et al. 2021). A seed oil is solubility limited (Sovová 2005, Type A): loading sets the solubility limit ys of the partition models from the initial slope (about 1.12 % per kg/kg)."),
+      kim120 = tr("Validation of the K_D model with real data: hesperidin from citrus peel (Kim 2020; swex: kim), 120 °C, 50 bar, 1.5 mL/min water entered as a mass flow (1.5 × 0.9455 = 1.418 g/min), 1.0 g, stepwise form, S0 fixed at the measured content (50 027 µg/g). Expected K_D ≈ 62.6; published 62.2 ± 2.6 (Kim and Lim 2020, Sep. Purif. Technol. 250, 117259, Table 1)."),
+      tr("Lipids from microalgae, SFE at 300 bar and 45 °C with CO₂ + ethanol at a variable volumetric flow, 0.5125 g (Rizza 2014); per-interval yields. The partition models need a constant specific flow: enter the solvent flow and the loaded mass under Model Constants, or use the q abscissa."))
+    div(class = "text-muted", style = "font-size: 12.5px; margin: -6px 0 8px 0;", icon("circle-info"), " ", txt)
+  })
   observeEvent(input$load_example_data, {
     ok <- load_example(input$example %||% "dimic")
     if (isTRUE(ok)) showNotification(tr("Example data loaded successfully!"), type = "message")
   })
   observeEvent(input$clear_data, {
     set_curve(.klib_empty_curve(), "Time_min", "Yield")
+    clear_part_example()
     showNotification(tr("Data cleared."), type = "message")
   })
 
@@ -256,7 +357,7 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
   }
 
   # Constants for kin_fit()/kin_compare() from the Model Constants inputs (+ optional per-curve overrides).
-  const_list <- function(models, dp_mm = NULL, pres = NULL, temp = NULL) {
+  const_list <- function(models, dp_mm = NULL, pres = NULL, temp = NULL, qprime = NULL) {
     cst <- list(time_unit = "min")
     dp <- if (isTRUE(is.finite(dp_mm))) dp_mm else nv("dp_mm")
     if (isTRUE(is.finite(dp) && dp > 0)) cst$dp <- dp / 1000
@@ -267,15 +368,46 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
       cst$temp <- if (isTRUE(is.finite(temp))) temp else unv("temp")
       cst <- cst[!vapply(cst, function(v) is.numeric(v) && !is.finite(v), logical(1))]
     }
+    if (any(.klib_partition_models %in% models)) {
+      # Partition models: 'qprime' (not 'flow'/'ys', which belong to the shrinking-core model) avoids clashes
+      cst$x_type <- iv("x_type", "time")
+      qp <- if (isTRUE(is.finite(qprime) && qprime > 0)) qprime else nv("part_flow") / nv("part_mass")
+      if (identical(cst$x_type, "time") && isTRUE(is.finite(qp) && qp > 0)) cst$qprime <- qp
+      g <- nv("part_gamma", 0); if (isTRUE(is.finite(g) && g >= 0)) cst$gamma <- g
+      ysp <- nv("part_ys"); if (isTRUE(is.finite(ysp) && ysp > 0)) cst$y_sat <- ysp
+      cst$kd_form <- iv("part_kd_form", "stepwise")
+      fr <- .klib_parse_num(iv("part_fractions", ""))
+      if (!is.null(fr) && identical(cst$kd_form, "stepwise")) cst$fractions <- fr
+    }
     cst
   }
+  part_needs_flow <- function(models, cst) any(.klib_partition_models %in% models) && identical(cst$x_type, "time") && is.null(cst$qprime)
   fixed_list <- function(models) {
     v <- nv("yinf_value")
-    if (!isTRUE(as.logical(iv("fix_yinf", FALSE))) || !isTRUE(is.finite(v) && v > 0)) return(list())
     out <- list()
-    for (m in intersect(models, names(.klib_asym_par))) out[[m]] <- stats::setNames(v, .klib_asym_par[[m]])
+    if (isTRUE(as.logical(iv("fix_yinf", FALSE))) && isTRUE(is.finite(v) && v > 0))
+      for (m in intersect(models, names(.klib_asym_par))) out[[m]] <- stats::setNames(v, .klib_asym_par[[m]])
+    # K_D model: published K_D values are fitted with S0 fixed at the measured content (Kubatova et al. 2002)
+    s0 <- s0_known()
+    if ("kubatova" %in% models && is.finite(s0)) out[["kubatova"]] <- c(S0 = s0)
     out
   }
+  # 'S0 known' of the K_D model (NA when blank)
+  s0_known <- function() { s0 <- nv("part_s0"); if (isTRUE(is.finite(s0) && s0 > 0)) s0 else NA_real_ }
+  # Note when the K_D model was fitted with S0 free
+  s0_note <- function(fitted) if (isTRUE(fitted)) tr("K_D model: S0 was fitted. Published K_D values are fitted with S0 fixed at the measured content of the analyte; enter 'S0 known' (Model Constants) to reproduce them.") else character(0)
+  # Notes on the K_D model inputs in force (they may have been filled by a previously loaded example): S0 fixed by
+  # 'S0 known', fraction boundaries from 'Fraction boundaries' instead of the data points
+  s0_fixed_note <- function(s0) {
+    if (isTRUE(is.finite(s0))) sprintf(tr("K_D model: S0 fixed at %s (S0 known)."), as.character(signif(s0, 6))) else character(0)
+  }
+  frac_note <- function() {
+    fr <- if (identical(iv("part_kd_form", "stepwise"), "stepwise")) .klib_parse_num(iv("part_fractions", "")) else NULL
+    if (is.null(fr)) return(character(0))
+    sprintf(tr("K_D model: fraction boundaries from 'Fraction boundaries' (%s), not the data points."),
+            paste(as.character(signif(fr, 6)), collapse = ", "))
+  }
+  kd_input_notes <- function(models) if ("kubatova" %in% models) c(s0_fixed_note(s0_known()), frac_note()) else character(0)
 
   # ---- Compare -----------------------------------------------------------------------------------------
   observeEvent(input$calculate, {
@@ -293,6 +425,9 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     if (any(c("hot_ball", "shrinking_core") %in% models) && is.null(cst$dp)) {
       showNotification(tr("Enter the particle diameter (Model Constants) for the physical models."), type = "warning"); return()
     }
+    if (part_needs_flow(models, cst)) {
+      showNotification(tr("Enter the solvent flow and the loaded mass (Model Constants) for the partition models with a time abscissa."), type = "warning"); return()
+    }
     slow <- "shrinking_core" %in% models
     res <- withProgress(message = tr("Fitting models..."),
       detail = if (slow) tr("The shrinking-core model can take up to a minute.") else NULL, value = 0.15, {
@@ -305,7 +440,9 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
         r
       })
     if (is.null(res)) return()
-    rv$cmp <- res$value; rv$cmp_msgs <- res$msgs
+    rv$cmp <- res$value
+    kdf <- res$value$fits$kubatova
+    rv$cmp_msgs <- c(res$msgs, s0_note(inherits(kdf, "kin_fit") && "S0" %in% kdf$fit_pars), kd_input_notes(models))
     rv$cmp_meta <- list(models = models, x_type = x_type, const = cst, xcol = xy$xcol, ycol = xy$ycol,
                         n = length(xy$x), rank_by = iv("rank_by", "aicc"))
     rv$unc <- NULL; rv$unc_model <- NULL
@@ -596,7 +733,9 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     if (is.null(ex)) return(invisible(FALSE))
     d <- ex$data
     ycols <- names(d)[-1]
+    run <- .klib_swex_runs[[key]]
     P <- suppressWarnings(as.numeric(ex$ext_pars[["P"]]))
+    if (!is.finite(P) && !is.null(run)) P <- run[["P"]]   # duba: 10 MPa (Duba et al. 2015), missing in swex
     gl <- list()
     for (yc in ycols) {
       Tm <- suppressWarnings(as.numeric(sub(".*?([0-9.]+)C$", "\\1", yc)))
@@ -604,7 +743,24 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
       gl[[lab]] <- list(label = lab, dp = NA_real_, pres = if (is.finite(P)) P else NA_real_, temp = Tm,
                         data = data.frame(x = as.numeric(d[[1]]), y = as.numeric(d[[yc]])))
     }
+    # Partition models: per-curve mass flow (volume flow x water density at the curve's T and P) and loaded mass, kept in
+    # the Regime Test table (set before the curves so that the table keeps them); the known content as S0 of the K_D model
+    flows <- if (!is.null(run)) vapply(gl, function(g) run[["F"]] * .klib_h2o_rho(g$temp, P), 1) else rep(NA_real_, length(gl))
+    rv$reg_meta <- data.frame(curve = names(gl), flow = unname(signif(flows, 5)),
+                              mass = if (!is.null(run)) run[["m"]] else NA_real_, stringsAsFactors = FALSE)
+    rv$gc_key <- key
+    if (!is.null(run)) {
+      rho_mid <- .klib_h2o_rho(stats::median(vapply(gl, `[[`, 1, "temp")), P)
+      if (is.finite(rho_mid)) updateNumericInput(session, "part_flow", value = round(run[["F"]] * rho_mid, 4))
+      updateNumericInput(session, "part_mass", value = run[["m"]])
+    }
+    c0 <- suppressWarnings(as.numeric(ex$input_pars[["c0"]]))
+    updateNumericInput(session, "part_s0", value = if (key %in% .klib_swex_s0_keys && isTRUE(is.finite(c0))) c0 else NA)
+    updateTextInput(session, "part_fractions", value = .klib_swex_fractions[[key]] %||% "")
+    if (identical(key, "abidin"))
+      showNotification(tr("This example comes from a batch (static) reactor without solvent flow: the flow-through partition models (Sovová, K_D) do not apply to it."), type = "warning", duration = 10)
     rv$gcurves <- gl
+    dm <- reg_sync(); rv$reg_meta <- dm; rv$reg_src <- dm   # also when the same example is loaded again
     updateSelectInput(session, "gc_sel", choices = names(gl), selected = names(gl)[1])
     g <- gl[[1]]; set_gc_editor(g$data, g$label, g$dp, g$pres, g$temp)
     invisible(TRUE)
@@ -632,7 +788,7 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
   })
 
   # ---- Global fit: settings + run ---------------------------------------------------------------------------
-  global_models <- c("logistic", "esquivel", "zekovic", "pkm", "hot_ball", "shrinking_core")
+  global_models <- c("logistic", "esquivel", "zekovic", "pkm", "hot_ball", "shrinking_core", .klib_partition_models)
   model_select <- function(id, label, help, default) {
     ch <- stats::setNames(global_models, vapply(global_models, mlabel, ""))
     sel <- isolate(input[[id]]) %||% defaults[[id]] %||% default
@@ -664,7 +820,16 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
   for (o in c("glob_model_ui", "pt_model_ui", "glob_shared_ui", "pt_surface_ui", "pt_transform_ui"))
     outputOptions(output, o, suspendWhenHidden = FALSE)
 
-  curve_const <- function(model, g) const_list(model, dp_mm = g$dp, pres = g$pres, temp = g$temp)
+  # Per-curve constants; for the partition models the curve's flow and mass from the Regime Test table (if given)
+  curve_const <- function(model, g) {
+    qp <- NULL
+    meta <- rv$reg_meta
+    if (model %in% .klib_partition_models && is.data.frame(meta) && nrow(meta)) {
+      i <- match(g$label, meta$curve)
+      if (!is.na(i)) qp <- suppressWarnings(as.numeric(meta$flow[i]) / as.numeric(meta$mass[i]))
+    }
+    const_list(model, dp_mm = g$dp, pres = g$pres, temp = g$temp, qprime = qp)
+  }
 
   observeEvent(input$run_global, {
     gl <- rv$gcurves
@@ -679,16 +844,25 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     if (model %in% c("hot_ball", "shrinking_core") && any(vapply(consts, function(cc) is.null(cc$dp), TRUE))) {
       showNotification(tr("Enter the particle diameter (Model Constants) for the physical models."), type = "warning"); return()
     }
+    if (any(vapply(consts, function(cc) part_needs_flow(model, cc), TRUE))) {
+      showNotification(tr("Enter the solvent flow and the loaded mass (Model Constants) for the partition models with a time abscissa."), type = "warning"); return()
+    }
+    if (model %in% .klib_partition_models && identical(rv$gc_key, "abidin"))
+      showNotification(tr("This example comes from a batch (static) reactor without solvent flow: the flow-through partition models (Sovová, K_D) do not apply to it."), type = "warning", duration = 10)
+    gfix <- fixed_list(model)[[model]]
+    gfix <- if (identical(model, "kubatova")) gfix else NULL   # only the known S0 of the K_D model is passed
+    shared <- setdiff(input$glob_shared %||% character(0), names(gfix))
     res <- withProgress(message = tr("Running global fit..."),
       detail = if (model == "shrinking_core") tr("The shrinking-core model can take several minutes.") else NULL, value = 0.15, {
-        r <- tryCatch(collect(.klib_pkg("kin_global_fit")(curves, model = model, shared = input$glob_shared %||% character(0),
+        r <- tryCatch(collect(.klib_pkg("kin_global_fit")(curves, model = model, shared = shared, fixed = gfix,
               x_type = x_type, const = consts, scale_curves = isTRUE(input$glob_scale),
               cumulative = isTRUE(as.logical(iv("cumulative", TRUE))), seed = nv("seed", 1))),
           error = function(e) { showNotification(paste(tr("Calculation failed:"), conditionMessage(e)), type = "error", duration = 8); NULL })
         setProgress(1); r
       })
     if (is.null(res)) return()
-    rv$glob <- res$value; rv$glob_msgs <- res$msgs
+    rv$glob <- res$value
+    rv$glob_msgs <- c(res$msgs, s0_note(identical(model, "kubatova") && is.null(gfix)), kd_input_notes(model))
     rv$glob$x_type <- x_type
   })
 
@@ -749,6 +923,230 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     df <- glob_ftest_df(); req(df)
     DT::datatable(.klib_sig(df, 5), rownames = FALSE, options = dt_opts())
   })
+
+  # ---- Regime test (curves at two or more flow rates; kin_regime()) -------------------------------------------
+  # Flow / mass table of the stored curves (values kept by curve label). rv$reg_meta holds the current values,
+  # rv$reg_src the data last sent to the table.
+  reg_sync <- function() {
+    lb <- names(isolate(rv$gcurves))
+    old <- isolate(rv$reg_meta)
+    d <- data.frame(curve = as.character(lb), flow = rep(NA_real_, length(lb)), mass = rep(NA_real_, length(lb)),
+                    stringsAsFactors = FALSE)
+    if (length(lb) && is.data.frame(old) && nrow(old)) {
+      i <- match(lb, old$curve); ok <- !is.na(i)
+      d$flow[ok] <- suppressWarnings(as.numeric(old$flow[i[ok]]))
+      d$mass[ok] <- suppressWarnings(as.numeric(old$mass[i[ok]]))
+    }
+    d
+  }
+  observeEvent(rv$gcurves, {
+    d <- reg_sync(); rv$reg_meta <- d; rv$reg_src <- d
+  }, ignoreNULL = FALSE)
+  output$reg_table <- rhandsontable::renderRHandsontable({
+    d <- rv$reg_src
+    req(is.data.frame(d), nrow(d) > 0)
+    rhandsontable::rhandsontable(d, colHeaders = c(tr("Curve"), tr("Flow rate"), tr("Loaded mass")), stretchH = "all",
+                                 height = 60 + 26 * nrow(d), rowHeaders = NULL, useTypes = TRUE) |>
+      rhandsontable::hot_col(1, readOnly = TRUE) |>
+      rhandsontable::hot_context_menu(allowRowEdit = FALSE, allowColEdit = FALSE)
+  })
+  observeEvent(input$reg_table, {
+    d <- tryCatch(rhandsontable::hot_to_r(input$reg_table), error = function(e) NULL)
+    if (is.data.frame(d) && ncol(d) >= 3)
+      rv$reg_meta <- data.frame(curve = as.character(d[[1]]), flow = suppressWarnings(as.numeric(d[[2]])),
+                                mass = suppressWarnings(as.numeric(d[[3]])), stringsAsFactors = FALSE)
+  })
+  # Multi-flow examples. vasquez: measured (Barrera Vazquez et al. 2015: 1 g of air-dried stems, p.171; 170 degC, 60 bar,
+  # 3/5/7 mL/min). jamaludin2021: REGENERATED from the published two-site fit parameters of Jamaludin et al. (2021, Table
+  # S1; scopoletin, 2 g, 140 degC, 5 MPa, 1/2/3 mL/min), not measured points (inst/extdata/examples). Flows are entered
+  # as mass flows (mL/min x water density), so that the S/F abscissa and K_D are on a mass basis.
+  reg_example_curves <- function(key) {
+    if (identical(key, "jamaludin2021")) {
+      f <- .klib_example_file("kin_regime_jamaludin2021_scopoletin.csv")
+      if (!nzchar(f) || !file.exists(f)) stop(tr("Example file not found."))
+      d <- utils::read.csv(f, comment.char = "#")
+      fl <- c(Yield_1mL = 1, Yield_2mL = 2, Yield_3mL = 3); P <- 50; Tc <- 140; m <- 2
+      labs <- paste0(fl, " mL/min (", tr("regenerated"), ")")
+    } else {
+      ex <- supeRcrit::swex[["vasquez"]]
+      d <- ex$data
+      fl <- c(Yield_3mL = 3, Yield_5mL = 5, Yield_7mL = 7)
+      P <- suppressWarnings(as.numeric(ex$ext_pars[["P"]])); Tc <- suppressWarnings(as.numeric(ex$ext_pars[["T"]])); m <- 1
+      labs <- paste(fl, "mL/min")
+    }
+    rho <- .klib_h2o_rho(Tc, P); if (!is.finite(rho)) rho <- 1
+    gl <- list()
+    for (i in seq_along(fl)) {
+      yc <- names(fl)[i]
+      ok <- is.finite(d[[yc]])
+      gl[[labs[i]]] <- list(label = labs[i], dp = NA_real_, pres = P, temp = Tc,
+                            data = data.frame(x = as.numeric(d$Time_min[ok]), y = as.numeric(d[[yc]][ok])))
+    }
+    list(curves = gl, meta = data.frame(curve = labs, flow = signif(unname(fl) * rho, 5), mass = m, stringsAsFactors = FALSE))
+  }
+  output$reg_example_desc <- renderUI({
+    key <- input$reg_example %||% "vasquez"
+    txt <- if (identical(key, "jamaludin2021"))
+      tr("Regenerated from published fit parameters, not measured points: scopoletin from 2 g of noni fruit at 140 °C, 50 bar and 1, 2 and 3 mL/min, computed from the two-site parameters of Jamaludin et al. (2021, Foods 10, 2260, Table S1). The measured curves overlap against the water volume (Fig. 3b). Flows entered as mass flows (mL/min × 0.929 g/mL). Expected verdict: partition.")
+    else tr("Measured curves: subcritical water extraction of anthraquinones from 1 g of Heterophyllaea pustulata stems (Barrera Vázquez et al. 2015, J. Supercrit. Fluids 101, 170-175; the 1 g charge is stated on p.171) at 170 °C, 60 bar and 3, 5 and 7 mL/min (swex: vasquez). Flows entered as mass flows (mL/min × 0.900 g/mL). Expected verdict: mixed (the curves do not overlap against the water volume, Fig. 5b).")
+    div(class = if (identical(key, "jamaludin2021")) "text-warning" else "text-muted", style = "font-size: 12.5px; margin: -6px 0 8px 0;",
+        icon(if (identical(key, "jamaludin2021")) "triangle-exclamation" else "circle-info"), " ", txt)
+  })
+  observeEvent(input$reg_load_example, {
+    key <- input$reg_example %||% "vasquez"
+    ex <- tryCatch(reg_example_curves(key), error = function(e) { showNotification(conditionMessage(e), type = "error"); NULL })
+    if (is.null(ex)) return()
+    gl <- ex$curves
+    rv$reg_meta <- ex$meta
+    rv$gc_key <- key
+    rv$gcurves <- gl
+    dm <- reg_sync(); rv$reg_meta <- dm; rv$reg_src <- dm
+    clear_part_example()   # the curves are replaced: S0 known / fraction boundaries of an earlier example do not apply
+    # Known content of the example for the K_D model (Global Fit, shared K_D): Barrera Vazquez et al. (2015) m0 = 24 mg/g;
+    # Jamaludin et al. (2021) scopoletin S0 = 533.4 ug/g
+    updateNumericInput(session, "part_s0", value = if (identical(key, "jamaludin2021")) 533.4 else 24)
+    updateSelectInput(session, "gc_sel", choices = names(gl), selected = names(gl)[1])
+    g <- gl[[1]]; set_gc_editor(g$data, g$label, g$dp, g$pres, g$temp)
+    updateRadioButtons(session, "x_type", selected = "time")
+    updateCheckboxInput(session, "cumulative", value = TRUE)
+    showNotification(if (identical(key, "jamaludin2021")) tr("Example loaded: curves regenerated from published fit parameters (not measured points).")
+                     else tr("Example data loaded successfully!"), type = "message")
+  })
+  output$reg_model_ui <- renderUI({
+    mods <- c("pkm", "logistic", "zekovic", "esquivel")
+    ch <- stats::setNames(c("auto", mods), c(tr("Automatic"), vapply(mods, mlabel, "")))
+    selectInput(ns("reg_model"), tags$span(tr("Common-curve model"),
+      input_help(tr("Empirical model fitted to all runs together (common curve) and to each run separately, on each abscissa. Automatic: the parallel kinetic model with at least 7 points per curve, otherwise the single exponential."),
+                 title = tr("Common-curve model"))),
+      choices = ch, selected = isolate(input$reg_model) %||% defaults$reg_model %||% "auto")
+  })
+  outputOptions(output, "reg_model_ui", suspendWhenHidden = FALSE)
+
+  observeEvent(input$run_regime, {
+    gl <- rv$gcurves
+    if (length(gl) < 2) { showNotification(tr("Add at least two curves."), type = "warning"); return() }
+    meta <- rv$reg_meta
+    i <- match(names(gl), meta$curve)
+    flow <- suppressWarnings(as.numeric(meta$flow[i])); mass <- suppressWarnings(as.numeric(meta$mass[i]))
+    if (any(!is.finite(flow) | flow <= 0 | !is.finite(mass) | mass <= 0)) {
+      showNotification(tr("Enter a positive flow rate and loaded mass for every curve."), type = "warning"); return()
+    }
+    alpha <- nv("reg_alpha", 0.05); if (!isTRUE(alpha > 0 && alpha < 1)) alpha <- 0.05
+    rmin <- nv("reg_ratio_min", 2); if (!isTRUE(rmin >= 1)) rmin <- 2
+    rstr <- nv("reg_ratio_strong", 10); if (!isTRUE(rstr >= rmin)) rstr <- max(10, rmin)
+    ifr <- nv("reg_initial_frac", 0.4); if (!isTRUE(ifr > 0 && ifr < 1)) ifr <- 0.4
+    vd <- nv("reg_dead_volume", 0); if (!isTRUE(is.finite(vd) && vd >= 0)) vd <- 0
+    x_type <- iv("x_type", "time")
+    res <- withProgress(message = tr("Running the regime test..."), value = 0.3,
+      tryCatch(collect(.klib_pkg("kin_regime")(lapply(gl, `[[`, "data"), flow = flow, mass = mass, x_type = x_type,
+                 model = input$reg_model %||% defaults$reg_model %||% "auto", alpha = alpha, ratio_min = rmin,
+                 ratio_strong = rstr, initial_frac = ifr, cumulative = isTRUE(as.logical(iv("cumulative", TRUE))),
+                 seed = nv("seed", 1), dead_volume = vd)),
+        error = function(e) { showNotification(paste(tr("Calculation failed:"), conditionMessage(e)), type = "error", duration = 8); NULL }))
+    if (is.null(res)) return()
+    rv$reg <- res$value
+    rv$reg_msgs <- unique(c(res$value$messages, res$msgs))
+  })
+
+  reg_verdict_label <- function(v) switch(v,
+    partition = tr("Partition / solubility controlled (S/F)"), kinetic = tr("Kinetically controlled (time)"),
+    mixed = tr("Mixed regime"), inconclusive = tr("Inconclusive"), v)
+  reg_scaleup_label <- function(s) if (identical(s, "S/F")) tr("Constant S/F") else if (identical(s, "time")) tr("Constant residence time") else "-"
+  reg_explanation <- function(r) {
+    base <- switch(r$verdict,
+      partition = tr("The curves superimpose against the solvent-to-feed ratio but not against time: extraction is controlled by partition (thermodynamic elution) or by the solubility. Scale up at constant S/F (Scale-up module of the Kinetic Modeling menu, criterion 'Constant S/F'); a higher flow rate shortens the extraction proportionally."),
+      kinetic = tr("The curves superimpose against time but not against the solvent-to-feed ratio: extraction is controlled by internal diffusion or desorption kinetics. Scale up at constant residence (extraction) time with the same particle size (Scale-up module of the Kinetic Modeling menu, criterion 'Constant residence time'); a higher flow rate mostly wastes solvent."),
+      mixed = tr("The curves superimpose on neither abscissa: the regime is mixed (e.g. a solubility-limited first period followed by diffusion from intact cells). Neither scale-up criterion is exact: fit a partition model (Sovová) to the runs, or scale up on S/F for the fast period and on time for the slow period."),
+      tr("The test cannot discriminate the regimes: the curves superimpose equally well on both abscissas, or the flow rates are too similar. Use flow rates differing by a factor of 2 or more and more points per curve."))
+    lean <- if (identical(r$verdict, "mixed") && identical(r$leaning, "S/F")) tr("S/F superimposes better than time.")
+            else if (identical(r$verdict, "mixed") && identical(r$leaning, "time")) tr("Time superimposes better than S/F.") else NULL
+    paste(c(base, lean), collapse = " ")
+  }
+  reg_plot_obj <- function() {
+    r <- rv$reg; req(r)
+    lb <- c("S/F" = tr("Solvent-to-feed ratio S/F"), time = x_label("time"))
+    pts <- rbind(data.frame(panel = lb[["S/F"]], curve = r$data$curve, x = r$data$sf, y = r$data$y, stringsAsFactors = FALSE),
+                 data.frame(panel = lb[["time"]], curve = r$data$curve, x = r$data$time, y = r$data$y, stringsAsFactors = FALSE))
+    fc <- r$fit_curves; fc$panel <- unname(lb[fc$panel])
+    pts$panel <- factor(pts$panel, levels = unname(lb)); fc$panel <- factor(fc$panel, levels = unname(lb))
+    fc$what <- tr("Common fit")
+    ggplot2::ggplot() +
+      ggplot2::geom_line(data = fc, ggplot2::aes(x = .data$x, y = .data$y, linetype = .data$what), colour = "grey40") +
+      ggplot2::geom_line(data = pts, ggplot2::aes(x = .data$x, y = .data$y, colour = .data$curve), linewidth = 0.6) +
+      ggplot2::geom_point(data = pts, ggplot2::aes(x = .data$x, y = .data$y, colour = .data$curve), size = 2.2) +
+      ggplot2::scale_linetype_manual(values = "dashed", name = NULL) +
+      ggplot2::facet_wrap(~panel, scales = "free_x") +
+      ggplot2::labs(title = tr("Two-flow-rate regime test"), x = NULL, y = tr("Yield"), colour = tr("Curve")) +
+      ggplot2::theme_bw()
+  }
+  reg_stats_df <- function() {
+    s <- rv$reg$stats; req(s)
+    df <- data.frame(c(tr("Solvent-to-feed ratio S/F"), tr("Time")), s$sse_common, s$sse_separate, s$F, s$df1, s$df2,
+                     s$p_value, s$aicc_common, s$aicc_separate, s$r2_common, s$overlap_rms,
+                     ifelse(s$superimposes, tr("yes"), tr("no")), stringsAsFactors = FALSE)
+    names(df) <- c(tr("Abscissa"), tr("SSE (common)"), tr("SSE (separate)"), "F", "df1", "df2", tr("p-value"),
+                   tr("AICc (common)"), tr("AICc (separate)"), tr("R² (common)"), tr("Overlap RMS (% of max. yield)"),
+                   tr("Superimposes"))
+    df
+  }
+  reg_init_df <- function() {
+    d <- rv$reg$initial; req(d)
+    df <- data.frame(d$curve, d$flow, d$mass, d$qprime, d$slope_sf, d$slope_time, d$n_points, stringsAsFactors = FALSE)
+    names(df) <- c(tr("Curve"), tr("Flow rate"), tr("Loaded mass"), tr("Specific flow q'"), tr("Initial slope de/d(S/F)"),
+                   tr("Initial slope de/dt"), tr("Points"))
+    df
+  }
+  reg_summary_df <- function() {
+    r <- rv$reg; req(r)
+    stats::setNames(data.frame(
+      c(tr("Verdict"), tr("Scale-up criterion"), "SSE(time)/SSE(S/F)", tr("Initial-slope exponent n"),
+        tr("Solubility extrapolated to zero flow"), tr("Model")),
+      c(reg_verdict_label(r$verdict), reg_scaleup_label(r$scaleup), format(signif(r$sse_ratio, 4)),
+        format(signif(r$initial_exponent, 3)), if (is.finite(r$ys_extrapolated)) format(signif(r$ys_extrapolated, 4)) else "-",
+        mlabel(r$model)), stringsAsFactors = FALSE), c(tr("Statistic"), tr("Value")))
+  }
+  output$reg_verdict <- renderUI({
+    r <- rv$reg; req(r)
+    cls <- switch(r$verdict, partition = "alert-success", kinetic = "alert-success", mixed = "alert-warning", "alert-info")
+    tagList(
+      fluidRow(style = "margin: 0 0 8px 0;",
+        kpi(tr("Verdict"), reg_verdict_label(r$verdict), switch(r$verdict, partition = "#00a65a", kinetic = "#3c8dbc", mixed = "#f39c12", "#777")),
+        kpi("SSE(time)/SSE(S/F)", format(signif(r$sse_ratio, 3)), "#605ca8"),
+        kpi(tr("Scale-up criterion"), reg_scaleup_label(r$scaleup), "#00c0ef")),
+      div(class = paste("alert", cls), style = "padding: 8px 12px; font-size: 13px;",
+          icon(if (r$verdict %in% c("partition", "kinetic")) "check" else "triangle-exclamation"), " ", reg_explanation(r)),
+      alert_box(rv$reg_msgs, title = tr("Messages from the fitting routines")))
+  })
+  output$reg_plot <- renderPlotly({ req(rv$reg); quiet_ggplotly(reg_plot_obj()) })
+  output$reg_stats_table <- DT::renderDataTable(DT::datatable(.klib_sig(reg_stats_df(), 5), rownames = FALSE, options = dt_opts()))
+  output$reg_init_table <- DT::renderDataTable(DT::datatable(.klib_sig(reg_init_df(), 5), rownames = FALSE, options = dt_opts()))
+  output$reg_init_note <- renderUI({
+    r <- rv$reg; req(r)
+    n <- r$initial_exponent
+    txt <- if (!is.finite(n)) tr("The initial slopes could not be compared.")
+      else if (abs(n) < 0.25) sprintf(tr("The initial slopes de/d(S/F) are nearly equal (n = %.2f): the first extract leaves the bed saturated (equilibrium-limited first period) and the slope is the apparent solubility."), n)
+      else if (n > 0.75) sprintf(tr("The initial slopes de/dt are nearly equal (n = %.2f): the first period is rate (time) controlled."), n)
+      else sprintf(tr("Intermediate exponent (n = %.2f): the first period is partly limited by mass transfer."), n)
+    ys <- r$ys_extrapolated
+    div(class = "text-muted", style = "font-size: 12.5px; margin-bottom: 6px;", txt,
+        if (is.finite(ys)) tagList(br(), sprintf(tr("Solubility extrapolated to zero flow (ideal mixing): %s yield units per unit of S/F."), format(signif(ys, 4)))))
+  })
+  reg_tables <- function() {
+    r <- rv$reg
+    if (is.null(r)) return(list())
+    dd <- r$data
+    dat <- data.frame(dd$curve, dd$flow, dd$mass, dd$time, dd$sf, dd$y, stringsAsFactors = FALSE)
+    names(dat) <- c(tr("Curve"), tr("Flow rate"), tr("Loaded mass"), tr("Time (min)"), tr("Solvent-to-feed ratio S/F"), tr("Yield"))
+    out <- list()
+    out[[tr("Two-flow-rate regime test")]] <- reg_summary_df()
+    out[[tr("Superposition Statistics")]] <- .klib_sig(reg_stats_df(), 6)
+    out[[tr("Initial Slopes")]] <- .klib_sig(reg_init_df(), 6)
+    out[[tr("Regime test data")]] <- .klib_sig(dat, 6)
+    out
+  }
+  output$reg_csv <- downloadHandler(
+    filename = function() paste0(generate_filename_with_timestamp("supercrit_kin_regime"), ".csv"),
+    content = function(file) write_csv_blocks(file, reg_tables()), contentType = "text/csv")
 
   # ---- Predict at new P/T ---------------------------------------------------------------------------------
   pt_template <- function(model, keep = NULL) {
@@ -817,11 +1215,13 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     x_type <- iv("x_type", "time")
     pars <- .klib_model_pars(m)
     rows <- list(); msgs <- character(0)
+    pfix <- if (identical(m, "kubatova")) fixed_list(m)[[m]] else NULL   # known S0 of the K_D model
+    notes <- c(s0_note(identical(m, "kubatova") && is.null(pfix)), kd_input_notes(m))
     withProgress(message = tr("Fitting each curve..."), value = 0, {
       for (nm in names(gl)) {
         g <- gl[[nm]]
         f <- tryCatch(collect(.klib_pkg("kin_fit")(g$data$x, g$data$y, model = m, x_type = x_type, const = curve_const(m, g),
-                                                 cumulative = isTRUE(as.logical(iv("cumulative", TRUE))), seed = nv("seed", 1))),
+                                                 fixed = pfix, cumulative = isTRUE(as.logical(iv("cumulative", TRUE))), seed = nv("seed", 1))),
                       error = function(e) { msgs <<- c(msgs, paste0(nm, ": ", conditionMessage(e))); NULL })
         row <- data.frame(run = nm, pres = g$pres, temp = g$temp, stringsAsFactors = FALSE)
         for (p in pars) row[[p]] <- if (!is.null(f)) f$value$pars[[p]] else NA_real_
@@ -831,8 +1231,9 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     })
     d <- do.call(rbind, rows); rownames(d) <- NULL
     rv$pt_src <- d; rv$pt_cur <- d
-    if (length(msgs)) showNotification(paste(msgs, collapse = "\n"), type = "warning", duration = 10)
-    else showNotification(tr("Run table filled from the individual fits."), type = "message")
+    if (length(msgs)) showNotification(paste(c(msgs, notes), collapse = "\n"), type = "warning", duration = 10)
+    else showNotification(paste(c(tr("Run table filled from the individual fits."), notes), collapse = "\n"),
+                          type = "message", duration = if (length(notes)) 10 else 5)
   })
 
   observeEvent(input$run_pt, {
@@ -854,6 +1255,29 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     if (m %in% c("hot_ball", "shrinking_core") && is.null(cst$dp)) {
       showNotification(tr("Enter the particle diameter (Model Constants) for the physical models."), type = "warning"); return()
     }
+    if (part_needs_flow(m, cst)) {
+      showNotification(tr("Enter the solvent flow and the loaded mass (Model Constants) for the partition models with a time abscissa."), type = "warning"); return()
+    }
+    extra <- character(0)
+    if (identical(m, "kubatova") && identical(cst$kd_form, "stepwise") && is.null(cst$fractions)) {
+      # The predicted stepwise K_D curve uses the fraction boundaries of the fitted runs (their sampling points); the run
+      # table's K_D values are then on the same (published, stepwise) basis
+      xs <- lapply(rv$gcurves, function(g) sort(unique(g$data$x[is.finite(g$data$x) & g$data$x > 0])))
+      xs <- Filter(length, xs)
+      if (length(xs)) {
+        cst$fractions <- xs[[1]]
+        if (!all(vapply(xs, function(v) isTRUE(all.equal(v, xs[[1]])), TRUE)))
+          extra <- c(extra, tr("The curves have different sampling points: the fraction boundaries of the first curve were used for the predicted K_D curve."))
+      } else {   # no fraction scheme available (e.g. a run table pasted from the literature)
+        cst$kd_form <- "continuous"
+        extra <- c(extra, tr("No stored curves and no fraction boundaries: the predicted K_D curve uses the continuous form. Published (stepwise) K_D values then predict too fast an extraction; enter the fraction boundaries under Model Constants."))
+      }
+    }
+    if (identical(m, "kubatova")) {
+      # S0 of the runs (a common value = fixed at the known content by Fit Each Curve) and boundaries from the input
+      s0r <- unique(signif(d$S0, 12))
+      extra <- c(extra, if (length(s0r) == 1) s0_fixed_note(s0r), frac_note())
+    }
     res <- withProgress(message = tr("Fitting response surfaces..."), value = 0.4,
       tryCatch(collect(.klib_pkg("kin_pt_model")(pars = d[, c("pres", "temp", pars)], model = m, new_pres = newP, new_temp = newT,
                 surface = input$pt_surface %||% defaults$pt_surface %||% "quadratic",
@@ -861,7 +1285,7 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
                 x = seq(0, xmax, length.out = 200), const = cst)),
         error = function(e) { showNotification(paste(tr("Calculation failed:"), conditionMessage(e)), type = "error", duration = 8); NULL }))
     if (is.null(res)) return()
-    rv$pt <- res$value; rv$pt_msgs <- res$msgs
+    rv$pt <- res$value; rv$pt_msgs <- c(res$msgs, extra)
     rv$pt$runs_used <- d
     rv$pt$x_type <- iv("x_type", "time")
   })
@@ -920,10 +1344,13 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     rv$gcurves <- list(); set_gc_editor(.klib_empty_xy())
     rv$glob <- NULL; rv$glob_msgs <- character(0)
     rv$pt <- NULL; rv$pt_msgs <- character(0)
+    rv$reg <- NULL; rv$reg_msgs <- character(0)
     d <- pt_template(defaults$pt_model %||% "zekovic"); rv$pt_src <- d; rv$pt_cur <- d
     updateSelectInput(session, "gc_sel", choices = character(0))
     upd_num <- c("dp_mm", "pres", "temp", "sc_L", "sc_D", "sc_mass_in", "sc_flow", "sc_ys", "sc_x0", "sc_eps", "yinf_value",
-                 "nstart", "seed", "unc_level", "unc_n", "unc_seed", "pt_new_pres", "pt_new_temp", "pt_xmax")
+                 "nstart", "seed", "unc_level", "unc_n", "unc_seed", "pt_new_pres", "pt_new_temp", "pt_xmax",
+                 "part_flow", "part_mass", "part_gamma", "part_ys", "part_s0", "reg_alpha", "reg_ratio_min", "reg_ratio_strong",
+                 "reg_initial_frac", "reg_dead_volume")
     for (k in upd_num) if (!is.null(defaults[[k]])) {
       if (k %in% names(uq)) kin_u_update(session, ust, k, uq[[k]], defaults[[k]])   # defaults: bar / degC
       else updateNumericInput(session, k, value = defaults[[k]])
@@ -936,6 +1363,13 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
     updateRadioButtons(session, "unc_method", selected = defaults$unc_method %||% "hessian")
     updateSelectInput(session, "glob_model", selected = defaults$glob_model %||% "zekovic")
     updateSelectInput(session, "pt_model", selected = defaults$pt_model %||% "zekovic")
+    updateRadioButtons(session, "part_kd_form", selected = defaults$part_kd_form %||% "stepwise")
+    updateTextInput(session, "part_fractions", value = defaults$part_fractions %||% "")
+    if (is.null(defaults$part_s0)) updateNumericInput(session, "part_s0", value = NA)
+    if (is.null(defaults$part_ys)) updateNumericInput(session, "part_ys", value = NA)
+    updateSelectInput(session, "reg_example", selected = defaults$reg_example %||% "vasquez")
+    rv$gc_key <- NULL
+    updateSelectInput(session, "reg_model", selected = defaults$reg_model %||% "auto")
     showNotification(tr("All inputs and results were reset."), type = "message")
   })
 
@@ -973,20 +1407,21 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
       cv <- rv$pt$curves[, c("x", "y")]; names(cv) <- c(x_label(rv$pt$x_type), tr("Yield"))
       out[[tr("Predicted extraction curve")]] <- .klib_sig(cv, 6)
     }
-    out
+    c(out, reg_tables())
+  }
+  # Titled CSV blocks (UTF-8 with BOM) for the module export and the regime-test export
+  write_csv_blocks <- function(file, tabs) {
+    con <- file(file, "wb"); on.exit(close(con), add = TRUE); writeBin(as.raw(c(0xEF, 0xBB, 0xBF)), con)
+    wblock <- function(title, df) { if (is.null(df) || !nrow(df)) return(invisible())
+      writeBin(charToRaw(enc2utf8(paste0('"', gsub('"', '""', title), '"\r\n'))), con)
+      tmp <- tempfile(fileext = ".csv"); on.exit(unlink(tmp), add = TRUE)
+      utils::write.csv(df, tmp, row.names = FALSE, na = "", fileEncoding = "UTF-8")
+      writeBin(readBin(tmp, "raw", n = file.info(tmp)$size), con); writeBin(charToRaw("\r\n"), con) }
+    for (nm in names(tabs)) wblock(nm, tabs[[nm]])
   }
   output$export_csv <- downloadHandler(
     filename = function() paste0(generate_filename_with_timestamp("supercrit_kin_lib_results"), ".csv"),
-    content = function(file) {
-      con <- file(file, "wb"); on.exit(close(con), add = TRUE); writeBin(as.raw(c(0xEF, 0xBB, 0xBF)), con)
-      wblock <- function(title, df) { if (is.null(df) || !nrow(df)) return(invisible())
-        writeBin(charToRaw(enc2utf8(paste0('"', gsub('"', '""', title), '"\r\n'))), con)
-        tmp <- tempfile(fileext = ".csv"); on.exit(unlink(tmp), add = TRUE)
-        utils::write.csv(df, tmp, row.names = FALSE, na = "", fileEncoding = "UTF-8")
-        writeBin(readBin(tmp, "raw", n = file.info(tmp)$size), con); writeBin(charToRaw("\r\n"), con) }
-      tabs <- export_tables()
-      for (nm in names(tabs)) wblock(nm, tabs[[nm]])
-    }, contentType = "text/csv")
+    content = function(file) write_csv_blocks(file, export_tables()), contentType = "text/csv")
   # The module's PDF report (Export > PDF and the combined project report)
   write_pdf_report <- function(file) {
     logo <- if (file.exists("www/altraflora-15-min.png")) "www/altraflora-15-min.png" else NULL
@@ -1037,6 +1472,17 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
         plots = list(list(plot = pt_plot(), title = NULL, height = 3.4))),
         list(title = tr("Predicted Parameters"), table = .klib_sig(pt_pred_df(), 4))))
     }
+    if (!is.null(rv$reg)) {
+      r <- rv$reg
+      secs <- c(secs, list(list(title = tr("Two-flow-rate regime test"),
+        kpis = list(list(label = tr("Verdict"), value = reg_verdict_label(r$verdict), color = "#00a65a"),
+                    list(label = "SSE(time)/SSE(S/F)", value = format(signif(r$sse_ratio, 3)), color = "#3c8dbc"),
+                    list(label = tr("Scale-up criterion"), value = reg_scaleup_label(r$scaleup), color = "#605ca8")),
+        paragraph = paste(c(reg_explanation(r), rv$reg_msgs), collapse = "\n"),
+        table = .klib_sig(reg_stats_df(), 4), table_title = tr("Superposition Statistics"), body_size = 8,
+        plots = list(list(plot = reg_plot_obj(), title = NULL, height = 3.2))),
+        list(title = tr("Initial Slopes"), table = .klib_sig(reg_init_df(), 4))))
+    }
     export <- list(title = tr("Extraction Kinetics Model Library - Report"),
                    intro = tr("Comparison, uncertainty and global fits of extraction-kinetics models."),
                    setup = setup_kv(), sections = secs)
@@ -1052,20 +1498,23 @@ kin_lib_server <- function(input, output, session, defaults, i18n, tablang) {
   if (exists("register_report"))
     register_report(session, id = "kin_lib", title = i18n$t("Model Library"),
                     fn = function(file) isolate(write_pdf_report(file)),
-                    available = function() isolate(!is.null(rv$cmp) || !is.null(rv$unc) || !is.null(rv$glob) || !is.null(rv$pt)))
+                    available = function() isolate(!is.null(rv$cmp) || !is.null(rv$unc) || !is.null(rv$glob) || !is.null(rv$pt) || !is.null(rv$reg)))
 
   # ---- Project file hook --------------------------------------------------------------------------------------------
   if (exists("register_project_hook")) {
     register_project_hook(session, "kin_lib",
       get = function() list(units = isolate(units_pref(session)), curve = isolate(rv$curve_cur), x_col = isolate(input$x_col %||% rv$x_def),
                             y_col = isolate(input$y_col %||% rv$y_def), gcurves = isolate(rv$gcurves),
-                            pt_runs = isolate(rv$pt_cur)),
+                            pt_runs = isolate(rv$pt_cur), reg_meta = isolate(rv$reg_meta)),
       set = function(x) {
         if (is.data.frame(x$curve) && ncol(x$curve) >= 2) set_curve(x$curve, x$x_col, x$y_col)
         if (is.list(x$gcurves)) {
           rv$gcurves <- x$gcurves
           updateSelectInput(session, "gc_sel", choices = names(x$gcurves),
                             selected = if (length(x$gcurves)) names(x$gcurves)[1] else character(0))
+        }
+        if (is.data.frame(x$reg_meta)) {   # regime-test flows / masses of the restored curves
+          rv$reg_meta <- x$reg_meta; d <- reg_sync(); rv$reg_meta <- d; rv$reg_src <- d
         }
         if (is.data.frame(x$pt_runs)) { rv$pt_src <- x$pt_runs; rv$pt_cur <- x$pt_runs }
       })

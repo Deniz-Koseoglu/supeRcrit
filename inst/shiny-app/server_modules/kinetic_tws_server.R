@@ -555,6 +555,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
 
   # Track whether F is a definite value or an initial estimate
   f_is_definite <- reactiveVal(FALSE)
+  tws_pending_y <- reactiveVal(NULL)
   
   observeEvent(input$toggle_f_mode, {
     f_is_definite(!f_is_definite())
@@ -808,7 +809,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
       ),
       if (is_on) {
         numericInput(ns("flowpar_pres"), label = NULL,
-                     value = kin_u_show(.tws_u, "flowpar_pres", "P", isolate(input$flowpar_pres), defaults$flowpar_pres), min = 0)
+                     value = kin_u_show(.tws_u, "flowpar_pres", "P", isolate(input$flowpar_pres), defaults$flowpar_pres %||% NA_real_), min = 0)
       } else {
         div(style = "background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 6px 12px; color: #888; height: 34px; line-height: 22px;",
           paste0(i18n_r()$t("Same as extraction"), " (", round(pres_val, 1), " ", u_lab("P"), ")"))
@@ -839,7 +840,7 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
       ),
       if (is_on) {
         numericInput(ns("flowpar_temp"), label = NULL,
-                     value = kin_u_show(.tws_u, "flowpar_temp", "T", isolate(input$flowpar_temp), defaults$flowpar_temp), min = 0)
+                     value = kin_u_show(.tws_u, "flowpar_temp", "T", isolate(input$flowpar_temp), defaults$flowpar_temp %||% NA_real_), min = 0)
       } else {
         div(style = "background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 6px 12px; color: #888; height: 34px; line-height: 22px;",
           paste0(i18n_r()$t("Same as extraction"), " (", round(temp_val, 1), " ", u_lab("T"), ")"))
@@ -976,8 +977,28 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
         edited_preview_data$data <- NULL
         example_data$data <- raw_data
       }
-      
+
+      # The example is swex$duba1: total polyphenols from grape skins, Duba (2015) PhD thesis Ch. 6 = Duba et al.
+      # (2015) Food Bioprod. Process. 94:29-38. Extraction at 10 MPa (thesis Sec. 6.1/6.5.2); 2 g of skins between
+      # glass beads in a completely filled 100 mL extractor (Sec. 6.2.2), so the bed volume is 100 mL. The porosity
+      # is not given in the source: leave it empty (0.4 assumed) -> residence time 0.4 x 100 mL / 2 mL/min = 20 min.
+      # The other parameters are set explicitly (not left to the defaults or earlier edits): 100 C, 2 g, 2 mL/min,
+      # C0 = 77 mg/g and F = 0.24 fixed (Duba 2015, Eq. 6.5: F = 6 dc/dp), response = the 100 C curve. The time
+      # origin follows a 20 min static period (thesis Sec. 6.2.2).
+      kin_u_update(session, .tws_u, "pres", "P", 100)
+      kin_u_update(session, .tws_u, "temp", "T", 100)
+      updateNumericInput(session, "m_in", value = 2)
+      updateNumericInput(session, "flow", value = 2)
+      updateNumericInput(session, "c0", value = 77)
+      updateNumericInput(session, "f", value = 0.24)
+      f_is_definite(TRUE)
+      tws_pending_y("Yield_100C")
+      updateNumericInput(session, "bed_vol", value = 100)
+      updateNumericInput(session, "bed_porosity", value = NA)
+
       showNotification(i18n$t("Example data loaded successfully!"), type = "message")
+      showNotification(i18n_r()$t("Example: grape skins, Duba et al. (2015): 10 MPa, 2 mL/min, 2 g of skins in a 100 mL extractor filled with glass beads. Pressure and bed volume were set; the bed porosity is not reported (0.4 assumed)."),
+                       type = "message", duration = 10)
     } else {
       showNotification(i18n$t("Example data file not found."), type = "error")
     }
@@ -1377,7 +1398,9 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     }
     all_cols <- colnames(data)
     current_selection <- isolate(input$oec_y_var)
-    
+    pend <- isolate(tws_pending_y())   # response column requested by Load Example
+    if (!is.null(pend) && pend %in% all_cols) { current_selection <- pend; tws_pending_y(NULL) }
+
     # Keep current selection if valid (including ""), otherwise default to second column
     selected <- if (!is.null(current_selection) && (current_selection == "" || current_selection %in% all_cols)) {
       current_selection
@@ -2060,6 +2083,71 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
       )
   })
 
+  # ---- Residence time of water in the bed (informational; not used by the fit) ----------------------------
+  # tau = porosity x bed volume x water density / mean water mass flow. The mean flow (kg/s), pressure and
+  # temperature come from the fitted ktsmod() result; the density is the user's Solvent Density if given (at
+  # extraction conditions), else IAPWS-95 at the extraction pressure and temperature.
+  output$bed_vol_ui <- renderUI({
+    cur <- isolate(input$bed_vol) %||% defaults$bed_vol %||% NA
+    numericInput(ns("bed_vol"),
+      tags$span(i18n_r()$t("Bed volume (mL)"),
+        input_help(i18n_r()$t("Optional: volume of the packed bed (the extraction cell volume if it is full). With the bed porosity it gives the residence time of water in the bed, which controls thermal degradation in flow-through SWE. Not used by the model fit."),
+                   title = i18n_r()$t("Bed volume (mL)"), buttonLabel = i18n_r()$t("OK"))),
+      value = cur, min = 0)
+  })
+  output$bed_porosity_ui <- renderUI({
+    cur <- isolate(input$bed_porosity) %||% defaults$bed_porosity %||% NA
+    numericInput(ns("bed_porosity"),
+      tags$span(i18n_r()$t("Bed porosity"),
+        input_help(i18n_r()$t("Optional inter-particle porosity of the bed (0-1) for the residence time. If empty, 0.4 is assumed."),
+                   title = i18n_r()$t("Bed porosity"), buttonLabel = i18n_r()$t("OK"))),
+      value = cur, min = 0, max = 1, step = 0.05)
+  })
+  outputOptions(output, "bed_vol_ui", suspendWhenHidden = FALSE)
+  outputOptions(output, "bed_porosity_ui", suspendWhenHidden = FALSE)
+
+  tws_residence <- reactive({
+    fit <- full_model_result()
+    if (is.null(fit) || is.null(fit$input)) return(NULL)
+    V <- suppressWarnings(as.numeric(input$bed_vol %||% NA)[1])
+    if (!isTRUE(V > 0)) return(list(ok = FALSE))
+    eps <- suppressWarnings(as.numeric(input$bed_porosity %||% NA)[1])
+    eps_assumed <- !isTRUE(eps > 0 && eps < 1)
+    if (eps_assumed) eps <- 0.4
+    inp <- fit$input
+    Q <- suppressWarnings(as.numeric(inp[["flow"]]))          # kg/s, mean water flow
+    pres <- as.numeric(inp[["pres"]]); temp <- as.numeric(inp[["temp"]])
+    ro <- suppressWarnings(as.numeric(input$ro_h2o %||% NA)[1])
+    ro_user <- isTRUE(ro > 0)
+    if (!ro_user) ro <- tryCatch(supeRcrit::h2o_dens(temp = temp, pres = pres), error = function(e) NA_real_)
+    if (!isTRUE(Q > 0) || !isTRUE(ro > 0)) return(list(ok = FALSE, reason = "rho"))
+    list(ok = TRUE, tau = eps * V * 1e-6 * ro / Q / 60, eps = eps, eps_assumed = eps_assumed, V = V, rho = ro,
+         ro_user = ro_user, pres = pres, temp = temp, Q_g_min = Q * 1000 * 60, Qv_mL_min = Q / ro * 1e6 * 60)
+  })
+  output$residence_ui <- renderUI({
+    req(kinetic_results$model_summary)
+    rt <- tws_residence()
+    t <- function(x) i18n_r()$t(x)
+    fmt <- function(x, d = 4) format(signif(x, d), trim = TRUE, drop0trailing = TRUE)
+    if (is.null(rt)) return(NULL)
+    if (!isTRUE(rt$ok)) {
+      return(div(class = "text-muted", style = "font-size: 12px; margin: 0 0 12px 0;", icon("info-circle"), " ",
+        if (identical(rt$reason, "rho")) t("The residence time needs the water density at the extraction conditions: enter the Solvent Density (Advanced Parameters).")
+        else t("Enter the bed volume (Process Parameters) to see the residence time of water in the bed.")))
+    }
+    div(class = "alert alert-info", style = "padding: 8px 12px;",
+      tags$strong(icon("clock"), " ", t("Water residence time in the bed"), ": ",
+                  HTML(paste0("&tau; = &epsilon;&middot;V&middot;&rho;/Q = ", fmt(rt$tau), " ")), t("min")),
+      tags$div(style = "font-size: 12px; margin-top: 4px;",
+        paste0("ε = ", fmt(rt$eps, 3), if (rt$eps_assumed) paste0(" (", t("assumed"), ")") else "",
+               "; V = ", fmt(rt$V), " mL; ρ = ", fmt(rt$rho), " kg/m³ ",
+               if (rt$ro_user) paste0("(", t("Solvent Density"), ")")
+               else paste0("(", .tws_disp(rt$pres, "P"), " ", .tws_unit("P"), ", ", .tws_disp(rt$temp, "T"), " ", .tws_unit("T"), ")"),
+               "; Q = ", fmt(rt$Q_g_min), " g/min (", fmt(rt$Qv_mL_min), " ", t("mL/min at extraction conditions"), ")")),
+      tags$div(style = "font-size: 12px; margin-top: 4px; color: #31708f;",
+        t("Solutes released in the bed stay at the extraction temperature for about this time before they leave the vessel: keep it short compared with their degradation half-life.")))
+  })
+
   # Render model statistics as value boxes
   output$stat_aard_vb <- renderValueBox({
     req(kinetic_results$model_summary)
@@ -2710,6 +2798,8 @@ kinetic_tws_server <- function(input, output, session, defaults, i18n, tablang) 
     updateNumericInput(session, "ro_h2o", value = NA)
     updateNumericInput(session, "tmax", value = NA)
     updateNumericInput(session, "qmax", value = NA)
+    updateNumericInput(session, "bed_vol", value = defaults$bed_vol %||% NA)
+    updateNumericInput(session, "bed_porosity", value = defaults$bed_porosity %||% NA)
 
     # Reset prediction inputs
     updateTextInput(session, "prediction_times", value = defaults$prediction_times)

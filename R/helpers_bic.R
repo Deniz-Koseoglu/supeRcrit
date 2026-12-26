@@ -8,6 +8,22 @@
 #' and/or \code{"com"} (Cost of Manufacturing).
 #'
 #' @return A \code{data.frame} with types, names, units, and descriptions of model parameters.
+#'
+#' @details
+#' Units of the BIC mass-transfer parameters follow Sovova (2005, Tables 3-5 and p. 48): the coefficients
+#' \eqn{k_f} and \eqn{k_s} are in m/s, the specific areas \eqn{a_0} and \eqn{a_s} in 1/m, and the products
+#' \eqn{k_fa_0}, \eqn{k_sa_s} and \eqn{k_sa_0} in 1/s. (The nomenclature on p. 36 of Sovova 2005, copied by
+#' Rizza 2014, lists \eqn{k_f} and \eqn{k_s} in 1/s, which is inconsistent with the paper's own tables.)
+#' \code{"ksas"} is \eqn{k_sa_s} of the simplified model (Sovova 2005, Eq. 57); \code{"ksa0"} is \eqn{k_sa_0} of the
+#' complete model (Sovova 1994, written as Sovova 2005, Eq. 58) and \code{"ksas_equiv"} = \eqn{k_sa_0(1-r)} is its
+#' equivalent \eqn{k_sa_s} (Sovova 2005, p. 47). The insoluble mass \eqn{N_m} in \code{\link{bicmod}} output is in kg.
+#'
+#' @references
+#' Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+#' \emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
+#'
+#' Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
+#'
 #' @export
 #'
 #' @examples
@@ -18,7 +34,43 @@ show_pars <- function(type) {
   if(length(type)!=1|!is.character(type)) stop("The 'type' of parameters to display must be a single character string!")
 nmvec <- c(bic = "BIC", ts = "twosite", com = "COM")
 if(!any(type %in% names(nmvec))) stop(paste0("The type of model to show parameters for is incorrect! Possible values are: ", paste0(names(nmvec), collapse = ", "),"!"))
-else return(desc_pars[[nmvec[type]]])
+else {
+  out <- desc_pars[[nmvec[type]]]
+  if (identical(type, "bic")) out <- .bic_desc_fix(out)
+  return(out)
+}
+}
+
+# Units/descriptions of the BIC parameter table (desc_pars$BIC in R/sysdata.rda), corrected after Sovova (2005,
+# Tables 3-5, p. 48; Eq. 57) and the complete-model parameter naming (ksa0, ksas_equiv). Idempotent: rows are set by
+# (type, parameter), missing rows are inserted after an anchor row, so a regenerated desc_pars is left unchanged.
+.bic_desc_fix <- function(d) {
+  cols <- c("type", "parameter", "units", "description")
+  if (!is.data.frame(d) || !all(cols %in% names(d))) return(d)
+  for (k in cols) if (is.factor(d[[k]])) d[[k]] <- as.character(d[[k]])
+  fix <- list(
+    list("input", "Nm", "kg", "Mass of insoluble material (kg)", NULL),
+    list("adjustable", "kf", "m/s", "Fluid phase mass transfer coefficient (m/s)", NULL),
+    list("adjustable", "kfa0", "1/s", "Product of kf and a0 (1/s)", NULL),
+    list("adjustable", "ks", "m/s", "Solid phase mass transfer coefficient (m/s)", NULL),
+    list("adjustable", "ksas", "1/s", "Product of ks and as (1/s; simplified model, Sovova 2005 Eq. 57)", NULL),
+    list("adjustable", "ksa0", "1/s", "Product of ks and a0 (1/s; complete model = Sovova 1994, Sovova 2005 Eq. 58)", "ksas"),
+    list("adjustable", "ksas_equiv", "1/s", "ksa0 x (1 - r): complete-model equivalent of ks*as (1/s)", "ksa0"))
+  for (f in fix) {
+    i <- which(d$type == f[[1]] & d$parameter == f[[2]])
+    if (length(i)) {
+      d$units[i] <- f[[3]]; d$description[i] <- f[[4]]
+    } else if (!is.null(f[[5]])) {
+      row <- d[1, , drop = FALSE]
+      row[1, ] <- NA
+      row$type <- f[[1]]; row$parameter <- f[[2]]; row$units <- f[[3]]; row$description <- f[[4]]
+      a <- which(d$type == f[[1]] & d$parameter == f[[5]])
+      pos <- if (length(a)) a[1] else nrow(d)
+      d <- rbind(d[seq_len(pos), , drop = FALSE], row, d[-seq_len(pos), , drop = FALSE])
+    }
+  }
+  rownames(d) <- NULL
+  d
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -487,14 +539,16 @@ etoh_dens <- function(temp, co2_frac = 0, co2_rho = 0) { #Density MUST BE IN kg/
 #' @return The single \code{numeric} result of the evaluated equation - specifically, the extraction yield \eqn{e} (g/g insoluble solid).
 #'
 #' @details
-#' The relevant equation describes the \strong{second period} of a \strong{simplified} BIC model (Rizza, 2014, \strong{Eq. 3.19}):
+#' The relevant equation describes the \strong{second period} of a \strong{simplified} BIC model (Sovova, 2005,
+#' \strong{Eq. 56}; Rizza, 2014, \strong{Eq. 3.19}):
 #' \deqn{e = x_u \times (1-C_1 \times exp(-C_2 \times q)) \text{ for } q > q_c}
 #' Here, \eqn{e} is extraction yield, \eqn{x_u} is the fraction of solute in untreated solid, \eqn{q_c} is the relative
 #' amount of solvent passed at the end of the Constant Extraction Period (CER; kg/kg of \strong{insoluble solid}),
-#' while \eqn{C_1} and \eqn{C_2} are constants.
+#' while \eqn{C_1} and \eqn{C_2} are constants. The equation holds only after the CER, so \code{\link{bic_sm}} fits it
+#' to the points after the CER (points \eqn{n} to \eqn{m}).
 #'
 #' Note that the CER period is considered completely linear such that \eqn{e = qy_s} where \eqn{y_s} is extract solubility
-#' (in g/g; slope of best-fit line).
+#' (in g/g; slope of best-fit line; Sovova, 2005, Eq. 55).
 #'
 #' @export
 #' @keywords internal
@@ -625,10 +679,12 @@ solv_sim <- function(x, xu, c1, c2, ys) {
 #'
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
-#' @param delta External mass transfer resistance (\eqn{\theta_e}; dimeonsionless).
-#' @param t1 Extraction time \eqn{t_1} at the end of the CER period (s).
+#' @param delta External mass transfer resistance (\eqn{\theta_e}; dimensionless).
+#' @param t1 Extraction time \eqn{t_1} at the end of the CER period (min in \code{\link{bicmod}}; any time unit
+#' consistent with \code{qspec}).
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g).
-#' @param qspec Specific solvent flow rate (\eqn{q' \text{ in } kg_{solvent}/kg_{solid}/s}).
+#' @param qspec Specific solvent flow rate (\eqn{q' \text{ in } kg_{solvent}/kg_{solid}/min};
+#' \code{\link{bic_ct}} uses \eqn{\dot{Q}/N \times 60} with \eqn{\dot{Q}} in kg/s; any rate per time unit of \code{t1}).
 #'
 #' @return The single \code{numeric} result of the evaluated equation - specifically, the extraction yield (g/g insoluble solid).
 #'
@@ -657,11 +713,13 @@ cer_ct_eq <- function(delta, t1, ys, qspec) {
 #'
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
-#' @param delta External mass transfer resistance \eqn{\theta_e} (dimeonsionless).
-#' @param t1 Extraction time at the end of the CER period \eqn{t_1} (s).
+#' @param delta External mass transfer resistance \eqn{\theta_e} (dimensionless).
+#' @param t1 Extraction time at the end of the CER period \eqn{t_1} (min in \code{\link{bicmod}}; any time unit
+#' consistent with \code{qspec}).
 #' @param y1 A \code{numeric} vector of \strong{observed} yields \eqn{e} (g/g insoluble solid) up to the end of the CER period.
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g).
-#' @param qspec Specific solvent flow rate (\eqn{q' \text{ in } kg_{solvent}/kg_{solid}/s}).
+#' @param qspec Specific solvent flow rate (\eqn{q' \text{ in } kg_{solvent}/kg_{solid}/min};
+#' \code{\link{bic_ct}} uses \eqn{\dot{Q}/N \times 60} with \eqn{\dot{Q}} in kg/s; any rate per time unit of \code{t1}).
 #'
 #' @return The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
 #'
@@ -683,18 +741,26 @@ cer_ct_err <- function(delta, t1, y1, ys, qspec) {
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
 #' @param G Initial fraction of solute in open (broken) cells \eqn{G}.
-#' @param ti Characteristic time of the solid phase mass transfer (\eqn{t_i}; s).
-#' @param t2 A \code{numeric} vector of extraction time (\eqn{t}; s).
+#' @param ti Characteristic time of the solid phase mass transfer (\eqn{t_i}; min in \code{\link{bicmod}}; any time
+#' unit, the same for \code{ti}, \code{t2} and \code{t1}).
+#' @param t2 A \code{numeric} vector of extraction time (\eqn{t}; min in \code{\link{bicmod}}; same unit as \code{ti}).
 #' @param cu Solute content in the untreated solid (\eqn{c_u}; kg/kg), i.e. maximum possible yield as a \strong{fraction}.
-#' @param t1 Extraction time at the end of the CER (\eqn{t_1}; s).
+#' @param t1 Extraction time at the end of the CER (\eqn{t_1}; min in \code{\link{bicmod}}; same unit as \code{ti}).
 #'
 #' @return The single \code{numeric} result of the evaluated equation - specifically, the extraction yield (\eqn{e'}; g/g insoluble solid).
 #'
 #' @details
-#' The Falling Extraction Rate (FER) period of the Characteristic Times BIC model is defined as (see also \strong{Eq. 3.33} in Rizza, 2014):
-#' \deqn{e' = c_u \times (1 - (1 - G) \times \exp{(-(-t - t_1)/t_i)}) \text { for } t > t_1}
+#' The Falling Extraction Rate (FER) period of the Characteristic Times BIC model is defined as (Sovova, 2012,
+#' \strong{Eq. 16}; see also \strong{Eq. 3.33} in Rizza, 2014):
+#' \deqn{e' = c_u \times (1 - (1 - G) \times \exp{(-(t - t_1)/t_i)}) \text { for } t > t_1}
+#'
+#' The end of the CER, \eqn{t_1}, is not a free parameter: in Sovova (2012, Eq. 16) it follows from \eqn{G} and
+#' \eqn{\theta_f} as \eqn{t_1 = Gc_u/(y_s[1 - \exp(-1/\theta_f)]q')}, where the CER line reaches \eqn{e' = Gc_u}.
+#' \code{\link{bic_ct}} uses this \eqn{t_1} both in the fit and in the predictions.
 #'
 #' @references
+#' Sovova, H. (2012), 'Steps of supercritical fluid extraction of natural products and their characteristic times', \emph{The Journal of Supercritical Fluids} \strong{66}, pp. 73-79, DOI: \url{https://doi.org/10.1016/j.supflu.2011.11.004}.
+#'
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
 #'
 #' Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
@@ -714,23 +780,45 @@ fer_ct_eq <- function(G, ti, t2, cu, t1) {
 #'
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
-#' @param zeta A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i} (s) and
+#' @param zeta A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i}
+#' (min in \code{\link{bicmod}}; any time unit consistent with \code{qspec}) and
 #' the initial fraction of solute in open (broken) cells \eqn{G}, \strong{in that order}.
-#' @param t2 Extraction time at the end of the second extraction period (\eqn{t}; s).
+#' @param t2 Extraction time at the end of the second extraction period (\eqn{t}; min in \code{\link{bicmod}}; any
+#' time unit consistent with \code{qspec}).
 #' @param y2 A \code{numeric} vector of \strong{observed} yields \eqn{e'} after the CER.
 #' @param cu Solute content in the untreated solid (\eqn{c_u}; kg/kg), i.e. maximum possible yield as a \strong{fraction}.
-#' @param t1 Extraction time at the end of the CER (\eqn{t_1}; s).
+#' @param t1 Extraction time at the end of the CER (\eqn{t_1}; min in \code{\link{bicmod}}; any time unit consistent
+#' with \code{qspec}). Used only when \code{ys}, \code{qspec} and \code{thetaf} are not all given.
+#' @param ys,qspec,thetaf \strong{Optional} extract solubility (\eqn{y_s}; g/g), specific solvent flow rate
+#' (\eqn{q'}; kg/kg/min in \code{\link{bicmod}}) and external mass transfer resistance (\eqn{\theta_f}). When all
+#' three are given, \eqn{t_1} is tied to \eqn{G} as in Sovova (2012, Eq. 16), \eqn{t_1 = Gc_u/(y_s[1 - \exp(-1/\theta_f)]q')}, and points with
+#' \eqn{t \le t_1} are predicted with the CER line (\code{\link{cer_ct_eq}}). Values of \eqn{G} outside (0, 1) or
+#' \eqn{t_i \le 0} then return a large error (\code{1e10}).
 #'
-#' @return The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+#' @return The Average Absolute Relative Deviation (AARD, %) of the model from \code{y2} as a single \code{numeric} value.
+#'
+#' @references
+#' Sovova, H. (2012), 'Steps of supercritical fluid extraction of natural products and their characteristic times', \emph{The Journal of Supercritical Fluids} \strong{66}, pp. 73-79, DOI: \url{https://doi.org/10.1016/j.supflu.2011.11.004}.
 #'
 #' @export
 #' @keywords internal
 #'
 #' @seealso \code{\link{fer_ct_eq}}, \code{\link{bicmod}}, \code{\link{show_pars}}
-fer_ct_err <- function(zeta, t2, y2, cu, t1) {
-  y <- fer_ct_eq(zeta[2], zeta[1], t2, cu, t1)
+fer_ct_err <- function(zeta, t2, y2, cu, t1, ys = NULL, qspec = NULL, thetaf = NULL) {
+  y <- .ct_pred(zeta[2], zeta[1], t2, cu, t1, ys, qspec, thetaf)
+  if (is.null(y)) return(1e10)
   err <- 100 * sum(abs((y - y2) / y2)) / length(y2)
-  return(err)
+  if (!is.finite(err)) 1e10 else err
+}
+
+# Characteristic-times model prediction at times t: with ys, qspec and thetaf given, t1 = G*cu/(ys*(1-exp(-1/thetaf))*qspec)
+# (Sovova 2012, Eq. 16) and t <= t1 lies on the CER line; otherwise the FER branch with the given t1 (old behaviour).
+# Returns NULL for G outside (0, 1) or ti <= 0 in the tied form.
+.ct_pred <- function(G, ti, t, cu, t1, ys = NULL, qspec = NULL, thetaf = NULL) {
+  if (is.null(ys) || is.null(qspec) || is.null(thetaf)) return(fer_ct_eq(G, ti, t, cu, t1))
+  if (!is.finite(G) || !is.finite(ti) || G <= 0 || G >= 1 || ti <= 0) return(NULL)
+  tp <- G * cu / (ys * qspec * (-expm1(-1 / thetaf)))
+  ifelse(t <= tp, cer_ct_eq(thetaf, t, ys, qspec), fer_ct_eq(G, ti, t, cu, tp))
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -741,13 +829,17 @@ fer_ct_err <- function(zeta, t2, y2, cu, t1) {
 #'
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
-#' @param zeta A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i} (s) and
+#' @param zeta A \code{numeric} vector of length 2 containing the characteristic time of solid phase mass transfer \eqn{t_i}
+#' (min in \code{\link{bicmod}}; any time unit consistent with \code{qspec}) and
 #' the initial fraction of solute in open (broken) cells (\eqn{G}), in that order.
-#' @param t2 Extraction time at the end of the second extraction period (\eqn{t}; s).
+#' @param t2 Extraction time at the end of the second extraction period (\eqn{t}; min in \code{\link{bicmod}}; any
+#' time unit consistent with \code{qspec}).
 #' @param y2 A \code{numeric} vector of \strong{observed} yields after the CER \eqn{e'}.
-#' @param t1 Extraction time at the end of the CER (\eqn{t_1}; s).
+#' @param t1 Extraction time at the end of the CER (\eqn{t_1}; min in \code{\link{bicmod}}; any time unit consistent
+#' with \code{qspec}).
+#' @param ys,qspec,thetaf \strong{Optional}; as in \code{\link{fer_ct_err}} (\eqn{t_1} tied to \eqn{G} and \eqn{c_u}).
 #'
-#' @return The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+#' @return The Average Absolute Relative Deviation (AARD, %) as a single \code{numeric} value.
 #'
 #' @references
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
@@ -760,10 +852,11 @@ fer_ct_err <- function(zeta, t2, y2, cu, t1) {
 #' @keywords internal
 #'
 #' @seealso \code{\link{fer_ct_eq}}, \code{\link{fer_ct_err}}, \code{\link{bicmod}}, \code{\link{show_pars}}
-fer_ct_err_cu <- function(zeta, t2, y2, t1) {
-  y <- fer_ct_eq(zeta[2], zeta[1], t2, zeta[3], t1)
+fer_ct_err_cu <- function(zeta, t2, y2, t1, ys = NULL, qspec = NULL, thetaf = NULL) {
+  y <- .ct_pred(zeta[2], zeta[1], t2, zeta[3], t1, ys, qspec, thetaf)
+  if (is.null(y)) return(1e10)
   err <- 100 * sum(abs((y - y2) / y2)) / length(y2)
-  return(err)
+  if (!is.finite(err)) 1e10 else err
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -773,27 +866,30 @@ fer_ct_err_cu <- function(zeta, t2, y2, t1) {
 #'
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
-#' @param iota Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).
+#' @param iota Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).
 #' @param q1 Relative amount of passed solvent at the end of the CER (\eqn{q \text{ in } kg_{solvent}/kg_{insoluble solid}}).
 #' @param a0 Specific surface area per unit volume of extraction bed (\eqn{a_0}; 1/m).
 #' @param gam Solvent to matrix ratio in the bed (\eqn{\gamma \text{ in } kg_{solvent}/kg_{insoluble solid}}).
 #' @param porosity Bed porosity (\eqn{\varepsilon}; dimensionless).
 #' @param qaver Average solvent flow rate (\eqn{\dot{Q}}; kg/s).
-#' @param Nm Mass of insoluble material (\eqn{N_m}; g).
+#' @param Nm Mass of insoluble material (\eqn{N_m}; \strong{kg}, consistent with \code{qaver} in kg/s).
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g).
 #'
 #' @return The single \code{numeric} result of the evaluated equation - specifically, the extraction yield \eqn{e} (g/g insoluble solid).
 #'
 #' @details
-#' The Constant Extraction Rate (CER) period of the complete Sovova (2005) model is calculated as follows (see also \strong{Eq. 3.27} in
-#' Rizza, 2014):
+#' The Constant Extraction Rate (CER) period of the complete model (the approximate solution of Sovova, 1994, written as
+#' Sovova, 2005, \strong{Eq. 58}) is calculated as follows (see also \strong{Eq. 3.27} in Rizza, 2014):
 #' \deqn{e = q \times y_s \times (1 - \exp{(-1/\theta_e)}) \text{ for } 0 \leq q \leq q_m}
 #'
 #' In the above equation, \eqn{q_m} is the relative amount of passed solvent at the end of the CER
 #' and the external mass transfer resistance \eqn{\theta_e} is defined as (see also \strong{Eq 3.23} in Rizza, 2014):
-#' \deqn{\theta_e = (\varepsilon \times \dot{Q})/\gamma \times k_f \times a_0 \times N_m}
+#' \deqn{\theta_e = (\varepsilon \times \dot{Q})/(\gamma \times k_f \times a_0 \times N_m)}
 #'
 #' @references
+#' Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+#' \emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
+#'
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
 #'
 #' Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
@@ -813,17 +909,17 @@ cer_cmp_eq <- function(iota, q1, a0, gam, porosity, qaver, Nm, ys) {
 #'
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
-#' @param iota Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).
+#' @param iota Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).
 #' @param q1 Relative amount of passed solvent at the end of the CER (\eqn{q \text{ in } kg_{solvent}/kg_{insoluble solid}}).
 #' @param y1 Yield (\eqn{e}; g/g insoluble solid) at the end of the CER.
 #' @param a0 Specific surface area per unit volume of extraction bed (\eqn{a_0}; 1/m).
 #' @param gam Solvent to matrix ratio in the bed (\eqn{\gamma \text{ in } kg_{solvent}/kg_{insoluble solid}}).
 #' @param porosity Bed porosity (\eqn{\varepsilon}; dimensionless).
 #' @param qaver Average solvent flow rate (\eqn{\dot{Q}}; kg/s).
-#' @param Nm Mass of insoluble material (\eqn{N_m}; g).
+#' @param Nm Mass of insoluble material (\eqn{N_m}; \strong{kg}).
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g).
 #'
-#' @return The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+#' @return The Average Absolute Relative Deviation (AARD, %) as a single \code{numeric} value.
 #'
 #' @references
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
@@ -849,7 +945,7 @@ cer_cmp_err <- function(iota, q1, y1, a0, gam, porosity, qaver, Nm, ys) {
 #'
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
-#' @param iota Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).
+#' @param iota Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).
 #' @param q1 Relative amount of passed solvent at the end of the CER (\eqn{q \text{ in } kg_{solvent}/kg_{insoluble solid}}).
 #' @param y1 Yield (\eqn{e}; g/g insoluble solid) at the end of the CER.
 #' @param a0 Specific surface area per unit volume of extraction bed (\eqn{a_0}; 1/m).
@@ -860,7 +956,7 @@ cer_cmp_err <- function(iota, q1, y1, a0, gam, porosity, qaver, Nm, ys) {
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g).
 #' @param xup Weight fraction (concentration) in the untreated solid \eqn{x_u}.
 #'
-#' @return The RMSE as a single \code{numeric} value \eqn{RMSE = \sum{\sqrt{(x_{model}-x_{observed})^2}/m}}.
+#' @return The Average Absolute Relative Deviation (AARD, %) as a single \code{numeric} value.
 #'
 #' @references
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
@@ -891,17 +987,19 @@ cer_cmp_cu <- function(iota, q1, y1, a0, gam, porosity, qaver, Ng, ys, xup) {
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
 #' @param r Grinding efficiency (\eqn{r}; fraction of broken cells).
-#' @param ksas The product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s)
-#' and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.
+#' @param ksas The solid-phase mass transfer parameter of the complete model, \eqn{k_sa_0} (1/s): the product of the
+#' solid phase mass transfer coefficient \eqn{k_s} (m/s) and the specific surface area \eqn{a_0} (1/m), as in
+#' Sovova (1994). The argument name is kept for backward compatibility; the value is \strong{not} \eqn{k_sa_s} of the
+#' simplified model (\eqn{k_sa_s \approx k_sa_0(1-r)}, Sovova 2005, p. 47). \code{\link{bic_cmp}} reports it as \code{"ksa0"}.
 #' @param x1,x2,x3 Relative amounts of expended solvent spanning the CER, FER, and DC, respectively (\eqn{q_m}, \eqn{q_n}, \eqn{q},
 #' respectively; kg/kg insoluble solid). The first two parameters are optional (\code{NA} by default).
-#' @param kf Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).
+#' @param kf Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).
 #' @param xu Weight fraction (concentration) in the untreated solid \eqn{x_u}.
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g).
 #' @param porosity Bed porosity (\eqn{\varepsilon}; dimensionless).
 #' @param qaver Average solvent flow rate (\eqn{\dot{Q}}; kg/s).
 #' @param gam Solvent to matrix ratio in the bed (\eqn{\gamma \text{ in } kg_{solvent}/kg_{insoluble solid}}).
-#' @param Nm Mass of insoluble material (\eqn{N_m}; g).
+#' @param Nm Mass of insoluble material (\eqn{N_m}; \strong{kg}, consistent with \code{qaver} in kg/s).
 #' @param a0 Specific surface area per unit volume of extraction bed (\eqn{a_0}; 1/m).
 #' @param out One of \code{"final"} (default) or \code{"all"}. Determines which results are reported in the output (see \strong{Value}).
 #'
@@ -914,27 +1012,38 @@ cer_cmp_cu <- function(iota, q1, y1, a0, gam, porosity, qaver, Ng, ys, xup) {
 #' }
 #'
 #' @details
-#' The Falling Extraction Rate (FER) and subsequent Diffusion-Controlled (DC) periods are defined by the following equations
-#' (see also \strong{Eqs. 3.28} and \strong{3.29} in Rizza, 2014):
+#' The complete model of \code{\link{bicmod}} is the approximate analytical solution of the Sovova (1994)
+#' broken-and-intact cells model, in the notation of Sovova (2005, \strong{Eqs. 58-59}; the same equations are
+#' \strong{Eqs. 3.27-3.29} in Rizza, 2014). It is a plug-flow model for solubility-limited (free) solute, in which the
+#' solid-phase flux is related to the whole particle volume through \eqn{k_sa_0}. It is \strong{not} the numerical
+#' "complete model" (n mixers, extraction Types A-D) of Sovova (2005). The three periods are
+#' \deqn{e \text{ (CER)} = q y_s [1 - \exp(-1/\theta_e)] \text{ for } 0 \leq q < q_m}
 #' \deqn{e \text{ (FER)} = q \times y_s - r \times x_u \times \theta_e \times \exp{(\beta/\theta_e \times \ln{\{1 + 1/r \times (\exp{[\frac{q - q_m}{\gamma \times \theta_i}]}-1)\}}-1/\theta_e)} \text{ for } q_m \leq q< q_n}
-#' \deqn{e \text{ (DC)} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(\frac{q - q_m}{\gamma \times \theta_i})}\}}] \text{ for } q \geq q_n}
+#' \deqn{e \text{ (DC)} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(-\frac{q - q_m}{\gamma \times \theta_i})}\}}] \text{ for } q \geq q_n}
 #'
 #' Herein, the coefficient \eqn{\beta} is used to simplify equation expression and is defined as
-#' (see also \strong{Eq. 3.26} in Rizza, 2014):
+#' (Sovova, 2005, Eq. 59; see also \strong{Eq. 3.26} in Rizza, 2014):
 #' \deqn{\beta = (\gamma \times \theta_i \times y_s)/x_u}
 #'
 #' The internal and external mass transfer resistances (\eqn{\theta_i} and \eqn{\theta_e}, respectively) are defined as
-#' (see also \strong{Eqs. 3.22} and \strong{3.23} in Rizza, 2014):
-#' \deqn{\theta_i = ((1-\varepsilon) \times \dot{Q})/(\gamma \times k_sa_s \times N_m)}
-#' \deqn{\theta_e = (\varepsilon \times \dot{Q})/\gamma \times k_f \times a_0 \times N_m}
+#' (Sovova, 2005, Eq. 54 with \eqn{k_sa_0} in place of \eqn{k_sa_s}; see also \strong{Eqs. 3.22} and \strong{3.23} in Rizza, 2014):
+#' \deqn{\theta_i = ((1-\varepsilon) \times \dot{Q})/(\gamma \times k_sa_0 \times N_m)}
+#' \deqn{\theta_e = (\varepsilon \times \dot{Q})/(\gamma \times k_f \times a_0 \times N_m)}
 #'
 #' Finally, the relative amounts of solvent expended at the end of the CER and FER (\eqn{q_m} and \eqn{q_n}, respectively) is calculated via
-#' (see also \strong{Eqs. 3.24} and \strong{3.25} in Rizza, 2014):
+#' (Sovova, 2005, Eq. 59; see also \strong{Eqs. 3.24} and \strong{3.25} in Rizza, 2014):
 #' \deqn{q_m = (r \times x_u \times \theta_e)/y_s}
 #' \deqn{q_n = q_m + \gamma \times \theta_i \times \ln{[1 - r + r \times \exp{(1/\beta)}]}}
 #'
+#' The expressions are evaluated in algebraically equivalent, overflow-free forms (e.g.
+#' \eqn{\ln[1 - r + r e^{1/\beta}] = 1/\beta + \ln[r + (1-r)e^{-1/\beta}]}), so that small \eqn{\beta}
+#' (large \eqn{1/\beta}) no longer returns \code{NaN}. The curve is continuous at \eqn{q_m} and \eqn{q_n}.
+#'
 #' @references
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
+#'
+#' Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+#' \emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
 #'
 #' Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
 #'
@@ -943,22 +1052,112 @@ cer_cmp_cu <- function(iota, q1, y1, a0, gam, porosity, qaver, Ng, ys, xup) {
 #' @export
 #' @keywords internal
 #'
-#' @seealso \code{\link{bicmod}}, \code{\link{show_pars}}
+#' @seealso \code{\link{bicmod}}, \code{\link{bic_cmp}}, \code{\link{show_pars}}
 fer_cmp_eq <- function(r, ksas, x3, kf, xu, ys, porosity, qaver, gam, Nm, a0, out = "final", x1 = NA, x2 = NA) { #"final" "all"
   if(!any(c("final","all") %in% out)) stop("Argument 'out' must be one of: 'final' or 'all'!")
 
-  thetae <- porosity * qaver / (gam * kf * a0 * Nm)
-  qm <- r * xu * thetae / ys
-  thetai <- (1 - porosity) * qaver / (gam * ksas * Nm)
-  betam <- gam * thetai * ys / xu
-  qn <- qm + gam * thetai * log(1 - r + r * exp(1 / betam))
+  p <- .bic_cmp_pars(r, ksas, kf, xu, ys, porosity, qaver, gam, Nm, a0)
+  thetae <- p$thetae; thetai <- p$thetai; qm <- p$qm; betam <- p$beta; qn <- p$qn
 
-  y1 <- if(!any(is.na(x1))) x1 * ys * (1 - exp(-1 / thetae)) else NA
-  y2 <- if(!any(is.na(x2))) ys * x2 - r * xu * thetae * exp((betam / thetae) * log(1 + (1 / r) * (exp((x2 - qm) / (gam * thetai)) - 1)) - 1 / thetae) else NA
-  y3 <- xu * (1 - betam * log(1 + (1 - r) * (exp(1 / betam) - 1) * exp(-(x3 - qm) / (gam * thetai))))
-  res <- if(out=="all") list(pars = c(thetae = thetae, thetai = thetai, qm = qm, betam = betam, qn = qn),
+  y1 <- if(!any(is.na(x1))) -x1 * ys * expm1(-1 / thetae) else NA
+  y2 <- if(!any(is.na(x2))) .bic_fer(x2, r, xu, ys, thetae, thetai, qm, betam, gam) else NA
+  y3 <- .bic_dc((x3 - qm) / (gam * thetai), r, betam, xu)
+  res <- if(out=="all") list(pars = c(thetae = unname(thetae), thetai = unname(thetai), qm = unname(qm), betam = unname(betam), qn = unname(qn)),
                              y1 = y1, y2 = y2, y3 = y3) else y3
   return(res)
+}
+
+# ---- Numerically stable building blocks of Sovova (2005) Eq. 58-59 (complete model; internal) ----
+# Derived quantities: theta_e, theta_i (Eq. 54 with ks*a0), q_m, beta, q_n (Eq. 59). q_n uses
+# ln(1 - r + r e^(1/beta)) = 1/beta + ln(r + (1 - r) e^(-1/beta)), which does not overflow for small beta.
+.bic_cmp_pars <- function(r, ksa0, kf, xu, ys, porosity, qaver, gam, Nm, a0) {
+  thetae <- porosity * qaver / (gam * kf * a0 * Nm)
+  qm <- r * xu * thetae / ys
+  thetai <- (1 - porosity) * qaver / (gam * ksa0 * Nm)
+  beta <- gam * thetai * ys / xu
+  qn <- qm + gam * thetai * (1 / beta + log(r + (1 - r) * exp(-1 / beta)))
+  list(thetae = thetae, thetai = thetai, qm = qm, beta = beta, qn = qn)
+}
+# log(1 + exp(u)) without overflow
+.log1pexp <- function(u) {
+  out <- u
+  lo <- !is.na(u) & u <= 30
+  hi <- !is.na(u) & u > 30
+  out[lo] <- log1p(exp(u[lo]))
+  out[hi] <- u[hi] + log1p(exp(-u[hi]))
+  out
+}
+# L(z) = ln[1 + (e^z - 1)/r]; for z >= 0 as z + log1p((r - 1) e^-z) - ln r (no overflow of e^z)
+.bic_L <- function(z, r) {
+  if (!length(z)) return(numeric(0))
+  n <- max(length(z), length(r)); z <- rep_len(z, n); r <- rep_len(r, n)
+  out <- rep(NA_real_, n)
+  pos <- !is.na(z) & !is.na(r) & z >= 0
+  neg <- !is.na(z) & !is.na(r) & z < 0
+  out[pos] <- z[pos] + log1p((r[pos] - 1) * exp(-z[pos])) - log(r[pos])
+  out[neg] <- log1p(expm1(z[neg]) / r[neg])
+  out
+}
+# FER branch of Eq. 58: e = ys q - r xu theta_e exp[(beta L - 1)/theta_e], z = (q - q_m)/(gamma theta_i)
+.bic_fer <- function(q, r, xu, ys, thetae, thetai, qm, beta, gam) {
+  if (!length(q)) return(numeric(0))
+  z <- (q - qm) / (gam * thetai)
+  ys * q - r * xu * thetae * exp((beta * .bic_L(z, r) - 1) / thetae)
+}
+# DC branch of Eq. 58: e = xu {1 - beta ln[1 + (1 - r)(e^(1/beta) - 1) e^-z]}, evaluated as
+# xu [1 - beta log1pexp(lnX)], lnX = ln(1 - r) + 1/beta + ln(1 - e^(-1/beta)) - z (r <= 1). r > 1 (unphysical) keeps
+# the direct expression.
+.bic_dc <- function(z, r, beta, xu) {
+  if (!length(z)) return(numeric(0))
+  n <- max(length(z), length(r), length(beta), length(xu))
+  z <- rep_len(z, n); r <- rep_len(r, n); beta <- rep_len(beta, n); xu <- rep_len(xu, n)
+  out <- rep(NA_real_, n)
+  ok <- !is.na(r) & r <= 1
+  if (any(ok)) {
+    a <- 1 / beta[ok]
+    lnX <- log1p(-r[ok]) + a + log(-expm1(-a)) - z[ok]
+    out[ok] <- xu[ok] * (1 - beta[ok] * .log1pexp(lnX))
+  }
+  nok <- !is.na(r) & r > 1
+  if (any(nok)) out[nok] <- xu[nok] * (1 - beta[nok] * log(1 + (1 - r[nok]) * (exp(1 / beta[nok]) - 1) * exp(-z[nok])))
+  out
+}
+
+# Bounded least-squares refinement (stats::nls, "port") of a robust nlrob() estimate on the same data and bounds.
+# Returns the coefficients, or NULL when nls fails. Used by bic_sm() and bic_cmp() as an extra candidate.
+.bic_ls_refine <- function(formula, data, start, lower, upper) {
+  pn <- names(start)
+  lo <- lower[pn]; up <- upper[pn]
+  if (length(pn) == 0 || any(is.na(lo)) || any(is.na(up))) return(NULL)
+  start <- pmin(pmax(start, lo), up)
+  f <- try(suppressWarnings(stats::nls(formula, data = data, start = as.list(start), algorithm = "port",
+                                      lower = lo, upper = up,
+                                      control = stats::nls.control(maxiter = 200, warnOnly = TRUE))), silent = TRUE)
+  if (inherits(f, "try-error")) return(NULL)
+  cf <- stats::coef(f)
+  if (!all(is.finite(cf))) return(NULL)
+  cf
+}
+
+# Complete model (Sovova 2005 Eq. 58-59 = approximate Sovova 1994 model), all three periods, evaluated piecewise at q
+# (any order). Used as the fitting objective, for the reported predictions and by predict_bic(), so that the fitted,
+# reported and scored curves are the same function. All arguments are recycled to length(q). Internal (not exported).
+cmp3_eq <- function(r, ksa0, q, kf, xu, ys, porosity, qaver, gam, Nm, a0) {
+  n <- length(q)
+  if (!n) return(numeric(0))
+  rl <- function(v) rep_len(as.numeric(v), n)
+  q <- as.numeric(q)
+  r <- rl(r); ksa0 <- rl(ksa0); kf <- rl(kf); xu <- rl(xu); ys <- rl(ys); porosity <- rl(porosity)
+  qaver <- rl(qaver); gam <- rl(gam); Nm <- rl(Nm); a0 <- rl(a0)
+  p <- .bic_cmp_pars(r, ksa0, kf, xu, ys, porosity, qaver, gam, Nm, a0)
+  out <- rep(NA_real_, n)
+  i1 <- which(q < p$qm)
+  i2 <- which(q >= p$qm & q < p$qn)
+  i3 <- which(q >= p$qn)
+  out[i1] <- -q[i1] * ys[i1] * expm1(-1 / p$thetae[i1])
+  out[i2] <- .bic_fer(q[i2], r[i2], xu[i2], ys[i2], p$thetae[i2], p$thetai[i2], p$qm[i2], p$beta[i2], gam[i2])
+  out[i3] <- .bic_dc((q[i3] - p$qm[i3]) / (gam[i3] * p$thetai[i3]), r[i3], p$beta[i3], xu[i3])
+  out
 }
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -969,11 +1168,11 @@ fer_cmp_eq <- function(r, ksas, x3, kf, xu, ys, porosity, qaver, gam, Nm, a0, ou
 #' @description Part of the \code{\link{bicmod}} workflow. \strong{This function manual is hidden from the Index.}
 #'
 #' @param r Grinding efficiency \eqn{r} (fraction of broken cells).
-#' @param ksas The product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s).
-#' and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.
+#' @param ksas The complete-model solid-phase parameter \eqn{k_sa_0} (1/s; Sovova 1994), as in \code{\link{fer_cmp_eq}}
+#' (argument name kept for backward compatibility).
 #' @param xu Weight fraction (concentration) in the untreated solid \eqn{x_u}.
 #' @param x Relative amount of expended solvent spanning the DC (\eqn{q}; kg/kg insoluble solid).
-#' @param kf Fluid phase mass transfer coefficient (\eqn{k_f}; 1/s).
+#' @param kf Fluid phase mass transfer coefficient (\eqn{k_f}; m/s).
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g).
 #' @param porosity Bed porosity (\eqn{\varepsilon}; dimensionless).
 #' @param qaver Average solvent flow rate (\eqn{\dot{Q}}; kg/s).
@@ -1029,9 +1228,11 @@ fer_cmp_cu <- function(r, ksas, xu, x, kf, ys, porosity, qaver, gam, a0, Ng) {
 #' The equation used to calculate the relative amount of expended solvent \eqn{q_{cmp}} considering only the Constant Extraction Rate (CER) and
 #' Diffusion-Controlled (DC) periods of the overall extraction curve is (Rizza, 2014):
 #'
-#' \deqn{q_{cmp} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(\frac{q - q_m}{\gamma \times \theta_i})}\}}] - q \times y_s \times (1 - \exp{(-1/\theta_e)})}
+#' \deqn{q_{cmp} = x_u \times [1 - \beta \times \ln{\{1 + (1 - r) \times [\exp{(1/\beta)}-1] \times \exp{(-\frac{q - q_m}{\gamma \times \theta_i})}\}}] - q \times y_s \times (1 - \exp{(-1/\theta_e)})}
 #'
-#' This is a combination of \strong{Eqs. 3.27} and \strong{3.29} as presented by Rizza (2014).
+#' This is a combination of \strong{Eqs. 3.27} and \strong{3.29} as presented by Rizza (2014) (the CER and DC branches
+#' of Sovova 2005, Eq. 58); the 2-region variant is not part of Sovova (1994, 2005). The DC term is evaluated in the
+#' overflow-free form used by \code{\link{fer_cmp_eq}}.
 #'
 #' @references
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
@@ -1045,7 +1246,7 @@ fer_cmp_cu <- function(r, ksas, xu, x, kf, ys, porosity, qaver, gam, a0, Ng) {
 #'
 #' @seealso \code{\link{bicmod}}, \code{\link{show_pars}}
 solv_cmp <- function(x, ys, thetae, xu, betam, r, qm, gam, thetai) {
-  qcmp <- xu * (1 - betam * log(1 + (1 - r) * (exp(1 / betam) - 1) * exp(-(x - qm) / (gam * thetai)))) - x * ys * (1 - exp(-1 / thetae))
+  qcmp <- .bic_dc((x - qm) / (gam * thetai), r, betam, xu) + x * ys * expm1(-1 / thetae)
   return(qcmp)
 }
 
@@ -1063,7 +1264,8 @@ solv_cmp <- function(x, ys, thetae, xu, betam, r, qm, gam, thetai) {
 #' @param xu Weight fraction (concentration) in the untreated solid \eqn{x_u}. Defaults to \code{NA}.
 #' Must be provided only when \code{est_cu} is \code{FALSE}.
 #' @param qaver Average solvent flow rate (\eqn{\dot{Q}}; kg/s).
-#' @param Nm Mass of insoluble material (\eqn{N_m}; g). Must be provided only when \code{est_cu} is \code{FALSE}.
+#' @param Nm Mass of insoluble material (\eqn{N_m}; \strong{kg}, consistent with \code{qaver} in kg/s).
+#' Must be provided only when \code{est_cu} is \code{FALSE}.
 #' @param porosity Bed porosity (\eqn{\varepsilon}; dimensionless).
 #' @param ys Extract solubility in CO2 (\eqn{y_s}; g/g). May be estimated using \code{\link{oec_bp}}. Defaults to \code{NA}.
 #' Must be provided only when \code{est_cu} is \code{FALSE}.
@@ -1075,16 +1277,18 @@ solv_cmp <- function(x, ys, thetae, xu, betam, r, qm, gam, thetai) {
 #' @param maxq Maximum x-axis value (solvent expended, kg/kg insoluble solid) to use for model predictions.
 #' Defaults to 120% of the maximum \code{q} value.
 #' @param r0  Initial estimate of the grinding efficiency \eqn{r} (fraction of broken cells).
-#' @param ksas0 Initial estimate(s) of the product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s)
-#' and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.
+#' @param ksas0 Initial estimate(s) of the product of the solid phase mass transfer coefficient \eqn{k_s} (m/s)
+#' and the specific area between intact and broken cells \eqn{a_s} (1/m), in 1/s.
 #' Can be a single value or a \code{numeric} vector for multi-start optimization (max 6 values recommended).
+#' In the simplified model each value only widens the search range of \eqn{C_2}.
 #' @param qc0 Initial estimate of solvent expended at the end of the CER (\eqn{q_m}; kg/kg CO2).
 #' @param modpts A single \code{numeric} value specifying how many points should be modelled throughout the OEC curve range (\code{100} by default).
 #' @param nlsm A \code{character} vector of non-linear optimization methods to use for convergence of the model.
 #' One or more of: \code{"MM"}, \code{"tau"}, \code{"CM"}, and/or \code{"mtl"} (\strong{see \code{\link[robustbase]{nlrob}} for details}).
 #' @param aggreg A string specifying how the "best" results of non-linear optimization (\code{nlsm}) should be chosen.
 #' One of \code{"aard"} (default; value with minimum Average Absolute Relative Deviation is chosen) or \code{"mean"}
-#' (the arithmetic mean of all results is taken).
+#' (the arithmetic mean of the results that fit, i.e. of those whose AARD is at most max(2 x AARD_min, AARD_min + 1 %);
+#' degenerate candidates returned by the robust estimators are excluded).
 #' @param const_flow A \code{logical} specifying whether the flow rate is constant throughout the extraction.
 #' If set to \code{TRUE}, the solvent-material ratio (S/M) is \strong{not} converted to extraction time (min).
 #'
@@ -1099,14 +1303,24 @@ solv_cmp <- function(x, ys, thetae, xu, betam, r, qm, gam, thetai) {
 #' \item \strong{$mod_pars}: The model parameters including the constants \eqn{C_1} and \eqn{C_2} (\code{"c1"} and \code{"c2"}),
 #' the relative amount of expended solvent (kg/kg insoluble solid) at the end of the CER (\eqn{q_m}; \code{"qm"}),
 #' the grinding efficiency (\eqn{r}; \code{"r"}), the product of the solid phase mass transfer coefficient \eqn{k_s}
-#' and the specific area between intact and broken cells \eqn{a_s} (\eqn{k_sa_s}; \code{"ksas"}), and the initial
+#' and the specific area between intact and broken cells \eqn{a_s} (\eqn{k_sa_s}; \code{"ksas"}; 1/s), and the initial
 #' fraction of solute in broken cells (\eqn{G}; \code{"G"}).
 #' See \code{\link{show_pars}} for detailed description of these parameters.
 #' \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 #' \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
-#' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
+#' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}), over the points after the CER (\eqn{n} to \eqn{m}).
 #' }
 #' @export
+#'
+#' @details
+#' The simplified model follows Sovova (2005, \strong{Eqs. 55-57}): a straight line of slope \eqn{y_s} through the
+#' origin (Eq. 55) and \eqn{e = x_u[1 - C_1\exp(-C_2q)]} for \eqn{q > q_c} (Eq. 56). As in Sovova (2005, p. 47), Eq. 56 is
+#' fitted only to the second part of the curve, i.e. to points \eqn{n} to \eqn{m} (at least 3 points are required);
+#' \eqn{q_c} (\code{"qm"}) is the crossing point of the two parts, \eqn{r = 1 - C_1\exp(-C_2q_c/2)} and
+#' \eqn{k_sa_s = (1-r)(1-\varepsilon)\dot{Q}C_2/N_m} (Eq. 57). The modelled yields in \code{$ordt} use Eq. 55 for
+#' \eqn{q \le q_c} and Eq. 56 above it. (Rizza's 2014 MATLAB listing fitted Eq. 56 to all points, CER included,
+#' contrary to her Eq. 3.19; this biased \eqn{C_1}, \eqn{C_2} and hence \eqn{r} and \eqn{k_sa_s}.)
+#' With \code{est_cu = TRUE}, Eq. 56 with \eqn{c_u} as a third parameter is likewise fitted to points \eqn{n} to \eqn{m}.
 #'
 #' @references
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
@@ -1137,13 +1351,34 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
   #as = specific area between the regions of broken and intact cells)
 
   #nlrob() approach - supports multi-start when ksas0 is a vector
+  #Eq. 56 of Sovova (2005) holds for q > q_c only and is fitted to the second part of the curve (points n..m; Sovova
+  #2005, p. 47: "a straight line of slope ys to the first part ... and a curve described by Eq. (56) to the second
+  #part"). Fitting it to all points (as Rizza's MATLAB listing did) biases C1/C2 and hence r, ksas, qm and G.
+  fer_idx <- seq.int(n, m)
+  npar <- if(est_cu) 3 else 2
+  if(n < 1 || n > m || length(fer_idx) <= npar) {
+    stop("The simplified BIC model fits Eq. 56 of Sovova (2005) to the points after the CER (points n to m) and needs at least ",
+         npar + 1, " of them; reduce 'n' (now ", n, ") or add data points (now ", m, ").")
+  }
   set.seed(42)
-  sd_formula <- if(est_cu) as.formula("yield ~ fer_sim_cu(c1, c2, c3, q, Ng)") else as.formula("yield ~ fer_sim_eq(c1, c2, q, xu)")
-  optdata <- data.frame(yield = yield, q = q, if(est_cu) rep(Ng, length(yield)) else rep(xu, length(yield)))
+  #The closures are inlined into the formula: robustbase::nlrob() evaluates the right-hand side with the search path as
+  #enclosure (not the formula's environment), so by name they would only be found if supeRcrit is attached.
+  sd_formula <- if(est_cu) eval(bquote(yield ~ .(fer_sim_cu)(c1, c2, c3, q, Ng))) else
+    eval(bquote(yield ~ .(fer_sim_eq)(c1, c2, q, xu)))
+  optdata <- data.frame(yield = yield[fer_idx], q = q[fer_idx], if(est_cu) rep(Ng, length(fer_idx)) else rep(xu, length(fer_idx)))
   colnames(optdata)[3] <- if(est_cu) "Ng" else "xu"
 
   all_aards <- c()
   all_coefs <- list()
+  add_cand <- function(cfs) {
+    e_opt <- if(!est_cu) fer_sim_eq(cfs[["c1"]], cfs[["c2"]], q[fer_idx], xu) else
+      fer_sim_cu(cfs[["c1"]], cfs[["c2"]], cfs[["c3"]], q[fer_idx], Ng)
+    aard_val <- suppressWarnings(moderr(pred = e_opt, act = yield[fer_idx])[["aard"]])
+    if(is.finite(aard_val)) {
+      all_aards <<- c(all_aards, aard_val)
+      all_coefs[[length(all_coefs) + 1]] <<- cfs
+    }
+  }
 
   #C2 (in e = xu(1 - C1 exp(-C2 q))) is a rate per unit of q, so its plausible range is set by the data's q range
   #(C2*max(q) between 1e-3 and 1e3), not only by the ksas start value: the old ksas0/20..ksas0*20 window could
@@ -1159,24 +1394,28 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
                                       upper = optlims[["upper"]], method = nlsm[i]), silent = TRUE)
       if(!inherits(optres, "try-error")) {
         cfs <- coef(optres)
-        if(!est_cu) {
-          e_opt <- xu * (1 - cfs[1] * exp(-cfs[2] * q[n:m]))
-          aard_val <- moderr(pred = e_opt, act = yield[n:m])[["aard"]]
-        } else {
-          aard_val <- 0
-        }
-        all_aards <- c(all_aards, aard_val)
-        all_coefs[[length(all_coefs) + 1]] <- cfs
+        add_cand(cfs)
+        #Least-squares refinement from the robust estimate (Rizza 2014 used least squares, MATLAB nlinfit): with only
+        #the post-CER points the robust estimators can settle far from the optimum; the candidate with the lowest
+        #AARD is kept (aggreg = "aard"), so this never worsens the fit.
+        lsres <- .bic_ls_refine(sd_formula, optdata, cfs, optlims[["lower"]], optlims[["upper"]])
+        if(!is.null(lsres)) add_cand(lsres)
       }
     }
   }
 
   # Check if all optimizations failed
-  if(length(all_aards) == 0 && !est_cu) {
+  if(length(all_aards) == 0) {
     warning("All optimization methods failed in the simplified model. Check input data and parameters.")
     return(NULL)
   }
 
+  #aggreg = "mean": average only the candidates that fit (the robust estimators on the few post-CER points can return
+  #degenerate solutions that would dominate the mean)
+  if(aggreg == "mean") {
+    keep <- all_aards <= max(2 * min(all_aards), min(all_aards) + 1)
+    all_coefs <- all_coefs[keep]; all_aards <- all_aards[keep]
+  }
   if(aggreg == "aard" && length(all_aards) > 0) {
     best_idx <- which.min(all_aards)
     c1 <- all_coefs[[best_idx]][["c1"]]
@@ -1188,7 +1427,7 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
 
   if(est_cu) {
     best_idx <- which.min(all_aards)
-    c3 <- all_coefs[[best_idx]][["c3"]]
+    c3 <- if(aggreg == "aard") all_coefs[[best_idx]][["c3"]] else mean(sapply(all_coefs, function(x) x[["c3"]]), na.rm = TRUE)
     cu_est <- c3 / (1 + c3)
     return(list(cu = cu_est, mod_coefs = c(c1 = c1, c2 = c2, c3 = c3)))
   }
@@ -1212,22 +1451,20 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
   ydt_cer <- xdt_cer * ys # [g/g] calculated yield of the CER
   ydt_fer <- fer_sim_eq(c1, c2, xdt_fer, xu) # [g/g] calculated yield of the FER
 
-  #Calculation of model predictions for input data points
-  prind <- if(qm > q[n]) c(n,n+1) else c(n-1,n)
-  cer_pred <- q[1:prind[1]] * ys #[g/g] calculated yield of the CER
-  fer_pred <- fer_sim_eq(c1, c2, q[prind[2]:m], xu) #[g/g] calculated yield of the FER
+  #Calculation of model predictions for input data points: Eq. 55 up to the fitted crossing point qm, Eq. 56 after it
+  mod_y <- ifelse(q <= qm, q * ys, fer_sim_eq(c1, c2, q, xu)) #[g/g] calculated yield (CER line, then FER curve)
 
   #Calculation of the first estimation of r and ksas from the simplified model
-  r_new <- 1 - c1 * exp(-c2 * qm / 2) # [-] first estimation of r
-  ksas_new <- (1 - r_new) * (1 - porosity) * (qaver) * c2 / Nm # [1/(s*m)] first estimation of ksas
+  r_new <- 1 - c1 * exp(-c2 * qm / 2) # [-] first estimation of r (Sovova 2005, Eq. 57)
+  ksas_new <- (1 - r_new) * (1 - porosity) * (qaver) * c2 / Nm # [1/s] first estimation of ks*as (Eq. 57; Nm in kg)
 
   #Calculation of G with the simplified model
   eqc <- qm * ys
-  G <- eqc / xu
+  G <- unname(eqc / xu)
 
-  #Calculation of the residual function of the SIMPLIFIED MODEL
-  y_fer <- yield[n:m] # [g/g] experimental yield of the FER
-  q_fer <- q[n:m]
+  #Calculation of the residual function of the SIMPLIFIED MODEL (the fitted points n..m)
+  y_fer <- yield[fer_idx] # [g/g] experimental yield of the FER
+  q_fer <- q[fer_idx]
   e_fer <- fer_sim_eq(c1, c2, q_fer, xu)
   resid <- moderr(pred = e_fer, act = y_fer)
 
@@ -1243,8 +1480,8 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
     #Also derive time for original q data
     ort <- q*Nm/qaver/60
 
-    ordt <- data.frame(t = ort, x = q, y = yield, mod_y = c(cer_pred,fer_pred))
-  } else ordt <- data.frame(x = q, y = yield, mod_y = c(cer_pred,fer_pred))
+    ordt <- data.frame(t = ort, x = q, y = yield, mod_y = unname(mod_y))
+  } else ordt <- data.frame(x = q, y = yield, mod_y = unname(mod_y))
 
   return(list(ordt = ordt,
               mdt = mod_dt,
@@ -1258,21 +1495,21 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
 #' @title Derive the simplified BIC model based on characteristic times
 #'
 #' @description Derives, summarises, and visualises the results of the characteristic times Broken-and-Intact Cells (BIC)
-#' model of Sovova (2005).
+#' model of Sovova (2012, Eq. 16: plug flow, solubility-type).
 #' Part of the \code{\link{bicmod}} workflow.
 #'
 #' @param yield Fractional yield of extract (g/g total dry solid).
-#' @param t A \code{numeric} vector of times at which \code{yield} was recorded (s).
+#' @param t A \code{numeric} vector of times at which \code{yield} was recorded (min).
 #' @param n Period corresponding to the end of the CER (in \strong{number of experimental points}).
 #' @param qaver Average solvent flow rate (kg/s).
 #' @param cu Solute content in the untreated solid (kg/kg), i.e. maximum possible yield as a \strong{fraction}.
 #' @param N Total dry mass (\strong{kg}).
-#' @param Nm Mass of insoluble material (g).
+#' @param Nm Mass of insoluble material (kg; not used by this model).
 #' @param ys Extract solubility in CO2 (g/g).
 #' @param modpts A single \code{numeric} value specifying how many points should be modelled throughout the OEC curve range (\code{100} by default).
 #' @param thetaf0 Initial estimate of the external mass transfer resistance. Defaults to \code{1}.
-#' @param ti0 Initial estimate of the characteristic time of the solid phase mass transfer (s). Defaults to \code{30} s.
-#' @param maxt  Maximum x-axis value (time, s) to use for model predictions.
+#' @param ti0 Initial estimate of the characteristic time of the solid phase mass transfer (min). Defaults to \code{30} min.
+#' @param maxt  Maximum x-axis value (time, min) to use for model predictions.
 #' Defaults to 120% of the maximum \code{t} value.
 #'
 #' @return A named \code{list} containing the following elements:
@@ -1283,8 +1520,8 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
 #' the region of the extraction curve (\code{$period}), as well as the time (\code{$t}) up to \code{maxt} and fractional yield \code{$y}.
 #' \item \strong{$mod_pars}: The model parameters including the external mass transfer resistance (\eqn{\theta_e}; \code{"thetaf"}),
 #' extraction time/duration of the FER (\eqn{t_i}; \code{"ti"}), extraction time (\eqn{t'}) and yield (\eqn{e'}; g/g total dry solid)
-#' at the end of CER (\code{"tprime"} and \eqn{"eprime"}), and the initial fraction of solute in broken cells (\eqn{G}; \code{"G"}).
-#' (\eqn{k_sa_s}; \code{"ksas"}). See \code{\link{show_pars}} for detailed description of these parameters.
+#' at the end of CER (\code{"tprime"} and \code{"eprime"}), and the initial fraction of solute in broken cells (\eqn{G}; \code{"G"}).
+#' See \code{\link{show_pars}} for detailed description of these parameters.
 #' \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 #' \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
 #' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
@@ -1292,12 +1529,19 @@ bic_sm <- function(yield, q, n, xu = NA, qaver, Nm = NA, porosity, ys = NA, c3 =
 #' @export
 #'
 #' @details
-#' For a detailed description of this variant of the Broken and Intact Cells (BIC) model, refer to \code{\link{bicmod}}.
+#' The model is Eq. 16 of Sovova (2012) (plug flow, solubility-type solute): \eqn{e' = y_sq't[1 - \exp(-1/\theta_f)]}
+#' up to \eqn{t_1} and \eqn{e' = c_u[1 - (1-G)\exp(-(t - t_1)/t_i)]} after it, with
+#' \eqn{t_1 = Gc_u/(y_s[1 - \exp(-1/\theta_f)]q')}. \eqn{\theta_f} is fitted to points 2 to \eqn{n}; \eqn{G} and
+#' \eqn{t_i} are then fitted to points \eqn{n} to \eqn{m} with \eqn{t_1} (\code{"tprime"}) tied to \eqn{G} as above, so
+#' that the fitted and the reported curves are the same. For a detailed description of the other variants of the
+#' Broken and Intact Cells (BIC) model, refer to \code{\link{bicmod}}.
 #'
 #' @references
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
 #'
 #' Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
+#'
+#' Sovova, H. (2012), 'Steps of supercritical fluid extraction of natural products and their characteristic times', \emph{The Journal of Supercritical Fluids} \strong{66}, pp. 73-79, DOI: \url{https://doi.org/10.1016/j.supflu.2011.11.004}.
 #'
 #' Sovova, H. (2017), 'Broken-and-intact cell model for supercritical fluid extraction: Its origin and limits', \emph{The Journal of Supercritical Fluids} \strong{129}, pp. 3-8, DOI: \url{https://doi.org/10.1016/j.supflu.2017.02.014}.
 #'
@@ -1317,7 +1561,7 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 
   t1 <- t[2:n] #[min] time of the CER
   t2 <- t[n:m] #[min] time of the second extraction period
-  qspec <- qaver/N*60 #[1/min] specific flow rate (CO2/( solid*s))
+  qspec <- qaver/N*60 #[1/min] specific flow rate (kg CO2/(kg solid min))
 
   #First extraction period (CER)
   by1 <- yield[2:n] #[g/g] experimental yield of the CER
@@ -1329,15 +1573,38 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
   res_tm1 <- unires[["objective"]]
 
   #Second extraction period (FER)
+  #Sovova (2012, Eq. 16): the CER ends where the CER line reaches e' = G*cu, i.e. t1 = G*cu/(ys*(1-exp(-1/thetaf))*q').
+  #t1 is therefore tied to G (and thetaf) in the fit as well as in the predictions; points before t1 lie on the CER line.
+  #(Rizza's 2014 code fixed t1 at the observed t[n] in the fit but used the model t1 in the predictions.)
   by2 <- yield[n:m] #[g/g] experimental yield of the FER
   #by2 <- y2 * Nm / N #[g/g] experimental yield of the FER
-  zeta0 <- c(ti0, 0.1) #initial value of ti
-  ink <- pracma::fminsearch(fer_ct_err, zeta0, maxiter = 1000, tol = 1e-10, t1 = t1, t2 = t2, y2 = by2, cu = cu) #[min] characteristic time of the FER
+  #Start values: the default (ti0, G = 0.1), data-driven ones (G from the last CER point; ti from the slope of
+  #ln(1 - e'/cu) against t over the FER points, in which co-ordinates Eq. 16 is linear in t), and the best points of a
+  #coarse (G, ti) grid. With t1 tied to G the objective has kinks where a data point changes branch (local minima), and
+  #a start whose t1 lies beyond all data has a flat objective, so several starts are needed.
+  G_dat <- min(max(by1[length(by1)] / cu, 0.01), 0.99) #G implied by the last CER point
+  ti_dat <- ti0
+  lfer <- suppressWarnings(log(1 - by2 / cu))
+  if (sum(is.finite(lfer)) >= 2) {
+    sl <- stats::coef(stats::lm(lfer ~ t2, subset = is.finite(lfer)))[[2]]
+    if (is.finite(sl) && sl < 0) ti_dat <- -1 / sl
+  }
+  grid <- expand.grid(G = seq(0.02, 0.98, by = 0.02), ti = ti_dat * 2^seq(-4, 4, by = 0.5))
+  gerr <- mapply(function(G, ti) fer_ct_err(c(ti, G), t2, by2, cu, t1, ys, qspec, thetaf), grid$G, grid$ti)
+  gbest <- grid[order(gerr)[1:3], , drop = FALSE]
+  starts <- c(list(c(ti0, 0.1), c(ti0, G_dat), c(ti_dat, G_dat)), lapply(seq_len(nrow(gbest)), function(i) c(gbest$ti[i], gbest$G[i])))
+  ink <- NULL
+  for (zeta0 in unique(starts)) { #initial values of ti and G
+    cur <- try(pracma::fminsearch(fer_ct_err, zeta0, maxiter = 1000, tol = 1e-10, t1 = t1, t2 = t2, y2 = by2, cu = cu,
+                                  ys = ys, qspec = qspec, thetaf = thetaf), silent = TRUE) #[min] characteristic time of the FER
+    if (!inherits(cur, "try-error") && (is.null(ink) || cur[["fmin"]] < ink[["fmin"]])) ink <- cur
+  }
+  if (is.null(ink)) stop("The characteristic-times BIC model could not be fitted to the points after the CER.")
   ti <- ink[["xmin"]][1] #[min] Extraction time of the FER (i.e. solid mass transfer)
   G <- ink[["xmin"]][2] #Initial fraction of solute in open (broken) cells
   res_tm2 <- ink[["fmin"]]
-  eprime <- G * cu #[g/g] yield at the end of the CER
-  tprime <- eprime / (ys * qspec * (1 - exp(-1 / thetaf))) #[min] time at the end of the CER
+  eprime <- unname(G * cu) #[g/g] yield at the end of the CER
+  tprime <- unname(eprime / (ys * qspec * (-expm1(-1 / thetaf)))) #[min] time at the end of the CER (Sovova 2012, Eq. 16)
 
   #Compile model curve data
   xdt_cer <- seq(0, tprime, length.out = modpts) #[min] time vector for the horizontal axis (CER)
@@ -1345,21 +1612,19 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
   xdt_fer <- seq(tprime + 0.1, maxt, length.out = modpts) #[min] calculated time for the horizontal axis (FER)
   ydt_fer <- fer_ct_eq(G, ti, xdt_fer, cu, tprime) #[g/g] calculated yield (FER)
 
-  #Calculation of model predictions for input data points
-  prind <- if(tprime > t[n]) c(n,n+1) else c(n-1,n)
-  cer_pred <- cer_ct_eq(thetaf, t[1:prind[1]], ys, qspec) #[g/g] calculated yield of the CER
-  fer_pred <- fer_ct_eq(G, ti, t[prind[2]:m], cu, tprime) #[g/g] calculated yield of the FER
+  #Calculation of model predictions for input data points: CER line up to tprime, FER curve after it
+  mod_y <- unname(ifelse(t <= tprime, cer_ct_eq(thetaf, t, ys, qspec), fer_ct_eq(G, ti, t, cu, tprime)))
 
   #Calculate errors of the SIMPLIFIED MODEL BASED ON CHARACTERISTIC TIMES
   #Whole-curve errors over every observed point (CER + FER predictions together)
-  resid <- moderr(pred = c(cer_pred, fer_pred), act = c(yield[1:prind[1]], yield[prind[2]:m]))
+  resid <- moderr(pred = mod_y, act = yield)
 
   #Compile output data
   cer_dt <- cbind.data.frame(model = rep("ct",length(xdt_cer)), period = rep("cer",length(xdt_cer)), x = xdt_cer, y = ydt_cer)
   fer_dt <- cbind.data.frame(model = rep("ct",length(xdt_fer)), period = rep("fer", length(xdt_fer)), x = xdt_fer, y = ydt_fer)
   mod_dt <- rbind.data.frame(cer_dt, fer_dt)
 
-  return(list(ordt = data.frame(x = t, y = yield, mod_y = c(cer_pred,fer_pred)), mdt = mod_dt,
+  return(list(ordt = data.frame(x = t, y = yield, mod_y = mod_y), mdt = mod_dt,
               mod_pars = c(thetaf = thetaf, ti = ti, tprime = tprime, eprime = eprime, G = G), #qspec = qspec
               fit_pars = c("ti","G","thetaf"), resid = resid))
 }
@@ -1369,7 +1634,9 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #' @title Derive the complete BIC model
 #'
-#' @description Derives, summarises, and visualises the results of the complete Broken-and-Intact Cells (BIC) model of Sovova (2005).
+#' @description Derives, summarises, and visualises the results of the complete Broken-and-Intact Cells (BIC) model:
+#' the approximate analytical solution of the Sovova (1994) model, in the notation of Sovova (2005, Eqs. 58-59; called
+#' the "complete model" by Rizza, 2014, Eqs. 3.22-3.29).
 #' Part of the \code{\link{bicmod}} workflow.
 #'
 #' @param yield A \code{numeric} vector of yields (g/g insoluble solid).
@@ -1379,14 +1646,15 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 #' @param gam Solvent to matrix ratio in the bed (\eqn{kg_{solvent}/kg_{insoluble solid}}).
 #' @param porosity Bed porosity (dimensionless).
 #' @param qaver Average solvent flow rate (kg/s).
-#' @param Nm Mass of insoluble material (g).
+#' @param Nm Mass of insoluble material (\strong{kg}, consistent with \code{qaver} in kg/s).
 #' @param ys Extract solubility in CO2 (g/g).
 #' @param xu Weight fraction (concentration) in the untreated solid.
 #' @param r0 Initial estimate of the grinding efficiency (fraction of broken cells).
-#' @param ksas0 Initial estimate(s) of the product of the solid phase mass transfer coefficient (\eqn{k_s}; 1/s)
-#' and the specific area between intact and broken cells (\eqn{a_s}; 1/m), in 1/m/s.
+#' @param ksas0 Initial estimate(s) of the complete-model solid-phase parameter \eqn{k_sa_0} (1/s; the argument name is
+#' kept for backward compatibility). \code{\link{bicmod}} passes \eqn{k_sa_s/(1-r)} of the simplified model and the user
+#' start values divided by \eqn{1-r} (Sovova 2005, p. 47).
 #' Can be a single value or a \code{numeric} vector for multi-start optimization (max 6 values recommended).
-#' @param kf0 An initial estimate of the fluid phase mass transfer coefficient (1/s). Defaults to \code{0.001}.
+#' @param kf0 An initial estimate of the fluid phase mass transfer coefficient (m/s). Defaults to \code{0.001}.
 #' @param qc0 Initial estimate of solvent expended at the end of the CER (kg/kg CO2). Defaults to \code{400}.
 #' @param modpts A single \code{numeric} value specifying how many points should be modelled throughout the OEC curve range (\code{100} by default).
 #' @param maxq Maximum x-axis value (solvent expended, kg/kg insoluble solid) to use for model predictions.
@@ -1395,7 +1663,8 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 #' One or more of: \code{"MM"}, \code{"tau"}, \code{"CM"}, and/or \code{"mtl"} (\strong{see \code{\link[robustbase]{nlrob}} for details}).
 #' @param aggreg A string specifying how the "best" results of non-linear optimization (\code{nlsm}) should be chosen.
 #' One of \code{"aard"} (default; value with minimum Average Absolute Relative Deviation is chosen) or \code{"mean"}
-#' (the arithmetic mean of all results is taken).
+#' (the arithmetic mean of the results that fit, i.e. of those whose AARD is at most max(2 x AARD_min, AARD_min + 1 %);
+#' degenerate candidates returned by the robust estimators are excluded).
 #' @param const_flow A \code{logical} specifying whether the flow rate is constant throughout the extraction.
 #' If set to \code{TRUE}, the solvent-material ratio (S/M) is \strong{not} converted to extraction time (min).
 #'
@@ -1412,9 +1681,11 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 #' (\eqn{k_fa_0}; \code{"kfa0"}), the relative amount of expended solvent (kg/kg insoluble solid) at the end of the CER (\eqn{q_m}; \code{"qm"}),
 #' FER for the 3-period model (\eqn{q_n}; \code{"qn"}), and DC for the 2-period model (\eqn{q_{cmp}}; \code{"qs"}),
 #' coefficient \eqn{\beta} (\code{"beta"}), initial fraction of solute in broken cells (\eqn{G}; \code{"G"}),
-#' the fluid mass transfer coefficient (\eqn{k_f}; \code{"kf"}), grinding efficiency (\eqn{r}; \code{"r"}), as well as the product
-#' of the solid phase mass transfer coefficient \eqn{k_s} and the specific area between intact and broken cells \eqn{a_s}
-#' (\eqn{k_sa_s}; \code{"ksas"}). See \code{\link{show_pars}} for detailed description of these parameters.
+#' the fluid mass transfer coefficient (\eqn{k_f}; m/s; \code{"kf"}), grinding efficiency (\eqn{r}; \code{"r"}), the product
+#' of the solid phase mass transfer coefficient \eqn{k_s} and the specific surface area \eqn{a_0}
+#' (\eqn{k_sa_0}; 1/s; \code{"ksa0"}), and its equivalent \eqn{k_sa_s = k_sa_0(1-r)} (1/s; \code{"ksas_equiv"}) for
+#' comparison with \code{"ksas"} of the simplified model (Sovova 2005, p. 47 and Table 3).
+#' See \code{\link{show_pars}} for detailed description of these parameters.
 #' \item \strong{$fit_pars}: A \code{character} vector of which parameters in \code{$mod_pars} were iteratively fit to the model.
 #' \item \strong{$resid}: A named \code{numeric} vector of various error values for the model, including Average Absolute Relative Deviation
 #' AARD (\code{"aard"}), root-mean-square error RMSE (\code{"rmse"}), and the R2 value (\code{"r2"}).
@@ -1422,10 +1693,31 @@ bic_ct <- function(yield, t, n, qaver, cu, N, Nm, ys, modpts = 100, thetaf0 = 1,
 #' @export
 #'
 #' @details
-#' For a detailed description of this variant of the Broken and Intact Cells (BIC) model, refer to \code{\link{bicmod}}.
+#' The model is the approximate solution of the Sovova (1994) model in Sovova (2005, Eqs. 58-59; see
+#' \code{\link{fer_cmp_eq}}): CER, FER and DC periods separated at \eqn{q_m} and \eqn{q_n}, with
+#' \eqn{\theta_e = \varepsilon\dot{Q}/(\gamma k_fa_0N_m)} and \eqn{\theta_i = (1-\varepsilon)\dot{Q}/(\gamma k_sa_0N_m)}.
+#' Its solid-phase parameter is \eqn{k_sa_0} (related to the whole particle volume), not \eqn{k_sa_s} of the simplified
+#' model; \eqn{k_sa_s \approx k_sa_0(1-r)} (Sovova 2005, p. 47). It is \strong{not} the numerical "complete model" of
+#' Sovova (2005) (n mixers, extraction Types A-D), which is not implemented here.
+#'
+#' Fitting: \eqn{k_f} is fitted to points 2 to \eqn{n} with the CER expression; \eqn{r} and \eqn{k_sa_0} are then fitted
+#' to points \eqn{n} to \eqn{m} with the \strong{whole piecewise} Eq. 58 (CER, FER or DC expression according to
+#' \eqn{q_m} and \eqn{q_n} of the trial parameters), as Sovova (2005, p. 48) fitted the extraction curves with Eq. 58.
+#' (Rizza's 2014 MATLAB code fitted the DC expression alone to these points; that bias is removed.) The fitted, the
+#' reported (\code{$ordt}) and the scored (\code{$resid}) curves are the same function. \eqn{r} is bounded to
+#' \eqn{[r_0/2, \min(2r_0, 1)]} and \eqn{k_sa_0} to \eqn{[k/5, 5k]} around each start value \eqn{k}. The 2-region variant
+#' (\code{"cmp2"}; CER and DC only, joined at \code{"qs"}) combines Rizza (2014) Eqs. 3.27 and 3.29 and is not part of
+#' Sovova (1994, 2005).
 #'
 #' @references
+#' Martinez, J., Martinez, J.M. (2008), 'Fitting the Sovova's supercritical fluid extraction model by means of a global
+#' optimization tool', \emph{Computers & Chemical Engineering} \strong{32}, pp. 1735-1745,
+#' DOI: \url{https://doi.org/10.1016/j.compchemeng.2007.08.016}.
+#'
 #' Rizza, C.S. (2014), \emph{Experiments and Modeling of Supercritical CO2 Extraction of Lipids from Microalgae}, MSc thesis, Universita Degli Studi Di Padova, Dipartimento Di Ingegneria Industriale.
+#'
+#' Sovova, H. (1994), 'Rate of the vegetable oil extraction with supercritical CO2 - I. Modelling of extraction curves',
+#' \emph{Chemical Engineering Science} \strong{49} (3), pp. 409-414, DOI: \url{https://doi.org/10.1016/0009-2509(94)87012-8}.
 #'
 #' Sovova, H. (2005), 'Mathematical model for supercritical fluid extraction of natural products and extraction curve evaluation', \emph{The Journal of Supercritical Fluids} \strong{33} (1), pp. 35-52, DOI: \url{https://doi.org/10.1016/j.supflu.2004.03.005}.
 #'
@@ -1442,14 +1734,15 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
   if(any(nlsm %in% "all")) nlsm <- modnms
   if(!all(nlsm %in% modnms)) stop(paste0("At least one NLS fitting method not recognised! Possible values are: ", paste0("'", modnms, "'", collapse = ", "), "."))
 
-  #COMPLETE MODEL
+  #COMPLETE MODEL (approximate Sovova 1994 model = Sovova 2005, Eq. 58-59)
   #Adjustable parameters of the complete model:
-  #kf = external mass transfer coefficient
+  #kf = external mass transfer coefficient (m/s)
   #r = grinding efficiency
-  #ksas = internal MT coefficient multiplied by specific area between the regions of intact and broken cells
+  #ksa0 = internal MT coefficient multiplied by the specific surface area a0 (1/s; Sovova 1994; NOT ks*as)
   #kf will be estimated using the equation of the CER,
-  #r and ksas will be evaluated using the equations of the FER and DC periods.
-  #r1 and ksas1, the results of the simplified model fitting, are used as initial values of the second fitting.
+  #r and ksa0 will be evaluated by fitting the whole piecewise Eq. 58 (CER/FER/DC by qm, qn) to points n..m.
+  #r and ksas/(1-r) of the simplified model are used as initial values of the second fitting.
+  if (!is.finite(r0) || r0 <= 0 || r0 >= 1) r0 <- 0.5
   #First extraction period
   m <- length(yield)
   q1 <- q[2:n]
@@ -1486,8 +1779,10 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
   q2 <- q[n:m]
   y2 <- yield[n:m]
 
-  # Support multi-start: ksas0 can be a vector
-  ksas_vals <- unique(c(ksas0))
+  # Support multi-start: ksas0 (start values of ksa0) can be a vector
+  ksa0_vals <- unique(c(ksas0))
+  ksa0_vals <- ksa0_vals[is.finite(ksa0_vals) & ksa0_vals > 0]
+  if (!length(ksa0_vals)) ksa0_vals <- 1e-4
   cmp_optdata <- data.frame(y2 = y2, q2 = q2,
                              kf = rep(kf, length(q2)),
                              xu = rep(xu, length(q2)),
@@ -1502,20 +1797,35 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
   all_aards <- c()
   all_coefs <- list()
 
-  for(ks in ksas_vals) {
+  #Objective: the whole piecewise Eq. 58 (CER/FER/DC by the trial qm, qn), as Sovova (2005, p. 48) fitted extraction
+  #curves with Eq. 58. Rizza's (2014) code fitted only the DC expression to these points, which is not valid for points
+  #before qn (in the bundled example, point n lies in the FER period) and biased r by about -10 %.
+  add_cand <- function(cfs) {
+    optpred <- cmp3_eq(cfs[["r"]], cfs[["ksa0"]], q2, kf, xu, ys, porosity, qaver, gam, Nm, a0)
+    aard_val <- suppressWarnings(moderr(pred = optpred, act = y2, m = length(y2))[["aard"]])
+    if(is.finite(aard_val)) {
+      all_aards <<- c(all_aards, aard_val)
+      all_coefs[[length(all_coefs) + 1]] <<- cfs
+    }
+  }
+  #The closure is inlined into the formula: robustbase::nlrob() evaluates the right-hand side with the search path as
+  #enclosure (not the formula's environment), where the internal cmp3_eq() is not visible.
+  cmp_formula <- eval(bquote(y2 ~ .(cmp3_eq)(r, ksa0, q2, kf, xu, ys, porosity, qaver, gam, Nm, a0)))
+  for(ks in ksa0_vals) {
+    lims <- list(lower = c(r = r0/2, ksa0 = ks/5), upper = c(r = min(r0*2, 1), ksa0 = ks*5))
     for(i in seq_along(nlsm)) {
       optres <- suppressWarnings(try(robustbase::nlrob(
-        y2 ~ fer_cmp_eq(r, ksas, q2, kf, xu, ys, porosity, qaver, gam, Nm, a0),
+        cmp_formula,
         data = cmp_optdata,
-        lower = c(r = r0/2, ksas = ks/5),
-        upper = c(r = r0*2, ksas = ks*5),
+        lower = lims[["lower"]],
+        upper = lims[["upper"]],
         method = nlsm[i]), silent = TRUE))
       if(!inherits(optres, "try-error")) {
         cfs <- coef(optres)
-        optpred <- fer_cmp_eq(cfs[["r"]], cfs[["ksas"]], q2, kf, xu, ys, porosity, qaver, gam, Nm, a0)
-        aard_val <- moderr(pred = optpred, act = y2, m = length(y2))[["aard"]]
-        all_aards <- c(all_aards, aard_val)
-        all_coefs[[length(all_coefs) + 1]] <- cfs
+        add_cand(cfs)
+        #Least-squares refinement (as in Rizza's nlinfit / Sovova's fits); kept only if its AARD is lower (aggreg = "aard")
+        lsres <- .bic_ls_refine(cmp_formula, cmp_optdata, cfs, lims[["lower"]], lims[["upper"]])
+        if(!is.null(lsres)) add_cand(lsres)
       }
     }
   }
@@ -1526,16 +1836,23 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
     return(NULL)
   }
 
+  #aggreg = "mean": average only the candidates that fit (the robust estimators on the few post-CER points can return
+  #degenerate solutions that would dominate the mean)
+  if(aggreg == "mean") {
+    keep <- all_aards <= max(2 * min(all_aards), min(all_aards) + 1)
+    all_coefs <- all_coefs[keep]; all_aards <- all_aards[keep]
+  }
   if(aggreg=="aard") {
     best_idx <- which.min(all_aards)
     r <- all_coefs[[best_idx]][["r"]]
-    ksas <- all_coefs[[best_idx]][["ksas"]]
+    ksa0 <- all_coefs[[best_idx]][["ksa0"]]
   } else if(aggreg == "mean") {
     r <- mean(sapply(all_coefs, function(x) x[["r"]]), na.rm = TRUE)
-    ksas <- mean(sapply(all_coefs, function(x) x[["ksas"]]), na.rm = TRUE)
+    ksa0 <- mean(sapply(all_coefs, function(x) x[["ksa0"]]), na.rm = TRUE)
   }
+  ksas <- ksa0 #name used by fer_cmp_eq()/solv_cmp() below (ks*a0, see ?fer_cmp_eq)
 
-  cmperr <- fer_cmp_eq(r, ksas, q2, kf, xu, ys, porosity, qaver, gam, Nm, a0, out = "all", x1 = q1, x2 = q1)
+  cmperr <- fer_cmp_eq(r, ksas, q2, kf, xu, ys, porosity, qaver, gam, Nm, a0, out = "all")
   qm <- cmperr[["pars"]][["qm"]] #q at the end of the CER
   thetai <- cmperr[["pars"]][["thetai"]] #[-] internal mass transfer resistance
   thetae <- (porosity * qaver) / (gam * kf * a0 * Nm) #[-] external mass transfer resistance
@@ -1562,7 +1879,7 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
   #qs <- uniroot(solv_cmp, interval = c(0, maxq), tol = 1e-8, maxiter = 1000, ys = ys, thetae = thetae, xu = xu, betam = betam, r = r, qm = qm, gam = gam, thetai = thetai)[["root"]]
 
   #Calculation of G with the COMPLETE MODEL
-  G <- (qs * ys * (1 - exp(-1 / thetae))) / xu
+  G <- unname((qs * ys * (-expm1(-1 / thetae))) / xu)
 
   #Compile plot data for 2-period complete model
   xdt_cer2 <- seq(0, qs, length.out = modpts)
@@ -1571,17 +1888,12 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
   ydt_cer2 <- cmpres2[["y1"]]
   ydt_dc2 <- cmpres2[["y3"]]
 
-  #Calculation of model predictions for input data points (3-period model)
-  cmpred <- fer_cmp_eq(r, ksas, q[q>=qn], kf, xu, ys, porosity, qaver, gam, Nm, a0, out = "all", x1 = q[q<qm], x2 = q[q>=qm & q<qn])
-  pred_cer1 <- cmpred[["y1"]]
-  pred_fer1 <- cmpred[["y2"]]
-  pred_dc1 <- cmpred[["y3"]]
+  #Calculation of model predictions for input data points (3-period model: the fitted function itself)
+  y_cmp3 <- cmp3_eq(r, ksa0, q, kf, xu, ys, porosity, qaver, gam, Nm, a0)
 
-  #Ditto for 2-period model
-  prind <- if(qs > q[n]) c(n,n+1) else c(n-1,n)
-  cmpred2 <- fer_cmp_eq(r, ksas, q[prind[2]:m], kf, xu, ys, porosity, qaver, gam, Nm, a0, out = "all", x1 = q[1:prind[1]], x2 = NA)
-  pred_cer2 <- cmpred2[["y1"]]
-  pred_dc2 <- cmpred2[["y3"]]
+  #Ditto for 2-period model (CER expression up to qs, DC expression after it, as in predict_bic())
+  cmpred2 <- fer_cmp_eq(r, ksas, q, kf, xu, ys, porosity, qaver, gam, Nm, a0, out = "all", x1 = q, x2 = NA)
+  y_cmp2 <- unname(ifelse(q <= qs, cmpred2[["y1"]], cmpred2[["y3"]]))
 
   #Compile output data
   cer_dt_cmp3 <- cbind.data.frame(model = rep("cmp3", length(xdt_cer)), period = rep("cer",length(xdt_cer)), x = xdt_cer, y = ydt_cer)
@@ -1599,16 +1911,20 @@ bic_cmp <- function(yield, q, n, a0, gam, porosity, qaver, Nm, ys, xu, r0, ksas0
     #Also derive time for original q data
     ort <- q*Nm/qaver/60
 
-    ordt <- data.frame(t = ort, x = q, y = yield, y_cmp3 = c(pred_cer1, pred_fer1, pred_dc1), y_cmp2 = c(pred_cer2, pred_dc2))
-  } else ordt <- data.frame(x = q, y = yield, y_cmp3 = c(pred_cer1, pred_fer1, pred_dc1), y_cmp2 = c(pred_cer2, pred_dc2))
+    ordt <- data.frame(t = ort, x = q, y = yield, y_cmp3 = y_cmp3, y_cmp2 = y_cmp2)
+  } else ordt <- data.frame(x = q, y = yield, y_cmp3 = y_cmp3, y_cmp2 = y_cmp2)
 
   #Whole-curve errors of the 3-period model over all observed points after the origin
   resid <- moderr(pred = ordt[["y_cmp3"]][-1], act = ordt[["y"]][-1])
 
+  #ksa0 (Sovova 1994; 1/s) and its ks*as equivalent ksa0*(1 - r) (Sovova 2005, p. 47; Table 3) for comparison with the
+  #simplified model's "ksas". (Before 2026-12 the complete model reported ksa0 under the name "ksas".)
+  mod_pars <- list(thetae = thetae, kfa0 = kfa0, qm = qm, qn = qn, qs = qs, beta = betam, G = G, kf = kf, r = r,
+                   ksa0 = ksa0, ksas_equiv = ksa0 * (1 - r))
   return(list(ordt = ordt,
               mdt = mod_dt,
-              mod_pars = c(thetae = thetae, kfa0 = kfa0, qm = qm, qn = qn, qs = qs, beta = betam, G = G, kf = kf, r = r, ksas = ksas),
-              fit_pars = c("kf","r","ksas"),
+              mod_pars = setNames(vapply(mod_pars, function(v) as.numeric(v)[1], numeric(1)), names(mod_pars)),
+              fit_pars = c("kf","r","ksa0"),
               resid = resid))
 }
 
@@ -1727,6 +2043,11 @@ kin_plot <- function(pts, mod, ptvars = c("x","y"), modvars = NA, grp = c(mod = 
 #' pertaining to the predictions, and a \code{$description} providing some additional details about the predictions (such as the
 #' process conditions which they are valid for).
 #'
+#' @details
+#' Complete-model (3-period) predictions evaluate the same piecewise Sovova (2005) Eq. 58 that \code{\link{bic_cmp}}
+#' fits. The solid-phase parameter is read from \code{mod_pars["ksa0"]}; results of \code{\link{bicmod}} created before
+#' this parameter was renamed (where the same quantity was stored as \code{"ksas"}) are still accepted.
+#'
 #' @export
 #'
 #' @seealso \code{\link{bicmod}}
@@ -1777,23 +2098,16 @@ predict_bic <- function(input, newdata, units = "sm", get_yields = TRUE) {
         preds[[curnm]] <- unname(sapply(data_time, function(x) if(modpr["tprime"] < x) fer_ct_eq(modpr["G"], modpr["ti"], x, inpr["cu"], modpr["tprime"]) else cer_ct_eq(modpr["thetaf"], x, inpr["ys"], qspec)))
       }
     } else if(curnm == "cmp") {
-      #Three-period model (predictions are kept in the order of 'newdata')
-      cer3 <- data_sm < modpr["qm"]
-      fer3 <- data_sm >= modpr["qm"] & data_sm < modpr["qn"]
-      dc3 <- data_sm >= modpr["qn"]
-      preds_cmp3 <- fer_cmp_eq(modpr["r"], modpr["ksas"],
-                               data_sm[dc3], modpr["kf"], inpr["xu"], inpr["ys"],
-                               inpr["porosity"], inpr["flow"], inpr["gamma"], inpr["Nm"], inpr["a0"], out = "all",
-                               x1 = data_sm[cer3], x2 = data_sm[fer3])
-      out3 <- rep(NA_real_, length(data_sm))
-      out3[cer3] <- preds_cmp3[["y1"]]
-      out3[fer3] <- preds_cmp3[["y2"]]
-      out3[dc3] <- preds_cmp3[["y3"]]
-      preds[[paste0(curnm,"3")]] <- out3
+      #Solid-phase parameter ks*a0: "ksa0" since 2026-12; objects fitted earlier stored the same quantity as "ksas"
+      ksa0 <- if("ksa0" %in% names(modpr)) modpr[["ksa0"]] else modpr[["ksas"]]
+      #Three-period model (the piecewise Eq. 58 that was fitted; predictions are kept in the order of 'newdata')
+      preds[[paste0(curnm,"3")]] <- cmp3_eq(ksa0 = ksa0, r = modpr[["r"]], q = unname(data_sm), kf = modpr[["kf"]],
+                                            xu = inpr[["xu"]], ys = inpr[["ys"]], porosity = inpr[["porosity"]],
+                                            qaver = inpr[["flow"]], gam = inpr[["gamma"]], Nm = inpr[["Nm"]], a0 = inpr[["a0"]])
 
       #Ditto for 2-period model
       cer2 <- data_sm <= modpr["qs"]
-      preds_cmp2 <- fer_cmp_eq(modpr["r"], modpr["ksas"],
+      preds_cmp2 <- fer_cmp_eq(modpr["r"], ksa0,
                                data_sm[!cer2], modpr["kf"], inpr["xu"], inpr["ys"],
                                inpr["porosity"], inpr["flow"], inpr["gamma"], inpr["Nm"], inpr["a0"], out = "all",
                                x1 = data_sm[cer2], x2 = NA)

@@ -14,6 +14,71 @@
       "en": "State",
       "ru": "Состояние",
       "tr": "Durum"
+    },
+    {
+      "en": "Fluid density at the inlet (kg/m³)",
+      "ru": "Плотность флюида на входе (кг/м³)",
+      "tr": "Girişte akışkan yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Fluid viscosity (µPa·s)",
+      "ru": "Вязкость флюида (мкПа·с)",
+      "tr": "Akışkan viskozitesi (µPa·s)"
+    },
+    {
+      "en": "Interstitial velocity (mm/s)",
+      "ru": "Межчастичная (истинная) скорость (мм/с)",
+      "tr": "Parçacıklar arası hız (mm/s)"
+    },
+    {
+      "en": "Ergun Reynolds number",
+      "ru": "Число Рейнольдса Эргуна",
+      "tr": "Ergun Reynolds sayısı"
+    },
+    {
+      "en": "Pressure drop (% of inlet)",
+      "ru": "Перепад давления (% от давления на входе)",
+      "tr": "Basınç düşüşü (giriş basıncının %'si)"
+    },
+    {
+      "en": "Viscous share of the pressure drop (%)",
+      "ru": "Вязкостная доля перепада давления (%)",
+      "tr": "Basınç düşüşünün viskoz payı (%)"
+    },
+    {
+      "en": "Outlet pressure (bar)",
+      "ru": "Давление на выходе (бар)",
+      "tr": "Çıkış basıncı (bar)"
+    },
+    {
+      "en": "Fluid density at the outlet (kg/m³)",
+      "ru": "Плотность флюида на выходе (кг/м³)",
+      "tr": "Çıkışta akışkan yoğunluğu (kg/m³)"
+    },
+    {
+      "en": "Hydrostatic head (bar)",
+      "ru": "Гидростатический напор (бар)",
+      "tr": "Hidrostatik basınç (bar)"
+    },
+    {
+      "en": "Bed-lift flow",
+      "ru": "Расход подъёма слоя",
+      "tr": "Yatak kalkma debisi"
+    },
+    {
+      "en": "Pressure drop at bed lift (bar)",
+      "ru": "Перепад давления при подъёме слоя (бар)",
+      "tr": "Yatak kalkmasında basınç düşüşü (bar)"
+    },
+    {
+      "en": "estimated",
+      "ru": "оценка",
+      "tr": "tahmini"
+    },
+    {
+      "en": "Total porosity (bed + particle pores)",
+      "ru": "Общая порозность (слой + поры частиц)",
+      "tr": "Toplam gözeneklilik (yatak + parçacık gözenekleri)"
     }
   ]
 }
