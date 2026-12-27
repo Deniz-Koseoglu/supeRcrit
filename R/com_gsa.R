@@ -189,7 +189,7 @@
       geom_point(colour = "#2C7FB8", size = 2.6) +
       ggrepel::geom_text_repel(aes(label = .data[["label"]]), size = 3.2, min.segment.length = 0,
                                segment.colour = "grey60", seed = 1) +
-      labs(x = paste0(intToUtf8(956), "*, ", ylab), y = paste0(intToUtf8(963), ", ", ylab),   # mu*, sigma
+      labs(x = bquote(mu^"*" * ", " * .(ylab)), y = bquote(sigma * ", " * .(ylab)),   # plotmath: any pdf() device
            title = paste("Morris elementary effects:", metric)) +
       scale_x_continuous(expand = expansion(mult = c(0.05, 0.15))) +
       scale_y_continuous(expand = expansion(mult = c(0.05, 0.2))) +
