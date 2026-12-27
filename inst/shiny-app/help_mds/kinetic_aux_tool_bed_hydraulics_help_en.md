@@ -10,6 +10,7 @@ Checks how the solvent flows through a packed bed of ground raw material: superf
 - **Bed porosity** *ε*b: the **inter-particle** porosity used by the Ergun equation. Leave it empty to compute it from the bed density and the particle density.
 - **Particle density** *ρ*p: the **envelope** density (dry particle mass per particle volume including the internal pores). Not the helium-pycnometer true density.
 - **Solid density** *ρ*s (optional): the **true** (skeletal) density, e.g. from helium pycnometry, as reported in SFE scale-up studies (Prado et al. 2011, 2012).
+- **Particle pores**: *Open* (default; milled plant material): the pores fill with solvent, and the buoyant bed weight follows from the solid density. *Closed*: the particle density entered is used as it is (an effective, solvent-filled density, or sealed pores); the del Valle et al. (2019) example uses it. The choice is listed in the results table and its exports.
 - **Particle size** *d*p (volume-equivalent or sieve diameter), **sphericity** *φ* (1 for spheres) and the **flow direction**. Sphericities of milled plant material are not tabulated in the SFE literature, so values below 1 are an estimate; 1 gives the lowest pressure drop. For a Sauter (surface-volume) mean diameter use *φ* = 1, because that diameter already contains the particle shape.
 
 ### Densities and porosities

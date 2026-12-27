@@ -10,6 +10,7 @@
 - **Yatak gözenekliliği** *ε*b: Ergun denkleminde kullanılan **parçacıklar arası** gözeneklilik. Yatak yoğunluğu ve parçacık yoğunluğundan hesaplanması için boş bırakın.
 - **Parçacık yoğunluğu** *ρ*p: **zarf** yoğunluğu (iç gözenekler dahil parçacık hacmi başına kuru parçacık kütlesi). Helyum piknometresiyle ölçülen gerçek yoğunluk değildir.
 - **Gerçek yoğunluk** *ρ*s (isteğe bağlı): **gerçek** (iskelet) yoğunluk, örneğin SFE ölçek büyütme çalışmalarında bildirildiği gibi helyum piknometresiyle (Prado vd. 2011, 2012).
+- **Parçacık gözenekleri**: *Açık* (varsayılan; öğütülmüş bitki materyali): gözenekler çözücüyle dolar ve kaldırma kuvveti düşülmüş yatak ağırlığı katı yoğunluğundan hesaplanır. *Kapalı*: girilen parçacık yoğunluğu olduğu gibi kullanılır (çözücüyle dolu etkin yoğunluk veya kapalı gözenekler); del Valle et al. (2019) örneği bunu kullanır. Seçim sonuç tablosunda ve dışa aktarımlarda yer alır.
 - **Parçacık boyutu** *d*p (hacim eşdeğeri veya elek çapı), **küresellik** *φ* (küreler için 1) ve **akış yönü**. Öğütülmüş bitkisel materyalin küreselliği SFE literatüründe tablolanmamıştır, bu nedenle 1'in altındaki değerler tahmindir; 1 en düşük basınç düşüşünü verir. Sauter (yüzey-hacim) ortalama çapı için *φ* = 1 kullanın, çünkü bu çap parçacık şeklini zaten içerir.
 
 ### Yoğunluklar ve gözeneklilikler

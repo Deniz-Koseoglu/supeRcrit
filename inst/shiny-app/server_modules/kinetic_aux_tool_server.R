@@ -949,6 +949,8 @@ kinetic_aux_tool_server <- function(input, output, session, defaults, i18n, tabl
       if (!identical(b$porosity_source, "solid_density"))
         c(t("Particle density (kg/m³)"), paste0(bh_fmt(b$particle_density), if (isTRUE(b$particle_density_estimated)) paste0(" (", t("estimated"), ")") else "")))
     rows <- Filter(Negate(is.null), rows)
+    # pore assumption of the bed weight (shown and exported, so the result can be reproduced)
+    rows <- c(rows, list(c(t("Particle pores"), t(if (identical(b$pores, "closed")) "Closed (empty)" else "Open (fill with solvent)"))))
     # solid density and total porosity (bed + open particle pores), when the solid density is given
     if (isTRUE(is.finite(b$solid_density)))
       rows <- c(rows, list(c(t("Solid density (kg/m³)"), bh_fmt(b$solid_density)),
